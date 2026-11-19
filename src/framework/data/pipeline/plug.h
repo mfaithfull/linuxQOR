@@ -30,7 +30,6 @@ namespace qor{ namespace pipeline{
         qor_pp_module_interface(QOR_PIPELINE) virtual bool IsPlug() override;
         qor_pp_module_interface(QOR_PIPELINE) virtual bool Connect();
         qor_pp_module_interface(QOR_PIPELINE) virtual void Disconnect();
-        //virtual bool HandlePendingConnectionResult(bool connected);
         qor_pp_module_interface(QOR_PIPELINE) virtual void OnConnected();
         qor_pp_module_interface(QOR_PIPELINE) virtual void OnConnectionError();
         qor_pp_module_interface(QOR_PIPELINE) virtual void OnDisconnected();
@@ -41,7 +40,7 @@ namespace qor{ namespace pipeline{
         qor_pp_module_interface(QOR_PIPELINE) virtual void SetSyncObject(SyncObject* syncobject);
         qor_pp_module_interface(QOR_PIPELINE) virtual bool CheckComplete();
         qor_pp_module_interface(QOR_PIPELINE) virtual const char* Name() const override;
-        
+
     protected:
 
         bool m_connected;

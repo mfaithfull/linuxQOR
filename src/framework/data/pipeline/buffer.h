@@ -38,6 +38,9 @@ namespace qor{ namespace pipeline{
         virtual size_t WriteReject();
         size_t GetUnitSize() const;
         inline virtual bool HasData() const;
+        void SetEOS(bool EoS);
+        bool GetEOS() const;
+
     protected:
 
         void SetUnitSize(size_t unitSize);
@@ -48,6 +51,7 @@ namespace qor{ namespace pipeline{
         size_t m_readEnd;
         size_t m_writeBegin;
         size_t m_writeEnd;
+        bool m_EOS{false};
 
     };
 

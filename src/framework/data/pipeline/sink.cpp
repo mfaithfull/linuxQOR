@@ -62,9 +62,22 @@ namespace qor{ namespace pipeline{
         return m_source != nullptr;
     }
 
-    bool Sink::Write(size_t& unitsWritten, size_t unitsToWrite)
+    FlowState Sink::Write(size_t& unitsWritten, size_t unitsToWrite)
     {
-        return (unitsToWrite == 0 || Pull(unitsWritten, unitsToWrite)) ? Push(unitsWritten, unitsWritten) : false;
+        FlowState flowResult = FlowState::Ok;
+        if(unitsToWrite == 0)
+        {
+            flowResult = FlowState::Empty;
+        }
+        else
+        {
+            flowResult = Pull(unitsWritten, unitsToWrite);
+            if(IsProgress(flowResult))
+            {
+                flowResult = Push(unitsWritten, unitsWritten);
+            }
+        }
+        return flowResult;
     }
 
     void Sink::OnWriteSuccess(size_t unitsWritten)
@@ -135,26 +148,30 @@ namespace qor{ namespace pipeline{
     }
 
     //pull the requested amount of data from the source to the buffer
-    bool Sink::Pull(size_t& unitsWritten, size_t unitsToWrite)
+    FlowState Sink::Pull(size_t& unitsWritten, size_t unitsToWrite)
     {
-        return GetFlowMode() == FlowMode::Pull ?
-        (ActualSource()->Read(unitsWritten, unitsToWrite) && (unitsWritten > 0 || unitsToWrite == 0) ? true : false) : true;
+        FlowState flowResult = GetFlowMode() == FlowMode::Pull ? (ActualSource()->Read(unitsWritten, unitsToWrite)) : FlowState::Ok;
+        return flowResult;
     }
 
-    bool Sink::Push(size_t& unitsWritten, size_t unitsToWrite)
+    FlowState Sink::Push(size_t& unitsWritten, size_t unitsToWrite)
     {
         if(unitsToWrite == 0)
         {
-            return true;
+            return FlowState::Empty;
         }
         pipeline::Buffer* buffer = GetBuffer();
         if(buffer)
         {
             byte* data = buffer->ReadRequest(unitsToWrite);
-            if(!data)
+            if(!data && !buffer->GetEOS())
             {
-                continuable("Pipeline stall. No space in sink buffer.");
-                return false;
+                continuable("Pipeline stall. No data in sink buffer.");
+                return FlowState::Stalled;
+            }
+            else if(!data && buffer->GetEOS())
+            {
+                return FlowState::EndOfStream;
             }
 
             size_t bytesWritten = WriteBytes(data, buffer->GetUnitSize() * unitsToWrite);
@@ -163,16 +180,16 @@ namespace qor{ namespace pipeline{
                 unitsWritten = bytesWritten / buffer->GetUnitSize();
                 buffer->ReadAcknowledge(unitsWritten);
                 OnWriteSuccess(unitsWritten);
-                return true;
+                return FlowState::Ok;
             }
             else
             {
-                return false;//Nothing was written, the sink should have raised an error if that's a problem
+                return FlowState::Error;
             }
         }
         else
         {
-            return false;//TODO: Raise no source buffer error
+            return FlowState::Error;
         }
     }
 
@@ -190,12 +207,13 @@ namespace qor{ namespace pipeline{
         return *this;
     }
 
-    bool NullSink::Write(size_t& unitsWritten, size_t unitsToWrite)
+    FlowState NullSink::Write(size_t& unitsWritten, size_t unitsToWrite)
     {
         GetBuffer()->ReadRequest(unitsToWrite);
+        //phantom write to null occurs here, so we just acknowledge the read and return ok
         unitsWritten = unitsToWrite;
         GetBuffer()->ReadAcknowledge(unitsWritten);
-        return true;
+        return FlowState::Ok;
     }
 
 }}//qor::pipeline

@@ -7,7 +7,7 @@
 #include "src/framework/data/pipeline/sink.h"
 #include "src/framework/data/pipeline/plug.h"
 
-namespace qor{ namespace pipeline{ 
+namespace qor{ namespace pipeline{
 
     class qor_pp_module_interface_gcc(QOR_PIPELINE) iosink_base : public Sink
     {
@@ -16,15 +16,16 @@ namespace qor{ namespace pipeline{
         qor_pp_module_interface(QOR_PIPELINE) iosink_base();
         qor_pp_module_interface(QOR_PIPELINE) virtual ~iosink_base();
 
-        qor_pp_module_interface(QOR_PIPELINE) virtual bool Write(size_t& unitsWritten, size_t unitsToWrite = 1 ) override;        
+        qor_pp_module_interface(QOR_PIPELINE) virtual FlowState Write(size_t& unitsWritten, size_t unitsToWrite = 1 ) override;
         qor_pp_module_interface(QOR_PIPELINE) virtual void SetPlug(Element* pPlug) override;
         qor_pp_module_interface(QOR_PIPELINE) virtual Element* GetPlug() const override;
         qor_pp_module_interface(QOR_PIPELINE) virtual bool HasPlug();
-        qor_pp_module_interface(QOR_PIPELINE) virtual const char* Name() const override;        
+        qor_pp_module_interface(QOR_PIPELINE) virtual const char* Name() const override;
 
     protected:
-        
-        Plug* ActualPlug();
+
+        qor_pp_module_interface(QOR_PIPELINE) Plug* ActualPlug();
+        qor_pp_module_interface(QOR_PIPELINE) void ReportPlugFailure(Element* plug);
 
         Element* m_plug;
 
@@ -55,7 +56,7 @@ namespace qor{ namespace pipeline{
         }
 
     protected:
-        
+
         PlugType* m_Connector;
     };
 

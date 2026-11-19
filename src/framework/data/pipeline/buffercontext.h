@@ -14,11 +14,11 @@ namespace qor{ namespace pipeline{
     class BufferContext : public data::AbstractDataContext
     {
     public:
-        
+
         BufferContext(const Buffer* buffer) : m_buffer(const_cast<Buffer*>(buffer)){ }
 
         bool GetItem(pod_t*& data)
-        {            
+        {
             if(HasData())
             {
                 size_t itemCount = 1;
@@ -29,7 +29,7 @@ namespace qor{ namespace pipeline{
             {
                 data = nullptr;
                 return false;
-            }            
+            }
         }
 
         inline bool RejectItem()
@@ -67,10 +67,15 @@ namespace qor{ namespace pipeline{
             m_buffer->Reset();
             m_position = 0;
         }
-        
+
+        inline bool GetEOS()
+        {
+            return m_buffer->GetEOS();
+        }
+
     private:
-    
-        Buffer* m_buffer;        
+
+        Buffer* m_buffer;
         size_t m_position{0};
 
     };

@@ -6,6 +6,7 @@
 #include "filter.h"
 #include "src/qor/flyers/log/debug.h"
 #include "src/qor/flyers/interception/functioncontext.h"
+#include "src/qor/flyers/error/error.h"
 
 namespace qor{ namespace pipeline{
 
@@ -30,13 +31,17 @@ namespace qor{ namespace pipeline{
 
     void Filter::SetSource(Element* source)
     {
-        if(source->IsSource())
+        if(source && source->IsSource())
         {
             m_source = source;
             if(!m_source->HasSink())
             {
                 m_source->SetSink(this);
             }
+        }
+        else
+        {
+            continuable("Pipeline filter failure. Source is not of the correct type for this filter.");
         }
     }
 
@@ -52,13 +57,17 @@ namespace qor{ namespace pipeline{
 
     void Filter::SetSink(Element* sink)
     {
-        if(sink->IsSink())
+        if(sink && sink->IsSink())
         {
             m_sink = sink;
             if(!m_sink->HasSource())
             {
                 m_sink->SetSource(this);
             }
+        }
+        else
+        {
+            continuable("Pipeline filter failure. Sink is not of the correct type for this filter.");
         }
     }
 
@@ -83,20 +92,18 @@ namespace qor{ namespace pipeline{
     }
 
     //Pump up to the buffer capacity. In Pull mode the Sink owns the relevant buffer as it's pulling. In Push mode it's the Source.
-    size_t Filter::PumpSome()
+    FlowState Filter::PumpSome(size_t& unitsPumped)
     {
-        size_t unitsPumped = 0;
         size_t unitsToPump = GetFlowMode() == FlowMode::Pull ?
         ActualSink()->GetBuffer()->WriteCapacity() :
         ActualSource()->GetBuffer()->WriteCapacity();
-        PumpSome(unitsPumped, unitsToPump);
-        return unitsPumped;
+        return PumpSome(unitsPumped, unitsToPump);
     }
 
     //Pump up to the ammount requested.
     //In Pull mode this is a request to write that much into the sink. It will pull what it needs to achieve that
     //In Push mode this is a request to push that much from the source. What arrives at the sink will depend on any filters present
-    bool Filter::PumpSome(size_t& unitsPumped, size_t unitsToPump)
+    FlowState Filter::PumpSome(size_t& unitsPumped, size_t unitsToPump)
     {
         if(GetFlowMode() == FlowMode::Pull)
         {
@@ -109,112 +116,99 @@ namespace qor{ namespace pipeline{
     }
 
     //Keep pumping until the requests units have been pumped or the well is empty
-    //returns true if we got all the units we asked for without breaking the pipe
-    bool Filter::Pump(size_t& unitsPumped, size_t unitsToPump)
+    //returns Ok if we got all the units we asked for without breaking the pipe
+    FlowState Filter::Pump(size_t& unitsPumped, size_t unitsToPump)
     {
         qor_pp_ofcontext;
-        bool working = unitsToPump > 0 ? true : false;
-        while(working && unitsToPump > 0)
+        FlowState result = unitsToPump > 0 ? FlowState::Ok : FlowState::Empty;
+        while(ShouldContinue(result) && unitsToPump > 0)
         {
             size_t unitsPumpedAtOnce = 0;
             if(GetFlowMode() == FlowMode::Pull)
             {
-                //log::debug("Pulling for {0} units", unitsToPump);
-                working = ActualSink()->Write(unitsPumpedAtOnce, unitsToPump);
-                if(unitsPumpedAtOnce == 0)
-                {
-                    //log::debug("Nothing pulled");
-                    /*
-                    if(working)
-                    {
-                        log::debug("Will retry.");
-                    }
-                    */
-                    break;
-                }
-                //log::debug("Pulled for {0} units", unitsPumpedAtOnce);
+                result = ActualSink()->Write(unitsPumpedAtOnce, unitsToPump);
             }
             else
             {
-                //log::debug("Pushing up to {0} units", unitsToPump);
-                working = ActualSource()->Read(unitsPumpedAtOnce, unitsToPump);
-                if(unitsPumpedAtOnce == 0)
-                {
-                    //log::debug("Nothing pushed.");
-                    /*
-                    if(working)
-                    {
-                        log::debug("Will retry.");
-                    }
-                    */
-                    break;
-                }
-                //log::debug("Pushed {0} units", unitsPumpedAtOnce);
+                result = ActualSource()->Read(unitsPumpedAtOnce, unitsToPump);
             }
             unitsToPump -= unitsPumpedAtOnce;
             unitsPumped += unitsPumpedAtOnce;
         };
-        //log::debug("Pipeline is {0}.", working ? "active" : "deactivated");
-        return working;
+        return result;
     }
 
-    bool Filter::Read(size_t& unitsRead, size_t unitsToRead)
+    FlowState Filter::Read(size_t& unitsRead, size_t unitsToRead)
     {
         return (GetFlowMode() == FlowMode::Pull) ?
             (ReadFilter(unitsRead, unitsRead)) :
             ActualSource()->Read(unitsRead, unitsToRead);
     }
 
-    bool Filter::Write(size_t& unitsWritten, size_t unitsToWrite)
+    FlowState Filter::Write(size_t& unitsWritten, size_t unitsToWrite)
     {
-        return Pull(unitsWritten, unitsToWrite) ?
-        (
-            WriteFilter(unitsWritten, unitsWritten) ?
-                ActualSink()->Write(unitsWritten, unitsToWrite) : false
-        ) : false;
-
+        FlowState flowResult = Pull(unitsWritten, unitsToWrite);
+        if(IsProgress(flowResult))
+        {
+            flowResult = WriteFilter(unitsWritten, unitsWritten);
+            if(IsProgress(flowResult))
+            {
+                flowResult = ActualSink()->Write(unitsWritten, unitsToWrite);
+            }
+        }
+        return flowResult;
     }
 
-    bool Filter::Pull(size_t& unitsRead, size_t unitsToRead)
+    FlowState Filter::Pull(size_t& unitsRead, size_t unitsToRead)
     {
-        return (GetFlowMode() == FlowMode::Pull) ? ActualSource()->Read(unitsRead, unitsToRead) : true;
+        return (GetFlowMode() == FlowMode::Pull) ? ActualSource()->Read(unitsRead, unitsToRead) : FlowState::Ok;
     }
 
-    bool Filter::Push(size_t& unitsWritten, size_t unitsToWrite)
+    FlowState Filter::Push(size_t& unitsWritten, size_t unitsToWrite)
     {
-        return (GetFlowMode() == FlowMode::Push) ? ActualSink()->Write(unitsWritten, unitsToWrite) : true;
+        return (GetFlowMode() == FlowMode::Push) ? ActualSink()->Write(unitsWritten, unitsToWrite) : FlowState::Ok;
     }
 
-    bool Filter::Pump(size_t& unitsPumped, size_t unitsToPump, std::function<bool(size_t&, size_t)> filterFn)
+    FlowState Filter::Pump(size_t& unitsPumped, size_t unitsToPump, std::function<FlowState(size_t&, size_t)> filterFn)
     {
         if(GetFlowMode() == FlowMode::Pull)
         {
-            return Pull(unitsPumped, unitsToPump) ?
-            (
-                filterFn(unitsPumped, unitsPumped) ?
-                    Push(unitsPumped,unitsPumped) : false
-            ) : false;
+            FlowState flowResult = Pull(unitsPumped, unitsToPump);
+            if(IsProgress(flowResult))
+            {
+                flowResult = filterFn(unitsPumped, unitsPumped);
+                if(IsProgress(flowResult))
+                {
+                    flowResult = Push(unitsPumped, unitsToPump);
+                }
+            }
+            return flowResult;
         }
         else
         {
-            return filterFn(unitsPumped, unitsPumped) ?
-            (
-                Push(unitsPumped, unitsToPump) ?
-                    Pull(unitsPumped, unitsToPump) : false
-            ) : false;
+            FlowState flowResult = filterFn(unitsPumped, unitsPumped);
+            if(IsProgress(flowResult))
+            {
+                flowResult = Push(unitsPumped, unitsToPump);
+                if(IsProgress(flowResult))
+                {
+                    flowResult = Pull(unitsPumped, unitsToPump);
+                }
+            }
+            return flowResult;
         }
     }
 
-    bool Filter::ReadFilter(size_t& unitsProcessed, size_t unitsToProcess)
+    FlowState Filter::ReadFilter(size_t& unitsProcessed, size_t unitsToProcess)
     {
         unitsProcessed = unitsToProcess;
-        return true;
+        return FlowState::Ok;
     }
 
-    bool Filter::WriteFilter(size_t& unitsProcessed, size_t unitsToProcess)
+    FlowState Filter::WriteFilter(size_t& unitsProcessed, size_t unitsToProcess)
     {
         unitsProcessed = unitsToProcess;
-        return true;
+        return FlowState::Ok;
     }
 
     const char* Filter::Name() const

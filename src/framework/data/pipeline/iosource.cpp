@@ -32,6 +32,11 @@ namespace qor{ namespace pipeline{
         return dynamic_cast<pipeline::Plug*>(m_plug);
     }
 
+    void iosource_base::ReportPlugFailure(Element* /*plug*/)
+    {
+        continuable("Pipeline plug failure. Plug is not of the correct type for this iosource.");
+    }
+
     const char* iosource_base::Name() const
     {
         return "iosource_base";

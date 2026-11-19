@@ -53,7 +53,7 @@ namespace qor{ namespace pipeline{
     Element* Plug::GetSource() const { return nullptr; }
 
     bool Plug::IsPlug() { return true; }
-    
+
     bool Plug::Connect()
     {
         return false;
@@ -63,18 +63,12 @@ namespace qor{ namespace pipeline{
     {
     }
 
-    /*
-    bool Plug::HandlePendingConnectionResult(bool connected)
-    {
-        return connected;
-    }*/
-
     void Plug::OnConnected()
     {
         m_connected = true;
         ConnectedSignal();
     }
-    
+
     void Plug::OnConnectionError()
     {
         m_connected = false;

@@ -54,7 +54,6 @@ namespace qor{ namespace pipeline{
 
         virtual void OnConnected(void)
         {
-            //SetSyncObject(m_syncobject);	//Once connected always use the internal SyncObject for IO        
         }
 
         virtual void SetReadOnly()
@@ -79,12 +78,12 @@ namespace qor{ namespace pipeline{
 
         Source* ActualSource()
         {
-            return dynamic_cast<Source*>(m_source);
+            return m_source ? dynamic_cast<Source*>(m_source) : nullptr;
         }
 
         Sink* ActualSink()
         {
-            return dynamic_cast<Sink*>(m_sink);
+            return m_sink ? dynamic_cast<Sink*>(m_sink) : nullptr;
         }
 
         virtual void OnWriteCompleted(size_t error, size_t unitsWritten)

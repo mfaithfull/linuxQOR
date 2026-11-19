@@ -12,14 +12,14 @@ namespace qor{ namespace pipeline{
     {
     public:
 
-        virtual bool ReadFilter(size_t& unitsProcessed, size_t unitsToProcess);
-        virtual bool WriteFilter(size_t& unitsProcessed, size_t unitsToProcess);
+        virtual FlowState ReadFilter(size_t& unitsProcessed, size_t unitsToProcess);
+        virtual FlowState WriteFilter(size_t& unitsProcessed, size_t unitsToProcess);
         virtual bool Process( byte* dest, byte* source, size_t sourceUnits, size_t sourceUnitSize, size_t destUnitSize);
-        
+
     protected:
 
-        bool Copy(size_t& unitsProcessed, size_t unitsToProcess);
-        
+        FlowState Copy(size_t& unitsProcessed, size_t unitsToProcess);
+
     };
 
 }}//qor::pipeline

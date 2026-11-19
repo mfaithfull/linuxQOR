@@ -64,7 +64,7 @@ namespace qor{ namespace pipeline{
         }
 
         virtual void SetCapacity(size_t itemCount)
-        {   
+        {
             m_sourceBuffer.SetCapacity(itemCount);
             m_sinkBuffer.SetCapacity(itemCount);
         }
@@ -80,8 +80,8 @@ namespace qor{ namespace pipeline{
         }
 
         virtual size_t WriteAcknowledge(size_t& itemCount)
-        {            
-            m_sourceBuffer.WriteAcknowledge(itemCount);            
+        {
+            m_sourceBuffer.WriteAcknowledge(itemCount);
             //Process data to sink buffer
             pod_t* data = m_sourceBuffer.ReadRequest(itemCount);
             size_t writeCount = 0;
@@ -113,6 +113,7 @@ namespace qor{ namespace pipeline{
                 {
                     Filter(space, data, itemCount, writeCount);
                     m_sinkBuffer.WriteAcknowledge(writeCount);
+                    m_sinkBuffer.SetEOS(m_sourceBuffer.GetEOS());
                     if(writeCount > 0)
                     {
                         return true;
@@ -123,7 +124,7 @@ namespace qor{ namespace pipeline{
         }
 
         PODBuffer<pod_t> m_sourceBuffer;
-        PODBuffer<pod_t> m_sinkBuffer;        
+        PODBuffer<pod_t> m_sinkBuffer;
     };
 
 }}//qor::pipeline

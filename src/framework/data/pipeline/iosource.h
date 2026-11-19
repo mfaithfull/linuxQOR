@@ -7,7 +7,7 @@
 #include "src/framework/data/pipeline/source.h"
 #include "src/framework/data/pipeline/plug.h"
 
-namespace qor{ namespace pipeline{ 
+namespace qor{ namespace pipeline{
 
     class qor_pp_module_interface_gcc(QOR_PIPELINE) iosource_base : public Source
     {
@@ -22,9 +22,10 @@ namespace qor{ namespace pipeline{
         qor_pp_module_interface(QOR_PIPELINE) virtual const char* Name() const override;
 
     protected:
-        
+
         qor_pp_module_interface(QOR_PIPELINE) virtual size_t ReadBytes(byte* space, size_t bytesToRead) override;
         qor_pp_module_interface(QOR_PIPELINE) Plug* ActualPlug();
+        qor_pp_module_interface(QOR_PIPELINE) void ReportPlugFailure(Element* plug);
 
         Element* m_plug;
 
@@ -39,18 +40,18 @@ namespace qor{ namespace pipeline{
 
         inline virtual ~iosource() = default;
 
-        virtual void SetPlug(Element* pPlug)
+        virtual void SetPlug(Element* plug)
         {
-            iosource_base::SetPlug(pPlug);
+            iosource_base::SetPlug(plug);
             m_Connector = dynamic_cast<PlugType*>(m_plug);
             if(m_plug == nullptr)
             {
-                //TODO: Wrong type of plug
+                ReportPlugFailure(plug);
             }
         }
 
     protected:
-        
+
         PlugType* m_Connector;
     };
 

@@ -212,29 +212,30 @@ namespace qor{ namespace pipeline{
     {
     }
 
-    bool Pipeline::Pump(size_t& unitsPumped, size_t unitsToPump)
-    {
-        return Filter::Pump(unitsPumped, unitsToPump);
-    }
-
-    size_t Pipeline::PumpAll()
+    FlowState Pipeline::PumpAll(size_t& unitsPumped)
     {
         CheckComplete();
-        size_t unitsPumped = 0;
         size_t unitsToPump = 0;
+        FlowState flowResult = FlowState::Ok;
         do
         {
             unitsToPump = m_flowmode == FlowMode::Push ? m_source->GetBuffer()->WriteCapacity() : m_sink->GetBuffer()->WriteCapacity();
-            //log::debug("Capacity for {0} units.", unitsToPump);
             if(unitsToPump == 0)
             {
+                flowResult = FlowState::Stalled;
                 log::debug("Buffer full. Pipeline stalled.");
             }
-        } while (unitsToPump > 0 && Filter::Pump(unitsPumped, unitsToPump));
-        return unitsPumped;
+            else
+            {
+                size_t unitsPumpedThisTime = 0;
+                flowResult = Filter::Pump(unitsPumpedThisTime, unitsToPump);
+                unitsPumped += unitsPumpedThisTime;
+            }
+        } while (ShouldContinue(flowResult) && unitsToPump > 0);
+        return flowResult;
     }
 
-    bool Pipeline::PumpOne()
+    FlowState Pipeline::PumpOne()
     {
         size_t unitsPumped = 0;
         size_t unitsToPump = 1;

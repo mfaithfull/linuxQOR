@@ -46,6 +46,7 @@ namespace qor{ namespace pipeline{
             m_readEnd = src.m_readEnd;
             m_writeBegin = src.m_writeBegin;
             m_writeEnd = src.m_writeEnd;
+            m_EOS = src.m_EOS;
         }
         return *this;
     }
@@ -65,6 +66,7 @@ namespace qor{ namespace pipeline{
         m_readEnd = 0;
         m_writeBegin = 0;
         m_writeEnd = 0;
+        m_EOS = false;
         if(itemCount != 0 && itemCount != m_allocationCount)
         {   //Only reallocate if the size actually changes
             SetCapacity(itemCount);
@@ -152,6 +154,16 @@ namespace qor{ namespace pipeline{
     {
         fatal("Empty base called. Please override byte* ReadRequest(size_t&); in your pipeline::Buffer derived class.");
         return nullptr;
+    }
+
+    void Buffer::SetEOS(bool EoS)
+    {
+        m_EOS = EoS;
+    }
+
+    bool Buffer::GetEOS() const
+    {
+        return m_EOS;
     }
 
 }}//qor::pipeline

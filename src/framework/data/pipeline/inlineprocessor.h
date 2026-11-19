@@ -13,7 +13,7 @@ namespace qor{ namespace pipeline{
     class InlineProcessor : public Buffer
     {
     public:
-    
+
         InlineProcessor(size_t inItemCount = 0, size_t outItemCount = 1) : Buffer(sizeof(in_t), 1),
             m_sourceBuffer(inItemCount),
             m_sinkBuffer(outItemCount)
@@ -66,19 +66,19 @@ namespace qor{ namespace pipeline{
         }
 
         virtual void SetCapacity(size_t itemCount)
-        {   
+        {
             SetInCapacity(itemCount);
             SetOutCapacity(itemCount);
         }
 
         virtual void SetInCapacity(size_t itemCount)
-        {   
-            m_sourceBuffer.SetCapacity(itemCount);            
+        {
+            m_sourceBuffer.SetCapacity(itemCount);
         }
 
         virtual void SetOutCapacity(size_t itemCount)
-        {   
-            m_sinkBuffer.SetCapacity(itemCount);            
+        {
+            m_sinkBuffer.SetCapacity(itemCount);
         }
 
         virtual void Reset(size_t inItemCount, size_t outItemCount = 1)
@@ -108,10 +108,11 @@ namespace qor{ namespace pipeline{
         }
 
         virtual size_t WriteAcknowledge(size_t& itemCount)
-        {            
+        {
             m_sourceBuffer.WriteAcknowledge(itemCount);
 
             Process(itemCount);
+            m_sinkBuffer.SetEOS(m_sourceBuffer.GetEOS());
 
             return m_sourceBuffer.WriteCapacity();
         }
@@ -136,7 +137,7 @@ namespace qor{ namespace pipeline{
         virtual void Process(size_t& itemCount) = 0;
 
         PODBuffer<in_t> m_sourceBuffer;
-        PODBuffer<out_t> m_sinkBuffer;        
+        PODBuffer<out_t> m_sinkBuffer;
     };
 
 }}//qor::pipeline

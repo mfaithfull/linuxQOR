@@ -56,7 +56,7 @@ namespace qor{ namespace pipeline{
         //a Source can't have a source. Do nothing
     }
 
-    Element* Source::GetSink() const 
+    Element* Source::GetSink() const
     {
         return m_sink;
     }
@@ -66,9 +66,14 @@ namespace qor{ namespace pipeline{
         return m_sink != nullptr;
     }
 
-    bool Source::Read(size_t& unitsRead, size_t unitsToRead)
+    FlowState Source::Read(size_t& unitsRead, size_t unitsToRead)
     {
-        return Pull(unitsRead, unitsToRead) ? Push(unitsRead, unitsRead) : false;
+        FlowState flowResult = Pull(unitsRead, unitsToRead);
+        if(IsProgress(flowResult))
+        {
+            flowResult = Push(unitsRead, unitsRead);
+        }
+        return flowResult;
     }
 
     void Source::OnReadSuccess(size_t unitsRead)
@@ -84,6 +89,11 @@ namespace qor{ namespace pipeline{
     void Source::OnEndOfData()
     {
         EndOfDataSignal();
+        auto buffer = GetBuffer();
+        if(buffer)
+        {
+            buffer->SetEOS(true);
+        }
     }
 
     bool Source::IsSource()
@@ -143,16 +153,16 @@ namespace qor{ namespace pipeline{
         return false;
     }
 
-    bool Source::Push(size_t& unitsRead, size_t unitsToRead)
+    FlowState Source::Push(size_t& unitsRead, size_t unitsToRead)
     {
-        return ( GetFlowMode() == FlowMode::Push ) ? (ActualSink()->Write(unitsRead, unitsToRead) && (unitsRead > 0)) : true;
+        return ( GetFlowMode() == FlowMode::Push ) ? (ActualSink()->Write(unitsRead, unitsToRead)) : FlowState::Ok;
     }
 
-    bool Source::Pull(size_t& unitsRead, size_t unitsToRead)
+    FlowState Source::Pull(size_t& unitsRead, size_t unitsToRead)
     {
         if(!unitsToRead)
         {
-            return true;
+            return FlowState::Empty;
         }
         Buffer* buffer = GetBuffer();
         if(buffer)
@@ -162,7 +172,7 @@ namespace qor{ namespace pipeline{
             {
                 log::debug("Buffer capacity: {0}, Write capacity: {1}, Read capacity: {2}, Unit size: {3}", buffer->Capacity(), buffer->WriteCapacity(), buffer->ReadCapacity(), buffer->GetUnitSize());
                 continuable("Pipeline stall. No space in source buffer.");
-                return false;
+                return FlowState::Stalled;
             }
 
             size_t bytesRead = ReadBytes(space, buffer->GetUnitSize() * unitsToRead);
@@ -171,16 +181,17 @@ namespace qor{ namespace pipeline{
                 unitsRead = bytesRead / buffer->GetUnitSize();
                 buffer->WriteAcknowledge(unitsRead);
                 OnReadSuccess(unitsRead);
+                return FlowState::Ok;
             }
             else
             {
                 OnEndOfData();
+                return FlowState::EndOfStream;
             }
-            return true;
         }
         else
         {
-            return false;
+            return FlowState::Error;
         }
     }
 
@@ -200,10 +211,10 @@ namespace qor{ namespace pipeline{
         return *this;
     }
 
-    bool NullSource::Read(size_t& unitsRead, size_t unitsToRead)
+    FlowState NullSource::Read(size_t& unitsRead, size_t unitsToRead)
     {
         unitsRead = unitsToRead;
-        return true;
+        return FlowState::Ok;
     }
 
 

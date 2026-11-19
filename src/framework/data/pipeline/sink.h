@@ -5,6 +5,7 @@
 #define QOR_PP_H_PIPELINE_SINK
 
 #include "element.h"
+#include "flow.h"
 #include "src/framework/event/signals/signal.h"
 
 namespace qor{ namespace pipeline{
@@ -24,11 +25,11 @@ namespace qor{ namespace pipeline{
         qor_pp_module_interface(QOR_PIPELINE) virtual ~Sink();
         qor_pp_module_interface(QOR_PIPELINE) Sink( const Sink& src);
         qor_pp_module_interface(QOR_PIPELINE) Sink& operator = (const Sink& src);
-        
+
         qor_pp_module_interface(QOR_PIPELINE) virtual void SetSource(Element* source) override;
         qor_pp_module_interface(QOR_PIPELINE) virtual Element* GetSource() const override;
         qor_pp_module_interface(QOR_PIPELINE) virtual bool HasSource() override;
-        qor_pp_module_interface(QOR_PIPELINE) virtual bool Write(size_t& unitsWritten, size_t unitstoWrite = 1 );
+        qor_pp_module_interface(QOR_PIPELINE) virtual FlowState Write(size_t& unitsWritten, size_t unitstoWrite = 1 );
         qor_pp_module_interface(QOR_PIPELINE) virtual void OnWriteSuccess(size_t unitsWritten);
         qor_pp_module_interface(QOR_PIPELINE) virtual void OnWriteError(size_t error, size_t unitsWritten);
         qor_pp_module_interface(QOR_PIPELINE) virtual bool IsSink() override;
@@ -44,8 +45,8 @@ namespace qor{ namespace pipeline{
         Element* m_source;
         qor_pp_module_interface(QOR_PIPELINE) Source* ActualSource();
 
-        qor_pp_module_interface(QOR_PIPELINE) virtual bool Push(size_t& unitsWritten, size_t unitsToWrite);
-        qor_pp_module_interface(QOR_PIPELINE) virtual bool Pull(size_t& unitsWritten, size_t unitsToWrite);
+        qor_pp_module_interface(QOR_PIPELINE) virtual FlowState Push(size_t& unitsWritten, size_t unitsToWrite);
+        qor_pp_module_interface(QOR_PIPELINE) virtual FlowState Pull(size_t& unitsWritten, size_t unitsToWrite);
         qor_pp_module_interface(QOR_PIPELINE) virtual size_t WriteBytes(byte* data, size_t bytesToWrite);
 
     };
@@ -53,10 +54,10 @@ namespace qor{ namespace pipeline{
     class qor_pp_module_interface_gcc(QOR_PIPELINE) NullSink : public Sink
     {
     public:
-        qor_pp_module_interface(QOR_PIPELINE) NullSink();        
+        qor_pp_module_interface(QOR_PIPELINE) NullSink();
         qor_pp_module_interface(QOR_PIPELINE) virtual ~NullSink();
         qor_pp_module_interface(QOR_PIPELINE) NullSink& operator = (const NullSink&);
-        qor_pp_module_interface(QOR_PIPELINE) virtual bool Write(size_t& unitsWritten, size_t unitsToWrite = 1 );
+        qor_pp_module_interface(QOR_PIPELINE) virtual FlowState Write(size_t& unitsWritten, size_t unitsToWrite = 1 );
     };
 
 }}//qor::pipeline
