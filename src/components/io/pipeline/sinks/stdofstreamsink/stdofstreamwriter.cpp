@@ -5,7 +5,7 @@
 #include "stdofstreamwriter.h"
 #include "src/framework/io/filesystem/filesystem.h"
 
-namespace qor{ namespace io{ namespace components{ 
+namespace qor{ namespace io{ namespace components{
 
     stdofstreamWriter::stdofstreamWriter() : pipeline::Pipeline(), m_Setup(false) { }
 
@@ -65,8 +65,8 @@ namespace qor{ namespace io{ namespace components{
         m_Setup = true;
     }
 
-    bool stdofstreamWriter::Write(size_t& unitsWritten, size_t unitsToWrite)
-    {        
+    pipeline::FlowState stdofstreamWriter::Write(size_t& unitsWritten, size_t unitsToWrite)
+    {
         if(!m_Setup)
         {
             Setup();
@@ -74,12 +74,12 @@ namespace qor{ namespace io{ namespace components{
         return m_sink.Write(unitsWritten, unitsToWrite);
     }
 
-    bool stdofstreamWriter::Write(const std::string& strData)
+    pipeline::FlowState stdofstreamWriter::Write(const std::string& strData)
     {
-        size_t unitsWritten = 0;        
-        
+        size_t unitsWritten = 0;
+        pipeline::FlowState flowResult = pipeline::FlowState::Ok;
         do
-        {            
+        {
             size_t unitsToWrite = strData.length() - unitsWritten;
             if(unitsToWrite > 0)
             {
@@ -87,18 +87,15 @@ namespace qor{ namespace io{ namespace components{
                 byte* space = m_buffer.WriteRequest(unitsToWrite);
                 memcpy( space, strData.c_str() + unitsWritten, unitsToWrite * m_buffer.GetUnitSize());
                 m_buffer.WriteAcknowledge(unitsToWrite);
-                if(!Write(unitsWrittenAtOnce, unitsToWrite))
+                flowResult = m_sink.Write(unitsWrittenAtOnce, unitsToWrite);
+                if(pipeline::IsTerminal(flowResult))
                 {
-                    return false;
-                }
-                if(unitsWrittenAtOnce == 0)
-                {
-                    break;
+                    return flowResult;
                 }
                 unitsWritten += unitsWrittenAtOnce;
             }
         }while(unitsWritten < strData.length());
-        return true;
+        return flowResult;
     }
 
 }}}//qor::io::components

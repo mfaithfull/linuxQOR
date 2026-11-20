@@ -11,7 +11,7 @@
 #include "src/components/io/pipeline/connectors/stdfstreamconnector/stdifstreamconnector.h"
 #include "stdofstreamsink.h"
 
-namespace qor{ namespace io{ namespace components{ 
+namespace qor{ namespace io{ namespace components{
 
     class qor_pp_module_interface(QOR_STDOFSTREAMSINK) stdofstreamWriter : public pipeline::Pipeline
     {
@@ -25,12 +25,12 @@ namespace qor{ namespace io{ namespace components{
         void SetFile(io::filesystem::Index& fileIndex);
         void SetBufferCapacity(size_t itemCount);
 
-        virtual bool Write(size_t& unitsWritten, size_t unitstoWrite);
-        bool Write(const std::string& strData);
+        virtual pipeline::FlowState Write(size_t& unitsWritten, size_t unitstoWrite);
+        pipeline::FlowState Write(const std::string& strData);
 
     protected:
-        
-        virtual bool Read(size_t& /*unitsRead*/, size_t /*unitsToRead*/ = 1) { return false; }
+
+        virtual pipeline::FlowState Read(size_t& /*unitsRead*/, size_t /*unitsToRead*/ = 1) { return pipeline::FlowState::Empty; }
         void Setup();
         bool m_Setup;
         pipeline::ByteBuffer m_buffer;
