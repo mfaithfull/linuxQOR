@@ -6,7 +6,7 @@
 #include "stdoutsink.h"
 #include "src/framework/data/pipeline/source.h"
 
-namespace qor{ namespace io{ namespace components{ 
+namespace qor{ namespace io{ namespace components{
 
     StdOutSink::StdOutSink() = default;
 
@@ -24,23 +24,27 @@ namespace qor{ namespace io{ namespace components{
     }
 
     //push the requested amount of data out of stdout
-    bool StdOutSink::Push(size_t& unitsWritten, size_t unitsToWrite)
+    pipeline::FlowState StdOutSink::Push(size_t& unitsWritten, size_t unitsToWrite)
     {
         pipeline::Buffer* buffer = GetBuffer();
         if(buffer)
         {
             byte* pData = reinterpret_cast<byte*>(buffer->ReadRequest(unitsToWrite));
-            size_t unitSize = buffer->GetUnitSize();							        //The Buffer knows the Unit size in bytes
-            size_t bytesWritten = fwrite(pData, unitSize, unitsToWrite, stdout);
-            if( bytesWritten > 0 )
+            size_t unitSize = buffer->GetUnitSize();
+            unitsWritten = fwrite(pData, unitSize, unitsToWrite, stdout);
+            buffer->ReadAcknowledge(unitsWritten);
+            if( unitsWritten == unitsToWrite )
             {
-                unitsWritten = bytesWritten / unitSize;
-                buffer->ReadAcknowledge(unitsWritten);
-                OnWriteSuccess(unitsWritten);                
-                return true;
+                OnWriteSuccess(unitsWritten);
+                return pipeline::FlowState::Ok;
+            }
+            else
+            {
+                OnWriteError(errno, unitsWritten);
+                return pipeline::FlowState::Error;
             }
         }
-        return false;
+        return pipeline::FlowState::Error;
     }
-    
+
 }}}//qor::io::components

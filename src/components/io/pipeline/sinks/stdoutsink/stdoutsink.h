@@ -6,7 +6,7 @@
 
 #include "src/framework/data/pipeline/sink.h"
 
-namespace qor{ namespace io{ namespace components{ 
+namespace qor{ namespace io{ namespace components{
 
     class qor_pp_module_interface_gcc(QOR_STDOUTSINK) StdOutSink : public pipeline::Sink
     {
@@ -18,8 +18,8 @@ namespace qor{ namespace io{ namespace components{
         qor_pp_module_interface(QOR_STDOUTSINK) virtual ~StdOutSink();
 
     private:
-        
-        bool Push(size_t& unitsWritten, size_t unitstoWrite);
+
+        pipeline::FlowState Push(size_t& unitsWritten, size_t unitstoWrite);
 
     };
 
