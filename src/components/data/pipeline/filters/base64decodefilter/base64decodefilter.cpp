@@ -4,22 +4,22 @@
 #include "src/configuration/configuration.h"
 #include "base64decodefilter.h"
 
-namespace qor{ namespace pipeline{ namespace components{ 
+namespace qor{ namespace pipeline{ namespace components{
 
     Base64DecodeFilter::Base64DecodeFilter() = default;
     Base64DecodeFilter::~Base64DecodeFilter() = default;
 
-    bool Base64DecodeFilter::ReadFilter(size_t& unitsProcessed, size_t unitsToProcess)
+    pipeline::FlowState Base64DecodeFilter::ReadFilter(size_t& unitsProcessed, size_t unitsToProcess)
     {
         return Decode(unitsProcessed, unitsToProcess);
     }
 
-    bool Base64DecodeFilter::WriteFilter(size_t& unitsProcessed, size_t unitsToProcess)
+    pipeline::FlowState Base64DecodeFilter::WriteFilter(size_t& unitsProcessed, size_t unitsToProcess)
     {
         return Decode(unitsProcessed, unitsToProcess);
     }
 
-    static unsigned int pos_of_char(const unsigned char chr) 
+    static unsigned int pos_of_char(const unsigned char chr)
     {
         if      (chr >= 'A' && chr <= 'Z') return chr - 'A';
         else if (chr >= 'a' && chr <= 'z') return chr - 'a' + ('Z' - 'A')               + 1;
@@ -33,15 +33,35 @@ namespace qor{ namespace pipeline{ namespace components{
         return 0;
     }
 
-    bool Base64DecodeFilter::Decode(size_t& unitsProcessed, size_t unitsToProcess)
+    pipeline::FlowState Base64DecodeFilter::Decode(size_t& unitsProcessed, size_t unitsToProcess)
     {
+        pipeline::FlowState flowResult = pipeline::FlowState::Empty;
+
+        if(unitsToProcess == 0)
+        {
+            unitsProcessed = 0;
+            return flowResult;
+        }
+
         auto sourceBuffer = ActualSource()->GetBuffer();
         auto sinkBuffer = ActualSink()->GetBuffer();
-        if(sourceBuffer && sinkBuffer && unitsToProcess)
+        if(sourceBuffer && sinkBuffer)
         {
             byte* data = sourceBuffer->ReadRequest(unitsToProcess);
+            if(unitsToProcess == 0)
+            {
+                unitsProcessed = 0;
+                flowResult = pipeline::FlowState::Stalled;
+                return flowResult;
+            }
             size_t output_space = unitsToProcess / 4 * 3;
             byte* space = sinkBuffer->WriteRequest(output_space);
+            if(output_space == 0)
+            {
+                unitsProcessed = 0;
+                flowResult = pipeline::FlowState::Stalled;
+                return flowResult;
+            }
             size_t index = 0;
             size_t outindex = 0;
             while( index < (unitsToProcess-1) && outindex < output_space)
@@ -68,9 +88,9 @@ namespace qor{ namespace pipeline{ namespace components{
             sinkBuffer->WriteAcknowledge(outindex);
             sourceBuffer->ReadAcknowledge(index);
             unitsProcessed = outindex;
-            return true;
+            flowResult = pipeline::FlowState::Ok;
         }
-        return false;
+        return flowResult;
     }
 
 }}}//qor::pipeline::components

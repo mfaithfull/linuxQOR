@@ -15,10 +15,10 @@ namespace qor{ namespace pipeline{ namespace components{
         Base64DecodeFilter();
         virtual ~Base64DecodeFilter();
 
-        virtual bool ReadFilter(size_t& unitsProcessed, size_t unitsToProcess);
-        virtual bool WriteFilter(size_t& unitsProcessed, size_t unitsToProcess);
-        virtual bool Decode(size_t& unitsProcessed, size_t unitsToProcess);
-                
+        virtual pipeline::FlowState ReadFilter(size_t& unitsProcessed, size_t unitsToProcess);
+        virtual pipeline::FlowState WriteFilter(size_t& unitsProcessed, size_t unitsToProcess);
+        virtual pipeline::FlowState Decode(size_t& unitsProcessed, size_t unitsToProcess);
+
     };
 
 }}}//qor::pipeline::components
