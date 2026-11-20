@@ -5,7 +5,7 @@
 #include "stdifstreamreader.h"
 #include "src/framework/io/filesystem/filesystem.h"
 
-namespace qor{ namespace io{ namespace components{ 
+namespace qor{ namespace io{ namespace components{
 
     stdifstreamReader::stdifstreamReader() : pipeline::Pipeline(), m_Setup(false){ }
 
@@ -69,8 +69,8 @@ namespace qor{ namespace io{ namespace components{
         m_Setup = true;
     }
 
-    bool stdifstreamReader::Read(size_t& unitsRead, size_t unitsToRead)
-    {        
+    pipeline::FlowState stdifstreamReader::Read(size_t& unitsRead, size_t unitsToRead)
+    {
         if(!m_Setup)
         {
             Setup();
@@ -82,12 +82,12 @@ namespace qor{ namespace io{ namespace components{
     {
         size_t unitsReadAtOnce = 0;
         do
-        {            
+        {
             unitsReadAtOnce = 0;
             size_t unitsToRead = m_buffer.WriteCapacity();
             Read(unitsReadAtOnce, unitsToRead);
             unitsRead += unitsReadAtOnce;
-            size_t unitsToProcess = unitsReadAtOnce;            
+            size_t unitsToProcess = unitsReadAtOnce;
             byte* data = m_buffer.ReadRequest(unitsToProcess);
             size_t bytesToProcess = unitsToProcess * m_buffer.GetUnitSize();
             size_t bytesProcessed = process(data, bytesToProcess);

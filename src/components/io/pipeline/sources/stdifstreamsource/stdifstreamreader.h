@@ -11,7 +11,7 @@
 #include "src/components/io/pipeline/connectors/stdfstreamconnector/stdifstreamconnector.h"
 #include "stdifstreamsource.h"
 
-namespace qor{ namespace io{ namespace components{ 
+namespace qor{ namespace io{ namespace components{
 
     class qor_pp_module_interface(QOR_STDIFSTREAMSOURCE) stdifstreamReader : public pipeline::Pipeline
     {
@@ -28,13 +28,13 @@ namespace qor{ namespace io{ namespace components{
         void SetFile(io::filesystem::Index& fileIndex);
         void SetBufferCapacity(size_t itemCount);
 
-        virtual bool Read(size_t& unitsRead, size_t unitsToRead);
+        virtual pipeline::FlowState Read(size_t& unitsRead, size_t unitsToRead);
         virtual void ReadAll(size_t& unitsRead, ProcessDataFn&& f);
         std::string Read();
 
     protected:
-        
-        virtual bool Write(size_t& /*unitsWritten*/, size_t /*unitstoWrite*/ = 1) { return false; }
+
+        virtual pipeline::FlowState Write(size_t& /*unitsWritten*/, size_t /*unitstoWrite*/ = 1) { return pipeline::FlowState::Error; }
         void Setup();
         bool m_Setup;
         pipeline::ByteBuffer m_buffer;
