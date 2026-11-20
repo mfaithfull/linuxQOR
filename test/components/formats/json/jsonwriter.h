@@ -50,7 +50,9 @@ namespace qor {
             //one is truncated before anything is written to it.
             qor::io::components::FileConnector sinkConnector(outFile, m_buffer, qor::io::OpenFor::WriteOnly, qor::io::WithFlags::None);
             qor::pipeline::components::GeneratorSource<JSONPartStateT> source(m_buffer, model);
-            return qor::pipeline::Pipeline(source, sinkConnector, qor::pipeline::Element::FlowMode::Push).Connect().PumpAll();
+            size_t dataSize = 0;
+            qor::pipeline::Pipeline(source, sinkConnector, qor::pipeline::Element::FlowMode::Push).Connect().PumpAll(dataSize);
+            return dataSize;
         }
 
         //The buffer both ends of the pipeline share.

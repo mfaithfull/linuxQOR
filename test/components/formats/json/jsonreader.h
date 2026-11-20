@@ -26,10 +26,11 @@ public:
     }
 
     qor::ref_of<JSONModelObjectT>::type operator()(const qor::pipeline::Plug& sourceConnector)
-    {           
+    {
         m_filter.Reset(128,128);
-        m_sink.Reset();        
-        size_t unitsPumped = qor::pipeline::Pipeline(sourceConnector, m_sink, qor::pipeline::Element::Push).Connect().PumpAll();
+        m_sink.Reset();
+        size_t unitsPumped = 0;
+        qor::pipeline::Pipeline(sourceConnector, m_sink, qor::pipeline::Element::Push).Connect().PumpAll(unitsPumped);
         if(unitsPumped > 0)
         {
             m_sink.Parser().FinalParse();
@@ -66,10 +67,11 @@ public:
     }
 
     qor::ref_of<qor::data::model::json::Object>::type operator()(const qor::pipeline::Plug& sourceConnector)
-    {           
+    {
         m_filter.Reset(128,128);
         m_sink.Reset();
-        [[maybe_unused]] size_t unitsPumped = qor::pipeline::Pipeline(sourceConnector, m_sink, qor::pipeline::Element::Push).Connect().PumpAll();
+        size_t unitsPumped = 0;
+        qor::pipeline::Pipeline(sourceConnector, m_sink, qor::pipeline::Element::Push).Connect().PumpAll(unitsPumped);
         m_sink.Parser().FinalParse();
         auto finalNode = m_sink.Parser().PopNode();
         return finalNode.AsRef<qor::data::parser::json::ObjectNode>()->GetObject();
