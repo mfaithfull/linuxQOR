@@ -37,8 +37,8 @@ carries it as "Experimental" - as Experimental as its dependency `qor_generator`
 - Shape: `BaseGeneratorSource : public pipeline::Source` (`:16`) in
   `qor::pipeline::components` (`:14`) - the sink-family namespace, not datasource's
   `qor::pipeline` anomaly; marking is the MSVC form `qor_pp_module_interface(QOR_GENERATORSOURCE)`
-  (`:16`) paired with the compile definition `QOR_GENERATORSOURCE` (`CMakeLists.txt:8`),
-  with no individually marked members (datasource carries seven).
+   (`:16`) paired with the compile definition `QOR_GENERATORSOURCE` (`CMakeLists.txt:8`),
+   with no individually marked members (datasource carries eight).
 - The dll is a base-class holder: `add_library` (`CMakeLists.txt:3`) compiles only the
   bootstrap and the three `BaseGeneratorSource` members; `GeneratorSource<TObjectState>`
   (`:38`) is header-only throughout, and the only in-tree instantiation is
