@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSL-1.0
 
 #include "src/configuration/configuration.h"
+#include "src/qor/flyers/error/error.h"
 #include "datasink.h"
 
 namespace qor{ namespace pipeline {
@@ -9,7 +10,7 @@ namespace qor{ namespace pipeline {
     DataSink::DataSink() = default;
     DataSink::~DataSink() = default;
 
-    void DataSink::SetCallback(Delegate<bool(size_t&, size_t)>& callback)
+    void DataSink::SetCallback(Delegate<pipeline::FlowState(size_t&, size_t)>& callback)
     {
         m_callBack = callback;
     }
@@ -43,27 +44,36 @@ namespace qor{ namespace pipeline {
     }
 
     //push the requested amount of data from the buffer to the sink
-    //This is the sink so the implementation reduces to returning
-    //the amount of data already in the buffer.
-    bool DataSink::Push(size_t& unitsWritten, size_t unitsToWrite)
+    //This is the sink so the implementation reduces to returning the amount of data already in the buffer.
+    pipeline::FlowState DataSink::Push(size_t& unitsWritten, size_t unitsToWrite)
     {
+        pipeline::FlowState flowResult = FlowState::Empty;
         if(unitsToWrite > 0)
         {
             Buffer* buffer = GetBuffer();
             if(buffer)
             {
                 unitsWritten = std::min(unitsToWrite, buffer->ReadCapacity());
-                return true;
+                if(unitsWritten > 0)
+                {
+                    flowResult = FlowState::Ok;
+                }
+                else if(buffer->GetEOS())
+                {
+                    flowResult = FlowState::EndOfStream;
+                }
+                else
+                {
+                    flowResult = FlowState::Stalled;
+                }
             }
             else
             {
-                return false;
+                serious("Pipeline sink failure. No buffer is set for this sink.");
+                flowResult = pipeline::FlowState::Error;
             }
         }
-        else
-        {
-            return true;
-        }
+        return flowResult;
     }
 
     bool DataSink::ExtractBufferData(size_t size, byte* space, size_t byteCount, size_t& totalRead)
