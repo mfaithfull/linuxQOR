@@ -4,16 +4,19 @@ PageType: module
 Title: "qor_socketconnector"
 Target: qor_socketconnector
 Status: current
-LastVerified: 2026-11-18
-Claims: 20
-Summary: "The one connector with real consumers: judge-green dll, used by netclient, netserver and ten examples; the Connector doubles as Plug and ISocket and can adopt an accepted socket, but the connect path tries only the first resolved address, silently discards nodelay/v6only/timeout, and the deprecated SocketWriter still stubs out byte-order conversion."
+LastVerified: 2026-11-20
+Claims: 21
+Summary: "The one connector with real consumers: judge-green dll, used by netclient, netserver and ten examples; the Connector doubles as Plug and ISocket and can adopt an accepted socket, but the connect path tries only the first resolved address, silently discards nodelay/v6only/timeout, and the deprecated SocketReader/SocketWriter halves now speak pipeline::FlowState at the 618630c394 pin while SocketWriter still stubs out byte-order conversion."
 Anchors:
   - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector, symbol: qor_socketconnector, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/CMakeLists.txt, symbol: qor_socketconnector, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/socketconnector.h, symbol: SocketConnector, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/socketconnector.cpp, symbol: AttemptConnections, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/socketwriter.h, symbol: SocketWriter, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/pipeline/connectors/CMakeLists.txt, symbol: add_subdirectory, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/CMakeLists.txt, anchor: commit:618630c394eb59bd5545145404cf63ee205f2c24, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/socketconnector.h, symbol: SocketConnector, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/socketconnector.cpp, symbol: AttemptConnections, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/socketwriter.h, symbol: SocketWriter, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/connectors/CMakeLists.txt, symbol: add_subdirectory, verified: 2026-11-20 }
+Sources:
+  - hook-618630c394-qor_socketconnector
 Judges:
   - cmake --build cmakebuild --target qor_socketconnector --parallel 8
 ---
@@ -21,8 +24,8 @@ Judges:
 # qor_socketconnector
 
 The connector family's workhorse: configured at `connectors/CMakeLists.txt:1`,
-judge-green on 18 Nov 2026 (exit 0, 1,122,816-byte dll stamped 11:42 against
-a newest source of 15 Oct), and the only sibling with consumers - 16
+judge-green on 20 Nov 2026 (exit 0, 1,122,816-byte dll stamped 07:43:18 against
+a newest source of 07:42:53 - fresh over the FlowState edits), and the only sibling with consumers - 16
 `qor_socketconnector` lines across 13 CMakeLists: ten example directories,
 plus `qor_netclient` (`src/components/io/network/client/CMakeLists.txt:15`),
 `qor_netserver` (`src/components/io/network/server/CMakeLists.txt:15`) and
@@ -60,13 +63,24 @@ the never-configured ghost `qor_socketclient` (its `CMakeLists.txt:14`).
   else takes the configured family and flags verbatim (`:91-97`).
 - The deprecated half is real code with stubbed intent: `SocketWriter`'s
   `HToN` specializations for 16/32/64-bit return the value unchanged with
-  the `htons`/`htonl` calls commented as TODOs
-  (`socketwriter.cpp:54-71`), while the template `Write<T>`
-  (`socketwriter.h:37-68`) is documented by use as network-order output.
+   the `htons`/`htonl` calls commented as TODOs
+   (`socketwriter.cpp:54-71`), while the template `Write<T>`
+   (`socketwriter.h:37-66`) is documented by use as network-order output.
 - The same template's copy is wrong in units: `memcpy(space, ...,
-  unitsToWrite)` (`socketwriter.h:53`) moves `unitsToWrite` bytes, not
-  `unitsToWrite * unitSize`, and its offset arithmetic mixes bytes
-  (`unitsWritten * unitSize`) with that unit-count third argument.
+   unitsToWrite)` (`socketwriter.h:55`) moves `unitsToWrite` bytes, not
+   `unitsToWrite * unitSize`, and its offset arithmetic mixes bytes
+   (`unitsWritten * unitSize`) with that unit-count third argument.
+- The deprecated halves speak `pipeline::FlowState` since the
+   `commit:618630c394` pin: `SocketWriter::Write` and `Write<T>` return
+   `FlowState`, the no-buffer and no-sink paths yield `Error`
+   (`socketwriter.cpp:51`), and the two `Read` stubs return
+   `FlowState::Empty` (`socketwriter.h:82`, `socketreader.cpp:51`) while
+   `SocketReader::Read` forwards through (`:46-49`). `Write<T>`'s loop break
+   moved from `unitsWrittenAtOnce == 0` to `pipeline::IsTerminal(flowResult)`
+   and returns `flowResult` (`socketwriter.h:57-65`); the author's own
+   `//TODO: Suspicious - This looks like ti could write duplicate data if it
+   loops` sits above the copy (`:53`) - a non-terminal zero-progress write no
+   longer breaks the do-while.
 - `SocketWriter`'s convenience constructor connects synchronously in-body
   and discards the `bool` from `ConnectToAddress` (`socketwriter.cpp:24`) -
   a failed connect still yields a constructed writer.
@@ -96,15 +110,16 @@ the never-configured ghost `qor_socketclient` (its `CMakeLists.txt:14`).
   finds no use of `qor_signals` or `qor::thread` at all - the only
   near-miss is the `currentthread.h` include at `socketconnector.h:7`,
   which belongs to `qor_current`, also absent from the link line.
-- Folder: 13 files, 809 physical lines - six declared TUs (`CMakeLists.txt:
-  3-4`: bootstrap 15, `socketconnector.cpp` 309, `socketsink.cpp` 30,
-  `socketwriter.cpp` 73, `socketreader.cpp` 53, `socketsource.cpp` 34 =
-  514 lines), five headers (87+92+39+26+28 = 272), `purpose.md` 8,
-  `CMakeLists.txt` 15.
+- Folder: 13 files, 807 physical lines - six declared TUs (`CMakeLists.txt:
+   3-4`: bootstrap 15, `socketconnector.cpp` 309, `socketsink.cpp` 30,
+   `socketwriter.cpp` 73, `socketreader.cpp` 53, `socketsource.cpp` 34 =
+   514 lines), five headers (87+90+39+26+28 = 270), `purpose.md` 8,
+   `CMakeLists.txt` 15.
 - Judge evidence: `cmake --build cmakebuild --target qor_socketconnector
-  --parallel 8` exit 0 on 18 Nov 2026; the dll predates the run (11:42,
-  already built as a dependency) and is newer than every source in the
-  folder - a fresh no-op.
+   --parallel 8` exit 0 on 20 Nov 2026; the dll (1,122,816 bytes, stamped
+   07:43:18) is newer than every source in the folder (newest `socketwriter.h`
+   at 07:42:53) - built over the FlowState edits, and the judged run found it
+   already up to date.
 
 ## Failure modes
 
@@ -121,16 +136,13 @@ the never-configured ghost `qor_socketclient` (its `CMakeLists.txt:14`).
 - The deprecated `SocketWriter<T>` path corrupts payloads without complaining:
   host-order bytes are written despite the network-order intent
   (`socketwriter.cpp:54-71`), and for unit sizes > 1 byte the `memcpy`
-  length bug (`socketwriter.h:53`) truncates each chunk to one byte per
-  unit - the ghost `qor_socketclient` is the only consumer, and it is the
-  only thing that would ever notice.
+   length bug (`socketwriter.h:55`) truncates each chunk to one byte per
+   unit - the ghost `qor_socketclient` is the only consumer, and it is the
+   only thing that would ever notice.
 
 ## See also
 
 [[qor_pipeline]] [[qor_sockets]] [[qor_asyncioservice]] [[qor_netclient]]
 [[qor_netserver]] [[qor_socketclient]] [[qor_fileconnector]]
 [[qor_pipeconnector]] [[qor_error]] [[qor_module]] [[qor_platform]]
-
-Not yet paged: `qor_stdfstreamconnector`, `qor_stdofstreamsink` (the last
-two leaves of this group - the sink folder whose guard-name fossil this
-folder already leaked).
+[[qor_stdfstreamconnector]] [[qor_stdofstreamsink]]
