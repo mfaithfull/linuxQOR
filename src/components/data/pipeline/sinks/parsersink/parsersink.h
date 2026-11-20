@@ -12,7 +12,7 @@
 #include "src/qor/flyers/log/debug.h"
 #include "src/qor/flyers/interception/functioncontext.h"
 
-namespace qor{ namespace pipeline{ namespace components{ 
+namespace qor{ namespace pipeline{ namespace components{
 
     class qor_pp_module_interface_gcc(QOR_PARSERSINK) BaseParserSink : public pipeline::Sink
     {
@@ -21,16 +21,14 @@ namespace qor{ namespace pipeline{ namespace components{
         qor_pp_module_interface(QOR_PARSERSINK) BaseParserSink();
         qor_pp_module_interface(QOR_PARSERSINK) virtual ~BaseParserSink();
         qor_pp_module_interface(QOR_PARSERSINK) qor::data::Parser& Parser();
-        qor_pp_module_interface(QOR_PARSERSINK) void SetEOD();
 
     protected:
-        
-        qor_pp_module_interface(QOR_PARSERSINK) bool Push(size_t& unitsWritten, size_t unitsToWrite);
+
+        qor_pp_module_interface(QOR_PARSERSINK) pipeline::FlowState Push(size_t& unitsWritten, size_t unitsToWrite);
         qor_pp_module_interface(QOR_PARSERSINK) virtual size_t Parse();
 
         ref_of<data::AbstractDataContext>::type m_sourceContext;
-        data::Parser m_parser;      
-        bool m_EOD{false};
+        data::Parser m_parser;
     };
 
     template<class TObjectState>
@@ -55,7 +53,8 @@ namespace qor{ namespace pipeline{ namespace components{
         void Reset()
         {
             qor_pp_ofcontext;
-            if(!m_EOD)
+            auto buffer = GetBuffer();
+            if(buffer && !buffer->GetEOS())
             {
                 m_sourceContext->Reset();
                 m_objectState = new_ref<TObjectState>(&m_parser);
@@ -63,7 +62,7 @@ namespace qor{ namespace pipeline{ namespace components{
             }
             else
             {
-                log::Debug("EOD");
+                log::Debug("EOS reached. Reset not possible.");
             }
         }
 
@@ -74,9 +73,10 @@ namespace qor{ namespace pipeline{ namespace components{
         virtual size_t Parse()
         {
             qor_pp_ofcontext;
+            size_t initialPosition = m_sourceContext->GetPosition();
             m_parser.Parse();
-            log::debug("Parser consumed {0} bytes.", m_sourceContext->GetPosition());
-            return m_sourceContext->GetPosition();
+            log::debug("Parser consumed {0} bytes.", m_sourceContext->GetPosition() - initialPosition);
+            return m_sourceContext->GetPosition() - initialPosition;
         }
     };
 
