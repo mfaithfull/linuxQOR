@@ -4,25 +4,27 @@ PageType: module
 Title: "qor_stdifstreamsource"
 Target: qor_stdifstreamsource
 Status: current
-LastVerified: 2026-11-18
+LastVerified: 2026-11-20
 Claims: 23
-Summary: "The ifstream half of the std pipeline pair: a configured, judge-green source plus a self-contained stdifstreamReader facade with the flyer discipline its ofstream sibling dropped - but ReadAll never breaks on a zero-returning process function (permanent spin), and a failed open still stamps the reader ready."
+Summary: "The ifstream half of the std pipeline pair: a configured, judge-green source plus a self-contained stdifstreamReader facade with the flyer discipline its ofstream sibling dropped and the FlowState refusal its sibling kept as a bool - but ReadAll never breaks on a zero-returning process function (permanent spin), and a failed open still stamps the reader ready."
+Sources:
+  - hook-3ff621b645-qor_stdifstreamsource
 Anchors:
-  - { kind: in-tree, path: src/components/io/pipeline/sources/stdifstreamsource, symbol: qor_stdifstreamsource, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/pipeline/sources/stdifstreamsource/CMakeLists.txt, symbol: qor_stdifstreamsource, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/pipeline/sources/stdifstreamsource/stdifstreamsource.h, symbol: stdifstreamSource, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/pipeline/sources/stdifstreamsource/stdifstreamreader.h, symbol: stdifstreamReader, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/pipeline/sources/stdifstreamsource/stdifstreamreader.cpp, symbol: stdifstreamReader::ReadAll, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/pipeline/sources/CMakeLists.txt, symbol: stdifstreamsource, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/components/io/pipeline/sources/stdifstreamsource, symbol: qor_stdifstreamsource, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/sources/stdifstreamsource/CMakeLists.txt, symbol: qor_stdifstreamsource, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/sources/stdifstreamsource/CMakeLists.txt, anchor: commit:3ff621b6457a4f66aec12ad355c96464a9f7ffaa, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/sources/stdifstreamsource/stdifstreamsource.h, symbol: stdifstreamSource, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/sources/stdifstreamsource/stdifstreamreader.h, symbol: stdifstreamReader, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/sources/stdifstreamsource/stdifstreamreader.cpp, symbol: stdifstreamReader::ReadAll, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/sources/CMakeLists.txt, symbol: stdifstreamsource, verified: 2026-11-20 }
 Judges:
   - cmake --build cmakebuild --target qor_stdifstreamsource --parallel 8
 ---
 
 # qor_stdifstreamsource
 
-Configured at `sources/CMakeLists.txt:2`, judge-green on 18 Nov 2026 (exit
-0, all three declared TUs compiled fresh, import library generated,
-1,044,480-byte dll stamped 13:15). Test-only reachability: no example or
+Configured at `sources/CMakeLists.txt:2`, judge-green on 20 Nov 2026 (exit
+0: `stdifstreamsource.cpp` recompiled fresh and the dll re-linked). Test-only reachability: no example or
 production consumer names any symbol here - the only consumers in the
 grep are `test/components/pipeline/test_ifstreamsource.cpp` and the
 *ofstream sink's own test* (`test_ofstreamsink.cpp:36-37` include both of
@@ -36,24 +38,26 @@ std/console pipeline parts.
   (`stdifstreamreader.h:16`) - the lowercase-class naming of the
   stdfstream pair, mirrored from the ofstream sink folder.
 - The sink-side asymmetry is corrected here: `ReadBytes` gates on
-  `m_Connector && m_Connector->IsConnected()` (`stdifstreamsource.cpp:39`),
-  reads via `Stream().read` + `gcount()` (`:41-42`), and the unconnected
+  `m_Connector && m_Connector->IsConnected()` (`stdifstreamsource.cpp:18`),
+  reads via `Stream().read` + `gcount()` (`:20-21`), and the unconnected
   branch fires `continuable("Attempting to read from closed stream.")`
-  (`:46`) - the flyer discipline socketsink/socketsource keep and
+  (`:25`) - the flyer discipline socketsink/socketsource keep and
   `stdofstreamsink` dropped.
-- Two license dialects in one folder: `stdifstreamsource.cpp:1-23` carries
-  the old BSD-style full-text QOR license with a pinned "2008 - 2025"
-  range (`:1`), while every sibling file - including its own header - uses
-  the one-line SPDX BSL-1.0 header.
-- Fossil includes in that TU: `<stdio.h>` (`:26`) and `pipeline/sink.h`
-  (`:28`) - the file names no stdio function and no `Sink` symbol.
+- One license dialect in the folder: each of the five C/C++ files opens with
+  the "2008 - Present" line and `// SPDX-License-Identifier: BSL-1.0`
+  (`stdifstreamsource.cpp:1-2`, `stdifstreamreader.h:1-2`), the claim bounded
+  at the `commit:3ff621b645` pin in `Anchors:`.
+- Fossil includes in that TU: `<stdio.h>` (`:5`) and `pipeline/sink.h`
+  (`:7`) - the file names no stdio function and no `Sink` symbol.
 - The reader's members make it a whole read-file pipeline with no
   external wiring: `ByteBuffer m_buffer`, `stdifstreamConnector
   m_connector`, a `stdifstreamSource source` member spelled lower-case
   (`stdifstreamreader.h:42`) and a `pipeline::NullSink m_sink` (`:43`).
-- `Write` is refused in-type: `virtual bool Write(...) { return false; }`
-  (`stdifstreamreader.h:37`) - the exact mirror of the writer sibling's
-  constant-false `Read` (`stdofstreamwriter.h:33`).
+- `Write` is refused in-type and now speaks the flow enum:
+  `virtual pipeline::FlowState Write(...) { return pipeline::FlowState::Error; }`
+  (`stdifstreamreader.h:37`); the writer sibling's refusal is still a
+  constant-false `bool Read` (`stdofstreamwriter.h:33`) - the pair is no
+  longer type-mirrored.
 - Dead typedef: the raw C function-pointer `process_data_func`
   (`stdifstreamreader.h:20`) appears in no signature anywhere; the live
   API is the `std::function` alias `ProcessDataFn` (`:21`).
@@ -71,8 +75,8 @@ std/console pipeline parts.
   (`stdifstreamreader.cpp:10,22`) but not in the string-name ctor
   (`:12-20`) - harmless only because that body ends by calling `Setup()`
   (`:19`), which stamps it.
-- `Read` is lazy: `if(!m_Setup) Setup();` then delegate to
-  `source.Read` (`stdifstreamreader.cpp:72-79`) - construction never
+- `Read` is lazy: `if(!m_Setup) Setup();` then returns `source.Read` as a
+  `pipeline::FlowState` (`stdifstreamreader.cpp:72-79`) - construction never
   opens the file unless a ctor path did.
 - `ReadAll` pumps by buffer capacity: `WriteCapacity()` units per
   iteration (`:87-88`), then `process(data, bytesToProcess)` (`:93`) and
@@ -109,11 +113,11 @@ std/console pipeline parts.
   std::ifstream Source Module" (`qor_stdifstreamsource.cpp:12`); the
   export macro rides both public classes
   (`stdifstreamsource.h:12`, `stdifstreamreader.h:16`) - no export miss.
-- Folder: 6 files, 269 physical lines - TUs 181 (bootstrap 15,
-  `stdifstreamsource.cpp` 51, `stdifstreamreader.cpp` 115), headers 74
+- Folder: 6 files, 248 physical lines - TUs 160 (bootstrap 15,
+  `stdifstreamsource.cpp` 30, `stdifstreamreader.cpp` 115), headers 74
   (26+48), `CMakeLists.txt` 14; no `purpose.md` in the folder.
 - Judge evidence: `cmake --build cmakebuild --target qor_stdifstreamsource
-  --parallel 8` exit 0 on 18 Nov 2026, three fresh compiles and a fresh
+  --parallel 8` exit 0 on 20 Nov 2026, one TU recompiled fresh and a fresh
   link - green certifies compilation only: the spin and ready-after-failed-open
   paths below compile clean.
 
@@ -129,7 +133,7 @@ std/console pipeline parts.
 - Failed open is still "ready": `Setup()` fires the flyer but stamps
   `m_Setup = true` regardless (`stdifstreamreader.cpp:69`), so every
   later `Read` walks into `ReadBytes`' closed-stream branch and fires
-  `continuable` again (`stdifstreamsource.cpp:46`) while returning 0 -
+  `continuable` again (`stdifstreamsource.cpp:25`) while returning 0 -
   a typo'd path is a per-read flyer storm with no distinct status code.
 - `Read()` has no size bound: the 4096-byte buffer capacity (ctor
   default, `stdifstreamreader.h:24-25`) bounds each chunk, not the
