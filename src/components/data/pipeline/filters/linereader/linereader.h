@@ -16,10 +16,10 @@ namespace qor{ namespace pipeline{ namespace components{
         qor_pp_module_interface(QOR_LINEREADER) virtual ~LineReader();
         qor_pp_module_interface(QOR_LINEREADER) LineReader& operator = (const LineReader&);
 
-        qor_pp_module_interface(QOR_LINEREADER) virtual bool ReadFilter(size_t& unitsProcessed, size_t unitsToProcess);
-        qor_pp_module_interface(QOR_LINEREADER) virtual bool WriteFilter(size_t& unitsProcessed, size_t unitsToProcess);
-        qor_pp_module_interface(QOR_LINEREADER) virtual bool ReadUpToLineEnd(size_t& unitsProcessed, size_t unitsToProcess);
-                
+        qor_pp_module_interface(QOR_LINEREADER) virtual pipeline::FlowState ReadFilter(size_t& unitsProcessed, size_t unitsToProcess);
+        qor_pp_module_interface(QOR_LINEREADER) virtual pipeline::FlowState WriteFilter(size_t& unitsProcessed, size_t unitsToProcess);
+        qor_pp_module_interface(QOR_LINEREADER) virtual pipeline::FlowState ReadUpToLineEnd(size_t& unitsProcessed, size_t unitsToProcess);
+
     };
 
 }}}//qor::pipeline::components
