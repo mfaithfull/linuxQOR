@@ -4,28 +4,32 @@ PageType: module
 Title: "qor_stdinsource"
 Target: qor_stdinsource
 Status: current
-LastVerified: 2026-11-18
-Claims: 25
+LastVerified: 2026-11-20
+Claims: 26
 Summary: "The stdin half of the console pair: the only std pipeline part whose index matches its link line (qor_error included, and genuinely used) - but LineMode()'s defaulted-true getter silently re-arms line mode every Pull, a normal EOF fires a serious flyer, and the one read test is commented out as a TODO."
 Anchors:
-  - { kind: in-tree, path: src/components/io/pipeline/sources/stdinsource, symbol: qor_stdinsource, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/pipeline/sources/stdinsource/CMakeLists.txt, symbol: qor_stdinsource, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/pipeline/sources/stdinsource/stdinsource.h, symbol: StdInSource, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/pipeline/sources/stdinsource/stdinsource.cpp, symbol: StdInSource::Pull, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/pipeline/sources/CMakeLists.txt, symbol: stdinsource, verified: 2026-11-18 }
-  - { kind: in-tree, path: test/components/pipeline/test_stdinsource.cpp, symbol: StdInSourceTestSuite, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/components/io/pipeline/sources/stdinsource, symbol: qor_stdinsource, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/sources/stdinsource/CMakeLists.txt, symbol: qor_stdinsource, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/sources/stdinsource/CMakeLists.txt, anchor: commit:d00d0bfbe9817753ef48c7fa6fbd0ead2042e6b3, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/sources/stdinsource/stdinsource.h, symbol: StdInSource, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/sources/stdinsource/stdinsource.cpp, symbol: StdInSource::Pull, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/io/pipeline/sources/CMakeLists.txt, symbol: stdinsource, verified: 2026-11-20 }
+  - { kind: in-tree, path: test/components/pipeline/test_stdinsource.cpp, symbol: StdInSourceTestSuite, verified: 2026-11-20 }
+Sources:
+  - hook-d00d0bfbe9-qor_stdinsource
 Judges:
   - cmake --build cmakebuild --target qor_stdinsource --parallel 8
 ---
 
 # qor_stdinsource
 
-Configured at `sources/CMakeLists.txt:1`, judge-green on 18 Nov 2026
-(exit 0, both declared TUs compiled fresh, import library generated,
-1,019,392-byte dll stamped 13:20). The inverse of its stdout sibling's
+Configured at `sources/CMakeLists.txt:1`, judge-green on 20 Nov 2026
+(exit 0, all declared TUs compiled fresh, import library generated,
+1,019,392-byte dll stamped 05:24). The inverse of its stdout sibling's
 test luck: it is the family's least-tested std part, because the only
-read test is commented out (see below). `repo_map.md:112`, `deps.dot:133`
-and `FEATURES.md:79` index it; `purposes.md:89` lumps it with four other
+read test is commented out (see below). `docs/agent/repo_map.md:111`,
+`docs/agent/deps.dot:132` and `FEATURES.md:78` index it;
+`docs/agent/purposes.md:88` lumps it with four other
 std/console pipeline parts.
 
 - One class: `StdInSource : public pipeline::Source`
@@ -51,30 +55,39 @@ std/console pipeline parts.
   (`:40`) while the raw branch reads C `stdin` with `fread(space,
   GetBuffer()->GetUnitSize(), unitsToRead, stdin)` (`:84`).
 - Stall is reported, not silent: a null `WriteRequest` fires
-  `continuable("Pipeline stall. No space in source buffer.")` and
-  returns false (`stdinsource.cpp:70-75`) - stdoutsink's null-buffer
-  branch just returns false.
-- Zero request short-circuits: `if(!unitsToRead) return true;`
-  (`stdinsource.cpp:63-66`) touches nothing.
-- End of data is a flyer: a zero `unitsRead` calls `OnEndOfData()`
-  (`stdinsource.cpp:87-95`) instead of returning a status the caller
-  could switch on.
+   `continuable("Pipeline stall. No space in source buffer.")` and
+   returns `pipeline::FlowState::Stalled` (`stdinsource.cpp:70-74`) -
+   stdoutsink's null-buffer branch just returns false.
+- Zero request short-circuits to a state: `if(!unitsToRead) return
+   pipeline::FlowState::Empty;` (`stdinsource.cpp:63-66`) touches
+   nothing.
+- End of data is a flyer and a state: a zero `unitsRead` calls
+   `OnEndOfData()` and returns `pipeline::FlowState::EndOfStream`
+   (`stdinsource.cpp:93-97`) - the caller can switch on the terminal
+   case.
+- `Pull` reports a flow state, not a bool: every exit returns a
+   `pipeline::FlowState` - `Empty` on a zero request, `Stalled` on a
+   null `WriteRequest`, `Ok` after an acknowledged write, `EndOfStream`
+   after the end-of-data flyer, `Error` on a null buffer
+   (`stdinsource.cpp:61-101`) - the `FlowState` contract [[qor_pipeline]]
+   states at `src/framework/data/pipeline/flow.h#FlowState`.
 - The private re-access pattern repeats: `Pull` is declared **private**
-  (`stdinsource.h:25`) while the base declares it virtual at
-  `source.h:49` - the same shape as stdoutsink's private `Push`.
+   (`stdinsource.h:25`) while the base declares it virtual at
+   `source.h:50` - the same shape as stdoutsink's private `Push`.
 - The copy semantics drop state: copy ctor and assignment copy only the
   `Source` base (`stdinsource.cpp:15-21`) and never initialize or copy
   `m_lineMode` - a copy starts with an indeterminate mode, which the
   next `Pull`'s getter-call at `:76` coerces back to `true`.
 - Index and link agree here, uniquely among the five std parts: the
-  link line names four libraries (`CMakeLists.txt:13`: `qor_module
-  qor_signals qor_pipeline qor_error`) and `repo_map.md:112` and
-  `deps.dot:133` show the same four - and the extra `qor_error` edge is
-  real, this is the TU that fires `serious` (`:43`) and `continuable`
-  (`:73`) through `error.h` (`:9`).
+   link line names four libraries (`CMakeLists.txt:13`: `qor_module
+   qor_signals qor_pipeline qor_error`) and `docs/agent/repo_map.md:111`
+   and `docs/agent/deps.dot:132` show the same four - and the extra
+   `qor_error` edge is
+   real, this is the TU that fires `serious` (`:43`) and `continuable`
+   (`:73`) through `error.h` (`:9`).
 - Fossil include: `pipeline/sink.h` (`stdinsource.cpp:8`) - the TU
   names no `Sink` symbol.
-- `FEATURES.md:79` calls it "Stable - std::cin Source for Pipeline":
+- `FEATURES.md:78` calls it "Stable - std::cin Source for Pipeline":
   true of the default line mode only, the raw branch is C stdio
   (`:84`).
 - Test surface, read to the boundary: `test/CMakeLists.txt:63` compiles
@@ -87,12 +100,14 @@ std/console pipeline parts.
 - Cross-use: `test_stdoutsink.cpp:37` includes this header and builds a
   `StdInSource source;` at `:63` inside the stdout sink's test.
 - Consumers, counted not read: three examples take the header
-  (`intermediate/client/workflow.h:9` member `:36`,
-  `experimental/curlike/workflow.h:30`, `echoclient` request/response
-  headers `:35-36` with member at `echorequestpipeline.h:49`), on top
-  of link lines `client:13`, `curlike:15`, `echoclient:17,25`, and the
-  test rows `test/CMakeLists.txt:91,102`, `test/operational:22,31`,
-  `test/ui/terminal:21`.
+   (`intermediate/client/workflow.h:9` member `:36`,
+   `experimental/curlike/workflow.h:30`, `experimental/echoclient`
+   request/response headers `echorequestpipeline.h:35` and
+   `echoresponsepipeline.h:36` with member at
+   `echorequestpipeline.h:49`), on top of link lines `client:13`,
+   `curlike:15`, `echoclient:17,25`, and the
+   test rows `test/CMakeLists.txt:91,102`, `test/operational:22,31`,
+   `test/ui/terminal:21`.
 - The namespace fossil repeats: `echorequestpipeline.h:49` spells the
   member `qor::components::StdInSource` - one `io` level short of
   `stdinsource.h:9` - the same miss the stdoutsink page records on the
@@ -102,13 +117,13 @@ std/console pipeline parts.
 - Bootstrap and export: 15-line bootstrap naming "Querysoft Open
   Runtime: Standard Input Source Module" (`qor_stdinsource.cpp:12`);
   every public member carries the export macro (`stdinsource.h:15-20`).
-- Folder: 4 files, 159 physical lines - TUs 116 (bootstrap 15,
-  `stdinsource.cpp` 101), header 30, `CMakeLists.txt` 13; no
-  `purpose.md` in the folder.
+- Folder: 4 files, 161 physical lines - TUs 118 (bootstrap 15,
+   `stdinsource.cpp` 103), header 30, `CMakeLists.txt` 13; no
+   `purpose.md` in the folder.
 - Judge evidence: `cmake --build cmakebuild --target qor_stdinsource
-  --parallel 8` exit 0 on 18 Nov 2026, both TUs compiled and dll linked
-  fresh - green certifies compilation only: the `LineMode` re-arming
-  below compiles clean.
+   --parallel 8` exit 0 on 20 Nov 2026, both TUs compiled and dll linked
+   fresh - green certifies compilation only: the `LineMode` re-arming
+   below compiles clean.
 
 ## Failure modes
 
