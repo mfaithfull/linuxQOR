@@ -231,7 +231,7 @@ namespace qor{ namespace pipeline{
                 flowResult = Filter::Pump(unitsPumpedThisTime, unitsToPump);
                 unitsPumped += unitsPumpedThisTime;
             }
-        } while (ShouldContinue(flowResult) && unitsToPump > 0);
+        } while (ShouldContinue(flowResult));
         return flowResult;
     }
 

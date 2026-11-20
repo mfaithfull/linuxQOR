@@ -121,17 +121,19 @@ void PipelineFileProcessor(FileSystem::ref fileSystem, filesystem::Index& input)
     //Connect to the sink and the source. This opens the files at both ends
     fileProcessor.Connect();
     //Pump all the available data. This will read, encode and write all the data in the inputfile
-    fileProcessor.PumpAll();
+    size_t dataSize = 0;
+    pipeline::FlowState result = fileProcessor.PumpAll(dataSize);
 
     //Everything we've created here is on the stack so it's all cleaned up and the files closed automatically.
 
-    /*This could also be done as a single statement
-    Pipeline(
+    /*This could also be done as
+    size_t dataSize = 0;
+    pipeline::FlowState result = Pipeline(
         FileConnector(input, OpenFor::ReadOnly, WithFlags::None),
         FileConnector(output, OpenFor::ReadWrite, WithFlags::CreateNew),
         Element::Push).
     InsertInlineFilter(Base64EncodeFilter(4096)).
     Connect().
-    PumpAll();
+    PumpAll(dataSize);
     */
 }
