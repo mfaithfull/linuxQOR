@@ -8,7 +8,7 @@
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
-    HTTPSink::HTTPSink() : m_context(new_ref<pipeline::BufferContext<uint32_t>>())
+    HTTPSink::HTTPSink() : m_context(new_ref<pipeline::BufferContext<uint32_t>>(nullptr))
     {
         m_parser.SetInitialStep(new_ref<response::Initial>(&m_parser));
     }
@@ -16,21 +16,31 @@ namespace qor { namespace components { namespace protocols { namespace http {
     ref_of<HTTPResponse>::type HTTPSink::GetResponse()
     {
         return m_response;
-    }    
-
-    bool HTTPSink::Write(size_t& unitsWritten, size_t unitsToWrite)
-    {
-        return (unitsToWrite == 0 || Pull(unitsWritten, unitsToWrite)) ? Push(unitsWritten, unitsWritten) : false;
     }
 
-    bool HTTPSink::Pull(size_t& unitsWritten, size_t unitsToWrite)
+    pipeline::FlowState HTTPSink::Write(size_t& unitsWritten, size_t unitsToWrite)
     {
-        return GetFlowMode() == FlowMode::Pull ? 
-        (ActualSource()->Read(unitsWritten, unitsToWrite) && (unitsWritten > 0 || unitsToWrite == 0) ? true : false) : true;        
+        pipeline::FlowState flowResult = pipeline::FlowState::Empty;
+        if(unitsToWrite != 0)
+        {
+            flowResult = Pull(unitsWritten, unitsToWrite);
+
+            if(flowResult == pipeline::FlowState::Ok)
+            {
+                flowResult = Push(unitsWritten, unitsWritten);
+            }
+        }
+        return flowResult;
     }
 
-    bool HTTPSink::Push(size_t& unitsWritten, size_t unitsToWrite)
+    pipeline::FlowState HTTPSink::Pull(size_t& unitsWritten, size_t unitsToWrite)
     {
+        return GetFlowMode() == FlowMode::Pull ? ActualSource()->Read(unitsWritten, unitsToWrite) : pipeline::FlowState::Ok;
+    }
+
+    pipeline::FlowState HTTPSink::Push(size_t& unitsWritten, size_t unitsToWrite)
+    {
+        pipeline::FlowState flowResult = pipeline::FlowState::Empty;
         if(unitsToWrite > 0)
         {
             pipeline::Buffer* buffer = GetBuffer();
@@ -38,21 +48,31 @@ namespace qor { namespace components { namespace protocols { namespace http {
             {
                 byte* data = buffer->ReadRequest(unitsToWrite);
                 size_t bytesWritten = Write(data, buffer->GetUnitSize() * unitsToWrite);
-                if(bytesWritten > 0)
+                if(bytesWritten == 0)
+                {
+                    if(buffer->GetEOS())
+                    {
+                        flowResult = pipeline::FlowState::EndOfStream;
+                    }
+                    else
+                    {
+                        flowResult = pipeline::FlowState::Stalled;
+                    }
+                }
+                else
                 {
                     unitsWritten = bytesWritten / buffer->GetUnitSize();
                     buffer->ReadAcknowledge(unitsWritten);
                     OnWriteSuccess(unitsWritten);
+                    flowResult = pipeline::FlowState::Ok;
                 }
-                else
-                {
-                    return false;
-                }
-                return true;
             }
-            return false;
+            else
+            {
+                flowResult = pipeline::FlowState::Error;
+            }
         }
-        return true;
+        return flowResult;
     }
 
     size_t HTTPSink::Write(byte* data, size_t bytesToWrite)

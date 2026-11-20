@@ -21,15 +21,15 @@ namespace qor { namespace components { namespace protocols { namespace http {
         HTTPSink();
         virtual ~HTTPSink() = default;
 
-        virtual bool Write(size_t& unitsWritten, size_t unitsToWrite = 1 );
+        virtual pipeline::FlowState Write(size_t& unitsWritten, size_t unitsToWrite = 1 );
         ref_of<HTTPResponse>::type GetResponse();
 
     protected:
 
         virtual size_t Write(byte* data, size_t bytesToWrite);
-        bool Pull(size_t& unitsWritten, size_t unitsToWrite);
-        bool Push(size_t& unitsWritten, size_t unitsToWrite);
-        
+        pipeline::FlowState Pull(size_t& unitsWritten, size_t unitsToWrite);
+        pipeline::FlowState Push(size_t& unitsWritten, size_t unitsToWrite);
+
         ref_of<data::AbstractDataContext>::type m_context;
         data::Parser m_parser;
         ref_of<HTTPResponse>::type m_response;
