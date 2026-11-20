@@ -22,21 +22,30 @@ namespace qor{ namespace framework{
         ImageSink(Image& image) : m_image(image){}
         virtual ~ImageSink() = default;
 
-        bool Write(size_t& unitsWritten, size_t unitsToWrite) override
+        pipeline::FlowState Write(size_t& unitsWritten, size_t unitsToWrite) override
         {
-            return (unitsToWrite == 0 || Pull(unitsWritten, unitsToWrite)) ? Push(unitsWritten, unitsWritten) : false;
+            pipeline::FlowState flowResult = pipeline::FlowState::Empty;
+            if(unitsToWrite > 0)
+            {
+                flowResult = Pull(unitsWritten, unitsToWrite);
+                if(flowResult == pipeline::FlowState::Ok)
+                {
+                    flowResult = Push(unitsWritten, unitsToWrite);
+                }
+            }
+            return flowResult;
         }
 
         //pull the requested amount of data from the source to the buffer
-        bool Pull(size_t& unitsWritten, size_t unitsToWrite) override
+        pipeline::FlowState Pull(size_t& unitsWritten, size_t unitsToWrite) override
         {
-            return GetFlowMode() == FlowMode::Pull ?
-            (ActualSource()->Read(unitsWritten, unitsToWrite) && (unitsWritten > 0 || unitsToWrite == 0) ? true : false) : true;
+            return GetFlowMode() == FlowMode::Pull ? ActualSource()->Read(unitsWritten, unitsToWrite) : pipeline::FlowState::Ok;
         }
 
         //push the requested amount of data from the buffer to the sink
-        bool Push(size_t& unitsWritten, size_t unitsToWrite) override
+        pipeline::FlowState Push(size_t& unitsWritten, size_t unitsToWrite) override
         {
+            pipeline::FlowState flowResult = pipeline::FlowState::Empty;
             if(unitsToWrite > 0)
             {
                 pipeline::Buffer* buffer = GetBuffer();
@@ -49,22 +58,20 @@ namespace qor{ namespace framework{
                         unitsWritten = bytesWritten / buffer->GetUnitSize();
                         buffer->ReadAcknowledge(unitsWritten);
                         OnWriteSuccess(unitsWritten);
-                        return true;
+                        flowResult = pipeline::FlowState::Ok;
                     }
                     else
                     {
-                        return false;//Nothing was written, the sink should have raised an error if that's a problem
+                        flowResult = buffer->GetEOS() ? pipeline::FlowState::EndOfStream : pipeline::FlowState::Stalled;//Nothing was written, the sink should have raised an error if that's a problem
                     }
                 }
                 else
                 {
-                    return false;//TODO: Raise no source buffer error
+                    flowResult =  pipeline::FlowState::Error;
+                    //TODO: Raise no source buffer error
                 }
             }
-            else
-            {
-                return true;//Writing zero units always succeeds
-            }
+            return flowResult;
         }
 
         size_t WriteBytes(byte* data, size_t bytesToWrite) override

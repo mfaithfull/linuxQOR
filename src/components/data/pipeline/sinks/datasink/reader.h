@@ -100,7 +100,7 @@ namespace qor{ namespace pipeline {
             m_pipeline.SetSource(source);
             m_pipeline.SetSink(&m_sink);
             m_pipeline.SetFlowMode(Element::Pull);
-            auto delegate = Delegate<pipeline::FlowState(size_t&,size_t)>::Create<Pipeline, &Pipeline::Pump>(&m_pipeline);
+            auto delegate = Delegate<pipeline::FlowState(size_t&,size_t)>::Create<Filter, &Filter::Pump>(&m_pipeline);
             m_sink.SetCallback(delegate);
             m_pipeline.Connect();
         }

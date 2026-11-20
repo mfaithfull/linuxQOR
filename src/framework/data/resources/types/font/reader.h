@@ -40,11 +40,12 @@ namespace qor{ namespace framework{ namespace res {
         ref_of<TTFObject>::type operator()(const qor::pipeline::Plug& sourceConnector)
         {
             pipeline::components::DeserializerSink<TTFInitialState> sink(m_byteBuffer);
+            size_t unitsPumped = 0;
             qor::pipeline::Pipeline(
                 sourceConnector,
                 sink,
                 qor::pipeline::Element::Push
-            ).Connect().PumpAll();
+            ).Connect().PumpAll(unitsPumped);
 
             auto ttfState = sink.GetObject();
 

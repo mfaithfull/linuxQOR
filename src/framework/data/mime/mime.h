@@ -45,8 +45,8 @@ namespace qor{ namespace mime{
         //pipeline is pumped; in the current base framework octets only move through a filter
         //in push mode, where Filter::Write calls WriteFilter (Filter::Read calls ReadFilter
         //with the units read, which is 0 at entry - see filter.cpp).
-        qor_pp_module_interface(QOR_MIME) virtual bool ReadFilter(size_t& unitsProcessed, size_t unitsToProcess) override;
-        qor_pp_module_interface(QOR_MIME) virtual bool WriteFilter(size_t& unitsProcessed, size_t unitsToProcess) override;
+        qor_pp_module_interface(QOR_MIME) virtual pipeline::FlowState ReadFilter(size_t& unitsProcessed, size_t unitsToProcess) override;
+        qor_pp_module_interface(QOR_MIME) virtual pipeline::FlowState WriteFilter(size_t& unitsProcessed, size_t unitsToProcess) override;
 
         //The type recognised so far for the stream that has passed through this filter.
         qor_pp_module_interface(QOR_MIME) virtual MIMEType GetDetectedType() const;
@@ -73,7 +73,7 @@ namespace qor{ namespace mime{
         //number of units the sink buffer ended up holding, which is what the caller has to ask
         //the sink for - it differs from the raw count when that buffer is an InlineFilter that
         //changes the width of the stream, such as a base64 encode filter.
-        qor_pp_module_interface(QOR_MIME) virtual bool TransferOctets(size_t& unitsTransferred, size_t unitsToTransfer);
+        qor_pp_module_interface(QOR_MIME) virtual pipeline::FlowState TransferOctets(size_t& unitsTransferred, size_t unitsToTransfer);
 
     protected:
 

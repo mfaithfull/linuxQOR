@@ -13,32 +13,33 @@ namespace qor{ namespace mime{
 
     MIMERecognizerFilter& MIMERecognizerFilter::operator = (const MIMERecognizerFilter& src) = default;
 
-    bool MIMERecognizerFilter::ReadFilter(size_t& unitsProcessed, size_t unitsToProcess)
+    pipeline::FlowState MIMERecognizerFilter::ReadFilter(size_t& unitsProcessed, size_t unitsToProcess)
     {
         //Inspect the available octets first, while the source still holds them, then
         //move them on.
         size_t unitsInspected = 0;
         if(!Inspect(unitsInspected, unitsToProcess))
         {
-            return false;
+            return pipeline::FlowState::Empty;
         }
         return TransferOctets(unitsProcessed, unitsToProcess);
     }
 
-    bool MIMERecognizerFilter::WriteFilter(size_t& unitsProcessed, size_t unitsToProcess)
+    pipeline::FlowState MIMERecognizerFilter::WriteFilter(size_t& unitsProcessed, size_t unitsToProcess)
     {
         //Inspect the available octets first, while the source still holds them, then
         //move them on.
         size_t unitsInspected = 0;
         if(!Inspect(unitsInspected, unitsToProcess))
         {
-            return false;
+            return pipeline::FlowState::Empty;
         }
         return TransferOctets(unitsProcessed, unitsToProcess);
     }
 
-    bool MIMERecognizerFilter::TransferOctets(size_t& unitsTransferred, size_t unitsToTransfer)
+    pipeline::FlowState MIMERecognizerFilter::TransferOctets(size_t& unitsTransferred, size_t unitsToTransfer)
     {
+        pipeline::FlowState result = pipeline::FlowState::Empty;
         if(unitsToTransfer)
         {
             auto sourceBuffer = ActualSource()->GetBuffer();
@@ -58,14 +59,22 @@ namespace qor{ namespace mime{
                 //holds, so sharing one variable would undo the encode filter's count), and the count
                 //handed on to the sink is the produced one - for a plain buffer the two are the same.
                 size_t unitsConsumed = unitsToTransfer;
-                memcpy(space, data, unitsConsumed * sourceBuffer->GetUnitSize());
-                sinkBuffer->WriteAcknowledge(unitsToTransfer);
-                sourceBuffer->ReadAcknowledge(unitsConsumed);
-                unitsTransferred = unitsToTransfer;
-                return unitsTransferred > 0 ? true : false;
+                if(unitsToTransfer == 0 && sourceBuffer->GetEOS())
+                {
+                    unitsTransferred = 0;
+                    result = pipeline::FlowState::EndOfStream;
+                }
+                else
+                {
+                    memcpy(space, data, unitsConsumed * sourceBuffer->GetUnitSize());
+                    sinkBuffer->WriteAcknowledge(unitsToTransfer);
+                    sourceBuffer->ReadAcknowledge(unitsConsumed);
+                    unitsTransferred = unitsToTransfer;
+                    result = unitsTransferred > 0 ? pipeline::FlowState::Ok : pipeline::FlowState::Stalled;
+                }
             }
         }
-        return false;
+        return result;
     }
 
     //Plan step 2 - capture the leading octets into the signature window without consuming

@@ -22,11 +22,12 @@ namespace qor{ namespace framework{ namespace res {
 
         qor::ref_of<qor::data::model::json::Object>::type operator()(const qor::pipeline::Plug& sourceConnector)
         {
+            size_t unitsPumped = 0;
             qor::pipeline::Pipeline(
                 sourceConnector,
                 m_sink,
                 qor::pipeline::Element::Push
-            ).Connect().PumpAll();
+            ).Connect().PumpAll(unitsPumped);
 
             m_sink.Parser().FinalParse();
             auto finalNode = m_sink.Parser().PopNode();

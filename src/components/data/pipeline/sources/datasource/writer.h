@@ -75,7 +75,7 @@ namespace qor{ namespace pipeline{
             m_pipeline->SetSink(sink);
             m_pipeline->SetSource(&m_source);
             m_pipeline->SetFlowMode(Element::Push);
-            m_source.SetCallback(Delegate<pipeline::FlowState(size_t&,size_t)>::Create<Pipeline, &Pipeline::Pump>(m_pipeline));
+            m_source.SetCallback(Delegate<pipeline::FlowState(size_t&,size_t)>::Create<Filter, &Filter::Pump>(m_pipeline));
             m_pipeline->Connect();
         }
     };

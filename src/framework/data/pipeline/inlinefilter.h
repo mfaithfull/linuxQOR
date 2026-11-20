@@ -94,6 +94,13 @@ namespace qor{ namespace pipeline{
             return m_sourceBuffer.WriteCapacity();
         }
 
+        virtual void Reset(size_t itemCount)
+        {
+            this->Buffer::Reset(itemCount);
+            m_sourceBuffer.Reset(itemCount);
+            m_sinkBuffer.Reset(itemCount);
+        }
+
     protected:
 
         virtual void Filter(pod_t* space, pod_t* data, size_t& itemCount, size_t& writeCount)

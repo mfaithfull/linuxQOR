@@ -59,7 +59,7 @@ qor_pp_test_suite_case(PipelineTestSuite, testPipelineToWriteFileNetworkByteOrde
     DataSource source;
     source.SetBuffer(byteBuffer);
     pipeline::Pipeline testPipe(source, sinkConnector, pipeline::Element::Push);
-    auto callback = qor::Delegate<bool(size_t&,size_t)>::Create<Pipeline, &Pipeline::Pump>(&testPipe);
+    auto callback = qor::Delegate<pipeline::FlowState(size_t&,size_t)>::Create<Filter, &Filter::Pump>(&testPipe);
     source.SetCallback(callback);
 
     testPipe.Connect();
@@ -81,7 +81,7 @@ qor_pp_test_suite_case(PipelineTestSuite, testPipelineToReadFileNetworkByteOrder
     DataSink sink;
     sink.SetBuffer(byteBuffer);
     pipeline::Pipeline testPipe(sourceConnector, &sink, pipeline::Element::Pull);
-    auto callback = qor::Delegate<bool(size_t&,size_t)>::Create<Pipeline, &Pipeline::Pump>(&testPipe);
+    auto callback = qor::Delegate<pipeline::FlowState(size_t&,size_t)>::Create<Filter, &Filter::Pump>(&testPipe);
     sink.SetCallback(callback);
 
     testPipe.Connect();
@@ -108,7 +108,7 @@ qor_pp_test_suite_case(PipelineTestSuite, testPipelineToWriteFileHostByteOrder)
     source.SetByteOrder(arch::Endian::host);
     source.SetBuffer(byteBuffer);
     pipeline::Pipeline testPipe(source, sinkConnector, pipeline::Element::Push);
-    auto callback = qor::Delegate<bool(size_t&,size_t)>::Create<Pipeline, &Pipeline::Pump>(&testPipe);
+    auto callback = qor::Delegate<pipeline::FlowState(size_t&,size_t)>::Create<Filter, &Filter::Pump>(&testPipe);
     source.SetCallback(callback);
 
     testPipe.Connect();
@@ -131,7 +131,7 @@ qor_pp_test_suite_case(PipelineTestSuite, testPipelineToReadFileHostByteOrder)
     sink.SetByteOrder(arch::Endian::host);
     sink.SetBuffer(byteBuffer);
     pipeline::Pipeline testPipe(sourceConnector, &sink, pipeline::Element::Pull);
-    auto callback = qor::Delegate<bool(size_t&,size_t)>::Create<Pipeline, &Pipeline::Pump>(&testPipe);
+    auto callback = qor::Delegate<pipeline::FlowState(size_t&,size_t)>::Create<Filter, &Filter::Pump>(&testPipe);
     sink.SetCallback(callback);
 
     testPipe.Connect();
