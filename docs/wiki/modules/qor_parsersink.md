@@ -4,15 +4,19 @@ PageType: module
 Title: "qor_parsersink"
 Target: qor_parsersink
 Status: current
-LastVerified: 2026-11-18
+LastVerified: 2026-11-20
 Claims: 14
-Summary: "The code-point sink that closes the filter-to-parser chain: its Push parses through a CodePointContext but the line that would report what Parse consumed is commented out - and that discarded count gates the only success signal the pipeline gets."
+Summary: "The code-point sink that closes the filter-to-parser chain: Push assigns Parse's measured delta to unitsWritten and answers Empty/Error, but no call path returns Ok, so the sink's success signal never fires; Reset re-arms on the buffer's EOS flag, not on any sink-side EOD state."
 Anchors:
-  - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink, symbol: qor_parsersink, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink/CMakeLists.txt, symbol: qor_parsersink, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink/parsersink.h, symbol: BaseParserSink, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink/parsersink.cpp, symbol: BaseParserSink::Push, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink, symbol: qor_parsersink, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink/CMakeLists.txt, anchor: commit:cc76ea1e26113cbceca6c40080c519749f619229, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink/parsersink.h, symbol: BaseParserSink, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink/parsersink.cpp, symbol: BaseParserSink::Push, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/framework/data/pipeline/flow.h, symbol: FlowState, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/framework/data/pipeline/sink.h, symbol: Sink::Push, verified: 2026-11-20 }
   - { kind: in-tree, path: test/components/protocols/yaml/CMakeLists.txt, symbol: qor_parsersink, verified: 2026-11-18 }
+Sources:
+  - hook-cc76ea1e26-qor_parsersink
 Judges:
   - cmake --build cmakebuild --target qor_parsersink --parallel 8
 ---
@@ -20,29 +24,30 @@ Judges:
 # qor_parsersink
 
 Configured at `src/components/data/pipeline/sinks/CMakeLists.txt:3`; the folder is 4 files,
-208 lines: 13-line `CMakeLists.txt`, 85-line `parsersink.h`, 74-line `parsersink.cpp`,
+187 lines: 13-line `CMakeLists.txt`, 85-line `parsersink.h`, 53-line `parsersink.cpp`,
 36-line bootstrap. The `.h`/`.cpp` carry the BSL SPDX line (`:2` each), the bootstrap the
-23-line MIT block with no SPDX (`:1-3`). `FEATURES.md:92` carries it as bare "Semi stable" -
+23-line MIT block with no SPDX (`:1-3`). `FEATURES.md:91` carries it as bare "Semi stable" -
 a status with no description sentence.
 
 - `BaseParserSink : public pipeline::Sink` (`parsersink.h:17`) holds a `data::Parser` by value
-  (`:32`) and a `ref_of<data::AbstractDataContext>` (`:31`); `Push`
-  (`parsersink.cpp:29-67`) calls `Parse` and never touches the buffer itself -
-  "Parse will read buffer incrementally through context" (`:39` comment).
-- `ParserSink<TObjectState>`'s buffer ctor (`parsersink.h:46-51`) pins the context to
-  `data::parser::CodePointContext(&buffer)` (`:49`) - this sink consumes code points, not
+  (`:31`) and a `ref_of<data::AbstractDataContext>` (`:30`); `Push`
+  (`parsersink.cpp:24-46`) calls `Parse` and never touches the buffer itself -
+  "Parse will read buffer incrementally through context" (`:33` comment).
+- `ParserSink<TObjectState>`'s buffer ctor (`parsersink.h:44-49`) pins the context to
+  `data::parser::CodePointContext(&buffer)` (`:47`) - this sink consumes code points, not
   bytes, which is why it is the sink half of the `unicodetextfilter`-to-parser chain:
   `test/components/formats/json/jsonreader.h:52-53` holds the filter and this sink side by
   side.
 - Template state wiring mirrors the deserializer sibling: `new_ref<TObjectState>(&m_parser)`
-  plus `SetInitialStep` (`:41-43`). The tree instantiates it four ways: `JSONPartObjectT`
-  (`jsonreader.h:53`), `data::parser::json::object` (`:86` and `resources/reader.h:44`),
+  plus `SetInitialStep` (`:39-42`). The tree instantiates it four ways: `JSONPartObjectT`
+  (`jsonreader.h:53`), `data::parser::json::object` (`:86`),
   `protocols::yaml::mapping` (`test_yaml.cpp:25`), and the http `request` state
   (`examples/experimental/requestread/requestreader.h:37`).
 - Link line is the same seven-set as `qor_deserializersink` - `qor_module qor_signals
   qor_pipeline qor_error qor_log qor_workflow qor_parser` (`CMakeLists.txt:13`,
-  `repo_map.md:92`, `deps.dot:113`) - and here the parser edge is actually present, unlike
-  that sibling's missing `qor_serialize`.
+  `docs/agent/repo_map.md:91`, `docs/agent/deps.dot:112`) - and here the parser edge is
+  actually present, unlike that sibling's missing `qor_serialize` (its link line ends at
+  `qor_error`, `datasink` quartet shape).
 - It has the most configured consumers of the four sinks: the json test
   (`test/components/formats/json/CMakeLists.txt:17`, `:24`), the yaml test
   (`test/components/protocols/yaml/CMakeLists.txt:15`), and `qor_resources`
@@ -51,34 +56,47 @@ a status with no description sentence.
   links it, but `requestread` is not among the subdirectories
   `examples/experimental/CMakeLists.txt` configures - that `ParserSink<request>`
   instantiation never compiles.
-- The judge compiles both named `.cpp` into a dll with 0 warnings.
-- The sink is single-use by state: `SetEOD` (`parsersink.h:24`) flips `m_EOD` (`:33`) and
-  `Reset` (`:55-68`) refuses to re-arm once set - it only logs `Debug("EOD")` (`:66`).
-- `docs/agent/purposes.md:91` gives it the shared "pipeline sinks" row.
+- `Push` (`parsersink.cpp:24-46`) answers the `pipeline::FlowState` vocabulary
+  (`flow.h:9-15`): `Empty` when `unitsToWrite == 0` or after a parse (`:27`, `:45`),
+  `Error` only for a null buffer (`:38`). The base `Sink::Push` that maps buffer state to
+  `Stalled`/`EndOfStream`/`Ok` (`sink.cpp:157-194`) is wholly replaced by this override.
+- `unitsWritten` is the parse result: `unitsWritten = Parse()` (`parsersink.cpp:33`), and
+  `ParserSink::Parse` returns the position delta
+  `m_sourceContext->GetPosition() - initialPosition` (`parsersink.h:76-79`) - a count of
+  code points consumed in this call, not a cumulative position.
+- The sink has no EOD state of its own: no `SetEOD` or end-of-data flag exists anywhere in
+  the tree, and `Reset` (`parsersink.h:53-67`) gates re-arming on
+  `GetBuffer() && !buffer->GetEOS()` (`:57`), logging
+  `"EOS reached. Reset not possible."` (`:65`). The flag is set upstream only -
+  `copyfilter.cpp:25` and `inlineprocessor.h:115` propagate the source EOS - nothing in
+  this folder writes it.
+- The judge compiles both named `.cpp` into a 1,046,528-byte dll (`run 20 Nov 2026`) with
+  2 warnings, both C4100 `alignment: unreferenced parameter` from the included
+  `src/framework/app/workflow/tefallocator.h:27,93` - none from this folder's sources.
+- `docs/agent/purposes.md:90` gives it the shared "pipeline sinks" row.
 
 ## Failure modes
 
-- The consumption count is commented away: `/*unitsWritten =*/ Parse();`
-  (`parsersink.cpp:39`) - the assignment is literally commented out, so the `if(unitsWritten
-  > 0)` at `:40` reads the caller's entry value, `OnWriteSuccess` (`:42`) fires for units
-  that were never measured, and the "Parse did not consume any data?" debug (`:46`) is
-  wrong whenever the caller passed a nonzero variable. `Push` returns true regardless
-  (`:54`).
-- Unreachable EOD path: the `if(unitsToWrite > 0)` test is duplicated at `:32` and `:37`,
-  so the inner else's `SetEOD(); return false;` (`:49-53`) can never run - the only way to
-  set EOD is the public `SetEOD` (`parsersink.h:24`) from outside.
+- `Push` never returns `Ok`: a call that consumed data still answers `Empty`
+  (`parsersink.cpp:27`, `:33`, `:45`), so `Sink::Write` returns `Empty` after `Push`
+  (`sink.cpp:74-79`), `ShouldContinue` is false at that stage (`flow.h:39`), and the
+  success signal the old `OnWriteSuccess` call fired - `WriteSuccessSignal`
+  (`sink.cpp:83-86`) - now has no caller in this sink: the measured count reaches the
+  out-param but never the pipeline's observers.
+- The null-buffer path leaves the caller's `unitsWritten` untouched: the assignment runs
+  only inside the buffer test (`parsersink.cpp:31-34`), and the result is `Error` (`:38`).
+- Default-ctor template nulls the context: the no-buffer ctor (`parsersink.h:39-42`) leaves
+  `m_sourceContext` empty, and `Parse` (`:76`) dereferences it before any buffer test -
+  a consumer that constructs `ParserSink<T>()` and later resets or parses crashes on the
+  ref, not on a check.
 - The dead base `Parse` message misstates the API: `fatal("...Please overrride bool
-  Parse(byte*, size_t)...")` (`parsersink.cpp:71`) - the real virtual is `size_t Parse()`
-  (`parsersink.h:29`), the spelling is `overrride`, and the closing namespace comment
-  (`cpp:74`) says `qor::parser::components` where the code says `qor::pipeline::components`
+  Parse(byte*, size_t)...")` (`parsersink.cpp:50`) - the real virtual is `size_t Parse()`
+  (`parsersink.h:28`), the spelling is `overrride`, and the closing namespace comment
+  (`cpp:53`) says `qor::parser::components` where the code says `qor::pipeline::components`
   (`parsersink.h:15`).
-- Default-ctor template nulls the context: the no-buffer ctor (`parsersink.h:41`) leaves
-  `m_sourceContext` empty, and both `Reset` (`:60`) and `Parse` (`:78-79`) dereference it
-  with no test - a consumer that constructs `ParserSink<T>()` and later resets or parses
-  crashes on the ref, not on a check.
-- Two logging entry points in one header: `log::Debug("EOD")` is the flyer class
-  (`parsersink.h:66`, `src/qor/flyers/log/debug.h:12`) while `log::debug(...)` at
-  `parsersink.h:78` and `parsersink.cpp:46` is the release-elided function
+- Two logging entry points in one header: `log::Debug("EOS reached...")` is the flyer class
+  (`parsersink.h:65`, `src/qor/flyers/log/debug.h:12`) while `log::debug(...)` at
+  `parsersink.h:78` and `parsersink.cpp:43` is the release-elided function
   (`debug.h:23-31`) - mixed casing with different lifetime semantics in the same file.
 
 ## See also
