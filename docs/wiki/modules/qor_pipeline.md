@@ -5,7 +5,7 @@ Title: "qor_pipeline"
 Target: qor_pipeline
 Status: current
 LastVerified: 2026-11-20
-Claims: 10
+Claims: 11
 Summary: "Sink/Source data pipeline whose Pipeline is itself a Filter; widest gate-token surface in the tree and an Element copy path that reads an uninitialised pointer."
 Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline, symbol: qor_pipeline, verified: 2026-11-16 }
@@ -18,11 +18,13 @@ Anchors:
   - { kind: in-tree, path: src/components/data/pipeline/sources/stringsource/CMakeLists.txt, anchor: commit:fd3b46ba9f00f35aa83c49fb72df0e2aebb8e0ba, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:b9c723de0c84f94ef28cc909c228bb95cb25dc8f, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:5fbd42562cc003676f2a6dba0b591c1c64d9677c, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:07a6485b94d9070fe1ead8316df67cc226907b8c, verified: 2026-11-20 }
   - { kind: in-tree, path: src/framework/data/pipeline/flow.h, symbol: FlowState, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/data/pipeline/filter.h, symbol: Filter, verified: 2026-11-19 }
 Sources:
   - hook-b9c723de0c-qor_pipeline
   - hook-5fbd42562c-qor_pipeline
+  - hook-07a6485b94-qor_pipeline
 Judges:
   - cmake --build cmakebuild --target qor_pipeline --parallel 8
 ---
@@ -65,6 +67,11 @@ sink.cpp filter.cpp pipeline.cpp plug.cpp iosink.cpp copyfilter.cpp` - at versio
   are terminal and only `Error` is a failure; `ShouldContinue` holds on exactly `Ok`. `Pipeline`
   itself is copy-deleted (`Pipeline( const Pipeline& src ) = delete`,
   `src/framework/data/pipeline/pipeline.h`) while the `Element` below it is not - see Failure modes.
+- `InlineFilter` (a `Buffer` pair that behaves as one buffer, `src/framework/data/pipeline/inlinefilter.h`)
+  treats all three buffers as one state: the `Reset(size_t)` override calls `Buffer::Reset` and
+  then `m_sourceBuffer.Reset` and `m_sinkBuffer.Reset` (`inlinefilter.h:97-102`, added at
+  `commit:07a6485b94`), and the `SetEOS` override below it sets the flag on the base and both
+  members (`:104-109`).
 - `purpose.md` is the largest in the slice by an order of magnitude - 60 lines, 392 words, with ASCII
   diagrams walking the semi-circular buffer's read and write heads through a 4K buffer in five steps.
   `docs/agent/purposes.md` compresses all of it to one line ending "semicircular.", a word the source

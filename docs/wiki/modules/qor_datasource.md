@@ -11,6 +11,7 @@ Anchors:
   - { kind: in-tree, path: src/components/data/pipeline/sources/datasource, symbol: qor_datasource, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/data/pipeline/sources/datasource/CMakeLists.txt, symbol: qor_datasource, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/pipeline/sources/datasource/CMakeLists.txt, anchor: commit:9b87d111c7eaf87d64b080a774262046d91fdd22, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/data/pipeline/sources/datasource/CMakeLists.txt, anchor: commit:07a6485b94d9070fe1ead8316df67cc226907b8c, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/data/pipeline/sources/datasource/datasource.h, symbol: DataSource, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/data/pipeline/sources/datasource/datasource.cpp, symbol: DataSource::Insert, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/data/pipeline/sources/datasource/datasource.cpp, symbol: DataSource::Pull, verified: 2026-11-20 }
@@ -19,6 +20,7 @@ Anchors:
   - { kind: in-tree, path: test/pipeline/CMakeLists.txt, symbol: qor_datasource, verified: 2026-11-18 }
 Sources:
   - hook-9b87d111c7-qor_datasource
+  - hook-07a6485b94-qor_datasource
 Judges:
   - cmake --build cmakebuild --target qor_datasource --parallel 8
 ---
@@ -46,8 +48,10 @@ the same product read from each end.
   not symmetric even in its namespace.
 - `writer.h` (85 lines) is a header-only `Writer` (`:21`) owning `DataSource`, `ByteBuffer`
   and `Pipeline` (`:62-64`); it sets `Element::Push` (`:77`) where datasink's `Reader` sets
-  Pull, and binds the source callback as a `Delegate<pipeline::FlowState(size_t&,size_t)>`
-  of `Pipeline::Pump` (`:78`).
+   Pull, and binds the source callback as a
+   `Delegate<pipeline::FlowState(size_t&,size_t)>::Create<Filter, &Filter::Pump>(m_pipeline)`
+   of the base `Filter::Pump` member against the `Pipeline` ref (`:78`), since
+   `commit:07a6485b94`.
 - `Insert` (`datasource.cpp:22-43`) is the product: loop `WriteRequest(byteCount -
   totalWritten)` (`:31-32`), place via `InsertBufferValue` and `WriteAcknowledge(realWrite)`
   (`:36-37`), pump `m_callBack` between chunks while `!pipeline::IsTerminal(...)` (`:41`),
@@ -79,7 +83,7 @@ the same product read from each end.
   instantiates bare `DataSource` objects twice (`:59`, `:107`).
 - The judge compiles both named `.cpp` (`CMakeLists.txt:3`) into an 86,528-byte dll with 0
   warnings (run 20 Nov 2026 - the dll post-dates every FlowState-era source, newest
-  `writer.h` 08:20:06, dll 08:21:15).
+  `writer.h` 14:38:50, dll 18:06:06).
 
 ## Failure modes
 

@@ -4,11 +4,12 @@ PageType: module
 Title: "qor_resources"
 Target: qor_resources
 Status: current
-LastVerified: 2026-11-19
-Claims: 11
+LastVerified: 2026-11-20
+Claims: 12
 Summary: "Async resource manager behind the ResourceHub Feature; widest link line in the framework, and its Font path parses a font and throws the object away."
 Sources:
   - hook-3d36b712e2-qor_resources
+  - hook-07a6485b94-qor_resources
 Anchors:
   - { kind: in-tree, path: src/framework/data/resources, symbol: qor_resources, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/data/resources/CMakeLists.txt, symbol: qor_resources, verified: 2026-11-19 }
@@ -16,7 +17,8 @@ Anchors:
   - { kind: in-tree, path: src/framework/data/resources/types/pathresource.cpp, anchor: commit:3d36b712e2dfd5ade9d025c25e721591589c3d37, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/data/resources/resourcehub.h, symbol: ResourceHub, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/data/resources/qor_resources.cpp, symbol: ThisModule, verified: 2026-11-16 }
-  - { kind: in-tree, path: src/framework/data/resources/types/font/reader.h, symbol: TTFReader, verified: 2026-11-16 }
+  - { kind: in-tree, path: src/framework/data/resources/types/font/reader.h, symbol: TTFReader, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/framework/data/resources/CMakeLists.txt, anchor: commit:07a6485b94d9070fe1ead8316df67cc226907b8c, verified: 2026-11-20 }
   - { kind: in-tree, path: src/framework/data/resources/types/font/fontresource.cpp, symbol: Font::Claim, verified: 2026-11-16 }
 Judges:
   - cmake --build cmakebuild --target qor_resources --parallel 8
@@ -58,6 +60,12 @@ objects; offloaded to background task. Use ResourceHub Feature + Paths/FileIndex
   commit `25c080074a`, all shorter than this one), and it still reads as a
   design note rather than a contract: "Writing custom per resource code is tiresome and error prone"
   (`src/framework/data/resources/purpose.md`).
+- Both reader headers pump with a progress out-param they never read: `TTFReader::operator()`
+  declares `size_t unitsPumped = 0` and passes it to `Pipeline::PumpAll`
+  (`types/font/reader.h:43`, `:48`), and `JSONReader::operator()` does the same
+  (`types/json/reader.h:25`, `:30`) - `PumpAll(unitsPumped)` is the current signature since
+  `commit:07a6485b94`, and nothing in either reader consults the pumped count or the
+  `FlowState` return.
 ## Failure modes
 
 - `Font::GetObject()` cannot return an object. `fontresource.h` declares

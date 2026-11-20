@@ -1,6 +1,6 @@
 # Queue - docs/raw/pending.md
 
-One entry per reference awaiting ingestion. `docs/WikiDesign.md` §4 and §4.4 own this design. The
+One entry per reference awaiting ingestion. `docs/WikiDesign.md` Â§4 and Â§4.4 own this design. The
 layer is a **queue**, not a stock: `wiki-ingest` carries an entry's anchor into a page and then
 **deletes** the entry. Nothing here is archived, because an entry is a pointer into something git
 already versions - the page that consumed it is its archive. An empty queue is the legal steady
@@ -14,9 +14,9 @@ which case ran.
 - Pointers and annotations only. No copied prose, no pasted code, no screenshots, no summaries. An
   annotation longer than three lines is a `docs/wiki/` page that cites the entry instead.
 - No `tmp/` anchor. `tmp/` is gitignored and emptied per task, so an anchor into it resolves to
-  nothing exactly when it is needed - §4.3 rule 3, and `memory-bank/gotchas/` holds the scar tissue.
+  nothing exactly when it is needed - Â§4.3 rule 3, and `memory-bank/gotchas/` holds the scar tissue.
 - Relative paths only, and a named anchor beats a numeric one: `path#symbol` may stand alone,
-  `path:120-131` may not - §4.3 rule 1.
+  `path:120-131` may not - Â§4.3 rule 1.
 - This file never records its own entry count. `tools/wiki-census` prints it as `pending = N of N`,
   and prints `0 of 0` as the vacuity it is rather than as a pass.
 
@@ -24,23 +24,23 @@ which case ran.
 
     id:         unique slug. It survives into the consuming page's `Sources:` and into the
                 append-only `docs/wiki/log.md` line for that ingest, which is what makes deleting
-                the entry survivable - §4.4 consequence 4.
+                the entry survivable - Â§4.4 consequence 4.
     added_by:   hook | manual | learning | refresh | reconcile - the five producers, named below.
     kind:       in-tree | out-of-tree | event | artifact. Decides how `wiki-ref-check` re-resolves
-                the anchor: re-open, HEAD + fingerprint, re-read, re-generate - §4.2.
+                the anchor: re-open, HEAD + fingerprint, re-read, re-generate - Â§4.2.
     path:       repo-relative file, or the URL when `kind` is out-of-tree. Never absolute.
     anchor:     where inside `path:` - `#symbol`, `:line-line`, a `commit:sha`, a `D<n>`, a CMake
                 target id. The thing re-resolution looks for.
     pin:        the version the reference implies: SDK triple, `_WIN32_WINNT`/`NTDDI_VERSION`,
-                toolchain build, git sha. What makes an out-of-tree answer reproducible - §4.3 rule 4.
+                toolchain build, git sha. What makes an out-of-tree answer reproducible - Â§4.3 rule 4.
     verified:   YYYY-MM-DD the anchor was last re-resolved, by a human or an instrument - not the
                 day the entry was written.
-    target:     the QOR lib build target the entry is about: the unit of wiki work - §13 Q2. `hook`
+    target:     the QOR lib build target the entry is about: the unit of wiki work - Â§13 Q2. `hook`
                 entries carry the targets their commit touched; `none` is reserved for references no
                 target owns, and is a counted case, not an unchecked one.
     why:        at most three lines: what this reference is good for and what it would settle.
 
-Nine fields, not §4.2's ten: `path:` and `anchor:` split what §4.2 wrote as one `anchor:`, `why:`
+Nine fields, not Â§4.2's ten: `path:` and `anchor:` split what Â§4.2 wrote as one `anchor:`, `why:`
 replaces `use_for:` and `notes:`, and `target:` is what target granularity demands. `judge:` and
 `closes:` are page-side - a carried entry's judge is the consuming page's `Judges:` line, and its
 gap row is written by the op that consumed it. This is the shape the six instruments parse;
@@ -50,14 +50,14 @@ gap row is written by the op that consumed it. This is the shape the six instrum
 
     hook        The post-commit hook: diff -> targets -> one entry per touched target. It must
                 exclude `docs/wiki/` and `docs/raw/` from the diff, or the ingest's own `wiki:`
-                commit re-enqueues forever - §9 3b, F9. The note in `.gitignore` records this.
+                commit re-enqueues forever - Â§9 3b, F9. The note in `.gitignore` records this.
     manual      A human drops a reference, including `wiki-file` when the wiki is asked something it
                 has no page for: queue an entry, never invent a page.
     learning    The `docs/learning/` track supplies an anchor on request. The two catalogs never
-                sync - §13 Q4 - so this is the only channel between them.
+                sync - Â§13 Q4 - so this is the only channel between them.
     refresh     `wiki-reconcile refresh`: one entry per dead anchor or stale judge. It appends here
                 and never edits a page.
-    reconcile   `wiki-reconcile`'s coverage gap: a changed target with no page. What §9 3b called
+    reconcile   `wiki-reconcile`'s coverage gap: a changed target with no page. What Â§9 3b called
                 `gapfill` splits across `refresh` and this.
 
 ## Consumer - one

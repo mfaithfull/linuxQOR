@@ -4,16 +4,19 @@ PageType: module
 Title: "qor_image"
 Target: qor_image
 Status: current
-LastVerified: 2026-11-16
+LastVerified: 2026-11-20
 Claims: 13
 Summary: "In-memory image object and its pipeline sink; it builds green, sizes nothing, and its one consumer is commented out of the build."
 Anchors:
-  - { kind: in-tree, path: src/framework/data/resources/image, symbol: qor_image, verified: 2026-11-16 }
-  - { kind: in-tree, path: src/framework/data/resources/image/CMakeLists.txt, symbol: qor_image, verified: 2026-11-16 }
+  - { kind: in-tree, path: src/framework/data/resources/image, symbol: qor_image, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/framework/data/resources/image/CMakeLists.txt, symbol: qor_image, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/framework/data/resources/image/CMakeLists.txt, anchor: commit:07a6485b94d9070fe1ead8316df67cc226907b8c, verified: 2026-11-20 }
   - { kind: in-tree, path: src/framework/data/resources/image/image.h, symbol: Image, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/data/resources/image/image.cpp, symbol: Free, verified: 2026-11-16 }
-  - { kind: in-tree, path: src/framework/data/resources/image/imagesink.h, symbol: ImageSink, verified: 2026-11-16 }
+  - { kind: in-tree, path: src/framework/data/resources/image/imagesink.h, symbol: ImageSink, verified: 2026-11-20 }
   - { kind: in-tree, path: src/framework/data/resources/image/purpose.md, symbol: Intends, verified: 2026-11-16 }
+Sources:
+  - hook-07a6485b94-qor_image
 Judges:
   - cmake --build cmakebuild --target qor_image --parallel 8
 ---
@@ -37,7 +40,7 @@ version 0.0.1 (`src/framework/data/resources/image/CMakeLists.txt`).
   `Image` - the class the target is named for, and the only thing `ImageSink` stores - carries no token
   (`src/framework/data/resources/image/image.h`), so the exported class exports a reference to an
   unexported one.
-- Six files, 8.3 KB. `imagesink.cpp` is 11 lines: two `#include` lines, an empty
+- Seven files, 9.4 KB. `imagesink.cpp` is 11 lines: two `#include` lines, an empty
   `namespace qor{ namespace framework{ }}`, and the closing comment `//qor::components`
   (`src/framework/data/resources/image/imagesink.cpp`) - the namespace it closes is not the one it
   opens, and the TU compiles nothing that `imagesink.h` does not already define inline.
@@ -87,11 +90,12 @@ version 0.0.1 (`src/framework/data/resources/image/CMakeLists.txt`).
   `m_pixelSize` times too far into the buffer, and nothing bounds `m_index` against the image at all.
   `operator[]` returns `nullptr` when `m_bytes` is null, and the very next use is
   `memcpy(m_image[m_index], data, bytesToWrite)` - a null destination.
-- `ImageSink::Write` hands its out-parameter to `Push` as the count:
-  `return (unitsToWrite == 0 || Pull(unitsWritten, unitsToWrite)) ? Push(unitsWritten, unitsWritten) : false;`
-  (`src/framework/data/resources/image/imagesink.h`). The caller's `unitsToWrite` is dropped after the
-  `Pull`, and when it is 0 the `||` short-circuits `Pull`, so `Push` is driven by whatever the caller
-  left in `unitsWritten`.
+- `ImageSink::Write` now answers the flow vocabulary: `Empty` when `unitsToWrite == 0`, and
+  `Push` runs only when `Pull` returned `Ok`, receiving the caller's `unitsToWrite`
+  (`src/framework/data/resources/image/imagesink.h:25-37`); `Push` answers `Ok` and fires
+  `OnWriteSuccess` when bytes landed (`:56-62`), `EndOfStream` or `Stalled` on the zero-byte
+  branch (`:65`), and `Error` with no buffer (`:70`). The `false`-returning
+  `Push(unitsWritten, unitsWritten)` shape is gone since `commit:07a6485b`.
 - `Image` owns `delete [] m_bytes` in its destructor (`src/framework/data/resources/image/image.cpp`)
   and declares no copy constructor or assignment operator, only a copy that nobody wrote
   (`src/framework/data/resources/image/image.h`). The implicit copy is a shallow pointer copy and both

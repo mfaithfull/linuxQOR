@@ -11,12 +11,14 @@ Anchors:
   - { kind: in-tree, path: src/components/data/pipeline/sinks/datasink, symbol: qor_datasink, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/data/pipeline/sinks/datasink/CMakeLists.txt, symbol: qor_datasink, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/data/pipeline/sinks/datasink/CMakeLists.txt, anchor: commit:3faf404950e3e3235fe08ae9b057f6ad260ec36b, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/data/pipeline/sinks/datasink/CMakeLists.txt, anchor: commit:07a6485b94d9070fe1ead8316df67cc226907b8c, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/data/pipeline/sinks/datasink/datasink.h, symbol: DataSink, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/data/pipeline/sinks/datasink/datasink.cpp, symbol: DataSink::Extract, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/data/pipeline/sinks/datasink/reader.h, symbol: Reader, verified: 2026-11-20 }
   - { kind: in-tree, path: test/pipeline/CMakeLists.txt, symbol: qor_datasink, verified: 2026-11-20 }
 Sources:
   - hook-3faf404950-qor_datasink
+  - hook-07a6485b94-qor_datasink
 Judges:
   - cmake --build cmakebuild --target qor_datasink --parallel 8
 ---
@@ -37,8 +39,11 @@ for Pipeline"), where stringsink gets `:81`, parsersink `:91` and deserializersi
   (`:59`), `EndOfStream` when the zero clamp finds the buffer's EOS flag (`:63`), `Stalled`
   at zero without it (`:67`), `Error` when no buffer is set (`:73`) - and the driving force
   is the `Delegate<pipeline::FlowState(size_t&, size_t)>` callback (`datasink.h:44`) invoked
-  at `datasink.cpp:36`, which `reader.h:103-104` binds to `Pipeline::Pump`. That is why a
-  sink folder ships a pipeline-wiring header.
+   at `datasink.cpp:36`, which `reader.h:103` binds as
+   `Delegate<pipeline::FlowState(size_t&,size_t)>::Create<Filter, &Filter::Pump>(&m_pipeline)` -
+   the base `Filter::Pump` member taken against the `Pipeline` member, since
+   `commit:07a6485b94`. That is why a
+   sink folder ships a pipeline-wiring header.
 - `reader.h` (110 lines) is a header-only `Reader` (`:22`): it owns `DataSink`, `ByteBuffer` and
   `Pipeline` (`:88-90`), sets `Element::Pull` (`:102`), and exposes `Read<T>` constrained to
   arithmetic types (`:54`) and `operator>>` constrained to standard-layout + trivially-copyable
