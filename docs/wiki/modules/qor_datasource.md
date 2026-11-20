@@ -34,9 +34,10 @@ the same product read from each end.
 - The mirror of datasink: `DataSource : public pipeline::Source` (`datasource.h:18`),
   `m_outputByteOrder{arch::Endian::network}` (`:43`) matching datasink's `:43` default, and
   the `Insert<T>` constraint `std::is_standard_layout_v<T> && std::is_trivially_copyable_v<T>`
-  (`:31`) matching `reader.h`'s `operator>>`. The mirror is asymmetric in its flow vocabulary:
-  datasink's `Push` (`datasink.h:39`) and callback (`:44`) are still `bool`, this one's
-  `Pull` and `m_callBack` (`:41`, `:44`) are `pipeline::FlowState`.
+  (`:31`) matching `reader.h`'s `operator>>`. The mirror's flow vocabulary matches: this
+  one's `Pull` and `m_callBack` (`:41`, `:44`) are `pipeline::FlowState` since
+  `commit:9b87d111c7`, and datasink's `Push` (`datasink.h:39`) and callback (`:44`) since
+  `commit:3faf404950`.
 - Marking is the linereader family, not the sink family: the class carries the gcc form
   `qor_pp_module_interface_gcc(QOR_DATASOURCE)` (`datasource.h:18`) plus eight individually
   marked members (`:23-29`, `:41`).
@@ -53,7 +54,7 @@ the same product read from each end.
   verdict `totalWritten == byteCount` (`:42`).
 - Byte order is swapped chunk-safely: `space[realWrite - (index + 1)] = data[index +
   (size - totalWritten)]` (`:80`) lands each arriving chunk at its final offset - the same
-  trick datasink's `ExtractBufferValue` (`datasink.cpp:98-104`) runs on the read side; the
+  trick datasink's `ExtractBufferValue` (`datasink.cpp:102-123`) runs on the read side; the
   host-order path memcpy's at `space + (totalWritten - realWrite)` (`:86`).
 - `Pull` (`datasource.cpp:45-71`) answers with a `pipeline::FlowState`: a null buffer leaves
   `Error` (`:48`, `:70`); otherwise `unitsRead = std::min(unitsToRead, buffer->
@@ -65,7 +66,8 @@ the same product read from each end.
   `Source::OnEndOfData`, which sets it itself.
 - Link line is the quartet `qor_module qor_signals qor_pipeline qor_error`
   (`CMakeLists.txt:13`), matching `docs/agent/repo_map.md:95` - and `qor_error` is named by
-  no source in the folder, the same orphan edge datasink carries.
+  no source in the folder: the orphan edge datasink closed at `commit:3faf404950` is still
+  open here.
 - The license split closed at `commit:9b87d111c7`: every named file and the bootstrap now
   carries the BSL-1.0 SPDX ("2008 - Present", `:1-2`) - the 23-line MIT block
   `datasource.cpp` carried is gone - and the 15-line bootstrap is the short SPDX-era
@@ -102,7 +104,7 @@ the same product read from each end.
   treats `EndOfStream` as terminal for the `Insert` loop (`:41`).
 - The callback's progress out-param is dead: `unitsPumped = 0` (`:40`) is handed to
   `m_callBack(unitsPumped, realWrite)` (`:41`) and never read afterwards - the Pump report
-  is discarded at the source end, mirroring datasink.cpp:35; since `commit:9b87d111c7` the
+  is discarded at the source end, mirroring datasink.cpp:36; since `commit:9b87d111c7` the
   FlowState return is consulted, the pumped count is not.
 - Unchecked Plug cast: `dynamic_cast<Sink*>` (`writer.h:27`) with no null test before
   `sink->SetBuffer(...)` (`:71`) - a Plug that resolves to anything but a Sink crashes at
