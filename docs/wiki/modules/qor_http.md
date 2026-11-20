@@ -4,25 +4,34 @@ PageType: module
 Title: "qor_http"
 Target: qor_http
 Status: current
-LastVerified: 2026-11-18
-Claims: 24
-Summary: "The largest leaf so far and the only one whose judge build is red: HTTPSink's ctor calls new_ref on BufferContext<uint32_t> with no arguments (sink.cpp:11) and BufferContext has only a Buffer*-taking ctor (buffercontext.h:18), so the target does not compile (C2512, exit 1, no dll). 141 files, 6 of 46 TUs compiled, a Hello-World server hard-coded in the filter, and the duplicate http_old declaration resolved by D5 - built once, declared twice."
+LastVerified: 2026-11-20
+Claims: 29
+Summary: "The largest leaf so far and the only one whose judge build is red: the FlowState migration made sink.cpp compile - the ctor now passes nullptr into BufferContext<uint32_t> (sink.cpp:11), matching the Buffer*-taking ctor (buffercontext.h:18), so the old C2512 is gone - but the target still does not link: fatal LNK1120, 96 unresolved externals, the Prepare/Emit/Fail bodies of 31 grammar-token classes sitting in commented-out TUs (CMakeLists.txt:12-46,48). 141 files, 6 of 46 TUs compiled, a Hello-World server hard-coded in the filter, and the duplicate http_old declaration resolved by D5 - built once, declared twice."
 Anchors:
-  - { kind: in-tree, path: src/components/protocols/http, symbol: qor_http, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/protocols/http/CMakeLists.txt, symbol: qor_http, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/protocols/CMakeLists.txt, symbol: http, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/protocols/http/protocol.cpp, symbol: HTTPProtocol::GetReasonPhrase, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/protocols/http/filter.cpp, symbol: HTTPFilter::Filter, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/protocols/http/client/responsesink/sink.cpp, symbol: HTTPSink::HTTPSink, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/components/protocols/http, symbol: qor_http, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/protocols/http/CMakeLists.txt, symbol: qor_http, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/protocols/http/CMakeLists.txt, anchor: commit:43d00ab961bacfe2e52c544473096516ed4b570c, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/protocols/CMakeLists.txt, symbol: http, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/protocols/http/protocol.cpp, symbol: HTTPProtocol::GetReasonPhrase, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/protocols/http/filter.cpp, symbol: HTTPFilter::Filter, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/protocols/http/client/responsesink/sink.cpp, symbol: HTTPSink::HTTPSink, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/protocols/http/client/responsesink/sink.h, symbol: HTTPSink, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/framework/data/pipeline/flow.h, symbol: FlowState, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/framework/data/pipeline/sink.h, symbol: Sink, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/framework/data/pipeline/buffercontext.h, symbol: BufferContext, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/components/protocols/http/client/responseparser/responseparser.cpp, symbol: Initial::Prepare, verified: 2026-11-20 }
+Sources:
+  - hook-43d00ab961-qor_http
 Judges:
   - cmake --build cmakebuild --target qor_http --parallel 8
 ---
 
 # qor_http
 
-Configured at `protocols/CMakeLists.txt:4`, judge-RED on 18 Nov 2026:
+Configured at `protocols/CMakeLists.txt:4`, judge-RED on 20 Nov 2026:
 `cmake --build cmakebuild --target qor_http --parallel 8` exits 1 -
-C2512 in `sink.cpp:11` - and no dll exists under
+all six TUs compile and the link dies on fatal LNK1120, 96 unresolved
+externals - and no `qor_http.dll` exists under
 `cmakebuild/src/components/protocols/http/Debug/`. The largest folder
 of the six leaves: 141 files, 10,431 physical lines, 46 `.cpp` and 94
 `.h`. `repo_map.md:114`, `deps.dot:135`, `deps.svg:2306-2332`,
@@ -40,10 +49,9 @@ is the only leaf row that says "Incomplete".
 - Of 46 `.cpp` files the build compiles six (`CMakeLists.txt:4-9`);
   41 source lines are commented out (`:10-50`); `sink.cpp` is named
   twice - live at `:8`, commented again at `:47`.
-- Judge evidence: exit 1 on 18 Nov 2026; first error C2512
-  `BufferContext<uint32_t>: no appropriate default constructor`
-  instantiating `sink.cpp:11`; 5 of 6 TUs compile with warnings, the
-  sixth is fatal.
+- Judge evidence: exit 1 on 20 Nov 2026 (`--clean-first` rebuild): all six
+  TUs compile, sink.cpp among them; 185 LNK2001 lines collapse into fatal
+  LNK1120 `qor_http.dll: 96 unresolved externals`.
 - One filter for both directions: `GetNewRequestFilter` AND
   `GetNewResponseFilter` each return `new_ref<HTTPFilter>()`
   (`protocol.cpp:21-29`) - echo splits service/response filters, http
@@ -90,10 +98,40 @@ is the only leaf row that says "Incomplete".
   (`responsegenerator.h:15-17`, namespace `response` inside
   namespace `http`).
 - `HTTPSink` never feeds its parser: the only data line is commented -
-  `//m_context->SetData(data, bytesToWrite);` (`sink.cpp:60`) - so
+  `//m_context->SetData(data, bytesToWrite);` (`sink.cpp:80`) - so
   `Write` parses an empty context and returns `GetPosition()`
-  (`:61-67`); the compiler confirms, C4100 on `data` and
-  `bytesToWrite` at `sink.cpp:58`.
+  (`:81-87`); the compiler confirms, C4100 on `data` and
+  `bytesToWrite` at `sink.cpp:78`.
+- The sink now speaks the `pipeline::FlowState` vocabulary: `Write`,
+  `Pull` and `Push` return `pipeline::FlowState` (`sink.h:24,30-31`;
+  bodies `sink.cpp:21,36,41`), matching the base `Sink` virtuals
+  (`src/framework/data/pipeline/sink.h:32,48-49`) and the enum at
+  `flow.h:9-16`; `Write` composes `Pull` into `Push` only on `Ok`
+  (`sink.cpp:24-31`), and a `Pull` outside `FlowMode::Pull` answers
+  `Ok` without moving a byte (`sink.cpp:38`).
+- `Push` names its failure modes: zero bytes written answers
+  `EndOfStream` when the buffer `GetEOS()`s and `Stalled` otherwise
+  (`sink.cpp:51-60`), and a null buffer answers `Error` (`:70-73`) -
+  the same states the pump contract comment describes at `flow.h:18-26`.
+- The ctor now passes `nullptr` into
+  `new_ref<pipeline::BufferContext<uint32_t>>(nullptr)` (`sink.cpp:11`),
+  which matches the lone `BufferContext(const Buffer*)` ctor
+  (`src/framework/data/pipeline/buffercontext.h:18`) - the C2512 that
+  killed the 18 Nov build is gone, and the context just wraps a null
+  buffer.
+- The byte hook lagged the migration: `sink.h:29` declares
+  `virtual size_t Write(byte*, size_t)`, but the base's protected byte
+  hook is now `WriteBytes` (`src/framework/data/pipeline/sink.h:50`) -
+  the derived overload overrides nothing and is reached only from
+  `HTTPSink`'s own `Push` (`sink.cpp:50`).
+- The wall that remains is the link: `protocol.obj` and `filter.obj`
+  want `Prepare`/`Emit`/`Fail` for 31 URI-grammar token classes
+  (`sub_delims`, `pct_encoded`, `unreserved`, `pchar`, `scheme`,
+  `host`, `query`, `userinfo`, `IPv4address`, `reg_name`, ...), whose
+  TUs are commented out at `CMakeLists.txt:12-46`; `sink.obj` adds
+  `response::Initial::Prepare`/`Emit`, whose bodies sit at
+  `client/responseparser/responseparser.cpp:14,19` but whose TU is
+  commented at `:48`.
 - Parser contexts are typed `uint32_t`, not `byte` (`filter.cpp:58`,
   `sink.cpp:11`) - the compiler flags the resulting loss in the
   parser-state instantiations, C4244 `uint32_t` to `char`
@@ -124,19 +162,24 @@ is the only leaf row that says "Incomplete".
 
 ## Failure modes
 
-- The target does not compile: `HTTPSink::HTTPSink()` runs
-  `m_context(new_ref<pipeline::BufferContext<uint32_t>>())`
-  (`sink.cpp:11`) but `BufferContext` declares exactly one ctor,
-  `BufferContext(const Buffer*)` (`buffercontext.h:18`) - C2512,
-  exit 1, no dll. Every consumer that links `qor_http` (`httpserver`,
-  `curlike`, `requestread`, the operational test) therefore ships
-  against a stale or missing binary.
+- The target compiles but does not link: after the FlowState migration
+  all six TUs build - the ctor passes `nullptr` to
+  `new_ref<pipeline::BufferContext<uint32_t>>` (`sink.cpp:11`) and the
+  lone `BufferContext(const Buffer*)` ctor (`buffercontext.h:18`)
+  accepts it, so the 18 Nov C2512 is gone - but the link dies on fatal
+  LNK1120, 96 unresolved externals: the 31 grammar nodes' virtuals live
+  in the commented-out TUs (`CMakeLists.txt:12-46`) and
+  `responseparser.cpp`, home of `response::Initial`'s bodies
+  (`responseparser.cpp:14,19`), is commented at `:48`. Every consumer
+  that links `qor_http` (`httpserver`, `curlike`, `requestread`, the
+  operational test) therefore ships against a stale or missing binary.
 - The sink's data path is dead even in the source: with
-  `SetData` commented out (`sink.cpp:60`), `Write` runs the parser
+  `SetData` commented out (`sink.cpp:80`), `Write` runs the parser
   over a context that never receives bytes, returns
-  `m_context->GetPosition()` (`:67`) - permanently zero - and
+  `m_context->GetPosition()` (`:87`) - permanently zero - and
   `GetResponse()` (`:16-19`) hands back the null `m_response`
-  forever.
+  forever. The FlowState states report the stall honestly; they move
+  no byte.
 - The filter answers every connection from one template: a parse
   failure returns with only a `//TODO: return a Bad Request Response`
   comment (`filter.cpp:25-29`) and `writeCount` is never assigned on
