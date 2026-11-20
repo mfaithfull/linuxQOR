@@ -31,6 +31,15 @@ namespace qor{ namespace pipeline{ namespace components{
             if(buffer)
             {
                 unitsWritten = Parse();//Parse will read buffer incrementally through context
+                if(unitsWritten > 0)
+                {
+                    flowResult = pipeline::FlowState::Ok;
+                    OnWriteSuccess(unitsWritten);
+                }
+                else if(buffer->GetEOS())
+                {
+                    flowResult = pipeline::FlowState::EndOfStream;
+                }
             }
             else
             {

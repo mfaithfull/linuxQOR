@@ -53,17 +53,9 @@ namespace qor{ namespace pipeline{ namespace components{
         void Reset()
         {
             qor_pp_ofcontext;
-            auto buffer = GetBuffer();
-            if(buffer && !buffer->GetEOS())
-            {
-                m_sourceContext->Reset();
-                m_objectState = new_ref<TObjectState>(&m_parser);
-                m_parser.SetInitialStep(m_objectState);
-            }
-            else
-            {
-                log::Debug("EOS reached. Reset not possible.");
-            }
+            m_sourceContext->Reset();
+            m_objectState = new_ref<TObjectState>(&m_parser);
+            m_parser.SetInitialStep(m_objectState);
         }
 
     protected:
