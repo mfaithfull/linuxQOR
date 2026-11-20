@@ -101,6 +101,13 @@ namespace qor{ namespace pipeline{
             m_sinkBuffer.Reset(itemCount);
         }
 
+        virtual void SetEOS(bool EoS)
+        {
+            Buffer::SetEOS(EoS);
+            m_sourceBuffer.SetEOS(EoS);
+            m_sinkBuffer.SetEOS(EoS);
+        }
+
     protected:
 
         virtual void Filter(pod_t* space, pod_t* data, size_t& itemCount, size_t& writeCount)

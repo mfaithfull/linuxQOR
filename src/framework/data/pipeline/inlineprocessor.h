@@ -83,6 +83,7 @@ namespace qor{ namespace pipeline{
 
         virtual void Reset(size_t inItemCount, size_t outItemCount = 1)
         {
+            Buffer::Reset();
             m_sourceBuffer.Reset(inItemCount);
             m_sinkBuffer.Reset(outItemCount);
         }
@@ -130,6 +131,13 @@ namespace qor{ namespace pipeline{
         size_t GetOutUnitSize() const
         {
             return m_sinkBuffer.GetUnitSize();
+        }
+
+        virtual void SetEOS(bool EoS)
+        {
+            Buffer::SetEOS(EoS);
+            m_sourceBuffer.SetEOS(EoS);
+            m_sinkBuffer.SetEOS(EoS);
         }
 
     protected:
