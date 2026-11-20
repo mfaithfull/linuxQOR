@@ -38,16 +38,16 @@ namespace qor{ namespace pipeline{
         {
             return m_buffer;
         }
-            
+
         inline void SetByteOrder(const arch::Endian byteOrder)
         {
             m_source.SetByteOrder(byteOrder);
-        }        
+        }
 
         template <typename T> requires std::is_standard_layout_v<T> && std::is_trivially_copyable_v<T>
         inline void Write(T& t)
         {
-            m_source.Insert(t);        
+            m_source.Insert(t);
         }
 
         template <typename T> requires std::is_standard_layout_v<T> && std::is_trivially_copyable_v<T>
@@ -75,7 +75,7 @@ namespace qor{ namespace pipeline{
             m_pipeline->SetSink(sink);
             m_pipeline->SetSource(&m_source);
             m_pipeline->SetFlowMode(Element::Push);
-            m_source.SetCallback(Delegate<bool(size_t&,size_t)>::Create<Pipeline, &Pipeline::Pump>(m_pipeline));
+            m_source.SetCallback(Delegate<pipeline::FlowState(size_t&,size_t)>::Create<Pipeline, &Pipeline::Pump>(m_pipeline));
             m_pipeline->Connect();
         }
     };

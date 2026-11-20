@@ -22,10 +22,11 @@ namespace qor{ namespace pipeline{
 
         qor_pp_module_interface(QOR_DATASOURCE) DataSource();
         qor_pp_module_interface(QOR_DATASOURCE) virtual ~DataSource();
-        qor_pp_module_interface(QOR_DATASOURCE) void SetCallback( const Delegate<bool(size_t&, size_t)>& callback);
+        qor_pp_module_interface(QOR_DATASOURCE) void SetCallback( const Delegate<pipeline::FlowState(size_t&, size_t)>& callback);
         qor_pp_module_interface(QOR_DATASOURCE) void SetByteOrder(const arch::Endian byteOrder);
         qor_pp_module_interface(QOR_DATASOURCE) void InsertBufferValue(byte* space, size_t realWrite, byte* data, size_t size, size_t totalWritten);
         qor_pp_module_interface(QOR_DATASOURCE) bool Insert(byte* data, size_t byteCount);
+        qor_pp_module_interface(QOR_DATASOURCE) void SetEOS();
 
         template <typename T> requires std::is_standard_layout_v<T> && std::is_trivially_copyable_v<T>
         inline bool Insert(T value)
@@ -34,13 +35,13 @@ namespace qor{ namespace pipeline{
             size_t byteCount = sizeof(T);
             return Insert(data, byteCount);
         }
-    
+
     protected:
-            
-        qor_pp_module_interface(QOR_DATASOURCE) bool Pull(size_t& unitsRead, size_t unitsToRead);
+
+        qor_pp_module_interface(QOR_DATASOURCE) pipeline::FlowState Pull(size_t& unitsRead, size_t unitsToRead);
 
         arch::Endian m_outputByteOrder{arch::Endian::network};
-        Delegate<bool(size_t&, size_t)> m_callBack;
+        Delegate<pipeline::FlowState(size_t&, size_t)> m_callBack;
     };
 
 }}//qor::pipeline
