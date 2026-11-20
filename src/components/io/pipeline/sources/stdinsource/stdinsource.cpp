@@ -8,7 +8,7 @@
 #include "src/framework/data/pipeline/sink.h"
 #include "src/qor/flyers/error/error.h"
 
-namespace qor{ namespace io{ namespace components{ 
+namespace qor{ namespace io{ namespace components{
 
     StdInSource::StdInSource() : m_lineMode(true){ }
 
@@ -38,7 +38,7 @@ namespace qor{ namespace io{ namespace components{
             do
             {
                 std::cin.read(&c, 1);
-                if (!std::cin.good()) 
+                if (!std::cin.good())
                 {
                     serious("std::cin bad status.");
                     break;
@@ -48,8 +48,8 @@ namespace qor{ namespace io{ namespace components{
                     result.push_back(c);
                 }
             } while (c != 0x0A && --unitsToRead > 0);
-                    
-            if (!result.empty() && result.back() == 0x0A) 
+
+            if (!result.empty() && result.back() == 0x0A)
             {
                 result.resize(result.size() - 1);
             }
@@ -58,11 +58,11 @@ namespace qor{ namespace io{ namespace components{
 		return result;
 	}
 
-    bool StdInSource::Pull(size_t& unitsRead, size_t unitsToRead)
+    pipeline::FlowState StdInSource::Pull(size_t& unitsRead, size_t unitsToRead)
     {
         if(!unitsToRead)
         {
-            return true;
+            return pipeline::FlowState::Empty;
         }
         pipeline::Buffer* buffer = GetBuffer();
         if(buffer)
@@ -71,10 +71,10 @@ namespace qor{ namespace io{ namespace components{
             if(!space)
             {
                 continuable("Pipeline stall. No space in source buffer.");
-                return false;
+                return pipeline::FlowState::Stalled;
             }
             if(LineMode())
-            {                
+            {
                 string_t input = ReadLine(unitsRead,unitsToRead / sizeof(string_t::value_type));
                 unitsRead *= sizeof(string_t::value_type);
                 memcpy(space, input.data(), unitsRead);
@@ -88,14 +88,16 @@ namespace qor{ namespace io{ namespace components{
             {
                 buffer->WriteAcknowledge(unitsRead);
                 OnReadSuccess(unitsRead);
+                return pipeline::FlowState::Ok;
             }
             else
             {
                 OnEndOfData();
+                return pipeline::FlowState::EndOfStream;
             }
-            return true;
+
         }
-        return false;
+        return pipeline::FlowState::Error;
     }
-    
+
 }}}//qor::io::components

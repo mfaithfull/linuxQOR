@@ -6,7 +6,7 @@
 
 #include "src/framework/data/pipeline/source.h"
 
-namespace qor{ namespace io{ namespace components{ 
+namespace qor{ namespace io{ namespace components{
 
     class qor_pp_module_interface_gcc(QOR_STDINSOURCE) StdInSource : public pipeline::Source
     {
@@ -22,7 +22,7 @@ namespace qor{ namespace io{ namespace components{
     private:
 
         bool m_lineMode;
-        bool Pull(size_t& unitsRead, size_t unitsToRead);        
+        pipeline::FlowState Pull(size_t& unitsRead, size_t unitsToRead);
     };
 
 }}}//qor::io::components
