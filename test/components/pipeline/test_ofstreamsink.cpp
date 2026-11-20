@@ -78,14 +78,5 @@ qor_pp_test_suite_case(stdofstreamTestSuite, canSetupstdofstreamSink)
     size_t unitsWritten = 0;
     size_t unitsToWrite = 0;
     pipeline::FlowState result = sink.Write(unitsWritten, unitsToWrite);
-    qor_pp_assert_that(result == pipeline::FlowState::Ok).isTrue();
-}
-
-qor_pp_test_suite_case(stdofstreamTestSuite, canSetupstdofstreamWriter)
-{
-    /*
-    std::string strText = stdifstreamReader ("employees-10-level_10KB.json").Read();
-    stdofstreamWriter ("output.json").Write(strText);
-    */
-   //Recover file and keep it somewhere for testing
+    qor_pp_assert_that(result == pipeline::FlowState::Empty).isTrue();
 }
