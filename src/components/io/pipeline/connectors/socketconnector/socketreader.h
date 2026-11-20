@@ -23,12 +23,12 @@ namespace qor{ namespace io{ namespace network{ namespace components{
         virtual void SetBuffer(pipeline::Buffer* buffer);
         void SetBufferCapacity(size_t itemCount);
         void SetPlug(ref_of<SocketConnector>::type plug);
-        virtual bool Read(size_t& unitsRead, size_t unitsToRead);
+        virtual pipeline::FlowState Read(size_t& unitsRead, size_t unitsToRead);
         ref_of<qor::io::network::Socket>::type Socket();
 
     protected:
 
-        virtual bool Write(size_t& /*unitsWritten*/, size_t /*unitstoWrite*/);
+        virtual pipeline::FlowState Write(size_t& /*unitsWritten*/, size_t /*unitstoWrite*/);
         ref_of<SocketConnector>::type m_connector;
         SocketSource m_source;
         pipeline::NullSink m_sink;

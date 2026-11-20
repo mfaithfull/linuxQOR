@@ -31,14 +31,15 @@ namespace qor{ namespace io{ namespace network{ namespace components{
         virtual void SetBuffer(pipeline::Buffer* buffer);
         void SetBufferCapacity(size_t itemCount);
         void SetPlug(ref_of<SocketConnector>::type plug);
-        virtual bool Write(size_t& unitsWritten, size_t unitstoWrite);
+        virtual pipeline::FlowState Write(size_t& unitsWritten, size_t unitstoWrite);
         ref_of<qor::io::network::Socket>::type Socket();
 
         template<typename T>
-        bool Write(const T& hdata)
+        pipeline::FlowState Write(const T& hdata)
         {
             auto ndata = HToN(hdata);
             auto buffer = GetBuffer();
+            pipeline::FlowState flowResult = pipeline::FlowState::Error;
             if(buffer)
             {
                 size_t unitSize = buffer->GetUnitSize();
@@ -49,22 +50,19 @@ namespace qor{ namespace io{ namespace network{ namespace components{
                 {
                     unitsWrittenAtOnce = 0;
                     size_t unitsToWrite = totalUnits - unitsWritten;
+                    //TODO: Suspicious - This looks like ti could write duplicate data if it loops
                     byte* space = buffer->WriteRequest(unitsToWrite);
                     memcpy( space, GetAddressOfData(ndata) + (unitsWritten * unitSize), unitsToWrite);
                     buffer->WriteAcknowledge(unitsToWrite);
-                    if(!Write(unitsWrittenAtOnce, unitsToWrite))
-                    {
-                        return false;
-                    }
-                    if(unitsWrittenAtOnce == 0)
+                    flowResult = Write(unitsWrittenAtOnce, unitsToWrite);
+                    if(pipeline::IsTerminal(flowResult))
                     {
                         break;
                     }
                     unitsWritten += unitsWrittenAtOnce;
                 }while(unitsWritten < totalUnits);
-                return true;
             }
-            return false;
+            return flowResult;
         }
 
     protected:
@@ -81,7 +79,7 @@ namespace qor{ namespace io{ namespace network{ namespace components{
             return (const void*)&const_cast<T&>(t);
         }
 
-        virtual bool Read(size_t& /*unitsRead*/, size_t /*unitsToRead*/ = 1 ) { return false; }
+        virtual pipeline::FlowState Read(size_t& /*unitsRead*/, size_t /*unitsToRead*/ = 1 ) { return pipeline::FlowState::Empty; }
         ref_of<SocketConnector>::type m_connector;
         SocketSink m_sink;
         pipeline::NullSource m_source;

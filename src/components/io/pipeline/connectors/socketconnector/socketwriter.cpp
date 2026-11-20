@@ -46,9 +46,9 @@ namespace qor{ namespace io{ namespace network{ namespace components{
         }
     }
 
-    bool SocketWriter::Write(size_t& unitsWritten, size_t unitsToWrite)
+    pipeline::FlowState SocketWriter::Write(size_t& unitsWritten, size_t unitsToWrite)
     {
-        return ActualSink() ? ActualSink()->Write(unitsWritten, unitsToWrite) : false;
+        return ActualSink() ? ActualSink()->Write(unitsWritten, unitsToWrite) : pipeline::FlowState::Error;
     }
 
     template<>

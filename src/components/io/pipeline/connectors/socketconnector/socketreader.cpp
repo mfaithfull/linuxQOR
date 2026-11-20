@@ -4,12 +4,12 @@
 #include "src/configuration/configuration.h"
 #include "socketreader.h"
 
-namespace qor{ namespace io{ namespace network{ namespace components{ 
+namespace qor{ namespace io{ namespace network{ namespace components{
 
     SocketReader::SocketReader() : pipeline::Pipeline()
-    {        
+    {
         m_source.SetParent(this);
-        m_source.SetSink(this);        
+        m_source.SetSink(this);
         this->SetSink(&m_sink);
         this->SetSource(&m_source);
     }
@@ -29,7 +29,7 @@ namespace qor{ namespace io{ namespace network{ namespace components{
 
     void SocketReader::SetBuffer(pipeline::Buffer* buffer)
     {
-        Pipeline::SetBuffer(buffer);        
+        Pipeline::SetBuffer(buffer);
         m_source.SetBuffer(buffer);
         m_sink.SetBuffer(buffer);
     }
@@ -43,11 +43,11 @@ namespace qor{ namespace io{ namespace network{ namespace components{
         }
     }
 
-    bool SocketReader::Read(size_t& unitsRead, size_t unitsToRead)
-    {        
+    pipeline::FlowState SocketReader::Read(size_t& unitsRead, size_t unitsToRead)
+    {
         return ActualSource()->Read(unitsRead, unitsToRead);
     }
 
-    bool SocketReader::Write(size_t& /*unitsWritten*/, size_t /*unitstoWrite*/){ return false; }
+    pipeline::FlowState SocketReader::Write(size_t& /*unitsWritten*/, size_t /*unitstoWrite*/){ return pipeline::FlowState::Empty; }
 
 }}}}//qor::io::network::components
