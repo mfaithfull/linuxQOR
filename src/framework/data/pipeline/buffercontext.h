@@ -32,6 +32,38 @@ namespace qor{ namespace pipeline{
             }
         }
 
+        //Peek up to count unread items and hand back a contiguous pointer to them.
+        //The contiguous run is cut short at the ring wrap, so count may be less than
+        //the requested count even when UnreadCount() is larger. The reservation is
+        //released to ConsumeItems() (or to the next GetItem()/GetItems()).
+        bool GetItems(pod_t*& data, size_t& count)
+        {
+            if(count == 0 || !HasData())
+            {
+                data = nullptr;
+                count = 0;
+                return false;
+            }
+            data = reinterpret_cast<pod_t*>(m_buffer->GetItems(count));
+            return data != nullptr && count > 0;
+        }
+
+        inline size_t UnreadCount() const
+        {
+            return m_buffer->UnreadCount();
+        }
+
+        //Take ownership of count of the most recently GetItems() reserved items
+        //(clamped to the reservation); anything reserved but not consumed is
+        //released back so the next GetItem()/GetItems() sees it again.
+        size_t ConsumeItems(size_t count)
+        {
+            size_t itemCount = count;
+            m_buffer->ReadAcknowledge(itemCount);
+            m_position += itemCount;
+            return itemCount;
+        }
+
         inline bool RejectItem()
         {
             size_t itemCount = 1;

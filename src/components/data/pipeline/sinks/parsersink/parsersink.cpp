@@ -3,6 +3,8 @@
 
 #include "src/configuration/configuration.h"
 
+#include <cstdio>
+
 #include "src/qor/flyers/error/error.h"
 #include "parsersink.h"
 #include "src/framework/data/pipeline/source.h"

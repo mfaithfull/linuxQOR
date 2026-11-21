@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: BSL-1.0
 
 #include "src/configuration/configuration.h"
+
+#include <cstdio>
+
 #include "src/qor/flyers/error/error.h"
 #include "pipeline.h"
 
@@ -229,6 +232,7 @@ namespace qor{ namespace pipeline{
             {
                 size_t unitsPumpedThisTime = 0;
                 flowResult = Filter::Pump(unitsPumpedThisTime, unitsToPump);
+                fprintf(stderr, "PUMPALL toPump=%zu pumped=%zu flow=%d\n", unitsToPump, unitsPumpedThisTime, (int)flowResult);
                 unitsPumped += unitsPumpedThisTime;
             }
         } while (ShouldContinue(flowResult));

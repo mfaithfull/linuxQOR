@@ -56,7 +56,7 @@ public:
                 qor::pipeline::Element::Push
             ).Connect().PumpAll(unitsPumped);
 
-            if(unitsPumped > 0)
+            if(unitsPumped > 0 && !m_sink.Parser().IsInError())
             {
                 m_sink.Parser().FinalParse();
             }
@@ -86,6 +86,13 @@ public:
         catch(const std::exception& exceptionObject)
         {
             qor::log::Debug(std::string("YAML parse exception: ") + exceptionObject.what());
+            result.m_status = Status::error;
+        }
+        catch(...)
+        {
+            //Framework flyer types (continuable/serious/fatal) are not all
+            //std::exception-derived; a rejected document must report error,
+            //not abort the fixture run.
             result.m_status = Status::error;
         }
         return result;

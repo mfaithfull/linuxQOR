@@ -14,6 +14,7 @@
 #include <iostream>
 #include <iomanip>
 #include <vector>
+#include <cstdio>
 
 #include "src/qor/flyers/error/error.h"
 #include "src/qor/flyers/log/defaultloghandler.h"
@@ -59,6 +60,11 @@ struct YamlFixture
 {
     const char* m_file;
     const char* m_feature;
+    //Conformance expectation (grammar fixtures): "parse" or "error" for the
+    //document status, and the expected root type ("-" = not asserted). The
+    //original 40 rows keep parse behavior via these defaults.
+    const char* m_status{ "parse" };
+    const char* m_root{ "-" };
 };
 
 //Every yaml_*.yaml in test/data, grouped by the grammar area they probe.
@@ -106,6 +112,162 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_gap_number_flow.yaml",     "plain numbers in a flow sequence (gap fixture)" },
     { "yaml_gap_number_int.yaml",      "plain integer at document root (gap fixture)" },
     { "yaml_gap_number_mapping.yaml",  "plain numbers in a flow mapping (gap fixture)" },
+    //Grammar conformance fixtures (D12), by production cluster.
+    //Indent/line-break cluster (LandGrammarFoundation / indent item):
+    { "yaml_g_indent_map_blank.yaml",  "l-empty and line prefixes in a block mapping", "parse", "mapping" },
+    { "yaml_g_indent_seq_blank.yaml",  "l-empty between block sequence entries", "parse", "sequence" },
+    { "yaml_g_indent_nested.yaml",     "s-indent(n+1) nesting chain", "parse", "mapping" },
+    { "yaml_g_indent_blank_tail.yaml", "trailing blank line at BLOCK-OUT", "parse", "-" },
+    { "yaml_g_indent_flow_breaks.yaml","s-flow-line-prefix / s-flow-folded in flow", "parse", "sequence" },
+    { "yaml_g_indent_empty_doc.yaml",  "document of blank lines only", "parse", "null" },
+    { "yaml_g_indent_tab.yaml",        "tab used for indentation (reject)", "error", "-" },
+    //Separator/comment cluster (LandGrammarFoundation / separator item):
+    { "yaml_g_sep_inline.yaml",        "c-nb-comment-text after s-separate-in-line", "parse", "mapping" },
+    { "yaml_g_sep_line.yaml",          "s-l-comments between block entries", "parse", "mapping" },
+    { "yaml_g_sep_blank.yaml",         "blank line carrying trailing s-white", "parse", "mapping" },
+    { "yaml_g_sep_eof_comment.yaml",   "comment line at EOS (b-comment empty match)", "parse", "mapping" },
+    { "yaml_g_sep_hash_value.yaml",    "# without s-separate stays plain-scalar text", "parse", "mapping" },
+    //Directive cluster (LandGrammarFoundation / directives item):
+    { "yaml_g_dir_yaml_ok.yaml",       "%YAML 1.2 accepted", "parse", "mapping" },
+    { "yaml_g_dir_yaml_bad.yaml",      "%YAML 1.x malformed version (reject)", "error", "-" },
+    { "yaml_g_dir_yaml_bare.yaml",     "%YAML name without version (reject)", "error", "-" },
+    { "yaml_g_dir_tag.yaml",           "%TAG handle+prefix shorthand", "parse", "sequence" },
+    { "yaml_g_dir_reserved.yaml",      "reserved %FOO directive passes", "parse", "mapping" },
+    //Tag-handle/prefix cluster (LandGrammarFoundation / tag item):
+    { "yaml_g_tag_primary.yaml",       "primary '!' handle with local prefix", "parse", "mapping" },
+    { "yaml_g_tag_secondary.yaml",     "'!!' secondary handle shorthand", "parse", "sequence" },
+    { "yaml_g_tag_named.yaml",         "named !word! handle", "parse", "mapping" },
+    { "yaml_g_tag_global_prefix.yaml", "global ns-tag-char prefix in %TAG", "parse", "mapping" },
+    { "yaml_g_tag_dup.yaml",           "duplicate %TAG handle (reject)", "error", "-" },
+    //Property/anchor cluster (LandGrammarFoundation / properties item):
+    { "yaml_g_prop_anchor.yaml",       "anchor plus alias", "parse", "mapping" },
+    { "yaml_g_prop_verbatim.yaml",     "verbatim !<uri> tag", "parse", "mapping" },
+    { "yaml_g_prop_nonspecific.yaml",  "non-specific '!' tag", "parse", "mapping" },
+    { "yaml_g_prop_tag_anchor.yaml",   "tag-then-anchor property order", "parse", "sequence" },
+    { "yaml_g_prop_bad_anchor.yaml",   "empty anchor name before flow indicator (reject)", "error", "-" },
+    //Double-quoted scalar cluster (LandFlowGrammar / double-quoted item):
+    { "yaml_g_dq_escapes.yaml",        "c-double-quoted full escape table", "parse", "string" },
+    { "yaml_g_dq_hex.yaml",            "ns-esc-8/16/32-bit hex escapes", "parse", "string" },
+    { "yaml_g_dq_folded.yaml",         "s-double-break folding across lines", "parse", "string" },
+    { "yaml_g_dq_escaped_break.yaml",  "s-double-escaped line continuation", "parse", "string" },
+    { "yaml_g_dq_in_seq.yaml",         "double-quoted strings in a flow sequence", "parse", "sequence" },
+    { "yaml_g_dq_empty.yaml",          "empty c-double-quoted scalar", "parse", "string" },
+    { "yaml_g_dq_unclosed.yaml",       "unclosed double quote at EOS (reject)", "error", "-" },
+    { "yaml_g_dq_bad_escape.yaml",     "unknown escape character (reject)", "error", "-" },
+    //Single-quoted scalar cluster (LandFlowGrammar / single-quoted item):
+    { "yaml_g_sq_doubling.yaml",       "c-quoted-quote doubled single quote", "parse", "string" },
+    { "yaml_g_sq_folded.yaml",         "s-single-next-line folding across lines", "parse", "string" },
+    { "yaml_g_sq_spaces.yaml",         "single-quoted leading/trailing spaces kept", "parse", "string" },
+    { "yaml_g_sq_backslash.yaml",      "single-quoted backslash is ordinary text", "parse", "string" },
+    { "yaml_g_sq_in_seq.yaml",         "single-quoted strings in a flow sequence", "parse", "sequence" },
+    { "yaml_g_sq_empty.yaml",          "empty c-single-quoted scalar", "parse", "string" },
+    { "yaml_g_sq_unclosed.yaml",       "unclosed single quote at EOS (reject)", "error", "-" },
+    //Plain scalar cluster (LandFlowGrammar / plain item):
+    { "yaml_g_plain_root.yaml",        "plain scalar at document root", "parse", "string" },
+    { "yaml_g_plain_flow.yaml",        "plain scalars in a flow sequence (ns-plain-safe-in)", "parse", "sequence" },
+    { "yaml_g_plain_flow_map.yaml",    "plain scalars in a flow mapping", "parse", "mapping" },
+    { "yaml_g_plain_term_colon.yaml",  "plain scalar terminated by ': ' (ns-plain-char colon rule)", "parse", "mapping" },
+    { "yaml_g_plain_hash_text.yaml",   "'#' with no preceding space stays plain text (lookbehind)", "parse", "mapping" },
+    { "yaml_g_plain_folded.yaml",      "s-ns-plain-next-line folding across lines", "parse", "mapping" },
+    { "yaml_g_plain_number.yaml",      "plain integer core-schema resolution", "parse", "-" },
+    { "yaml_g_plain_bool.yaml",        "plain true core-schema resolution", "parse", "-" },
+    { "yaml_g_plain_reserved.yaml",    "reserved '@' starting a plain scalar (reject)", "error", "-" },
+    { "yaml_g_plain_double_colon.yaml","mapping value carrying a ': ' (reject)", "error", "-" },
+    //Flow sequence/content cluster (LandFlowGrammar / alias-sequence item):
+    { "yaml_g_seq_empty.yaml",         "empty flow sequence []", "parse", "sequence" },
+    { "yaml_g_seq_json.yaml",          "JSON-style scalars in a flow sequence", "parse", "sequence" },
+    { "yaml_g_seq_nested.yaml",        "nested flow sequences (JSON-style)", "parse", "sequence" },
+    { "yaml_g_seq_alias.yaml",         "anchor plus alias entry resolving to same node", "parse", "sequence" },
+    { "yaml_g_seq_unterminated.yaml",  "unterminated [ at EOS (reject)", "error", "-" },
+    { "yaml_g_seq_unknown_anchor.yaml","alias to unknown anchor (reject)", "error", "-" },
+    //Flow mapping cluster (LandFlowGrammar / flow-mapping item):
+    { "yaml_g_fmap_implicit.yaml",     "implicit entry: plain key, separate value", "parse", "mapping" },
+    { "yaml_g_fmap_json.yaml",         "JSON key entry with quoted keys", "parse", "mapping" },
+    { "yaml_g_fmap_explicit.yaml",     "explicit '? k : v' entry", "parse", "mapping" },
+    { "yaml_g_fmap_empty_key.yaml",    "empty-key entry ': v'", "parse", "mapping" },
+    { "yaml_g_fmap_adjacent.yaml",     "adjacent-value JSON colon without space", "parse", "mapping" },
+    { "yaml_g_fmap_missing_colon.yaml","JSON key entry without ':' (reject)", "error", "-" },
+    { "yaml_g_fmap_unterminated.yaml", "unterminated { at EOS (reject)", "error", "-" },
+    //Flow pair cluster (LandFlowGrammar / flow-pair item):
+    { "yaml_g_pair_implicit.yaml",       "implicit pair 'a: b' in a flow sequence", "parse", "sequence" },
+    { "yaml_g_pair_explicit.yaml",       "explicit '? [a,b] : v' pair with collection key", "parse", "sequence" },
+    { "yaml_g_pair_empty_key.yaml",      "empty-key pair ': v'", "parse", "sequence" },
+    { "yaml_g_pair_json_key.yaml",       "JSON quoted key pair with spaced colon", "parse", "sequence" },
+    { "yaml_g_pair_adjacent.yaml",       "adjacent-value pair '\"k\":v' no space", "parse", "sequence" },
+    { "yaml_g_pair_coll_key.yaml",       "flow collection as implicit pair key '[a,b]: v'", "parse", "sequence" },
+    { "yaml_g_pair_two_pairs.yaml",      "two pairs in one entry (reject)", "error", "-" },
+    { "yaml_g_pair_key_line.yaml",       "line break inside an implicit key (reject)", "error", "-" },
+    //Block scalar header/chomping cluster (LandBlockGrammar / header item):
+    { "yaml_g_hdr_clip.yaml",          "c-b-block-header both indicators absent (CLIP)", "parse", "mapping" },
+    { "yaml_g_hdr_strip.yaml",         "'-' chomping indicator (STRIP)", "parse", "mapping" },
+    { "yaml_g_hdr_keep.yaml",          "'+' chomping indicator (KEEP) across a blank line", "parse", "mapping" },
+    { "yaml_g_hdr_indent.yaml",        "c-indentation-indicator digit", "parse", "mapping" },
+    { "yaml_g_hdr_indent_chomp.yaml",  "indent digit then chomp indicator", "parse", "mapping" },
+    { "yaml_g_hdr_chomp_indent.yaml",  "chomp indicator then indent digit (alt order)", "parse", "mapping" },
+    { "yaml_g_hdr_root_literal.yaml",  "literal block scalar at document root", "parse", "string" },
+    { "yaml_g_hdr_keep_empty.yaml",    "KEEP with empty content keeps blank lines", "parse", "mapping" },
+    { "yaml_g_hdr_double_chomp.yaml",  "second chomping indicator char (reject)", "error", "-" },
+    { "yaml_g_hdr_double_indent.yaml", "second indentation digit (reject)", "error", "-" },
+    { "yaml_g_hdr_tab_block.yaml",     "tab-indented block scalar line (reject)", "error", "-" },
+    //Literal/folded block scalar content cluster (LandBlockGrammar / content item):
+    { "yaml_g_lit_clip.yaml",          "l-nb-literal-text join + CLIP chomping", "parse", "mapping" },
+    { "yaml_g_lit_strip.yaml",         "STRIP drops the final break", "parse", "mapping" },
+    { "yaml_g_lit_keep.yaml",          "KEEP keeps every trailing break (l-keep-empty)", "parse", "mapping" },
+    { "yaml_g_lit_explicit.yaml",      "explicit indentation indicator digit", "parse", "mapping" },
+    { "yaml_g_lit_more.yaml",          "more-indented literal lines kept verbatim", "parse", "mapping" },
+    { "yaml_g_lit_blank_runs.yaml",    "blank line runs inside literal content", "parse", "mapping" },
+    { "yaml_g_lit_header_comment.yaml","trailing comment on the header line", "parse", "mapping" },
+    { "yaml_g_lit_empty.yaml",         "empty literal content", "parse", "mapping" },
+    { "yaml_g_lit_tab.yaml",           "tab-indented literal line (reject)", "error", "-" },
+    { "yaml_g_fold_basic.yaml",        "single break folds to one space", "parse", "mapping" },
+    { "yaml_g_fold_blanks.yaml",       "blank line run folds to line feeds", "parse", "mapping" },
+    { "yaml_g_fold_more.yaml",         "spaced (more-indented) lines keep breaks", "parse", "mapping" },
+    { "yaml_g_fold_keep.yaml",         "KEEP keeps folded trailing breaks", "parse", "mapping" },
+    { "yaml_g_fold_strip.yaml",        "STRIP drops folded final break", "parse", "mapping" },
+    { "yaml_g_fold_explicit.yaml",     "folded with indentation indicator", "parse", "mapping" },
+    { "yaml_g_fold_header_comment.yaml","trailing comment on the folded header", "parse", "mapping" },
+    { "yaml_g_fold_empty.yaml",        "empty folded content", "parse", "mapping" },
+    { "yaml_g_fold_tab.yaml",          "tab-indented folded line (reject)", "error", "-" },
+    //Block collection entry cluster (LandBlockGrammar / collection item):
+    { "yaml_g_bseq_basic.yaml",          "c-l-block-seq-entry plain entries", "parse", "sequence" },
+    { "yaml_g_bseq_nested.yaml",         "nested/compact sequence inside a block sequence", "parse", "mapping" },
+    { "yaml_g_bseq_bad_indent.yaml",     "deeper block sequence entry folds into the entry scalar", "parse", "mapping" },
+    { "yaml_g_bseq_tab.yaml",            "tab-indented block sequence entry (reject)", "error", "-" },
+    { "yaml_g_bmap_basic.yaml",          "ns-l-block-map-implicit-entry basics", "parse", "mapping" },
+    { "yaml_g_bmap_explicit.yaml",       "c-l-block-map-explicit-entry '? k' / ': v' lines", "parse", "mapping" },
+    { "yaml_g_bmap_explicit_novalue.yaml","explicit key with no value line", "parse", "mapping" },
+    { "yaml_g_bmap_explicit_collkey.yaml","flow sequence as an explicit block key", "parse", "mapping" },
+    { "yaml_g_bmap_empty_value.yaml",    "implicit entries with empty values", "parse", "mapping" },
+    { "yaml_g_compact_seq.yaml",         "ns-l-compact-sequence at the key column", "parse", "mapping" },
+    { "yaml_g_compact_map.yaml",         "ns-l-compact-mapping inside sequence entries", "parse", "sequence" },
+    { "yaml_g_compact_seqvalue.yaml",    "compact sequence as compact mapping value", "parse", "sequence" },
+    //Document stream cluster (LandDocumentLayer / stream fixtures):
+    { "yaml_g_doc_stream_single.yaml",   "single-document stream, no markers", "parse", "mapping" },
+    { "yaml_g_doc_stream_two.yaml",      "two-document '---' stream, last node wins", "parse", "mapping" },
+    { "yaml_g_doc_stream_three.yaml",    "three-document stream, last node wins", "parse", "mapping" },
+    { "yaml_g_doc_stream_enddots.yaml",  "stream ending after '...' suffix", "parse", "mapping" },
+    //Document marker cluster (LandDocumentLayer / marker fixtures):
+    { "yaml_g_doc_marker_dash.yaml",     "valid '---' directives-end marker", "parse", "string" },
+    { "yaml_g_doc_marker_four.yaml",     "'----' folds as a plain scalar start", "parse", "string" },
+    { "yaml_g_doc_marker_dots.yaml",     "valid '...' document-end between docs", "parse", "mapping" },
+    //Document prefix/suffix cluster (LandDocumentLayer / affix fixtures):
+    { "yaml_g_doc_affix_bom.yaml",       "leading BOM accepted at stream start", "parse", "mapping" },
+    { "yaml_g_doc_affix_blank.yaml",     "blank/comment lines before '---'", "parse", "mapping" },
+    { "yaml_g_doc_affix_tail.yaml",      "trailing comment/break lines after content", "parse", "mapping" },
+    //Bare document cluster (LandDocumentLayer / bare fixtures):
+    { "yaml_g_doc_bare_scalar.yaml",     "bare plain scalar document", "parse", "string" },
+    { "yaml_g_doc_bare_flowseq.yaml",    "bare flow sequence document", "parse", "sequence" },
+    { "yaml_g_doc_bare_flowmap.yaml",    "bare flow mapping document", "parse", "mapping" },
+    //Explicit document cluster (LandDocumentLayer / explicit fixtures):
+    { "yaml_g_doc_explicit_content.yaml","'---' followed by a content document", "parse", "mapping" },
+    { "yaml_g_doc_explicit_empty.yaml",  "empty explicit document '---' then '...'", "parse", "null" },
+    //Directive document cluster (LandDocumentLayer / directive-document fixtures):
+    { "yaml_g_doc_dirdoc_yaml.yaml",     "'%YAML 1.2' + '---' + content", "parse", "mapping" },
+    { "yaml_g_doc_dirdoc_tag.yaml",      "'%TAG' directive document with shorthand tag", "parse", "sequence" },
+    { "yaml_g_doc_dirdoc_nocloser.yaml", "directives without '---' (reject)", "error", "-" },
+    { "yaml_g_doc_dirdoc_eof.yaml",      "directives then EOS, no document (reject)", "error", "-" },
+    //c-forbidden cluster (LandDocumentLayer / forbidden fixture):
+    { "yaml_g_doc_forbidden_bom.yaml",   "BOM inside the stream after a document (reject)", "error", "-" },
 };
 
 const char* TypeName(const qor::protocols::model::yaml::ValueType& type)
@@ -123,7 +285,7 @@ const char* TypeName(const qor::protocols::model::yaml::ValueType& type)
     }
 }
 
-int main(const int /*argc*/, const char** /*argv*/, char** /*env*/)
+int main(const int argc, const char** argv, char** /*env*/)
 {
     ThePlatform(qor_shared)->AddSubsystem<FileSystem>();
     qor_pp_fcontext;
@@ -171,31 +333,44 @@ int main(const int /*argc*/, const char** /*argv*/, char** /*env*/)
                 YAMLDocumentReader reader;
                 auto result = reader.TryParse(Index(testsPath, fixture.m_file));
 
+                const bool wantParse = std::string(fixture.m_status) != "error";
+                const bool gotParse = result.m_status == YAMLDocumentReader::Status::parsed;
+
                 const char* status = "";
                 const char* reason = "";
                 std::string detail;
-                switch(result.m_status)
+                std::string rootName;
+
+                if(result.m_status == YAMLDocumentReader::Status::no_data)
                 {
-                case YAMLDocumentReader::Status::parsed:
-                    status = "PASS";
-                    detail = std::string("root=") + TypeName(result.m_model->GetType());
-                    break;
-                case YAMLDocumentReader::Status::error:
-                    status = "FAIL";
-                    reason = "parser error (input rejected mid-parse)";
-                    break;
-                case YAMLDocumentReader::Status::no_node:
-                    status = "FAIL";
-                    reason = "no document node (input rejected at first token)";
-                    break;
-                case YAMLDocumentReader::Status::wrong_node:
-                    status = "FAIL";
-                    reason = "partial parse (non-value node left on stack)";
-                    break;
-                case YAMLDocumentReader::Status::no_data:
+                    //A missing file never matches any expectation.
                     status = "FAIL";
                     reason = "no data pumped (file missing or unreadable)";
-                    break;
+                }
+                else
+                {
+                    if(gotParse)
+                    {
+                        rootName = TypeName(result.m_model->GetType());
+                        detail = std::string("root=") + rootName;
+                    }
+                    if(gotParse != wantParse)
+                    {
+                        status = "FAIL";
+                        reason = wantParse
+                            ? "document not parsed (expected parse)"
+                            : "document parsed but expected error";
+                    }
+                    else if(gotParse && fixture.m_root[0] != '-' && rootName != fixture.m_root)
+                    {
+                        status = "FAIL";
+                        reason = "root type mismatch";
+                        detail = std::string("root=") + rootName + " expected root=" + fixture.m_root;
+                    }
+                    else
+                    {
+                        status = "PASS";
+                    }
                 }
 
                 std::cout << "  " << std::setw(4) << status << "  "
@@ -207,7 +382,7 @@ int main(const int /*argc*/, const char** /*argv*/, char** /*env*/)
                 }
                 std::cout << std::endl;
 
-                if(result.m_status != YAMLDocumentReader::Status::parsed)
+                if(std::string(status) == "FAIL")
                 {
                     failures.push_back({ &fixture, reason });
                 }
@@ -216,7 +391,7 @@ int main(const int /*argc*/, const char** /*argv*/, char** /*env*/)
             std::cout << std::endl
                       << "Covered: " << (std::size(fixtures) - failures.size())
                       << "/" << std::size(fixtures) << std::endl;
-            std::cout << "Not covered by the parser:" << std::endl;
+            std::cout << "Not matching expectation:" << std::endl;
             for(const auto& failure : failures)
             {
                 std::cout << "  " << std::setw(32) << failure.m_fixture->m_file

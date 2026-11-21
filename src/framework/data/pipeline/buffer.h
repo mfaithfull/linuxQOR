@@ -38,6 +38,12 @@ namespace qor{ namespace pipeline{
         virtual size_t WriteReject();
         size_t GetUnitSize() const;
         inline virtual bool HasData() const;
+        size_t UnreadCount() const;
+        //Peek without consuming: hands back a pointer to the contiguous readable run
+        //starting at the read position. count is clamped by the unread count AND by
+        //the ring wrap, so the span never crosses the wrap boundary. The reservation
+        //is released by the next ReadAcknowledge()/ReadReject().
+        byte* GetItems(size_t& itemCount);
         virtual void SetEOS(bool EoS);
         virtual bool GetEOS() const;
 

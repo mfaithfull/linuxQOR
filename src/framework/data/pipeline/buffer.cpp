@@ -144,6 +144,23 @@ namespace qor{ namespace pipeline{
         return m_writeBegin > m_readEnd ? true : false;
     }
 
+    size_t Buffer::UnreadCount() const
+    {
+        return static_cast<size_t>(m_writeBegin - m_readBegin);
+    }
+
+    byte* Buffer::GetItems(size_t& itemCount)
+    {
+        //Clamp by the total unread here; the derived ReadRequest() clamps again by
+        //the run up to the ring wrap and opens the read reservation.
+        size_t unread = UnreadCount();
+        if(itemCount > unread)
+        {
+            itemCount = unread;
+        }
+        return ReadRequest(itemCount);
+    }
+
     byte* Buffer::WriteRequest(size_t& /*itemCount*/)
     {
         fatal("Empty base called. Please override byte* WriteRequest(size_t&); in your pipeline::Buffer derived class.");

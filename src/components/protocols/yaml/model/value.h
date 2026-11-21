@@ -4,6 +4,7 @@
 #ifndef QOR_PP_H_PROTOCOLS_YAML_MODEL_VALUE
 #define QOR_PP_H_PROTOCOLS_YAML_MODEL_VALUE
 
+#include <string>
 #include "valuemodel.h"
 #include "src/qor/essentials/current/currentthread.h"
 #include "src/qor/memory/reference/newref.h"
@@ -30,9 +31,14 @@ namespace qor { namespace protocols { namespace model { namespace yaml {
 
         ValueType GetType() { return m_valueModel->GetType(); };
 
+        //Resolved tag, empty = no tag (D8)
+        const std::string& GetTag() const { return m_tag; }
+        void SetTag(const std::string& tag) { m_tag = tag; }
+
     private:
 
         polymorphic<ValueModel> m_valueModel;
+        std::string m_tag;
     };
 
 }}}}//qor::protocols::model::yaml

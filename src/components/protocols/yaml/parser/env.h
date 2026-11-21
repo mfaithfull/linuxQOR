@@ -1,0 +1,202 @@
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+
+#ifndef QOR_PP_H_PROTOCOLS_YAML_PARSER_ENV
+#define QOR_PP_H_PROTOCOLS_YAML_PARSER_ENV
+
+#include <cstdint>
+#include <deque>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "src/qor/essentials/datastructures/polymorphic.h"
+#include "src/qor/memory/reference/newref.h"
+#include "src/framework/data/pipeline/buffercontext.h"
+#include "../model/value.h"
+#include "../model/mapping.h"
+#include "../model/pair.h"
+#include "../model/sequence.h"
+
+namespace qor { namespace protocols { namespace yaml {
+
+    //Shared parse environment handed by reference to every streaming yaml state.
+    //It owns the wrap-safe bounded lookahead view over the code point buffer (so
+    //states never see ring-wrap truncation), tracks column/line for indentation
+    //decisions, holds the model assembly slots (where a completed node value is
+    //attached), and ports the model construction and scalar resolution logic of
+    //the buffered scanner. Items pulled into the view are NOT consumed until
+    //Commit() says so, which is what replaces the scanner's p=save rewinds: the
+    //scanner only ever backtracked over whitespace, so lookahead decisions here
+    //just decline to commit.
+    class qor_pp_module_interface(QOR_YAML) YamlEnv
+    {
+    public:
+
+        YamlEnv();
+
+        void Init(pipeline::BufferContext<uint32_t>* context);
+        pipeline::BufferContext<uint32_t>* Context() const { return m_context; }
+
+        //---- stream primitives ----
+
+        //Grow the lookahead view to at least count items. False means the ring
+        //cannot supply any more right now; the view still holds everything
+        //pulled so far. Check AtEnd() to tell EOS from a mere starved ring.
+        bool Ensure(size_t count);
+        uint32_t At(size_t n) const;      //view item n, 0 past the end
+        size_t ViewSize() const { return m_view.size(); }
+        bool AtEnd() const;               //no further item can arrive (ring dry + EOS)
+        bool IsEOS() const;
+        void Commit(size_t n);            //consume n items from the view front
+        size_t ConsumedTotal() const { return m_consumedTotal; }
+
+        //---- position-independent lookahead (no consumption) ----
+        //n is an offset from the current position. Callers must Ensure() far
+        //enough first; these report what the view holds.
+
+        size_t PeekColumn(size_t n) const;    //column reached after committing items [0,n)
+        //return 1 yes, 0 no, -1 more data needed (not EOS)
+        int PeekDocMarker(size_t n);
+        int PeekDashSpace(size_t n);
+        int PeekKeyColon(size_t n);           //':' + space/EOL/end on the line from n, quotes skipped
+
+        //---- whitespace helpers (consume as far as data allows) ----
+
+        void ConsumeInlineWS();           //spaces/tabs, trailing comment to EOL
+        void ConsumeEol();                //one line break (CRLF as one)
+        void DiscardLine();               //everything through the next EOL
+        void SkipBlankLines();            //blank/comment lines, stops at content
+                                          //or end; sets LineIndent at content
+        void ConsumeFlowWS();             //inline WS + EOLs + comments, across lines
+        size_t ConsumeBlanksInline();     //spaces/tabs only, returns count eaten
+
+        size_t Column() const { return m_column; }
+        size_t Line() const { return m_line; }
+        size_t LineIndent() const { return m_lineIndent; }
+        void SetLineIndent(size_t indent) { m_lineIndent = indent; }
+
+        //---- structural tests (from the current position) ----
+        //return 1 yes, 0 no, -1 more data needed
+
+        int AtDocMarker() { return PeekDocMarker(0); }
+        int AtDashSpace() { return PeekDashSpace(0); }
+        bool AtCommentStart() const;      //'#' preceded by space/EOL/start
+
+        //---- model construction ----
+
+        ref_of<model::yaml::Value>::type MakeValue() const;
+        ref_of<model::yaml::Value>::type MakeNull() const;
+        ref_of<model::yaml::Value>::type MakeBool(bool b) const;
+        ref_of<model::yaml::Value>::type MakeString(const std::string& text) const;
+        ref_of<model::yaml::Value>::type MakeNumber(double d) const;
+        ref_of<model::yaml::Value>::type Wrap(const ref_of<model::yaml::Mapping>::type& m) const;
+        ref_of<model::yaml::Value>::type Wrap(const ref_of<model::yaml::Sequence>::type& seq) const;
+        ref_of<model::yaml::Value>::type ResolveScalar(const std::string& text, const std::string& tag) const;
+
+        static void AppendUTF8(std::string& out, uint32_t cp);
+        static bool IsSpace(uint32_t c) { return c == ' ' || c == '\t'; }
+        static bool IsEol(uint32_t c) { return c == '\n' || c == '\r'; }
+        static bool IsHexDigit(uint32_t c);
+        static uint32_t HexValue(uint32_t c);
+
+        //---- node attachment ----
+        //A state that pushes a child which will produce a node for one of its
+        //containers pushes a slot naming that container first; the child (or
+        //its own subtree) calls AttachCompleted, which attaches to the slot on
+        //top of the stack without popping it, so sibling items can attach to
+        //the same slot repeatedly. The state that pushed the slot pops it when
+        //the child has completed. Frames attach their own wrap to the slot
+        //their parent pushed, and never pop it themselves.
+
+        struct Pending
+        {
+            enum EKind
+            {
+                None,
+                RootDoc,
+                MapPair,
+                SeqItem
+            };
+            EKind m_kind{None};
+            ref_of<model::yaml::Pair>::type m_pair;
+            ref_of<model::yaml::Sequence>::type m_seq;
+        };
+        void PushSlot(const Pending& slot) { m_slots.push_back(slot); }
+        void PopSlot() { if(!m_slots.empty()) { m_slots.pop_back(); } }
+        void AttachCompleted(const ref_of<model::yaml::Value>::type& v);
+        void RegisterAnchor(const ref_of<model::yaml::Value>::type& v);
+        //Null ref when the anchor name is unknown (alias error path).
+        ref_of<model::yaml::Value>::type LookupAnchor(const std::string& name) const;
+
+        //---- incremental token readers over the view ----
+        //Return false when more data is needed mid-token; re-call to continue.
+
+        enum ENameStop { TagStop, AnchorStop, AliasStop };
+        bool ReadNameToken(std::string& name, ENameStop stops); //up to ws/EOL/flow delimiters
+        bool ReadProperties();                                   //into m_tag / m_anchor
+        bool ReadAlias(ref_of<model::yaml::Value>::type& out);   //'*' + name
+
+        //---- cross-state slots ----
+
+        std::string m_tag;
+        std::string m_anchor;
+        //Version-directive storage: filled by ns-yaml-directive after strict
+        //validation (accept policy in parser/states/directives.{h,cpp}).
+        size_t m_yamlMajor{0};
+        size_t m_yamlMinor{0};
+        bool m_yamlVersionSeen{false};
+        std::string m_scalarText;          //last completed scalar text
+        bool m_plainEndedOnColon{false};   //plain state stopped at a mapping colon
+        size_t m_plainParentCol{0};        //plain folding stop column
+        bool m_plainInFlow{false};
+        size_t m_blockScalarParentIndent{0};
+        //Block scalar header results (c-b-block-header, parser/states/
+        //block_scalars.{h,cpp}): the c-indentation-indicator digit (0 = no
+        //indicator, auto-detect the content indent from the first content
+        //line) and the c-chomping-indicator mode (-1 STRIP, 0 CLIP, +1 KEEP).
+        size_t m_blockScalarExplicitDigit{0};
+        int m_blockScalarChomp{0};
+
+        std::map<std::string, ref_of<model::yaml::Value>::type> m_anchors;
+        std::map<std::string, std::string> m_tagHandles; //directive tag handle -> prefix (D8)
+        ref_of<model::yaml::Value>::type m_lastDoc;
+
+        //Tag-handle storage: filled by the directive productions, consulted by
+        //shorthand-tag resolution (D8).
+        void AddTagHandle(const std::string& handle, const std::string& prefix)
+        {
+            m_tagHandles[handle] = prefix;
+        }
+        bool LookupTagHandle(const std::string& handle, std::string& prefix) const
+        {
+            auto it = m_tagHandles.find(handle);
+            if(it == m_tagHandles.end())
+            {
+                return false;
+            }
+            prefix = it->second;
+            return true;
+        }
+
+    private:
+
+        void Advance(uint32_t cp);
+        int PeekCommentStart(size_t n) const;
+
+        pipeline::BufferContext<uint32_t>* m_context{nullptr};
+        std::deque<uint32_t> m_view;
+        std::vector<Pending> m_slots;
+        size_t m_column{0};
+        size_t m_line{0};
+        size_t m_lineIndent{0};
+        size_t m_consumedTotal{0};
+        bool m_ringStarved{false};   //last Ensure() found the pipeline dry
+        uint32_t m_lastCommitted{0};
+        bool m_aliasStarted{false};
+        std::string m_aliasName;
+    };
+
+}}} //qor::protocols::yaml
+
+#endif//QOR_PP_H_PROTOCOLS_YAML_PARSER_ENV

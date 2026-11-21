@@ -4,6 +4,8 @@
 #include "src/configuration/configuration.h"
 
 #include <iostream>
+#include <cstdio>
+#include <typeinfo>
 
 #include "src/platform/compiler/compiler.h"
 #include "src/qor/flyers/interception/functioncontext.h"

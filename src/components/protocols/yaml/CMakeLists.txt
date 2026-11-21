@@ -1,13 +1,16 @@
 set(target qor_yaml)
 
 add_library(${target} SHARED qor_yaml.cpp yaml.cpp
-parser/states/_4/string.cpp
-parser/states/_1/_false.cpp
-parser/states/_1/_null.cpp
-parser/states/_1/_true.cpp
-parser/states/_3/mapping.cpp
-parser/states/_3/pair.cpp
-parser/states/_1/sequence.cpp
+parser/env.cpp
+parser/charclass.cpp
+parser/states/foundational.cpp
+parser/states/directives.cpp
+parser/states/tagprops.cpp
+parser/states/flow_quoted.cpp
+parser/states/flow_collections.cpp
+parser/states/block_scalars.cpp
+parser/states/block_collections.cpp
+parser/states/document.cpp
 parser/states/_4/value.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")

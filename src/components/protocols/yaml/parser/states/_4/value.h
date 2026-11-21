@@ -5,17 +5,17 @@
 #define QOR_PP_H_PROTOCOLS_YAML_PARSER_VALUE
 
 #include "../../tokens.h"
-#include <cstdint>
-#include <vector>
+#include "../document.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
-    //Document-aware root state. Buffers code points as they arrive, then on the
-    //final parse scans the whole buffer as YAML documents (comments, directives,
-    //document markers, anchors/aliases/tags, plain/quoted/block scalars, flow
-    //and block collections) and emits exactly one value node for the last
-    //document. Parsing is deliberately lenient: malformed regions are skipped
-    //rather than latching a parser error.
+    //Streaming document-aware root state (grammar section 9, D6): drives one
+    //l-yaml-stream over the shared YamlEnv, so comments, directives, document
+    //markers, anchors/aliases/tags, plain/quoted/block scalars and flow or
+    //block collections all parse through the grammar state cluster. The
+    //stream ends the whole input; the LAST document's node (YamlEnv::m_lastDoc)
+    //is wrapped in one value node for the reader. Malformed input latches a
+    //parser error (D7) rather than being skipped.
     class qor_pp_module_interface(QOR_YAML) value final : public ParserState
     {
     public:
@@ -27,10 +27,13 @@ namespace qor { namespace protocols { namespace yaml {
         virtual void Fail();
 
     private:
-        void Scan();
+        void Run();
         void Finish();
 
-        std::vector<uint32_t> m_codePoints;
+        YamlEnv m_env;
+        ref_of<ParserState>::type m_child;
+        bool m_started{false};
+        bool m_childPending{false};
         bool m_finished{false};
     };
 
