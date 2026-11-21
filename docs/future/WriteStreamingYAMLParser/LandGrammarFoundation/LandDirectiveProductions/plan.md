@@ -1,0 +1,49 @@
+---
+Type: Plan
+Title: "Land the directive productions"
+Parent: "../plan.md"
+Level: 2
+Cursor: 0
+Items:
+  - Title: Write directives pair
+    Status: Atomic
+    Content:
+  - Title: Land the directive fixture set
+    Status: Atomic
+    Content:
+  - Title: Wire directives and run the gates
+    Status: Atomic
+    Content:
+---
+
+# Land the directive productions
+
+Slug: `LandDirectiveProductions` - from "Land the directive productions" (`the` dropped, PascalCased, exactly 24 chars). Siblings in `../plan.md`: charclass, indent/line-break, separator/comment, tag handles/prefixes, properties/anchors.
+
+## Goal
+
+Land the 7 directive classes (grammar section 6) in `parser/states/directives.{h,cpp}`, plus their fixtures; dead-linked, compile-gated.
+
+## Context
+
+Inherited from `../plan.md` (Level 1) and root D7: directive semantics are STRICT, replacing HEAD's lenient line-discard - `%YAML M.m` validates the version (accept 1.2, error otherwise per spec tolerance policy recorded in the file header), stores major/minor in `YamlEnv`; `%TAG` hands storage to the tag-prefix classes (sibling `LandTagHandlePrefixProductions`); a reserved directive (`%name args`) warns-and-passes only where the grammar allows, else error. Grammar range pinned 393-684. Tolerances: root D16, D17, D14 (single chunk expected under ~400 lines). Pre-swap rule (root D9): reject rows expected FAIL against HEAD leniency, logged **pending**.
+
+## Write directives pair
+
+Atomic: one artifact pair `src/components/protocols/yaml/parser/states/directives.{h,cpp}`.
+
+Classes (7 unique): `l_directive`, `ns_reserved_directive`, `ns_directive_name`, `ns_directive_parameter`, `ns_yaml_directive`, `ns_yaml_version`, `ns_tag_directive`. Semantics per Context.
+
+Stop condition: 7 classes present in the pair; nothing else touched.
+
+## Land the directive fixture set
+
+Atomic: one fixture action (root D17): `test/data/yaml_g_dir_*.yaml` (valid `%YAML 1.2`, `%TAG`, reserved directive, malformed `%YAML 1.x` expecting `error`) + `main.cpp` `fixtures[]` rows (existing rows untouched).
+
+Stop condition: fixture files + rows added; reject rows noted **pending**.
+
+## Wire directives and run the gates
+
+Atomic: one gate action (root D16): CMake `add_library` line for `parser/states/directives.cpp`, build, both exes from their Debug dirs.
+
+Stop condition: error grep empty, `Covered: 40/40` unchanged, JSON exit 0, new `yaml_g_dir_*` rows logged pending.
