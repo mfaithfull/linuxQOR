@@ -4,8 +4,8 @@ PageType: module
 Title: "qor_pipeline"
 Target: qor_pipeline
 Status: current
-LastVerified: 2026-11-20
-Claims: 11
+LastVerified: 2026-11-21
+Claims: 13
 Summary: "Sink/Source data pipeline whose Pipeline is itself a Filter; widest gate-token surface in the tree and an Element copy path that reads an uninitialised pointer."
 Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline, symbol: qor_pipeline, verified: 2026-11-16 }
@@ -19,12 +19,17 @@ Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:b9c723de0c84f94ef28cc909c228bb95cb25dc8f, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:5fbd42562cc003676f2a6dba0b591c1c64d9677c, verified: 2026-11-20 }
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:07a6485b94d9070fe1ead8316df67cc226907b8c, verified: 2026-11-20 }
+  - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:fe85cade0b459f9e3f02e3b69d7f1bb308f8b921, verified: 2026-11-21 }
+  - { kind: in-tree, path: src/framework/data/pipeline/buffer.cpp, symbol: Buffer::GetItems, verified: 2026-11-21 }
+  - { kind: in-tree, path: src/framework/data/pipeline/buffercontext.h, symbol: ConsumeItems, verified: 2026-11-21 }
+  - { kind: in-tree, path: src/framework/data/pipeline/pipeline.cpp, symbol: Pipeline::PumpAll, verified: 2026-11-21 }
   - { kind: in-tree, path: src/framework/data/pipeline/flow.h, symbol: FlowState, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/data/pipeline/filter.h, symbol: Filter, verified: 2026-11-19 }
 Sources:
   - hook-b9c723de0c-qor_pipeline
   - hook-5fbd42562c-qor_pipeline
   - hook-07a6485b94-qor_pipeline
+  - hook-fe85cade0b-qor_pipeline
 Judges:
   - cmake --build cmakebuild --target qor_pipeline --parallel 8
 ---
@@ -40,10 +45,11 @@ sink.cpp filter.cpp pipeline.cpp plug.cpp iosink.cpp copyfilter.cpp` - at versio
   [[qor_module]] (222) and [[qor_host]] (172). Its link line is
   `qor_module qor_thread qor_signals qor_sync qor_interception qor_error qor_log`, which
   `docs/agent/repo_map.md` copies token for token and places at layer 8 of the build order.
-- `QOR_PIPELINE` has 167 hits in 11 files in `src` - the widest gate-token surface measured in
+- `QOR_PIPELINE` has 166 hits in 10 files in `src` - the widest gate-token surface measured in
   this slice, against 43 for [[qor_workflow]], 1 for [[qor_role]] and 1 for [[qor_optionparser]].
   The concentration is in the members: `pipeline.h` 33, `source.h` 31, `sink.h` 29, `filter.h`
-  24, `plug.h` 24.
+  24, `plug.h` 24, then `iosink.h` and `iosource.h` at 10 each, `element.h` 3, `buffer.h` 1 and
+  `copyfilter.h` 1.
 - A `Pipeline` is a `Filter`: `class qor_pp_module_interface_gcc(QOR_PIPELINE) Pipeline : public Filter`
   (`src/framework/data/pipeline/pipeline.h`), which is what lets `InsertFilter(Filter*, FilterPos)`
   splice a filter in at `BeforeSink` or `AfterSource` and let a pipeline be inserted into a pipeline.
@@ -72,6 +78,18 @@ sink.cpp filter.cpp pipeline.cpp plug.cpp iosink.cpp copyfilter.cpp` - at versio
   then `m_sourceBuffer.Reset` and `m_sinkBuffer.Reset` (`inlinefilter.h:97-102`, added at
   `commit:07a6485b94`), and the `SetEOS` override below it sets the flag on the base and both
   members (`:104-109`).
+- The buffer can now be read without draining it. `Buffer::UnreadCount` and `Buffer::GetItems`
+  (`src/framework/data/pipeline/buffer.cpp:147-162`, declared `buffer.h:41-46`) clamp the
+  requested count by the unread total and open the read reservation through `ReadRequest`;
+  `BufferContext::GetItems` (`buffercontext.h:39-49`) hands back the contiguous run - the comment
+  at `:35-38` warns the run is cut short at the ring wrap - `UnreadCount` (`:51-54`) forwards to
+  the buffer, and `ConsumeItems` (`:59-65`) takes ownership of part of the most recent
+  reservation through `ReadAcknowledge` and advances `m_position`, releasing back anything
+  reserved but not consumed.
+- `Pipeline::PumpAll` prints what it pumps: the loop (`pipeline.cpp:218-240`) calls
+  `Filter::Pump` while `ShouldContinue` holds, and every pass is logged to stderr by
+  `fprintf(stderr, "PUMPALL toPump=%zu pumped=%zu flow=%d\n", ...)` (`pipeline.cpp:235`) - the
+  only `fprintf` in the folder, so the pump is traceable from outside the `log::debug` elision.
 - `purpose.md` is the largest in the slice by an order of magnitude - 60 lines, 392 words, with ASCII
   diagrams walking the semi-circular buffer's read and write heads through a 4K buffer in five steps.
   `docs/agent/purposes.md` compresses all of it to one line ending "semicircular.", a word the source
@@ -99,7 +117,7 @@ sink.cpp filter.cpp pipeline.cpp plug.cpp iosink.cpp copyfilter.cpp` - at versio
   gate token, and seven files across `src/components` include it
   (`src/components/io/network/server/netserver.h`, `src/components/protocols/http/protocol.h`, five
   more), so the class is compiled only inside its consumers.
-- No use of `QOR_PIPELINE` survives outside the folder: all 11 files carrying the token in
+- No use of `QOR_PIPELINE` survives outside the folder: all 10 files carrying the token in
   `src` sit under `src/framework/data/pipeline`. The class and the four members of
   `src/components/data/pipeline/sources/stringsource/stringsource.h` (`:12`, `:17-19,23`) all
   name `QOR_STRINGSOURCE`, the only token that target's `CMakeLists.txt` stamps, so no class in

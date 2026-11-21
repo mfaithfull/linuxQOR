@@ -84,7 +84,7 @@
 - [[lint]] - lint | id: lint - clang-tidy over the build tree is the lint rule - and as of 18 Nov 2026 it is unjudgeable on this tree: no compilation database exists in either configured directory, so the page carries its red judge openly.
 - [[test]] - test | id: test - Tests run as standalone binaries, not ctest - but only 3 QORTest exes are configured, so the green ladder covers three binaries, not the test tree, and the rule's own example is one of the missing ones.
 
-## module (89)
+## module (90)
 
 - [[qor_aggregatesource]] - qor_aggregatesource | id: qor_aggregatesource - An Experimental island of a source: an exported class template whose reflection walk extracts every field of a stored struct and drops it - the buffer write is commented out, EOD fires on every pull, and nothing in the tree links or instantiates it.
 - [[qor_application]] - qor_application | id: qor_application - Application object built from Roles, Features, Options and Workflows; the widest dependant in the app layer.
@@ -175,4 +175,5 @@
 - [[qor_widgets]] - qor_widgets | id: qor_widgets - The widgets component, and the smallest of the 'five densest' group: 7 files / 658 lines in src/components/ui/widgets, offering just an abstract WidgetBase and one concrete Panel over a qor_layout foundation. It links five libraries and its index row is honest, but nothing under src/ links it - its only consumers are an experimental example - and its public header forward-declares Focus and Params that no translation unit in the target defines.
 - [[qor_workflow]] - qor_workflow | id: qor_workflow - Two state-machine engines in one target; the widest link line in the app layer, and it trades headers with qor_application over no link edge.
 - [[qor_workitem]] - qor_workitem | id: qor_workitem - Lock-free work-contract groups over the untargeted signaltree headers; the normative CONCURRENCY.md is cited twice and exists nowhere, and schedule() is the one verb that trusts its own vtable.
+- [[qor_yaml]] - qor_yaml | id: qor_yaml - The YAML 1.2 grammar as 14.4k .cpp lines in eight production-family state TUs; every one of its 141 QOR_YAML marks sits on a spec-named ParserState subclass in a header, and exactly one consumer in the tree links it - the QORTestYAML coverage harness.
 

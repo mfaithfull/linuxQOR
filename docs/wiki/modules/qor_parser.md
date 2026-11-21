@@ -4,16 +4,19 @@ PageType: module
 Title: "qor_parser"
 Target: qor_parser
 Status: current
-LastVerified: 2026-11-18
+LastVerified: 2026-11-21
 Claims: 14
 Summary: "The grammar framework 18 other CMakeLists link - 9 exported state classes, a template half (combinators plus 15 RFC5234 productions) and 17 tokens; it has no test target of its own, one of its 11 .cpp compiles nothing, and the judge linked nothing new."
 Anchors:
   - { kind: in-tree, path: src/components/data/parser, symbol: qor_parser, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/parser/CMakeLists.txt, symbol: qor_parser, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/components/data/parser/CMakeLists.txt, anchor: commit:fe85cade0b459f9e3f02e3b69d7f1bb308f8b921, verified: 2026-11-21 }
   - { kind: in-tree, path: src/components/data/parser/parser.h, symbol: Parser, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/parser/state.h, symbol: ParserState, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/parser/states/rfc5234.h, symbol: ALPHA, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/parser/states/sequence.h, symbol: Sequence_t, verified: 2026-11-18 }
+Sources:
+  - hook-fe85cade0b-qor_parser
 Judges:
   - cmake --build cmakebuild --target qor_parser --parallel 8
 ---
@@ -24,15 +27,16 @@ Judges:
 (`docs/agent/purposes.md:77`), and the folder explains itself at length: "The Parser class is
 derived from qor::Workflow but doesn't use the standard Run function. It adds Parse and FinalParse
 instead" (`src/components/data/parser/purpose.md:2-3`). The folder is 34 files - 11 `.cpp`
-(903 lines), 19 `.h` (1,357), three `purpose.md` (107 + 48 + 2) and a 22-line `CMakeLists.txt`;
+(905 lines), 19 `.h` (1,357), three `purpose.md` (107 + 48 + 2) and a 22-line `CMakeLists.txt`;
 it builds SHARED.
 
-- The widest fan-in in this group so far: 19 of the tree's 281 `CMakeLists.txt` name the target -
-  its own (`:1`, `:3`), 10 in `src` (`qor_jsondata` `json/CMakeLists.txt:42`, `qor_resources`
-  `framework/data/resources/CMakeLists.txt:22`, the sinks `parsersink:13` and
-  `deserializersink:13`, and `protocols/{yaml:21, uri:14, jip:16, http:62, echo:16, http_old:16}`),
+- The widest fan-in in this group so far: 20 of the tree's 280 `CMakeLists.txt` name the target -
+  its own (`:1`, `:3`), 11 in `src` (`qor_jsondata` `json/CMakeLists.txt:42`, `qor_resources`
+  `framework/data/resources/CMakeLists.txt:22`, `qor_generator` `io/generator/CMakeLists.txt:8`,
+  the sinks `parsersink:13` and `deserializersink:13`, and
+  `protocols/{yaml:24, uri:14, jip:16, http:62, echo:16, http_old:16}`),
   two test executables (`test/components/formats/json/CMakeLists.txt:17` and `:24`,
-  `test/components/protocols/yaml/CMakeLists.txt:15`) and six example executables
+  `test/components/protocols/yaml/CMakeLists.txt:14`) and six example executables
   (`examples/advanced/httpserver/CMakeLists.txt:20` plus five under `examples/experimental` and
   `examples/intermediate`). The index rows agree with the build: `repo_map.md:84` and
   `deps.dot:105` print all 7 libraries on the link line (`CMakeLists.txt:21-22`).
@@ -66,16 +70,16 @@ it builds SHARED.
   Three agent docs call it framework ground: the `purposes.md:77` row,
   `docs/agent/parsers.md:59` "`qor_parser` (the framework)" and the core-dep rule
   `docs/agent/add_module.md:42`.
-- The judge build links nothing new: exit 0, a 20-line log of msbuild up-to-date lines only, no
-  `cl.exe`; `qor_parser.dll` (1,324,544 bytes) is stamped 18 Nov 2026 08:33:09 from this
-  session's earlier `qor_jsondata` build, which pulls this library, while `.exp` is dated
-  16 Nov and `.lib` 24 Oct, and the newest source (`states/specific.h`) is 22 Oct 2026.
+- The judge build links nothing new: exit 0, a log of up-to-date lines only, no `cl.exe` and no
+  warning; `qor_parser.dll` (1,324,544 bytes) is stamped 21 Nov 2026 22:17:33, `.exp` and `.lib`
+  20 Nov 2026 11:33:00, and the newest source is `parser.cpp` - stamped 21 Nov 2026 22:16:29 with
+  the `<cstdio>` (`:7`) and `<typeinfo>` (`:8`) includes `commit:fe85cade0b` added.
 
 ## Failure modes
 
 - The target has no test target of its own and the judge only compiles: correctness is exercised
   only through consumers' tests (`test/components/formats/json/CMakeLists.txt:17`,
-  `test/components/protocols/yaml/CMakeLists.txt:15`), and no test executable is one of the 90
+  `test/components/protocols/yaml/CMakeLists.txt:14`), and no test executable is one of the 90
   covered module targets - so a green `qor_parser` page says the framework builds, never that a
   grammar parses.
 - Inserting an `eToken` renumbers every downstream grammar: the enum fixes only `Lexical = 1`
@@ -96,9 +100,7 @@ it builds SHARED.
 ## See also
 
 [[qor_module]] [[qor_host]] [[qor_thread]] [[qor_sync]] [[qor_injection]] [[qor_workflow]]
-[[qor_pipeline]] [[qor_jsondata]]
+[[qor_pipeline]] [[qor_jsondata]] [[qor_parsersink]] [[qor_yaml]]
 
-Not yet paged: the parser's pipeline side - `qor_parsersink`
-(`src/components/data/pipeline/sinks/parsersink`) and `qor_deserializersink` beside it - and the
-protocol grammars that consume the framework, `qor_http`, `qor_uri`, `qor_jip`, `qor_echo` and
-`qor_yaml` under `src/components/protocols`.
+Not yet paged: the protocol grammars that consume the framework - `qor_http`, `qor_uri`,
+`qor_jip` and `qor_echo` under `src/components/protocols`.
