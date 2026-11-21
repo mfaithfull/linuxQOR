@@ -3,7 +3,7 @@ Type: Plan
 Title: "Rebuild the component skeleton"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Restore the module tree from HEAD
     Status: Atomic

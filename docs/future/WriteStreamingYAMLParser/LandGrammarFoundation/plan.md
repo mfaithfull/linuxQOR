@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the grammar foundation"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Land the charclass predicate layer
     Status: Refined

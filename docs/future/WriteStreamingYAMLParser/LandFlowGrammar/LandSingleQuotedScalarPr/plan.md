@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the single-quoted scalar productions"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Append single-quoted classes
     Status: Atomic
@@ -47,3 +47,10 @@ Stop condition: fixture files + rows added; reject rows noted **pending**.
 Atomic: one gate action (root D16): build (no new CMake) + both exes from their Debug dirs.
 
 Stop condition: error grep empty, `Covered: 40/40` unchanged, JSON exit 0, new `yaml_g_sq_*` rows logged pending.
+
+## Notes
+
+- Built `QORTestJSON` and `QORTestYAML` with no error/fatal/Build FAILED matches.
+- `QORTestYAML` reported `Covered: 74/82`; all six `yaml_g_sq_*` parse fixtures passed (`doubling`, `folded`, `spaces`, `backslash`, `in_seq`, `empty`).
+- `yaml_g_sq_unclosed.yaml` is pending pre-swap: the fixture parsed as `string` but is declared as an `error` reject row, matching the pre-swap reject rule.
+- `QORTestJSON` exited `0`.

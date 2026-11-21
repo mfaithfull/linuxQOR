@@ -3,7 +3,7 @@ Type: Plan
 Title: "Retire legacy sources and land the records"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Delete the legacy state sources
     Status: Atomic

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Run and record the first full conformance gate"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 2
 Items:
   - Title: Run the first full conformance gate
     Status: Atomic

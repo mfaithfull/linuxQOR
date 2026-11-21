@@ -3,7 +3,7 @@ Type: Plan
 Title: "Sweep conformance to green"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Record the conformance status table
     Status: Refined
@@ -77,3 +77,9 @@ Stop condition: rerun prints full green, or the remaining strays are re-claimed 
 ## Retire legacy sources and land the records
 
 Refined: child plan `./RetireLegacySourcesAndLa/plan.md` - four Atomic actions: delete legacy/reference sources, set the final CMake source list, final gate pass, close the `memory-bank/now.md` and `docs/future/TODO.md` records. Commits stay the user's call.
+
+## Status table
+
+Captured 21 Nov 2026 by `RecordConformanceStatusT` (fresh build, clean error grep, run from `cmakebuild\test\components\protocols\yaml\Debug`).
+
+`Covered: 174/174` = 40/40 originals + 134/134 grammar rows. **Zero failing fixtures** - the run printed no `FAIL` lines and an empty "Not matching expectation:" list. Cluster A: empty. Cluster B: empty. Cluster C: empty. Stray: empty. The three cluster-fix items and the stray item have no rows to close.

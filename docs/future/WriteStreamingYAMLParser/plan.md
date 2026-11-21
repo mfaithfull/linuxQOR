@@ -3,7 +3,7 @@ Type: Plan
 Title: "Write a streaming YAML parser"
 Parent: ""
 Level: 0
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Rebuild the component skeleton
     Status: Refined
@@ -112,3 +112,12 @@ Execute/resume (pre-order):
 5. Persist every cursor bump immediately - it is the cross-session progress record.
 
 A failed or partial item leaves the cursor where it is: next session re-runs it. Never skip ahead; never edit `Cursor` by hand except to bump it after a green Stop.
+
+## Post-swap baseline
+
+Captured 21 Nov 2026 by `LandDocumentLayer/RunAndRecordFirstFullCon` (fresh build, clean error grep).
+
+- QORTestYAML: `Covered: 174/174` = 40/40 originals + 134/134 grammar (`yaml_g_*`) rows. Zero failing fixtures.
+- QORTestJSON: exit 0 (from `cmakebuild\test\components\formats\json\Debug`; 2 MB perf case ~52.5 s warm).
+
+The sweep sibling has no recorded failure clusters to start from: every fixture row in the table passes post-swap.

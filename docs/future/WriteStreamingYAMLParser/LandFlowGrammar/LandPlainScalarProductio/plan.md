@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the plain scalar productions"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Append plain scalar classes
     Status: Atomic
@@ -47,3 +47,9 @@ Stop condition: fixture files + rows added; reject rows noted **pending**.
 Atomic: one gate action (root D16): build (no new CMake) + both exes from their Debug dirs.
 
 Stop condition: error grep empty, `Covered: 40/40` unchanged, JSON exit 0, new `yaml_g_plain_*` rows logged pending.
+
+## Executed (21 Nov 2026, green)
+
+- 10 plain classes landed in `flow_quoted.{h,cpp}` part 3 (Edit-append). Fixed a latent break: the single-quoted part-2 append had left `flow_quoted.cpp` without its closing `}}}//qor::protocols::yaml`, so the TU did not compile; restored by the part-3 close.
+- Build error grep empty. QORTestYAML `Covered: 82/92`: all original rows green (no regression), 8 `yaml_g_plain_*` parse rows green (served by HEAD pre-swap). QORTestJSON exit 0.
+- **Pending reject rows** (dead-linked; HEAD-lenient parses them, swap at parent item 5 makes them strict): `yaml_g_plain_reserved.yaml` (reserved `@` start), `yaml_g_plain_double_colon.yaml` (value carrying `: `). Both FAIL "document parsed but expected error".

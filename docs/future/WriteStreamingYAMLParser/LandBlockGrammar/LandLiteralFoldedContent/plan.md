@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the literal and folded content productions"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Append literal and folded classes
     Status: Atomic
@@ -47,3 +47,24 @@ Stop condition: fixture files + rows added; reject rows noted **pending**.
 Atomic: one gate action (root D16): build (no new CMake) + both exes from their Debug dirs - compiles both parts of the pair together.
 
 Stop condition: error grep empty, `Covered: 40/40` unchanged, JSON exit 0, new `yaml_g_lit_*`/`yaml_g_fold_*` rows logged pending.
+
+## Execution (green)
+
+Session ses_e00f2d120ffeCz0r75EnKe683D. All 11 classes appended to
+`parser/states/block_scalars.{h,cpp}` (header part-1 classes untouched; the
+missing part-1 namespace close was added at the end of part 2). Lookahead
+helpers `LiteralLineAt`/`FoldedLineAt`/`SpacedLineAt`/`EmptyBlockLineOffAt`/
+`ScanBlankLinesAt` joined the file's anonymous namespace. Content frames
+(`l_literal_content`, `l_folded_content`) own the accumulated `std::string`
+themselves (flow_quoted precedent) and attach via
+`AttachCompleted(MakeString(text))` (D4/D8); chain classes take `std::string*`.
+Fold tables: 0 blanks -> one space, k blanks -> k line feeds; spaced joins
+and blank lines contribute one line feed each; `b-l-folded` consumed via the
+foundational class with the blanks counted by the pusher (flow_quoted
+pattern). 18 fixtures added (`yaml_g_lit_*` 9, `yaml_g_fold_*` 9) with rows
+appended to `main.cpp fixtures[]`. Gates: QORTestYAML/QORTestJSON built
+clean (no new CMake), JSON exit 0; `Covered: 121/142` - 16/18 new rows pass,
+the two tab-reject rows (`yaml_g_lit_tab`, `yaml_g_fold_tab`) logged
+**pending** like the sibling `yaml_g_hdr_tab_block` (HEAD scanner is lenient);
+the 40 original rows unchanged and green.
+

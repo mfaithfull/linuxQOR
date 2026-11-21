@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the property and anchor productions"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Write tagprops pair
     Status: Atomic
@@ -36,14 +36,20 @@ Classes (8 unique): `c_ns_properties(n,c)`, `c_ns_tag_property`, `c_verbatim_tag
 
 Stop condition: 8 classes present in the pair; nothing else touched.
 
+DONE 21 Nov 2026: `tagprops.{h,cpp}` hold the 8 classes with local helpers (`RunLenAt`, `BreakLenAt`, `AnchorChar`, `TagHandleAt`, `ShorthandTagAt`, `PeekTagAt`, `PeekAnchorAt`, `ProbeSeparateToProperty(n,c)` incl. BLOCK_KEY/FLOW_KEY inline-only guard). Resolution per policy header (primary `"!" + suffix`, `"!!"` -> core schema prefix, named via env table with `undefined tag handle` latch, verbatim URI sans delimiters, lone `!` -> `"!"`). Verbatim without closing `>` falls through to shorthand per the grammar alternation.
+
 ## Land the property fixture set
 
 Atomic: one fixture action (root D17): `test/data/yaml_g_prop_*.yaml` (`&a`-anchored nodes, verbatim `!<tag>`, `!` non-specific, bad anchor char expecting `error`) + `main.cpp` `fixtures[]` rows (existing rows untouched).
 
 Stop condition: fixture files + rows added; reject rows noted **pending**.
 
+DONE 21 Nov 2026: `yaml_g_prop_{anchor,verbatim,nonspecific,tag_anchor}.yaml` parse-green; `yaml_g_prop_bad_anchor.yaml` (`&` before flow indicator) logged **pending** (HEAD leniency parses it).
+
 ## Wire tagprops and run the gates
 
 Atomic: one gate action (root D16): CMake `add_library` line for `parser/states/tagprops.cpp`, build, both exes from their Debug dirs.
 
 Stop condition: error grep empty, `Covered: 40/40` unchanged, JSON exit 0, new `yaml_g_prop_*` rows logged pending - grammar foundation complete.
+
+DONE 21 Nov 2026: `parser/states/tagprops.cpp` in `add_library` + reconfigure; both targets build error-free; YAML gate `Covered: 62/67` (pending rejects: indent_tab, dir_yaml_bad, dir_yaml_bare, tag_dup, prop_bad_anchor); JSON exit 0. Grammar foundation complete; root Cursor -> 3 (`LandFlowGrammar`).

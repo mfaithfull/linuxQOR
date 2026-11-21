@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the double-quoted scalar productions"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Write flow_quoted pair part 1
     Status: Atomic
@@ -47,3 +47,7 @@ Stop condition: fixture files + rows added; reject rows noted **pending**.
 Atomic: one gate action (root D16): CMake `add_library` line for `parser/states/flow_quoted.cpp`, build, both exes from their Debug dirs.
 
 Stop condition: error grep empty, `Covered: 40/40` unchanged, JSON exit 0, new `yaml_g_dq_*` rows logged pending.
+
+## Notes (executed 21 Nov 2026, green)
+
+Gate run: build error grep empty; `Covered: 68/75` - all 40 original rows green, the 6 new `yaml_g_dq_*` parse rows green via the HEAD scanner; pending rejects (FAIL, D9): `yaml_g_dq_unclosed.yaml` (unclosed quote at EOS), `yaml_g_dq_bad_escape.yaml` (unknown escape) - strict-ness lands at the swap. Pre-existing pending rejects from LandGrammarFoundation unchanged (5 rows). JSON exit 0.

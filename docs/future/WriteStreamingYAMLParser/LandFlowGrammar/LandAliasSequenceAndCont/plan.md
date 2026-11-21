@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the alias sequence and content productions"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Write flow_collections pair part 1
     Status: Atomic

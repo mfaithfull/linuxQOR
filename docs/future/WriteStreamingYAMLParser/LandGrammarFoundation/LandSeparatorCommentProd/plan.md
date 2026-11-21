@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the separator and comment productions"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Append separator and comment classes
     Status: Atomic
@@ -47,3 +47,5 @@ Stop condition: fixture files + rows added; reject rows noted **pending**.
 Atomic: one gate action (root D16): build (no new CMake - pair already wired) + both exes from their Debug dirs.
 
 Stop condition: error grep empty, `Covered: 40/40` unchanged, JSON exit 0, new `yaml_g_sep_*` rows logged pending.
+
+Execution (green): 8 classes Edit-appended as part 2 of `foundational.{h,cpp}` (header + cpp paired, 19/19 classes); helpers `WsRunLen`/`BreakLenAt`/`CommentLineUnit`/`SeparateLinesPhase` file-local peek-then-commit; no CMake change (pair already wired). Fixtures `yaml_g_sep_{inline,line,blank,eof_comment,hash_value}.yaml` + 5 rows. Deviation: the planned "comment-before-space" reject (`a: 1#c`) is valid YAML under the strict grammar (`#` without s-separate is plain-scalar text, value `1#c`), so it is a parse row, not a reject row; no new pending rows in this cluster. Gates: build grep empty; `Covered: 51/52` (only pre-existing `yaml_g_indent_tab.yaml` pending); JSON exit 0. Run exes from their own Debug dirs (fixture paths are relative to the exe).

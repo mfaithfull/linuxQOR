@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the document layer and root swap"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Land the document stream productions
     Status: Refined

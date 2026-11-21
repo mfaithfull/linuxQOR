@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the directive productions"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Write directives pair
     Status: Atomic
@@ -47,3 +47,5 @@ Stop condition: fixture files + rows added; reject rows noted **pending**.
 Atomic: one gate action (root D16): CMake `add_library` line for `parser/states/directives.cpp`, build, both exes from their Debug dirs.
 
 Stop condition: error grep empty, `Covered: 40/40` unchanged, JSON exit 0, new `yaml_g_dir_*` rows logged pending.
+
+Execution (green): 7 classes in new `parser/states/directives.{h,cpp}` (peek-then-commit helpers `RunLenAt`/`VersionAt`/`CommentUnit`/`UriNoBang`/`DecValueAt`); `YamlEnv` gained cross-state slots `m_yamlMajor`/`m_yamlMinor`/`m_yamlVersionSeen`; `ns_tag_directive` stores via `AddTagHandle` directly (named-handle scan excludes '!' per the tag-handle restriction on ns-uri-char; '%' escape leading discriminator accepted until the ns-uri-char sibling refines it); `%YAML` policy strict 1.2 (latch `Serious`), bare `%YAML` not rescued by reserved branch. CMake `add_library` now lists `parser/states/directives.cpp`; reconfigure needed (new file). Fixtures `yaml_g_dir_{yaml_ok,yaml_bad,yaml_bare,tag,reserved}.yaml` + 5 rows. Gates: build grep empty; `Covered: 54/57` (pending: pre-existing `yaml_g_indent_tab.yaml` + new `yaml_g_dir_yaml_bad.yaml`, `yaml_g_dir_yaml_bare.yaml` reject rows vs HEAD leniency); JSON exit 0.

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Extend BufferContext with the peek trio"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Add GetItems to Buffer
     Status: Atomic

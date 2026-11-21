@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the block grammar states"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Land the block header and chomping productions
     Status: Refined

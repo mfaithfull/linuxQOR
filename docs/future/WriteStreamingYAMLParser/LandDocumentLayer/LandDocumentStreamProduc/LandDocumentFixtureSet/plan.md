@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the document fixture set"
 Parent: "../plan.md"
 Level: 3
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Land the stream fixtures
     Status: Atomic

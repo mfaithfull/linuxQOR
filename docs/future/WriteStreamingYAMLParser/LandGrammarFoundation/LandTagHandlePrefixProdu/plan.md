@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the tag handle and prefix productions"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Append tag handle and prefix classes
     Status: Atomic
@@ -47,3 +47,5 @@ Stop condition: fixture files + rows added; reject rows noted **pending**.
 Atomic: one gate action (root D16): build (no new CMake - pair already wired) + both exes from their Debug dirs.
 
 Stop condition: error grep empty, `Covered: 40/40` unchanged, JSON exit 0, new `yaml_g_tag_*` rows logged pending.
+
+Execution (green): 7 classes Edit-appended as part 2 of `directives.{h,cpp}` (14/14 class pairs); shared local `TagHandleAt` helper implements c-tag-handle alternatives in grammar order (named `'!' ns-word-char+ '!'`, secondary `"!!"`, primary `'!'`) - grammar pins named name charset to ns-word-char, not uri-chars. Directive classes refined accordingly: `ns_tag_directive` and `l_directive` TAG branch now use `TagHandleAt` and latch `Serious` on duplicate handles via `LookupTagHandle` before `AddTagHandle` (spec rule; deviation from the directives item's provisional uri-char scan, noted). Fixtures `yaml_g_tag_{primary,secondary,named,global_prefix,dup}.yaml` + 5 rows. Gates: build grep empty (no CMake change); `Covered: 58/62` (pending: `yaml_g_indent_tab.yaml`, `yaml_g_dir_yaml_bad.yaml`, `yaml_g_dir_yaml_bare.yaml`, `yaml_g_tag_dup.yaml`); JSON exit 0.

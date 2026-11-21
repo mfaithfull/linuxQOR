@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the indent and line-break productions"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 2
 Items:
   - Title: Write foundational pair part 1
     Status: Atomic
@@ -49,3 +49,5 @@ Atomic: one gate action (root D16): CMake `add_library` line for `parser/states/
 Build targets + error grep per root D9; run both exes from their Debug dirs.
 
 Stop condition: grep empty, `Covered: 40/40` unchanged, JSON exit 0, new `yaml_g_indent_*` rows logged pending.
+
+Executed green 21 Nov 2026. Gates: build grep empty; `Covered: 46/47` = all 40 original rows green + 6/7 new grammar rows green; JSON exit 0. **Pending**: `yaml_g_indent_tab.yaml` (tab-indentation reject) - HEAD's lenient scanner parses it (root=mapping) where strict conformance must error; resolves at the swap. Note: new source files need `cmake -S . -B cmakebuild` reconfigure before the build (ZERO_CHECK does not reliably pick up added files).

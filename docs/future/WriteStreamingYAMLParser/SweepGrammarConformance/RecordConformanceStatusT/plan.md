@@ -3,7 +3,7 @@ Type: Plan
 Title: "Record the conformance status table"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 2
 Items:
   - Title: Rerun the conformance gate
     Status: Atomic

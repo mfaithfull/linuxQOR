@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the block header and chomping productions"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Write block_scalars pair part 1
     Status: Atomic
@@ -47,3 +47,5 @@ Stop condition: fixture files + rows added; reject rows noted **pending**.
 Atomic: one gate action (root D16): CMake `add_library` line for `parser/states/block_scalars.cpp`, build, both exes from their Debug dirs.
 
 Stop condition: error grep empty, `Covered: 40/40` unchanged, JSON exit 0, new `yaml_g_hdr_*` rows logged pending.
+
+Execution (green) 21 Nov 2026: 8 classes landed as part 1 of `parser/states/block_scalars.{h,cpp}` (608-line cpp; header pair included, D16 single artifact): `EChomp` enum (Strip=-1/Clip=0/Keep=1) + `c_b_block_header(n)`, `c_indentation_indicator`, `c_chomping_indicator(mode)`, `b_chomped_last(mode,text)`, `l_chomped_empty(n,mode,text)`, `l_strip_empty(n)`, `l_keep_empty(n,text)`, `l_trail_comments(n)`. Header result carried on `YamlEnv` slots `m_blockScalarParentIndent`/`m_blockScalarExplicitDigit`/`m_blockScalarChomp` for part 2; header chain runs `s-b-comment` via `foundational.h` - a second indicator char is left unconsumed for `s-b-comment` to reject (strict D7). Fixtures `yaml_g_hdr_{clip,strip,keep,indent,indent_chomp,chomp_indent,root_literal,keep_empty}.yaml` parse rows + `yaml_g_hdr_{double_chomp,double_indent,tab_block}.yaml` reject rows, 11 rows total. Gates: build error grep empty; `Covered: 105/124` - all 40 original rows green, all 8 new parse rows green (HEAD scanner); pending rejects (D9, HEAD leniency parses where strict grammar must error): 3 new `yaml_g_hdr_{double_chomp,double_indent,tab_block}` + 16 pre-existing (indent_tab, dir_yaml_bad, dir_yaml_bare, tag_dup, prop_bad_anchor, dq_unclosed, dq_bad_escape, sq_unclosed, plain_reserved, plain_double_colon, seq_unterminated, seq_unknown_anchor, fmap_missing_colon, fmap_unterminated, pair_two_pairs, pair_key_line). JSON exit 0. Child complete; parent LandBlockGrammar Cursor -> 1.

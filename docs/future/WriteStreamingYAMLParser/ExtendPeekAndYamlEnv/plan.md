@@ -3,7 +3,7 @@ Type: Plan
 Title: "Extend peek and YamlEnv"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Extend BufferContext with the peek trio
     Status: Refined

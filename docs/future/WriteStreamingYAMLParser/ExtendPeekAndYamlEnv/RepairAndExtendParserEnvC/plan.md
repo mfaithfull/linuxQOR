@@ -3,7 +3,7 @@ Type: Plan
 Title: "Repair and extend parser/env.cpp"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Audit the view Commit At and column tracking
     Status: Atomic

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the document stream productions"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Write the document pair
     Status: Atomic

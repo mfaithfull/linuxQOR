@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the block collection entry productions"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Write block_collections pair
     Status: Atomic
@@ -42,8 +42,12 @@ Atomic: one fixture action (root D17): `test/data/yaml_g_bseq_*.yaml` + `yaml_g_
 
 Stop condition: fixture files + rows added; reject rows noted **pending**.
 
+Done 21 Nov 2026: 12 fixtures (`yaml_g_bseq_{basic,nested,bad_indent,tab}`, `yaml_g_bmap_{basic,explicit,explicit_novalue,explicit_collkey,empty_value}`, `yaml_g_compact_{seq,map,seqvalue}`) + `fixtures[]` rows. Run: `Covered: 130/154`, no old-row regressions. **Pending**: `yaml_g_bseq_bad_indent` + `yaml_g_bseq_tab` (HEAD lenient parse) and `yaml_g_compact_seq` (HEAD drops the key, yields `sequence` not `mapping` - D7 fix at swap).
+
 ## Wire block_collections and run the gates
 
 Atomic: one gate action (root D16): CMake `add_library` line for `parser/states/block_collections.cpp`, build (compiles both block pairs), both exes from their Debug dirs.
 
 Stop condition: error grep empty, `Covered: 40/40` unchanged, JSON exit 0, new `yaml_g_bseq_*`/`yaml_g_bmap_*`/`yaml_g_compact_*` rows logged pending - block grammar complete.
+
+Done 21 Nov 2026: CMake `add_library` gained `parser/states/block_collections.cpp` after `block_scalars.cpp`; build error grep empty (block pairs compile). YAML `Covered: 130/154` - all 24 FAILs are `yaml_g_*` grammar rows (21 prior pending + 3 logged above), original 40 rows green. QORTestJSON exit 0 (~105 s).

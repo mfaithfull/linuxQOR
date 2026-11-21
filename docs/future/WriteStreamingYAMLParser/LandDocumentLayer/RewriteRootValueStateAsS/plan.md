@@ -3,7 +3,7 @@ Type: Plan
 Title: "Rewrite the root value state as the stream driver"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 2
 Items:
   - Title: Rewrite the value pair
     Status: Atomic
