@@ -1,0 +1,3 @@
+%TAG !my-tag! app/
+---
+a: !my-tag!x 1

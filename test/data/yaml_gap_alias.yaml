@@ -1,1 +1,1 @@
-{ "key" : *anchor }
+{ "key" : &anchor "value", "copy" : *anchor }
