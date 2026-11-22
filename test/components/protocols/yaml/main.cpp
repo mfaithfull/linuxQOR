@@ -77,6 +77,11 @@ struct YamlFixture
     //the anchor name. "-" = not asserted, "" = expect no anchor.
     const char* m_anchor{ "-" };
     const char* m_childAnchor{ "-" };
+    //%YAML version probe (model::yaml::Value::HasYamlVersion/GetYamlMajor/
+    //GetYamlMinor on the document root): "-" = not asserted, "none" = the
+    //last document declared no %YAML version, otherwise the expected
+    //"major.minor" as declared (a tolerated 1.x minor carries a warning).
+    const char* m_version{ "none" };
 };
 
 //Every yaml_*.yaml in test/data, grouped by the grammar area they probe.
@@ -140,7 +145,10 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_g_sep_eof_comment.yaml",   "comment line at EOS (b-comment empty match)", "parse", "mapping" },
     { "yaml_g_sep_hash_value.yaml",    "# without s-separate stays plain-scalar text", "parse", "mapping" },
     //Directive cluster (LandGrammarFoundation / directives item):
-    { "yaml_g_dir_yaml_ok.yaml",       "%YAML 1.2 accepted", "parse", "mapping" },
+    { "yaml_g_dir_yaml_ok.yaml",       "%YAML 1.2 accepted", "parse", "mapping", "-", "-", "-", "-", "1.2" },
+    { "yaml_g_dir_yaml_11.yaml",       "%YAML 1.1 accepted with warning", "parse", "mapping", "-", "-", "-", "-", "1.1" },
+    { "yaml_g_dir_yaml_120.yaml",      "%YAML 1.20 accepted with warning", "parse", "mapping", "-", "-", "-", "-", "1.20" },
+    { "yaml_g_dir_yaml_20.yaml",       "%YAML 2.0 major version != 1 (reject)", "error", "-" },
     { "yaml_g_dir_yaml_bad.yaml",      "%YAML 1.x malformed version (reject)", "error", "-" },
     { "yaml_g_dir_yaml_bare.yaml",     "%YAML name without version (reject)", "error", "-" },
     { "yaml_g_dir_tag.yaml",           "%TAG handle+prefix shorthand", "parse", "sequence" },
@@ -291,7 +299,7 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_g_doc_anchor_reshadow.yaml", "same anchor name redefined inside document 2", "parse", "sequence" },
     { "yaml_g_doc_tag_scope.yaml",       "tag handle from document 1 is out of scope in document 2 (reject)", "error", "-" },
     { "yaml_g_doc_tag_reshadow.yaml",    "same %TAG handle redeclared for document 2", "parse", "sequence" },
-    { "yaml_g_doc_version_scope.yaml",   "%YAML directive scope per document", "parse", "mapping" },
+    { "yaml_g_doc_version_scope.yaml",   "%YAML directive scope per document", "parse", "mapping", "-", "-", "-", "-", "1.2" },
     //Document marker cluster (LandDocumentLayer / marker fixtures):
     { "yaml_g_doc_marker_dash.yaml",     "valid '---' directives-end marker", "parse", "string" },
     { "yaml_g_doc_marker_four.yaml",     "'----' folds as a plain scalar start", "parse", "string" },
@@ -308,7 +316,7 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_g_doc_explicit_content.yaml","'---' followed by a content document", "parse", "mapping" },
     { "yaml_g_doc_explicit_empty.yaml",  "empty explicit document '---' then '...'", "parse", "null" },
     //Directive document cluster (LandDocumentLayer / directive-document fixtures):
-    { "yaml_g_doc_dirdoc_yaml.yaml",     "'%YAML 1.2' + '---' + content", "parse", "mapping" },
+    { "yaml_g_doc_dirdoc_yaml.yaml",     "'%YAML 1.2' + '---' + content", "parse", "mapping", "-", "-", "-", "-", "1.2" },
     { "yaml_g_doc_dirdoc_tag.yaml",      "'%TAG' directive document with shorthand tag", "parse", "sequence" },
     { "yaml_g_doc_dirdoc_nocloser.yaml", "directives without '---' (reject)", "error", "-" },
     { "yaml_g_doc_dirdoc_eof.yaml",      "directives then EOS, no document (reject)", "error", "-" },
@@ -390,6 +398,7 @@ int main(const int argc, const char** argv, char** /*env*/)
                 std::string childTag;
                 std::string rootAnchor;
                 std::string childAnchor;
+                std::string rootVersion;
 
                 if(result.m_status == YAMLDocumentReader::Status::no_data)
                 {
@@ -405,6 +414,9 @@ int main(const int argc, const char** argv, char** /*env*/)
                         detail = std::string("root=") + rootName;
                         rootTag = result.m_model->GetTag();
                         rootAnchor = result.m_model->GetAnchor();
+                        rootVersion = result.m_model->HasYamlVersion()
+                            ? std::to_string(result.m_model->GetYamlMajor()) + "." + std::to_string(result.m_model->GetYamlMinor())
+                            : "none";
                         qor::protocols::model::yaml::ValueModel& rootModel = *result.m_model->GetValue();
                         if(qor::protocols::model::yaml::Sequence* seq = dynamic_cast<qor::protocols::model::yaml::Sequence*>(&rootModel))
                         {
@@ -437,6 +449,10 @@ int main(const int argc, const char** argv, char** /*env*/)
                         if(!childAnchor.empty())
                         {
                             detail += " childAnchor=" + childAnchor;
+                        }
+                        if(result.m_model->HasYamlVersion())
+                        {
+                            detail += " yaml=" + rootVersion;
                         }
                     }
                     if(gotParse != wantParse)
@@ -475,6 +491,12 @@ int main(const int argc, const char** argv, char** /*env*/)
                         status = "FAIL";
                         reason = "first child anchor mismatch";
                         detail = "childAnchor=" + childAnchor + " expected childAnchor=" + fixture.m_childAnchor;
+                    }
+                    else if(gotParse && fixture.m_version[0] != '-' && rootVersion != fixture.m_version)
+                    {
+                        status = "FAIL";
+                        reason = "document %YAML version mismatch";
+                        detail = "yaml=" + rootVersion + " expected yaml=" + fixture.m_version;
                     }
                     else
                     {

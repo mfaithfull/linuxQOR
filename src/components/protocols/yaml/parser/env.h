@@ -13,12 +13,39 @@
 #include "src/qor/essentials/datastructures/polymorphic.h"
 #include "src/qor/memory/reference/newref.h"
 #include "src/framework/data/pipeline/buffercontext.h"
+#include "src/qor/flyers/error/error.h"
+#include "src/qor/flyers/error/handler.h"
+#include "src/qor/flyers/log/important.h"
 #include "../model/value.h"
 #include "../model/mapping.h"
 #include "../model/pair.h"
 #include "../model/sequence.h"
 
 namespace qor { namespace protocols { namespace yaml {
+
+    //Scoped Warning flyer handler: the %YAML directive productions issue
+    //qor::warning for a 1.x minor other than 2 (YAML 1.2 section 6.8.1).
+    //Left unresolved the flyer chain escalates Warning -> Continuable ->
+    //Serious -> throw and latches the parse, which is not the contract:
+    //a tolerated version must still produce a document. Constructed in a
+    //narrow scope around the warning() call (directives.cpp) it logs the
+    //warning through the log system and resolves it. It must NOT live in
+    //a member of the long-lived parse states: ParserSink::Reset recreates
+    //the root state (new handler pushed before the old one is released)
+    //and Flyer::Pop clears whatever entry sits at the handler's GUID, so
+    //an out-of-order pop deletes the live entry and the flyer lookup
+    //fails from then on.
+    class qor_pp_module_interface(QOR_YAML) YamlWarningHandler : public IssueHandler<Warning>
+    {
+    public:
+        YamlWarningHandler() = default;
+        virtual ~YamlWarningHandler() = default;
+        virtual bool Handle(const Warning& issue) override
+        {
+            log::important("yaml warning: {0}", issue.what().Content());
+            return true;
+        }
+    };
 
     //Shared parse environment handed by reference to every streaming yaml state.
     //It owns the wrap-safe bounded lookahead view over the code point buffer (so
@@ -147,8 +174,10 @@ namespace qor { namespace protocols { namespace yaml {
 
         std::string m_tag;
         std::string m_anchor;
-        //Version-directive storage: filled by ns-yaml-directive after strict
-        //validation (accept policy in parser/states/directives.{h,cpp}).
+        //Version-directive storage: filled by the %YAML directive
+        //productions under the 1.x-with-warning policy (parser/states/
+        //directives.{h,cpp}); the root value state stamps it onto the
+        //document root of the object model (states/_4/value.cpp).
         size_t m_yamlMajor{0};
         size_t m_yamlMinor{0};
         bool m_yamlVersionSeen{false};

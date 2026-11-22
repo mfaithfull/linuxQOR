@@ -103,6 +103,14 @@ namespace qor { namespace protocols { namespace yaml {
         {
             valueNode->GetObject()->SetAnchor(document->GetAnchor());
         }
+        //The %YAML version the last document declared (1.x minor != 2 was
+        //tolerated with a warning) is preserved on the exported document
+        //root, so the object model carries the declared version through
+        //the reader boundary.
+        if(m_env.m_yamlVersionSeen)
+        {
+            valueNode->GetObject()->SetYamlVersion(m_env.m_yamlMajor, m_env.m_yamlMinor);
+        }
         GetParser()->PushNode(valueNode);
         m_result.code = Result::SUCCESS;
         m_result.token = m_token;

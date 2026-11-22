@@ -69,7 +69,7 @@ namespace qor { namespace protocols { namespace yaml {
     };
 
     //ns-yaml-directive ::= "YAML" s-separate-in-line ns-yaml-version
-    //Consumer: the whole version directive; strict version validation per
+    //Consumer: the whole version directive; 1.x-with-warning acceptance per
     //the tolerance note in directives.cpp, storing major/minor in YamlEnv.
     class qor_pp_module_interface(QOR_YAML) ns_yaml_directive final : public ParserState
     {
