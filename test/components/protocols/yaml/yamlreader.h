@@ -19,9 +19,7 @@
 //Pipeline: FileConnector -> UnicodeTextFilter -> ParserSink<qor::protocols::yaml::value>.
 //Unlike the JSON readers this one reports failure instead of assuming it: the
 //yaml_gap_*.yaml fixtures deliberately exercise grammar the parser does not
-//implement yet, so a failed parse is data, not a crash. The parser's internal
-//error latch (Parser::IsInError) is never cleared by ParserSink::Reset, so a
-//reader instance must be used for exactly one document.
+//implement yet, so a failed parse is data, not a crash.
 class YAMLDocumentReader
 {
 public:
@@ -49,6 +47,7 @@ public:
         try
         {
             m_filter.Reset(128,128);
+            m_sink.Reset();
             size_t unitsPumped = 0;
             qor::pipeline::Pipeline(
                 qor::io::components::FileConnector(inFile, m_filter, qor::io::OpenFor::ReadOnly, qor::io::WithFlags::None),

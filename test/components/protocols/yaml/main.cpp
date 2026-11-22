@@ -328,8 +328,8 @@ int main(const int argc, const char** argv, char** /*env*/)
 
             for(const auto& fixture : fixtures)
             {
-                //A fresh reader per document: the parser's error latch is not
-                //cleared between files, so instances are single use.
+                //TryParse resets the reader's sink, so the parser's error
+                //latch never carries over between fixtures.
                 YAMLDocumentReader reader;
                 auto result = reader.TryParse(Index(testsPath, fixture.m_file));
 

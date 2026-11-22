@@ -53,6 +53,7 @@ namespace qor{ namespace pipeline{ namespace components{
         void Reset()
         {
             qor_pp_ofcontext;
+            m_parser.Reset();
             m_sourceContext->Reset();
             m_objectState = new_ref<TObjectState>(&m_parser);
             m_parser.SetInitialStep(m_objectState);

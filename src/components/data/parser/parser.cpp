@@ -45,7 +45,7 @@ namespace qor { namespace data {
     {
         return m_nodes.top();
     }
-    
+
     ref_of<parser::Node>::type Parser::PopNode()
     {
         ref_of<parser::Node>::type result;
@@ -54,8 +54,8 @@ namespace qor { namespace data {
             result = m_nodes.top();
             m_nodes.pop();
         }
-#ifdef NDEBUG
-        else        
+#ifndef NDEBUG
+        else
         {
             Diagnostic();
         }
@@ -72,6 +72,11 @@ namespace qor { namespace data {
         while(!IsComplete() && (m_StepStack.size() > 0 ))
         {
             CurrentStep()->Enter();
+            if(dynamic_cast<parser::ParserState*>(CurrentStep())->m_result.code == parser::Result::eResultCode::MORE_DATA)
+            {
+                log::debug("Parse ran out of data.");
+                break;
+            }
         }
         log::debug("Parse complete.");
     }
@@ -94,7 +99,7 @@ namespace qor { namespace data {
         }
         if(!m_context->HasData())
         {
-            log::debug("Parse ran out of data.");            
+            log::debug("Parse ran out of data.");
         }
 #endif
     }
@@ -181,6 +186,24 @@ namespace qor { namespace data {
         //log::debug("Final parse complete.");
         //log::debug("Stack has {0} states, {1} nodes", m_StepStack.size(), m_nodes.size());
         return result;
+    }
+
+    //Discards all per-document parse state so the Parser can be reused for a
+    //fresh document. The step stack holds raw Step* whose owning references
+    //live in m_stateCache and the caller's initial step, so it is discarded
+    //outright (no Leave() calls) before those owners are released.
+    void Parser::Reset()
+    {
+        m_inError = false;
+        m_final = false;
+        m_complete = false;
+        m_result = 0;
+        m_StepStack = std::stack< fastflow::Step*, std::vector< fastflow::Step* > >();
+        while(!m_nodes.empty())
+        {
+            m_nodes.pop();
+        }
+        m_stateCache.clear();
     }
 
     int Parser::Parse()

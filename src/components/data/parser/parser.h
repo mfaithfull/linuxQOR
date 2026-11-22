@@ -30,6 +30,7 @@ namespace qor { namespace data {
         ref_of<parser::Node>::type& TopNode();
         int Parse();
         int FinalParse();
+        void Reset();
         bool IsFinal();
         bool IsInError();
         void Diagnostic();
