@@ -11,16 +11,15 @@ namespace qor { namespace protocols { namespace yaml {
     //Document stream productions, grammar section 9
     //(yaml_grammar.md lines 1491-1574): the multi-document stream, its
     //prefix/suffix chrome, the directive/bare/explicit document forms and
-    //the c-forbidden marker guard. Dead-linked until the root value state
-    //is rewritten to drive l-yaml-stream (compile-gated).
+    //the c-forbidden marker guard. Driven by the root value state.
     //
-    //Stream shape: the root state pushes this cluster with a RootDoc slot
-    //on the slot stack; l_yaml_stream itself pushes one RootDoc slot per
-    //document and pops it when the document child completes, so the LAST
-    //document's node lands in YamlEnv::m_lastDoc (multi-doc streams yield
-    //the last node, matching the reader's one-node contract). Node
-    //children attach through that slot exactly as the block-collection
-    //frames attach through theirs (D4).
+    //Stream shape: the root state pushes this cluster; l_yaml_stream itself
+    //pushes one RootDoc slot per document and pops it when the document
+    //child completes, so the completed document's node lands in
+    //YamlEnv::m_lastDoc and the stream emits it as a DocumentNode on the
+    //parser's node stack: one node per document, every document reaching
+    //the reader. Node children attach through that slot exactly as the
+    //block-collection frames attach through theirs (D4).
     //
     //The s-l+block-node(-1,BLOCK-IN) dispatcher inside l-bare-document is
     //absorbed inline (as in section 8): the dispatch probes reuse the
@@ -192,11 +191,12 @@ namespace qor { namespace protocols { namespace yaml {
     //   ( ( l-document-suffix+ l-document-prefix* l-any-document? )
     //   | c-byte-order-mark | l-comment | l-explicit-document )*
     //Stream frame (the root's own production): prefix, document (pushing
-    //one RootDoc slot per document and popping it when the document
-    //completes), then the suffix/prefix/document tail loop. A content
-    //line that starts no legal tail production latches (D7: no second
-    //bare document without '...'). Ends at EOS with m_env->m_lastDoc
-    //carrying the last document's node (null when the stream is empty).
+    //one RootDoc slot per document, popping it and emitting its
+    //DocumentNode when the document completes), then the suffix/prefix/
+    //document tail loop. A content line that starts no legal tail
+    //production latches (D7: no second bare document without '...').
+    //Ends at EOS having emitted one DocumentNode per document (the root
+    //value state adds the null-document node when the stream is empty).
     class qor_pp_module_interface(QOR_YAML) l_yaml_stream final : public ParserState
     {
     public:
@@ -208,6 +208,11 @@ namespace qor { namespace protocols { namespace yaml {
         YamlEnv* m_env;
         int m_phase{0};
         bool m_suffixed{false};
+        //True while a document child pushed by this frame is running: only
+        //the completion of that child pops its RootDoc slot and emits its
+        //DocumentNode (phase 2 also resumes after the suffix loop, which
+        //must not pop or emit).
+        bool m_docPending{false};
         ref_of<ParserState>::type m_child;
     };
 

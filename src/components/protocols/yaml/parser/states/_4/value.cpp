@@ -9,15 +9,16 @@
 #include "src/qor/flyers/log/debug.h"
 
 #include "value.h"
-#include "../../nodes/value.h"
+#include "../../nodes/document.h"
 
 //Streaming root per D6/D7: one l-yaml-stream (grammar section 9) over the
 //shared YamlEnv consumes the whole code point buffer. The stream completes
 //only at true end-of-stream (YamlEnv::AtEnd), the workflow re-enters this
 //state only after the stream has popped itself (D5), and grammar errors
-//latch through Serious thrown anywhere in the cluster (D7). The last
-//document's node is wrapped in a ValueNode for the reader's one-node
-//contract.
+//latch through Serious thrown anywhere in the cluster (D7). The stream
+//emits one DocumentNode per completed document onto the framework node
+//stack; this state only supplies the fallback null document node for a
+//stream that produced no document (empty or blank-only input).
 
 namespace qor { namespace protocols { namespace yaml {
 
@@ -38,7 +39,8 @@ namespace qor { namespace protocols { namespace yaml {
 
     void value::Prepare()
     {
-        //Nodes are created whole in Finish(); nothing to push up front.
+        //Document nodes are emitted by l_yaml_stream per completed document;
+        //this state only supplies the empty-stream fallback in Finish().
     }
 
     void value::Emit()
@@ -84,34 +86,15 @@ namespace qor { namespace protocols { namespace yaml {
             return;
         }
         m_finished = true;
-        auto document = m_env.m_lastDoc;
-        if(document.IsNull())
+        //l_yaml_stream emitted one DocumentNode per completed document
+        //(counted in YamlEnv::m_docCount). A stream that produced no
+        //document (empty or blank-only input) still gets one null document
+        //node, matching the old empty-stream behavior and the reader's
+        //document contract.
+        if(m_env.m_docCount == 0)
         {
-            document = m_env.MakeNull();
+            MakeDocumentNode(GetParser(), m_env);
         }
-        auto valueNode = new_ref<ValueNode>();
-        //The node contract copies the model, but the document node's own
-        //tag and anchor live on the Value wrapper: carry them across too,
-        //otherwise a root-level tagged/anchored node loses them at the
-        //reader boundary (D8).
-        valueNode->GetObject()->SetValue(document->GetValue());
-        if(!document->GetTag().empty())
-        {
-            valueNode->GetObject()->SetTag(document->GetTag());
-        }
-        if(!document->GetAnchor().empty())
-        {
-            valueNode->GetObject()->SetAnchor(document->GetAnchor());
-        }
-        //The %YAML version the last document declared (1.x minor != 2 was
-        //tolerated with a warning) is preserved on the exported document
-        //root, so the object model carries the declared version through
-        //the reader boundary.
-        if(m_env.m_version.m_seen)
-        {
-            valueNode->GetObject()->SetYamlVersion(m_env.m_version.m_major, m_env.m_version.m_minor);
-        }
-        GetParser()->PushNode(valueNode);
         m_result.code = Result::SUCCESS;
         m_result.token = m_token;
         m_result.length = m_env.ConsumedTotal();

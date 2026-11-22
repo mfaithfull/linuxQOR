@@ -10,16 +10,20 @@
 #include "document.h"
 #include "directives.h"
 #include "../charclass.h"
+#include "../nodes/document.h"
 
 //Document stream productions (grammar section 9, lines 1491-1574). The
 //stream frame drives prefix/document/suffix per the production; each
 //document gets one RootDoc slot (pushed here, popped here when the
-//document child completes), so YamlEnv::m_lastDoc ends carrying the last
-//document's node. Every handler is phase-based and idempotent (D3); the
-//document marker lookahead is strict (D7): '---'/'...' match only as whole
-//marker lines, and the bare document's content never crosses one. The
-//s-l+block-node(-1,BLOCK-IN) dispatcher is absorbed into l_bare_document
-//on the landed class set (see the header).
+//document child completes). On completion the stream stamps the
+//document-scoped %YAML version on the root node and emits one DocumentNode
+//per document onto the parser's node stack (MakeDocumentNode), so every
+//document in the stream reaches the reader, not just the last. Every
+//handler is phase-based and idempotent (D3); the document marker lookahead
+//is strict (D7): '---'/'...' match only as whole marker lines, and the
+//bare document's content never crosses one. The s-l+block-node(-1,BLOCK-IN)
+//dispatcher is absorbed into l_bare_document on the landed class set (see
+//the header).
 
 namespace qor { namespace protocols { namespace yaml {
 
@@ -1038,6 +1042,7 @@ void l_yaml_stream::Run()
             return;
         }
         PushDocSlot(e);
+        m_docPending = true;
         m_child = new_ref<l_any_document>(GetParser(), m_env);
         m_phase = 2;
         Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
@@ -1046,12 +1051,21 @@ void l_yaml_stream::Run()
     }
     if(m_phase == 2)
     {
-        //Document done: pop its RootDoc slot, then the stream tail:
-        //l-document-suffix+ loops here, then prefix*/any-document? may
-        //start another document; the bare tail alternatives are the
-        //explicit document (a marker line) and mid-stream BOM/comment
-        //chrome. Anything else at content latches (D7).
-        e.PopSlot();
+        //Document child done (the ONLY phase 2 entry with m_docPending:
+        //the suffix-loop and chrome re-entries below re-enter phase 2
+        //without a pending document): pop its RootDoc slot and emit its
+        //DocumentNode before the next document's PushDocSlot resets the
+        //directive frame. Then the stream tail: l-document-suffix+ loops
+        //here, then prefix*/any-document? may start another document;
+        //the bare tail alternatives are the explicit document (a marker
+        //line) and mid-stream BOM/comment chrome. Anything else at
+        //content latches (D7).
+        if(m_docPending)
+        {
+            m_docPending = false;
+            e.PopSlot();
+            MakeDocumentNode(GetParser(), e);
+        }
         const int dots = DotsMarkerAt(e);
         if(dots < 0)
         {
@@ -1111,6 +1125,7 @@ void l_yaml_stream::Run()
         if(marker == 1)
         {
             PushDocSlot(e);
+            m_docPending = true;
             m_child = new_ref<l_explicit_document>(GetParser(), m_env);
             m_phase = 2;
             Workflow()->PushStep(m_child.AsRef<fastflow::Step>());

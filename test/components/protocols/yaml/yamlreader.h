@@ -11,32 +11,38 @@
 #include "src/components/data/pipeline/filters/unicodetextfilter/textfilter.h"
 #include "src/components/io/pipeline/connectors/fileconnector/fileconnector.h"
 #include "src/components/protocols/yaml/parser/states/_4/value.h"
-#include "src/components/protocols/yaml/parser/nodes/value.h"
+#include "src/components/protocols/yaml/parser/nodes/document.h"
 #include "src/components/protocols/yaml/model/value.h"
 #include "src/qor/flyers/log/defaultloghandler.h"
+
+#include <algorithm>
+#include <vector>
 
 //YAML equivalent of JSONPartReader/JSONReader in test/components/formats/json.
 //Pipeline: FileConnector -> UnicodeTextFilter -> ParserSink<qor::protocols::yaml::value>.
 //Unlike the JSON readers this one reports failure instead of assuming it: the
 //fixture set also carries reject cases (tab indentation, unterminated
 //quotes, unknown anchors...), so a failed parse is data, not a crash.
+//The parser emits one DocumentNode per completed document; the reader pops
+//them all and reports the document models in stream order.
 class YAMLDocumentReader
 {
 public:
 
     enum class Status
     {
-        parsed,     //a complete document node was produced
+        parsed,     //one or more document nodes were produced
         error,      //the parser latched an error part-way through
         no_node,    //no node at all: the initial state rejected the input
-        wrong_node, //a node was produced but not a document value node
+        wrong_node, //a node was produced but not a document node
         no_data     //the file produced no pumpable data
     };
 
     struct Result
     {
         Status m_status{ Status::no_data };
-        qor::ref_of< qor::protocols::model::yaml::Value >::type m_model;
+        //Document root models in stream order (the DocumentNode payloads).
+        std::vector< qor::ref_of< qor::protocols::model::yaml::Value >::type > m_docs;
     };
 
     YAMLDocumentReader() : m_filter(), m_sink(m_filter){ }
@@ -66,18 +72,34 @@ public:
             }
             else
             {
-                auto finalNode = m_sink.Parser().PopNode();
-                if(finalNode.IsNull())
+                //The framework node stack is LIFO: popping yields the last
+                //document first, so reverse for stream order.
+                bool wrongNode = false;
+                for(;;)
                 {
-                    result.m_status = Status::no_node;
+                    auto node = m_sink.Parser().PopNode();
+                    if(node.IsNull())
+                    {
+                        break;
+                    }
+                    if(node->GetToken() != static_cast<uint64_t>(qor::protocols::yaml::yamlToken::document))
+                    {
+                        wrongNode = true;
+                        continue;
+                    }
+                    result.m_docs.push_back(node.AsRef< qor::protocols::yaml::DocumentNode >()->GetObject());
                 }
-                else if(finalNode->GetToken() != static_cast<uint64_t>(qor::protocols::yaml::yamlToken::value))
+                if(wrongNode)
                 {
                     result.m_status = Status::wrong_node;
                 }
+                else if(result.m_docs.empty())
+                {
+                    result.m_status = Status::no_node;
+                }
                 else
                 {
-                    result.m_model = finalNode.AsRef< qor::protocols::yaml::ValueNode >()->GetObject();
+                    std::reverse(result.m_docs.begin(), result.m_docs.end());
                     result.m_status = Status::parsed;
                 }
             }

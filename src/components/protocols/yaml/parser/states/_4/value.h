@@ -13,8 +13,9 @@ namespace qor { namespace protocols { namespace yaml {
     //l-yaml-stream over the shared YamlEnv, so comments, directives, document
     //markers, anchors/aliases/tags, plain/quoted/block scalars and flow or
     //block collections all parse through the grammar state cluster. The
-    //stream ends the whole input; the LAST document's node (YamlEnv::m_lastDoc)
-    //is wrapped in one value node for the reader. Malformed input latches a
+    //stream ends the whole input and emits one DocumentNode per completed
+    //document onto the parser's node stack; this state only adds a null
+    //document node when the stream produced none. Malformed input latches a
     //parser error (D7) rather than being skipped.
     class qor_pp_module_interface(QOR_YAML) value final : public ParserState
     {

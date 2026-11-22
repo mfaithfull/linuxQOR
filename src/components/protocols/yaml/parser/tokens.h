@@ -21,15 +21,19 @@ namespace qor { namespace protocols { namespace yaml {
 
     //The streaming grammar states carry no emitted-token plumbing: they
     //consume through YamlEnv and latch grammar errors through thrown
-    //Serious. The one token that survives is the root contract shared by
-    //the stream's value state, its ValueNode and the reader test.
+    //Serious. 'value' is the state token of the root value state (its
+    //state cache key); 'document' is the node token of the DocumentNode
+    //that l-yaml-stream pushes per completed document onto the framework
+    //node stack (an empty stream gets one null-document fallback node).
     enum class yamlToken : uint64_t
     {
         value = static_cast<uint64_t>(eToken::Max) + 1ull,
+        document,
     };
 
     inline const std::map<yamlToken, std::string> yamlTokenNames = {{
-        {yamlToken::value, "value"}
+        {yamlToken::value, "value"},
+        {yamlToken::document, "document"}
     }};
 
 }}}//qor::protocols::yaml

@@ -5,9 +5,12 @@
 //YAML equivalent of the JSON test app at test/components/formats/json: runs
 //every yaml_*.yaml fixture in test/data through the
 //FileConnector -> UnicodeTextFilter -> ParserSink pipeline and checks each
-//against its conformance expectation (status, root type, tag/anchor probes,
-//%YAML version). The yaml_gap_* names are early probe fixtures kept as
-//regression coverage; they are now expected to parse like the rest.
+//against its conformance expectation (status, document count, root type,
+//tag/anchor probes, %YAML version). The parser emits one DocumentNode per
+//document; the reader reports them all in stream order and the probe
+//columns check the LAST document. The yaml_gap_* names are early probe
+//fixtures kept as regression coverage; they are now expected to parse like
+//the rest.
 
 #include "src/configuration/configuration.h"
 #include <string>
@@ -71,7 +74,8 @@ struct YamlFixture
     const char* m_root{ "-" };
     //Tag probes (D8): the resolved tag of the root node and of the first
     //collection child (first sequence element, or first pair value for a
-    //mapping root). "-" = not asserted, "" = expect no tag.
+    //mapping root). "-" = not asserted, "" = expect no tag. Probes apply
+    //to the LAST document in the stream.
     const char* m_tag{ "-" };
     const char* m_childTag{ "-" };
     //Anchor probes (model::yaml::Value::GetAnchor): same node positions for
@@ -79,10 +83,15 @@ struct YamlFixture
     const char* m_anchor{ "-" };
     const char* m_childAnchor{ "-" };
     //%YAML version probe (model::yaml::Value::HasYamlVersion/GetYamlMajor/
-    //GetYamlMinor on the document root): "-" = not asserted, "none" = the
-    //last document declared no %YAML version, otherwise the expected
-    //"major.minor" as declared (a tolerated 1.x minor carries a warning).
+    //GetYamlMinor on the last document's root node): "-" = not asserted,
+    //"none" = that document declared no %YAML version, otherwise the
+    //expected "major.minor" as declared by that document's own directive
+    //(a tolerated 1.x minor carries a warning).
     const char* m_version{ "none" };
+    //Document count the parser must export as DocumentNodes ("-" = not
+    //asserted): every parsed stream emits one node per document, so most
+    //fixtures expect the single-document default.
+    const char* m_docs{ "1" };
 };
 
 //Every yaml_*.yaml in test/data, grouped by the grammar area they probe.
@@ -295,18 +304,18 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_g_pkcol_question_plain.yaml","'?content' plain implicit key (ns-plain-first '?' lookahead)", "parse", "mapping" },
     //Document stream cluster (LandDocumentLayer / stream fixtures):
     { "yaml_g_doc_stream_single.yaml",   "single-document stream, no markers", "parse", "mapping" },
-    { "yaml_g_doc_stream_two.yaml",      "two-document '---' stream, last node wins", "parse", "mapping" },
-    { "yaml_g_doc_stream_three.yaml",    "three-document stream, last node wins", "parse", "mapping" },
+    { "yaml_g_doc_stream_two.yaml",      "two-document '---' stream, both nodes emitted", "parse", "mapping", "-", "-", "-", "-", "-", "2" },
+    { "yaml_g_doc_stream_three.yaml",    "three-document stream, all nodes emitted", "parse", "mapping", "-", "-", "-", "-", "-", "3" },
     { "yaml_g_doc_stream_enddots.yaml",  "stream ending after '...' suffix", "parse", "mapping" },
     { "yaml_g_doc_anchor_scope.yaml",    "anchor from document 1 is out of scope in document 2 (reject)", "error", "-" },
-    { "yaml_g_doc_anchor_reshadow.yaml", "same anchor name redefined inside document 2", "parse", "sequence" },
+    { "yaml_g_doc_anchor_reshadow.yaml", "same anchor name redefined inside document 2", "parse", "sequence", "-", "-", "-", "-", "-", "2" },
     { "yaml_g_doc_tag_scope.yaml",       "tag handle from document 1 is out of scope in document 2 (reject)", "error", "-" },
-    { "yaml_g_doc_tag_reshadow.yaml",    "same %TAG handle redeclared for document 2", "parse", "sequence" },
-    { "yaml_g_doc_version_scope.yaml",   "%YAML directive scope per document", "parse", "mapping", "-", "-", "-", "-", "1.2" },
+    { "yaml_g_doc_tag_reshadow.yaml",    "same %TAG handle redeclared for document 2", "parse", "sequence", "-", "-", "-", "-", "-", "2" },
+    { "yaml_g_doc_version_scope.yaml",   "%YAML directive scope per document", "parse", "mapping", "-", "-", "-", "-", "1.2", "2" },
     //Document marker cluster (LandDocumentLayer / marker fixtures):
     { "yaml_g_doc_marker_dash.yaml",     "valid '---' directives-end marker", "parse", "string" },
     { "yaml_g_doc_marker_four.yaml",     "'----' folds as a plain scalar start", "parse", "string" },
-    { "yaml_g_doc_marker_dots.yaml",     "valid '...' document-end between docs", "parse", "mapping" },
+    { "yaml_g_doc_marker_dots.yaml",     "valid '...' document-end between docs", "parse", "mapping", "-", "-", "-", "-", "-", "2" },
     //Document prefix/suffix cluster (LandDocumentLayer / affix fixtures):
     { "yaml_g_doc_affix_bom.yaml",       "leading BOM accepted at stream start", "parse", "mapping" },
     { "yaml_g_doc_affix_blank.yaml",     "blank/comment lines before '---'", "parse", "mapping" },
@@ -413,14 +422,19 @@ int main(const int argc, const char** argv, char** /*env*/)
                 {
                     if(gotParse)
                     {
-                        rootName = TypeName(result.m_model->GetType());
-                        detail = std::string("root=") + rootName;
-                        rootTag = result.m_model->GetTag();
-                        rootAnchor = result.m_model->GetAnchor();
-                        rootVersion = result.m_model->HasYamlVersion()
-                            ? std::to_string(result.m_model->GetYamlMajor()) + "." + std::to_string(result.m_model->GetYamlMinor())
+                        //Probe the LAST document: the original fixtures'
+                        //root/tag/anchor/version expectations were written
+                        //against the parser's former last-node behavior.
+                        auto model = result.m_docs.back();
+                        detail = "docs=" + std::to_string(result.m_docs.size());
+                        rootName = TypeName(model->GetType());
+                        detail += std::string(" root=") + rootName;
+                        rootTag = model->GetTag();
+                        rootAnchor = model->GetAnchor();
+                        rootVersion = model->HasYamlVersion()
+                            ? std::to_string(model->GetYamlMajor()) + "." + std::to_string(model->GetYamlMinor())
                             : "none";
-                        qor::protocols::model::yaml::ValueModel& rootModel = *result.m_model->GetValue();
+                        qor::protocols::model::yaml::ValueModel& rootModel = *model->GetValue();
                         if(qor::protocols::model::yaml::Sequence* seq = dynamic_cast<qor::protocols::model::yaml::Sequence*>(&rootModel))
                         {
                             if(!seq->m_values.empty())
@@ -453,7 +467,7 @@ int main(const int argc, const char** argv, char** /*env*/)
                         {
                             detail += " childAnchor=" + childAnchor;
                         }
-                        if(result.m_model->HasYamlVersion())
+                        if(model->HasYamlVersion())
                         {
                             detail += " yaml=" + rootVersion;
                         }
@@ -500,6 +514,13 @@ int main(const int argc, const char** argv, char** /*env*/)
                         status = "FAIL";
                         reason = "document %YAML version mismatch";
                         detail = "yaml=" + rootVersion + " expected yaml=" + fixture.m_version;
+                    }
+                    else if(gotParse && fixture.m_docs[0] != '-'
+                        && std::to_string(result.m_docs.size()) != fixture.m_docs)
+                    {
+                        status = "FAIL";
+                        reason = "document count mismatch";
+                        detail = "docs=" + std::to_string(result.m_docs.size()) + " expected docs=" + fixture.m_docs;
                     }
                     else
                     {

@@ -231,10 +231,16 @@ namespace qor { namespace protocols { namespace yaml {
         YamlVersion m_version;
         BlockScalarHeader m_blockScalar;
         DocumentScope m_docScope;
-        //The node of the last completed document (RootDoc AttachCompleted).
-        //Stream-scoped: deliberately NOT part of the per-document reset;
-        //the stream's root value state reads it (states/_4/value.cpp).
+        //The node of the last completed document (RootDoc AttachCompleted);
+        //l-yaml-stream reads it at each document completion and emits one
+        //DocumentNode per document onto the parser's node stack (the
+        //emission helper is parser/nodes/document.h). m_docCount counts the
+        //emitted documents: the root value state (states/_4/value.cpp) uses
+        //it to add the null-document fallback only for a document-less
+        //stream. Both are stream-scoped: deliberately NOT part of the
+        //per-document reset.
         ref_of<model::yaml::Value>::type m_lastDoc;
+        size_t m_docCount{0};
 
         //Tag-handle storage: filled by the directive productions, consulted by
         //shorthand-tag resolution (D8).
