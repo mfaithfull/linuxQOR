@@ -19,81 +19,17 @@ namespace qor { namespace protocols { namespace yaml {
     using namespace qor::data;
     using namespace qor::data::parser;
 
+    //The streaming grammar states carry no emitted-token plumbing: they
+    //consume through YamlEnv and latch grammar errors through thrown
+    //Serious. The one token that survives is the root contract shared by
+    //the stream's value state, its ValueNode and the reader test.
     enum class yamlToken : uint64_t
     {
-        unescaped = static_cast<uint64_t>(eToken::Max) + 1ull,
-        quotation_mark,
-        escape,
-        character,
-        string,
-        zero,
-        plus,
-        minus,
-        decimal_point,
-        digit1_9,
-        _e,
-        integer,
-        fraction,
-        exp,
-        number,
-        _true,
-        _false,
-        _null,
-        ws,
-        value_separator,
-        name_separator,
-        end_mapping,
-        end_sequence,
-        begin_mapping,
-        begin_sequence,
-        pair,
-        mapping,
-        sequence,
-        value,
-        escape_sequence,
-        unicode_sequence,
-        plain_scalar,
-        single_quote,
-        double_quote,
-        document,
+        value = static_cast<uint64_t>(eToken::Max) + 1ull,
     };
 
-    static const std::map<const yamlToken, const std::string> yamlTokenNames = {{
-        {yamlToken::unescaped, "unescaped"},
-        {yamlToken::quotation_mark, "quotation_mark"},
-        {yamlToken::escape, "escape"},
-        {yamlToken::character, "character"},
-        {yamlToken::string, "string"},
-        {yamlToken::zero, "zero"},
-        {yamlToken::plus, "plus"},
-        {yamlToken::minus, "minus"},
-        {yamlToken::decimal_point, "decimal_point"},
-        {yamlToken::digit1_9, "digit1_9"},
-        {yamlToken::_e, "_e"},
-        {yamlToken::integer, "integer"},
-        {yamlToken::fraction, "fraction"},
-        {yamlToken::exp, "exp"},
-        {yamlToken::number, "number"},
-        {yamlToken::_true, "_true"},
-        {yamlToken::_false, "_false"},
-        {yamlToken::_null, "_null"},
-        {yamlToken::ws, "ws"},
-        {yamlToken::value_separator, "value_separator"},
-        {yamlToken::name_separator, "name_separator"},
-        {yamlToken::end_mapping, "end_mapping"},
-        {yamlToken::end_sequence, "end_sequence"},
-        {yamlToken::begin_mapping, "begin_mapping"},
-        {yamlToken::begin_sequence, "begin_sequence"},
-        {yamlToken::pair, "pair"},
-        {yamlToken::mapping, "mapping"},
-        {yamlToken::sequence, "sequence"},
-        {yamlToken::value, "value"},
-        {yamlToken::escape_sequence, "escape_sequence"},
-        {yamlToken::unicode_sequence, "unicode_sequence"},
-        {yamlToken::plain_scalar, "plain_scalar"},
-        {yamlToken::single_quote, "single_quote"},
-        {yamlToken::double_quote, "double_quote"},
-        {yamlToken::document, "document"}
+    inline const std::map<yamlToken, std::string> yamlTokenNames = {{
+        {yamlToken::value, "value"}
     }};
 
 }}}//qor::protocols::yaml
