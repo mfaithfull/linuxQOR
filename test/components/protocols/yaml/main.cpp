@@ -22,6 +22,9 @@
 #include "src/framework/app/role/role.h"
 #include "src/components/qor/logaggregator/logaggregator.h"
 #include "src/components/io/pipeline/connectors/fileconnector/fileconnector.h"
+#include "src/components/protocols/yaml/model/sequence.h"
+#include "src/components/protocols/yaml/model/mapping.h"
+#include "src/components/protocols/yaml/model/pair.h"
 #include "src/platform/platform.h"
 #include "yamlreader.h"
 
@@ -65,6 +68,11 @@ struct YamlFixture
     //original 40 rows keep parse behavior via these defaults.
     const char* m_status{ "parse" };
     const char* m_root{ "-" };
+    //Tag probes (D8): the resolved tag of the root node and of the first
+    //collection child (first sequence element, or first pair value for a
+    //mapping root). "-" = not asserted, "" = expect no tag.
+    const char* m_tag{ "-" };
+    const char* m_childTag{ "-" };
 };
 
 //Every yaml_*.yaml in test/data, grouped by the grammar area they probe.
@@ -145,6 +153,12 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_g_prop_nonspecific.yaml",  "non-specific '!' tag", "parse", "mapping" },
     { "yaml_g_prop_tag_anchor.yaml",   "tag-then-anchor property order", "parse", "sequence" },
     { "yaml_g_prop_bad_anchor.yaml",   "empty anchor name before flow indicator (reject)", "error", "-" },
+    //Collection property probes: the tag/anchor in front of a collection
+    //must land on the collection node, not be stolen by its first child.
+    { "yaml_g_prop_flowseq_tag.yaml",    "'!!seq' tag on a flow sequence node", "parse", "sequence", "tag:yaml.org,2002:seq", "" },
+    { "yaml_g_prop_flowmap_tag.yaml",    "'!!map' tag on a flow mapping node", "parse", "mapping", "tag:yaml.org,2002:map", "-" },
+    { "yaml_g_prop_nested_coll_tag.yaml","tagged/anchored flow mapping as a flow sequence entry", "parse", "sequence", "", "tag:yaml.org,2002:map" },
+    { "yaml_g_prop_flowseq_empty_tag.yaml","'!!seq &x' tag and anchor on an empty flow sequence", "parse", "sequence", "tag:yaml.org,2002:seq", "-" },
     //Double-quoted scalar cluster (LandFlowGrammar / double-quoted item):
     { "yaml_g_dq_escapes.yaml",        "c-double-quoted full escape table", "parse", "string" },
     { "yaml_g_dq_hex.yaml",            "ns-esc-8/16/32-bit hex escapes", "parse", "string" },
@@ -345,6 +359,8 @@ int main(const int argc, const char** argv, char** /*env*/)
                 const char* reason = "";
                 std::string detail;
                 std::string rootName;
+                std::string rootTag;
+                std::string childTag;
 
                 if(result.m_status == YAMLDocumentReader::Status::no_data)
                 {
@@ -358,6 +374,30 @@ int main(const int argc, const char** argv, char** /*env*/)
                     {
                         rootName = TypeName(result.m_model->GetType());
                         detail = std::string("root=") + rootName;
+                        rootTag = result.m_model->GetTag();
+                        qor::protocols::model::yaml::ValueModel& rootModel = *result.m_model->GetValue();
+                        if(qor::protocols::model::yaml::Sequence* seq = dynamic_cast<qor::protocols::model::yaml::Sequence*>(&rootModel))
+                        {
+                            if(!seq->m_values.empty())
+                            {
+                                childTag = seq->m_values.front()->GetTag();
+                            }
+                        }
+                        else if(qor::protocols::model::yaml::Mapping* map = dynamic_cast<qor::protocols::model::yaml::Mapping*>(&rootModel))
+                        {
+                            if(!map->m_pairs.empty())
+                            {
+                                childTag = map->m_pairs.front()->GetValue().GetTag();
+                            }
+                        }
+                        if(!rootTag.empty())
+                        {
+                            detail += " tag=" + rootTag;
+                        }
+                        if(!childTag.empty())
+                        {
+                            detail += " childTag=" + childTag;
+                        }
                     }
                     if(gotParse != wantParse)
                     {
@@ -371,6 +411,18 @@ int main(const int argc, const char** argv, char** /*env*/)
                         status = "FAIL";
                         reason = "root type mismatch";
                         detail = std::string("root=") + rootName + " expected root=" + fixture.m_root;
+                    }
+                    else if(gotParse && fixture.m_tag[0] != '-' && rootTag != fixture.m_tag)
+                    {
+                        status = "FAIL";
+                        reason = "root tag mismatch";
+                        detail = "tag=" + rootTag + " expected tag=" + fixture.m_tag;
+                    }
+                    else if(gotParse && fixture.m_childTag[0] != '-' && childTag != fixture.m_childTag)
+                    {
+                        status = "FAIL";
+                        reason = "first child tag mismatch";
+                        detail = "childTag=" + childTag + " expected childTag=" + fixture.m_childTag;
                     }
                     else
                     {

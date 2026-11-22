@@ -605,6 +605,12 @@ void ns_l_compact_sequence::Run()
     {
         //The container and its one reused SeqItem slot exist from open
         //(D4): an empty frame still finishes as an empty sequence.
+        //Any properties landed in front of the frame are captured so the
+        //entry nodes cannot consume them (D8).
+        m_pendingTag = e.m_tag;
+        m_pendingAnchor = e.m_anchor;
+        e.m_tag.clear();
+        e.m_anchor.clear();
         m_seq = new_ref<model::yaml::Sequence>();
         YamlEnv::Pending slot;
         slot.m_kind = YamlEnv::Pending::SeqItem;
@@ -669,8 +675,12 @@ void ns_l_compact_sequence::Run()
         throw Serious("yaml grammar: block sequence content latches deeper than the entry column");
     }
     //Finish: pop the frame's own reused slot, then attach the wrap through
-    //the slot the parent pushed (never popping it, D4).
+    //the slot the parent pushed (never popping it, D4). The captured
+    //properties are restored first so the attach applies them to the
+    //collection node (D8).
     m_env->PopSlot();
+    e.m_tag = m_pendingTag;
+    e.m_anchor = m_pendingAnchor;
     m_env->AttachCompleted(m_env->Wrap(m_seq));
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
@@ -1748,7 +1758,12 @@ void ns_l_compact_mapping::Run()
     {
         //The mapping exists from open and is passed to the entry chain
         //directly: pairs are appended at entry time, so the frame pushes no
-        //slot of its own (D4).
+        //slot of its own (D4). Any properties landed in front of the frame
+        //are captured so the entry nodes cannot consume them (D8).
+        m_pendingTag = e.m_tag;
+        m_pendingAnchor = e.m_anchor;
+        e.m_tag.clear();
+        e.m_anchor.clear();
         m_map = new_ref<model::yaml::Mapping>();
         m_child = new_ref<ns_l_block_map_entry>(GetParser(), m_env, m_n, m_map);
         m_phase = 1;
@@ -1808,7 +1823,10 @@ void ns_l_compact_mapping::Run()
         throw Serious("yaml grammar: block mapping content latches deeper than the entry column");
     }
     //Finish: attach the wrap through the slot the parent pushed (the frame
-    //owns no slot to pop, D4).
+    //owns no slot to pop, D4). The captured properties are restored first
+    //so the attach applies them to the collection node (D8).
+    e.m_tag = m_pendingTag;
+    e.m_anchor = m_pendingAnchor;
     m_env->AttachCompleted(m_env->Wrap(m_map));
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();

@@ -98,6 +98,12 @@ namespace qor { namespace protocols { namespace yaml {
         size_t m_n;
         EContext m_ctx;
         ref_of<model::yaml::Sequence>::type m_seq;
+        //Properties c-ns-properties landed in front of the '[': captured at
+        //open so the entries cannot consume them through AttachCompleted,
+        //restored on the env at finish so the wrap's attach applies them to
+        //the collection node (D8).
+        std::string m_pendingTag;
+        std::string m_pendingAnchor;
         int m_phase{0};
         ref_of<ParserState>::type m_child;
     };
@@ -286,6 +292,12 @@ namespace qor { namespace protocols { namespace yaml {
         size_t m_n;
         EContext m_ctx;
         ref_of<model::yaml::Mapping>::type m_map;
+        //Properties c-ns-properties landed in front of the '{': captured at
+        //open so the entries cannot consume them through AttachCompleted,
+        //restored on the env at finish so the wrap's attach applies them to
+        //the collection node (D8).
+        std::string m_pendingTag;
+        std::string m_pendingAnchor;
         int m_phase{0};
         ref_of<ParserState>::type m_child;
     };

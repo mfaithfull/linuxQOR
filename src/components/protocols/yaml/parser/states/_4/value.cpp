@@ -90,7 +90,14 @@ namespace qor { namespace protocols { namespace yaml {
             document = m_env.MakeNull();
         }
         auto valueNode = new_ref<ValueNode>();
+        //The node contract copies the model, but the document node's own
+        //tag lives on the Value wrapper: carry it across too, otherwise a
+        //root-level tagged node loses its tag at the reader boundary (D8).
         valueNode->GetObject()->SetValue(document->GetValue());
+        if(!document->GetTag().empty())
+        {
+            valueNode->GetObject()->SetTag(document->GetTag());
+        }
         GetParser()->PushNode(valueNode);
         m_result.code = Result::SUCCESS;
         m_result.token = m_token;
