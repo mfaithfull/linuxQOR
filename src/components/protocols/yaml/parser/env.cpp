@@ -9,6 +9,7 @@
 #include <cstdlib>
 
 #include "env.h"
+#include "charclass.h"
 #include "../model/string.h"
 #include "../model/number.h"
 #include "../model/_true.h"
@@ -593,6 +594,34 @@ void YamlEnv::ConsumeEol()
     {
         Commit(1);
     }
+}
+
+//b-break as one unit at view offset n: 2 for CRLF, 1 for a lone CR or LF,
+//0 when the item at n is not a break, -1 when more data is needed to decide
+//(check AtEnd() to tell EOS from a starved ring). A CR at end-of-stream is a
+//complete lone-CR break.
+int YamlEnv::BreakLenAt(size_t n)
+{
+    Ensure(n + 1);
+    if(m_view.size() < n + 1)
+    {
+        return -1;
+    }
+    const uint32_t c = m_view[n];
+    if(charclass::b_line_feed(c))
+    {
+        return 1;
+    }
+    if(charclass::b_carriage_return(c))
+    {
+        Ensure(n + 2);
+        if(m_view.size() < n + 2)
+        {
+            return AtEnd() ? 1 : -1;
+        }
+        return charclass::b_line_feed(m_view[n + 1]) ? 2 : 1;
+    }
+    return 0;
 }
 
 void YamlEnv::DiscardLine()

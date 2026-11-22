@@ -18,33 +18,6 @@ namespace qor { namespace protocols { namespace yaml {
 
 namespace
 {
-    //b-break as one unit at view offset off: 2 for CRLF, 1 for a lone CR or
-    //LF, 0 when the item at off is not a break, -1 when more data is needed
-    //to decide (check AtEnd() to tell EOS from a starved ring).
-    int BreakLenAt(YamlEnv& e, size_t off)
-    {
-        e.Ensure(off + 1);
-        if(e.ViewSize() < off + 1)
-        {
-            return -1;
-        }
-        const uint32_t c = e.At(off);
-        if(charclass::b_line_feed(c))
-        {
-            return 1;
-        }
-        if(charclass::b_carriage_return(c))
-        {
-            e.Ensure(off + 2);
-            if(e.ViewSize() < off + 2)
-            {
-                return e.AtEnd() ? 1 : -1;
-            }
-            return e.At(off + 1) == 0x0A ? 2 : 1;
-        }
-        return 0;
-    }
-
     //Provable blank line of the l-strip-empty / l-keep-empty star shape at
     //the view front: a run of at most n spaces (spaces only: a tab is not
     //an s-indent space and ends the line prefix) then exactly one break.
@@ -73,7 +46,7 @@ namespace
         {
             return 0;
         }
-        const int brk = BreakLenAt(e, scan);
+        const int brk = e.BreakLenAt(scan);
         if(brk < 0)
         {
             return e.AtEnd() ? 0 : -1;
@@ -127,7 +100,7 @@ namespace
             {
                 return 1;
             }
-            const int brk = BreakLenAt(e, scan);
+            const int brk = e.BreakLenAt(scan);
             if(brk < 0)
             {
                 return e.AtEnd() ? 1 : -1;
@@ -224,7 +197,7 @@ namespace
         {
             return 0;
         }
-        const int brk = BreakLenAt(e, scan);
+        const int brk = e.BreakLenAt(scan);
         if(brk < 0)
         {
             return e.AtEnd() ? 0 : -1;
@@ -279,7 +252,7 @@ namespace
                     ++scan;
                     continue;
                 }
-                const int brk = BreakLenAt(e, scan);
+                const int brk = e.BreakLenAt(scan);
                 if(brk < 0)
                 {
                     return e.AtEnd() ? -2 : -1;
@@ -547,7 +520,7 @@ b_chomped_last::~b_chomped_last() noexcept = default;
 void b_chomped_last::Run()
 {
     YamlEnv& e = *m_env;
-    const int len = BreakLenAt(e, 0);
+    const int len = e.BreakLenAt(0);
     if(len < 0)
     {
         if(e.AtEnd())
@@ -930,7 +903,7 @@ void b_nb_literal_next::Run()
     if(m_phase == 0)
     {
         //b-as-line-feed: the join break enters the text as one line feed.
-        const int len = BreakLenAt(e, 0);
+        const int len = e.BreakLenAt(0);
         if(len < 0)
         {
             if(e.AtEnd())
@@ -1049,7 +1022,7 @@ void l_literal_content::Run()
         //otherwise the star ends and the chomped tail owns the break.
         for(;;)
         {
-            const int brk = BreakLenAt(e, 0);
+            const int brk = e.BreakLenAt(0);
             if(brk < 0)
             {
                 if(e.AtEnd())
@@ -1210,7 +1183,7 @@ void l_nb_folded_lines::Run()
         //only when the break, its blank lines and the following folded
         //line are all provable; the fold text is computed here (0 blanks
         //fold to one space, k blanks to k line feeds).
-        const int brk = BreakLenAt(e, 0);
+        const int brk = e.BreakLenAt(0);
         if(brk < 0)
         {
             if(!e.AtEnd())
@@ -1371,7 +1344,7 @@ void b_l_spaced::Run()
     if(m_phase == 0)
     {
         //b-as-line-feed: the join break enters the text as one line feed.
-        const int len = BreakLenAt(e, 0);
+        const int len = e.BreakLenAt(0);
         if(len < 0)
         {
             if(e.AtEnd())
@@ -1447,7 +1420,7 @@ void l_nb_spaced_lines::Run()
         //(b-l-spaced(n) s-nb-spaced-text(n))*: take the next join only when
         //the break, its blank lines and the following spaced line are all
         //provable.
-        const int brk = BreakLenAt(e, 0);
+        const int brk = e.BreakLenAt(0);
         if(brk < 0)
         {
             if(!e.AtEnd())
@@ -1603,7 +1576,7 @@ void l_nb_diff_lines::Run()
         //break plus leading blank lines are provably followed by another
         //same-lines group (its first line must differ in run type, since
         //the finished group's own star would otherwise have taken it).
-        const int brk = BreakLenAt(e, 0);
+        const int brk = e.BreakLenAt(0);
         if(brk < 0)
         {
             if(!e.AtEnd())

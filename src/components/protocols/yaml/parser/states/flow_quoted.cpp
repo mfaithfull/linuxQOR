@@ -19,33 +19,6 @@ namespace qor { namespace protocols { namespace yaml {
 
 namespace
 {
-    //b-break as one unit at view offset off: 2 for CRLF, 1 for a lone CR or
-    //LF, 0 when the item at off is not a break, -1 when more data is needed
-    //(check AtEnd() to tell EOS from a starved ring).
-    int BreakLenAt(YamlEnv& e, size_t off)
-    {
-        e.Ensure(off + 1);
-        if(e.ViewSize() < off + 1)
-        {
-            return -1;
-        }
-        const uint32_t c = e.At(off);
-        if(charclass::b_line_feed(c))
-        {
-            return 1;
-        }
-        if(charclass::b_carriage_return(c))
-        {
-            e.Ensure(off + 2);
-            if(e.ViewSize() < off + 2)
-            {
-                return e.AtEnd() ? 1 : -1;
-            }
-            return e.At(off + 1) == 0x0A ? 2 : 1;
-        }
-        return 0;
-    }
-
     //One complete l-empty(n,FLOW-IN) blank line at view offset off (a white
     //run then one break; tabs count only once the run has reached n spaces,
     //mirroring the foundational blank-line rule): returns its total length,
@@ -74,7 +47,7 @@ namespace
             }
             break;
         }
-        const int brk = BreakLenAt(e, scan);
+        const int brk = e.BreakLenAt(scan);
         if(brk < 0)
         {
             return e.AtEnd() ? 0 : -1;
@@ -343,7 +316,7 @@ namespace
                 const uint32_t nx = e.At(scan + 1);
                 return (charclass::b_line_feed(nx) || charclass::b_carriage_return(nx)) ? 1 : 0;
             }
-            const int brk = BreakLenAt(e, scan);
+            const int brk = e.BreakLenAt(scan);
             if(brk < 0)
             {
                 return e.AtEnd() ? 0 : -1;
@@ -723,7 +696,7 @@ void s_double_escaped::Run()
     }
     if(m_phase == 2)
     {
-        const int brk = BreakLenAt(e, 0);
+        const int brk = e.BreakLenAt(0);
         if(brk < 0)
         {
             if(e.AtEnd())
@@ -1023,7 +996,7 @@ namespace
             }
             break;
         }
-        const int brk = BreakLenAt(e, scan);
+        const int brk = e.BreakLenAt(scan);
         if(brk < 0)
         {
             return e.AtEnd() ? 0 : -1;
@@ -1773,7 +1746,7 @@ namespace
             }
             break;
         }
-        const int brk = BreakLenAt(e, scan);
+        const int brk = e.BreakLenAt(scan);
         if(brk < 0)
         {
             return e.AtEnd() ? 0 : -1;

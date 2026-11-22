@@ -60,6 +60,10 @@ namespace qor { namespace protocols { namespace yaml {
         int PeekDocMarker(size_t n);
         int PeekDashSpace(size_t n);
         int PeekKeyColon(size_t n);           //':' + space/EOL/end on the line from n, quotes skipped
+        //b-break as one unit at view offset n: 2 for CRLF, 1 for a lone CR or
+        //LF, 0 when the item at n is not a break, -1 when more data is needed
+        //to decide (check AtEnd() to tell EOS from a starved ring).
+        int BreakLenAt(size_t n);
 
         //---- whitespace helpers (consume as far as data allows) ----
 

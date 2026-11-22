@@ -41,32 +41,6 @@ namespace
         }
     }
 
-    //Line break peeked at view offset off: 1 = LF, 2 = CRLF, 1 = lone CR,
-    //0 = not a break (or EOS), -1 = more data needed.
-    int BreakLenAt(YamlEnv& e, size_t off)
-    {
-        e.Ensure(off + 1);
-        if(e.ViewSize() < off + 1)
-        {
-            return e.AtEnd() ? 0 : -1;
-        }
-        const uint32_t c = e.At(off);
-        if(c == 0x0A)
-        {
-            return 1;
-        }
-        if(c == 0x0D)
-        {
-            e.Ensure(off + 2);
-            if(e.ViewSize() < off + 2)
-            {
-                return e.AtEnd() ? 1 : -1;
-            }
-            return e.At(off + 1) == 0x0A ? 2 : 1;
-        }
-        return 0;
-    }
-
     //ns-anchor-char ::= ns-char - c-flow-indicator
     bool AnchorChar(uint32_t cp)
     {
@@ -346,11 +320,11 @@ namespace
         {
             return e.AtEnd() ? 0 : SIZE_MAX;
         }
-        if(!keyCtx && (e.At(k) == 0x23 || BreakLenAt(e, k) > 0))   //'#' or a break
+        if(!keyCtx && (e.At(k) == 0x23 || e.BreakLenAt(k) > 0))   //'#' or a break
         {
             for(;;)
             {
-                int bl = BreakLenAt(e, k);
+                int bl = e.BreakLenAt(k);
                 if(bl < 0)
                 {
                     return SIZE_MAX;
@@ -367,14 +341,14 @@ namespace
                         return SIZE_MAX;
                     }
                     k += nb;
-                    bl = BreakLenAt(e, k);
+                    bl = e.BreakLenAt(k);
                     if(bl < 0)
                     {
-                        return SIZE_MAX;
+                        return e.AtEnd() ? 0 : SIZE_MAX;   //comment ran into EOS: no property
                     }
                     if(bl == 0)
                     {
-                        return 0;       //comment ran into EOS: no property
+                        return 0;       //non-break stop (BOM/control): no property
                     }
                 }
                 k += bl;
@@ -390,7 +364,7 @@ namespace
                     return e.AtEnd() ? 0 : SIZE_MAX;
                 }
                 const uint32_t c = e.At(k);
-                if(c == 0x0A || c == 0x0D || c == 0x23)
+                if(charclass::b_break(c) || c == 0x23)
                 {
                     continue;   //blank or comment line
                 }

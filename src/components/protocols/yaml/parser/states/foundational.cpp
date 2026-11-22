@@ -12,33 +12,6 @@ namespace qor { namespace protocols { namespace yaml {
 
 namespace
 {
-    //b-break as one unit: CRLF counts as a single break. 2 for CRLF, 1 for a
-    //lone CR or LF, 0 when the view front is not a break, -1 when more data
-    //is needed to decide (check AtEnd() to tell EOS from a starved ring).
-    int BreakLen(YamlEnv& e)
-    {
-        e.Ensure(1);
-        if(e.ViewSize() == 0)
-        {
-            return -1;
-        }
-        const uint32_t c = e.At(0);
-        if(c == 0x0A)
-        {
-            return 1;
-        }
-        if(c == 0x0D)
-        {
-            e.Ensure(2);
-            if(e.ViewSize() < 2)
-            {
-                return e.AtEnd() ? 1 : -1;
-            }
-            return e.At(1) == 0x0A ? 2 : 1;
-        }
-        return 0;
-    }
-
     //Greedy committed s-white run; stops at the first non-white item.
     void ConsumeWhiteRun(YamlEnv& e)
     {
@@ -329,7 +302,7 @@ b_as_space::~b_as_space() noexcept = default;
 void b_as_space::Run()
 {
     YamlEnv& e = *m_env;
-    const int len = BreakLen(e);
+    const int len = e.BreakLenAt(0);
     if(len < 0)
     {
         if(e.AtEnd())
@@ -428,7 +401,7 @@ void l_empty::Run()
     }
     if(m_phase == 2)
     {
-        const int len = BreakLen(e);
+        const int len = e.BreakLenAt(0);
         if(len < 0)
         {
             if(e.AtEnd())
@@ -533,7 +506,7 @@ void b_l_trimmed::Run()
     YamlEnv& e = *m_env;
     if(m_phase == 0)
     {
-        const int len = BreakLen(e);
+        const int len = e.BreakLenAt(0);
         if(len < 0)
         {
             if(e.AtEnd())
@@ -597,7 +570,7 @@ void b_l_folded::Run()
     YamlEnv& e = *m_env;
     if(m_phase == 0)
     {
-        const int len = BreakLen(e);
+        const int len = e.BreakLenAt(0);
         if(len < 0)
         {
             if(e.AtEnd())
@@ -785,32 +758,6 @@ namespace
         }
     }
 
-    //b-break length starting at view offset off. -1 more data, 0 not a
-    //break, 1 or 2 for a break (CRLF as one).
-    int BreakLenAt(YamlEnv& e, size_t off)
-    {
-        e.Ensure(off + 1);
-        if(e.ViewSize() < off + 1)
-        {
-            return -1;
-        }
-        const uint32_t c = e.At(off);
-        if(charclass::b_line_feed(c))
-        {
-            return 1;
-        }
-        if(charclass::b_carriage_return(c))
-        {
-            e.Ensure(off + 2);
-            if(e.ViewSize() < off + 2)
-            {
-                return e.AtEnd() ? 1 : -1;
-            }
-            return e.At(off + 1) == 0x0A ? 2 : 1;
-        }
-        return 0;
-    }
-
     //Matches one (s-separate-in-line? c-nb-comment-text?) b-comment unit at
     //the current position without committing. 1 = matched (total peeked
     //length in len, inline white length in ws), 0 = no match, -1 = more data.
@@ -877,7 +824,7 @@ namespace
                 return 1;
             }
         }
-        const int brk = BreakLenAt(e, off);
+        const int brk = e.BreakLenAt(off);
         if(brk < 0)
         {
             return -1;
@@ -1086,7 +1033,7 @@ b_comment::~b_comment() noexcept = default;
 void b_comment::Run()
 {
     YamlEnv& e = *m_env;
-    const int brk = BreakLen(e);
+    const int brk = e.BreakLenAt(0);
     if(brk < 0)
     {
         if(e.AtEnd())
