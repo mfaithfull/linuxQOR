@@ -167,46 +167,85 @@ namespace qor { namespace protocols { namespace yaml {
 
         enum ENameStop { TagStop, AnchorStop, AliasStop };
         bool ReadNameToken(std::string& name, ENameStop stops); //up to ws/EOL/flow delimiters
-        bool ReadProperties();                                   //into m_tag / m_anchor
+        bool ReadProperties();                                   //into m_props
         bool ReadAlias(ref_of<model::yaml::Value>::type& out);   //'*' + name
 
-        //---- cross-state slots ----
+        //---- cross-state frames ----
+        //The mutable slots shared between productions, grouped by the
+        //cluster that writes them and the cluster that consumes them. The
+        //grouping keeps the cross-state contract visible per cluster: stale
+        //data can still leak only inside its own frame, and the per-document
+        //state has a single reset point.
 
-        std::string m_tag;
-        std::string m_anchor;
+        //Node properties pending on the next completed node: written by the
+        //property productions (parser/states/tagprops.{h,cpp}) and
+        //ReadProperties(); applied and cleared by AttachCompleted /
+        //RegisterAnchor. Collection node states stash the pair in their own
+        //m_pending* members while their children attach, then restore it.
+        struct PendingProperties
+        {
+            std::string m_tag;
+            std::string m_anchor;
+        };
+
         //Version-directive storage: filled by the %YAML directive
         //productions under the 1.x-with-warning policy (parser/states/
         //directives.{h,cpp}); the root value state stamps it onto the
-        //document root of the object model (states/_4/value.cpp).
-        size_t m_yamlMajor{0};
-        size_t m_yamlMinor{0};
-        bool m_yamlVersionSeen{false};
-        std::string m_scalarText;          //last completed scalar text
-        bool m_plainEndedOnColon{false};   //plain state stopped at a mapping colon
-        size_t m_plainParentCol{0};        //plain folding stop column
-        bool m_plainInFlow{false};
-        size_t m_blockScalarParentIndent{0};
+        //document root of the object model (states/_4/value.cpp). Reset
+        //per document (parser/states/document.cpp).
+        struct YamlVersion
+        {
+            size_t m_major{0};
+            size_t m_minor{0};
+            bool m_seen{false};
+            void Reset() { m_major = 0; m_minor = 0; m_seen = false; }
+        };
+
         //Block scalar header results (c-b-block-header, parser/states/
         //block_scalars.{h,cpp}): the c-indentation-indicator digit (0 = no
         //indicator, auto-detect the content indent from the first content
-        //line) and the c-chomping-indicator mode (-1 STRIP, 0 CLIP, +1 KEEP).
-        size_t m_blockScalarExplicitDigit{0};
-        int m_blockScalarChomp{0};
+        //line) and the c-chomping-indicator mode (-1 STRIP, 0 CLIP, +1
+        //KEEP), alongside the parent indentation recorded by the header
+        //state. Read by the block-scalar content state and by every
+        //collection state that opens a block scalar.
+        struct BlockScalarHeader
+        {
+            size_t m_parentIndent{0};
+            size_t m_explicitDigit{0};
+            int m_chomp{0};
+        };
 
-        std::map<std::string, ref_of<model::yaml::Value>::type> m_anchors;
-        std::map<std::string, std::string> m_tagHandles; //directive tag handle -> prefix (D8)
+        //Names scoped to the current document: anchors registered by
+        //RegisterAnchor and resolved by LookupAnchor, and the %TAG
+        //directive handle -> prefix map (D8) filled by AddTagHandle and
+        //consulted by shorthand-tag resolution. Reset per document; the
+        //scope/re-shadow fixtures depend on this boundary.
+        struct DocumentScope
+        {
+            std::map<std::string, ref_of<model::yaml::Value>::type> m_anchors;
+            std::map<std::string, std::string> m_tagHandles;
+            void Reset() { m_anchors.clear(); m_tagHandles.clear(); }
+        };
+
+        PendingProperties m_props;
+        YamlVersion m_version;
+        BlockScalarHeader m_blockScalar;
+        DocumentScope m_docScope;
+        //The node of the last completed document (RootDoc AttachCompleted).
+        //Stream-scoped: deliberately NOT part of the per-document reset;
+        //the stream's root value state reads it (states/_4/value.cpp).
         ref_of<model::yaml::Value>::type m_lastDoc;
 
         //Tag-handle storage: filled by the directive productions, consulted by
         //shorthand-tag resolution (D8).
         void AddTagHandle(const std::string& handle, const std::string& prefix)
         {
-            m_tagHandles[handle] = prefix;
+            m_docScope.m_tagHandles[handle] = prefix;
         }
         bool LookupTagHandle(const std::string& handle, std::string& prefix) const
         {
-            auto it = m_tagHandles.find(handle);
-            if(it == m_tagHandles.end())
+            auto it = m_docScope.m_tagHandles.find(handle);
+            if(it == m_docScope.m_tagHandles.end())
             {
                 return false;
             }

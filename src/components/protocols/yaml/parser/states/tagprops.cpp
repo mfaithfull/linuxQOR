@@ -15,8 +15,8 @@
 //looked up (an unregistered named handle latches a grammar error through the
 //parser error path (Serious)). A verbatim tag stores its URI without the
 //!< > delimiters; a lone '!' becomes the non-specific tag "!". The property
-//classes write only the env pending slots (m_tag / m_anchor); node classes
-//apply them later.
+//classes write only the env pending properties (m_props.m_tag /
+//m_props.m_anchor); node classes apply them later.
 namespace qor { namespace protocols { namespace yaml {
 
 namespace
@@ -511,7 +511,7 @@ void c_ns_anchor_property::Run()
         throw Serious("yaml grammar: c-ns-anchor-property expected '&' then an anchor name");
     }
     e.Commit(len);
-    m_env->m_anchor = name;
+    m_env->m_props.m_anchor = name;
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }
@@ -551,7 +551,7 @@ void c_non_specific_tag::Run()
         throw Serious("yaml grammar: c-non-specific-tag expected '!'");
     }
     e.Commit(1);
-    m_env->m_tag = "!";
+    m_env->m_props.m_tag = "!";
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }
@@ -620,7 +620,7 @@ void c_verbatim_tag::Run()
         YamlEnv::AppendUTF8(text, e.At(2 + i));
     }
     e.Commit(2 + uri + 1);
-    m_env->m_tag = text;
+    m_env->m_props.m_tag = text;
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }
@@ -657,7 +657,7 @@ void c_ns_shorthand_tag::Run()
         throw Serious("yaml grammar: c-ns-shorthand-tag expected a tag handle and a nonempty suffix");
     }
     e.Commit(len);
-    m_env->m_tag = tag;
+    m_env->m_props.m_tag = tag;
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }
@@ -694,7 +694,7 @@ void c_ns_tag_property::Run()
         throw Serious("yaml grammar: c-ns-tag-property expected a tag");
     }
     e.Commit(len);
-    m_env->m_tag = tag;
+    m_env->m_props.m_tag = tag;
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }
@@ -807,11 +807,11 @@ void c_ns_properties::Run()
     e.Commit(total);
     if(!tag.empty())
     {
-        m_env->m_tag = tag;
+        m_env->m_props.m_tag = tag;
     }
     if(!anchor.empty())
     {
-        m_env->m_anchor = anchor;
+        m_env->m_props.m_anchor = anchor;
     }
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();

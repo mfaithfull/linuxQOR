@@ -36,7 +36,7 @@ namespace qor { namespace protocols { namespace yaml {
 
     //c-ns-anchor-property ::= c-anchor ns-anchor-name
     //Consumer: '&' plus the name run; the name lands in the env pending
-    //property slot (m_anchor), applied later by node classes.
+    //property slot (m_props.m_anchor), applied later by node classes.
     class qor_pp_module_interface(QOR_YAML) c_ns_anchor_property final : public ParserState
     {
     public:
@@ -112,7 +112,8 @@ namespace qor { namespace protocols { namespace yaml {
     //Consumer: one or both properties in either order; the optional second
     //property is taken only when a s-separate to a property start exists
     //(the separator and both properties commit as one unit). Results land
-    //in the env pending slots (m_tag / m_anchor); nothing is attached here.
+    //in the env pending properties (m_props.m_tag / m_props.m_anchor);
+    //nothing is attached here.
     class qor_pp_module_interface(QOR_YAML) c_ns_properties final : public ParserState
     {
     public:

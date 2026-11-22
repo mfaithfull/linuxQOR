@@ -4,9 +4,10 @@
 //YAML parsing example
 //YAML equivalent of the JSON test app at test/components/formats/json: runs
 //every yaml_*.yaml fixture in test/data through the
-//FileConnector -> UnicodeTextFilter -> ParserSink pipeline and reports which
-//documents the parser covers and which it does not (the yaml_gap_* fixtures
-//deliberately probe grammar the parser has not implemented yet).
+//FileConnector -> UnicodeTextFilter -> ParserSink pipeline and checks each
+//against its conformance expectation (status, root type, tag/anchor probes,
+//%YAML version). The yaml_gap_* names are early probe fixtures kept as
+//regression coverage; they are now expected to parse like the rest.
 
 #include "src/configuration/configuration.h"
 #include <string>
@@ -101,7 +102,8 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_value_true.yaml",        "bare true at document root" },
     { "yaml_value_false.yaml",       "bare false at document root" },
     { "yaml_value_null.yaml",        "bare null at document root" },
-    //Plain numbers: the number token exists but is not wired into value
+    //Plain numbers: core-schema integer/float resolution at root and in
+    //flow collections
     { "yaml_number_int.yaml",        "plain integer at document root" },
     { "yaml_number_decimal.yaml",    "plain decimal at document root" },
     { "yaml_number_exp.yaml",        "plain exponent notation at document root" },
@@ -110,7 +112,8 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_number_sequence.yaml",   "plain numbers in a flow sequence" },
     { "yaml_number_mapping.yaml",    "plain numbers in a flow mapping" },
     { "yaml_number_nested.yaml",     "plain numbers nested in flow collections" },
-    //Gap fixtures: grammar the parser is not expected to cover yet
+    //Early gap probes (kept as regression coverage): once-unimplemented
+    //grammar, now parsed
     { "yaml_gap_block_mapping.yaml",   "block mapping (key: value)" },
     { "yaml_gap_block_sequence.yaml",  "block sequence (- item)" },
     { "yaml_gap_comment.yaml",         "# comment" },
@@ -530,8 +533,8 @@ int main(const int argc, const char** argv, char** /*env*/)
                           << "  (" << failure.m_reason << ")" << std::endl;
             }
 
-            //The gap fixtures are expected to fail, so the run itself is a
-            //success as long as every fixture was exercised without crashing.
-            return EXIT_SUCCESS;
+            //Every fixture carries an explicit conformance expectation;
+            //any mismatch is a failure of the run (json-test convention).
+            return failures.empty() ? EXIT_SUCCESS : EXIT_FAILURE;
         });
 }

@@ -18,9 +18,9 @@ namespace qor { namespace protocols { namespace yaml {
     //(STRIP|KEEP|CLIP), b-chomped-last(STRIP|CLIP|KEEP) and
     //l-chomped-empty(n,STRIP|CLIP|KEEP) each become one class taking the
     //chomp mode as a constructor argument. The parsed header result is
-    //carried on the YamlEnv (m_blockScalarExplicitDigit,
-    //m_blockScalarChomp, alongside the parent indentation
-    //m_blockScalarParentIndent recorded by the header constructor) for the
+    //carried on the YamlEnv (m_blockScalar.m_explicitDigit,
+    //m_blockScalar.m_chomp, alongside the parent indentation
+    //m_blockScalar.m_parentIndent recorded by the header constructor) for the
     //part 2 content classes: an explicit digit means the content indent is
     //parent + digit; a zero digit means auto-detect from the first content
     //line. Header strings never resolve or attach anything: they only
@@ -35,7 +35,7 @@ namespace qor { namespace protocols { namespace yaml {
 
     //c-indentation-indicator ::= [x31-x39]
     //Consumer: exactly one indentation digit '1'-'9'; records it in
-    //m_blockScalarExplicitDigit. Any other front item latches (strict, D7).
+    //m_blockScalar.m_explicitDigit. Any other front item latches (strict, D7).
     class qor_pp_module_interface(QOR_YAML) c_indentation_indicator final : public ParserState
     {
     public:
@@ -49,7 +49,7 @@ namespace qor { namespace protocols { namespace yaml {
 
     //c-chomping-indicator(STRIP) ::= '-' ; c-chomping-indicator(KEEP) ::= '+'
     //c-chomping-indicator(CLIP) ::= "" (D1 collapse.) Consumer: the mode's
-    //indicator character, recording the mode in m_blockScalarChomp; the CLIP
+    //indicator character, recording the mode in m_blockScalar.m_chomp; the CLIP
     //instance matches empty and consumes nothing.
     class qor_pp_module_interface(QOR_YAML) c_chomping_indicator final : public ParserState
     {
@@ -69,7 +69,7 @@ namespace qor { namespace protocols { namespace yaml {
     //Consumer: at most one indentation digit and at most one chomp
     //indicator, in either order, both optional (CLIP mode and auto indent
     //when neither is present); the constructor records the parent block
-    //indentation n in m_blockScalarParentIndent and resets the header
+    //indentation n in m_blockScalar.m_parentIndent and resets the header
     //result, then the chain runs s-b-comment. A second indicator character
     //is left unconsumed for s-b-comment to reject (strict, D7).
     class qor_pp_module_interface(QOR_YAML) c_b_block_header final : public ParserState

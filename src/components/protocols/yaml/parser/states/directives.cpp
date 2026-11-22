@@ -14,8 +14,8 @@
 //per YAML 1.2 section 6.8.1 the major version must be 1 (any other major
 //latches a grammar error through the parser error path (Serious)); a 1.x
 //minor other than 2 is accepted with a qor::warning and the document is
-//processed as 1.2. The declared major/minor land in YamlEnv::m_yamlMajor/
-//m_yamlMinor and are stamped onto the document root of the object model.
+//processed as 1.2. The declared major/minor land in YamlEnv::m_version
+//and are stamped onto the document root of the object model.
 //A %YAML name without a version is not rescued by the reserved-directive
 //branch. This replaces the HEAD scanner's lenient line-discard for
 //directives.
@@ -480,9 +480,9 @@ void ns_yaml_directive::Run()
         warning("yaml directive: %YAML version {0}.{1} is not 1.2: processing the document as 1.2", major, minor);
     }
     e.Commit(4 + ws + len);
-    m_env->m_yamlMajor = major;
-    m_env->m_yamlMinor = minor;
-    m_env->m_yamlVersionSeen = true;
+    m_env->m_version.m_major = major;
+    m_env->m_version.m_minor = minor;
+    m_env->m_version.m_seen = true;
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }
@@ -690,9 +690,9 @@ void l_directive::Run()
                 warning("yaml directive: %YAML version {0}.{1} is not 1.2: processing the document as 1.2", major, minor);
             }
             e.Commit(ws + len);
-            m_env->m_yamlMajor = major;
-            m_env->m_yamlMinor = minor;
-            m_env->m_yamlVersionSeen = true;
+            m_env->m_version.m_major = major;
+            m_env->m_version.m_minor = minor;
+            m_env->m_version.m_seen = true;
         }
         else if(m_kind == 1)
         {

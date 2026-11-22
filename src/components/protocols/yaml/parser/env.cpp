@@ -879,9 +879,9 @@ ref_of<model::yaml::Value>::type YamlEnv::ResolveScalar(const std::string& text,
 void YamlEnv::AttachCompleted(const ref_of<model::yaml::Value>::type& v)
 {
     RegisterAnchor(v);
-    if(v.IsNotNull() && !m_tag.empty())
+    if(v.IsNotNull() && !m_props.m_tag.empty())
     {
-        v->SetTag(m_tag); //resolved tag lands on the node's Value (D8)
+        v->SetTag(m_props.m_tag); //resolved tag lands on the node's Value (D8)
     }
     if(!m_slots.empty())
     {
@@ -912,26 +912,26 @@ void YamlEnv::AttachCompleted(const ref_of<model::yaml::Value>::type& v)
             break;
         }
     }
-    m_tag.clear();
-    m_anchor.clear();
+    m_props.m_tag.clear();
+    m_props.m_anchor.clear();
 }
 
 void YamlEnv::RegisterAnchor(const ref_of<model::yaml::Value>::type& v)
 {
-    if(!m_anchor.empty())
+    if(!m_props.m_anchor.empty())
     {
-        m_anchors[m_anchor] = v;
+        m_docScope.m_anchors[m_props.m_anchor] = v;
         if(v.IsNotNull())
         {
-            v->SetAnchor(m_anchor); //anchor name lands on the node's Value
+            v->SetAnchor(m_props.m_anchor); //anchor name lands on the node's Value
         }
     }
 }
 
 ref_of<model::yaml::Value>::type YamlEnv::LookupAnchor(const std::string& name) const
 {
-    auto it = m_anchors.find(name);
-    return (it != m_anchors.end()) ? it->second : ref_of<model::yaml::Value>::type();
+    auto it = m_docScope.m_anchors.find(name);
+    return (it != m_docScope.m_anchors.end()) ? it->second : ref_of<model::yaml::Value>::type();
 }
 
 //---- incremental token readers ----
@@ -985,7 +985,7 @@ bool YamlEnv::ReadProperties()
         if(c == '&')
         {
             Commit(1);
-            if(!ReadNameToken(m_anchor, AnchorStop))
+            if(!ReadNameToken(m_props.m_anchor, AnchorStop))
             {
                 return false;
             }
@@ -1002,7 +1002,7 @@ bool YamlEnv::ReadProperties()
                     Ensure(1);
                     if(m_view.empty())
                     {
-                        m_tag = "!<>";
+                        m_props.m_tag = "!<>";
                         return AtEnd();
                     }
                     if(m_view.front() == '>')
@@ -1012,11 +1012,11 @@ bool YamlEnv::ReadProperties()
                     }
                     Commit(1);
                 }
-                m_tag = "!<>";
+                m_props.m_tag = "!<>";
             }
             else
             {
-                if(!ReadNameToken(m_tag, TagStop))
+                if(!ReadNameToken(m_props.m_tag, TagStop))
                 {
                     return false;
                 }

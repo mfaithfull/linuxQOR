@@ -609,7 +609,7 @@ void c_l_block_seq_entry::Run()
         //Header done (indent digit and chomp recorded on the env): the
         //content frame runs at the effective content indent and attaches
         //the finished string node (block scalars never resolve).
-        const size_t content = m_n + m_env->m_blockScalarExplicitDigit;
+        const size_t content = m_n + m_env->m_blockScalar.m_explicitDigit;
         if(m_folded)
         {
             m_child = new_ref<l_folded_content>(GetParser(), m_env, content);
@@ -783,10 +783,10 @@ void ns_l_compact_sequence::Run()
         //(D4): an empty frame still finishes as an empty sequence.
         //Any properties landed in front of the frame are captured so the
         //entry nodes cannot consume them (D8).
-        m_pendingTag = e.m_tag;
-        m_pendingAnchor = e.m_anchor;
-        e.m_tag.clear();
-        e.m_anchor.clear();
+        m_pendingTag = e.m_props.m_tag;
+        m_pendingAnchor = e.m_props.m_anchor;
+        e.m_props.m_tag.clear();
+        e.m_props.m_anchor.clear();
         m_seq = new_ref<model::yaml::Sequence>();
         YamlEnv::Pending slot;
         slot.m_kind = YamlEnv::Pending::SeqItem;
@@ -855,8 +855,8 @@ void ns_l_compact_sequence::Run()
     //properties are restored first so the attach applies them to the
     //collection node (D8).
     m_env->PopSlot();
-    e.m_tag = m_pendingTag;
-    e.m_anchor = m_pendingAnchor;
+    e.m_props.m_tag = m_pendingTag;
+    e.m_props.m_anchor = m_pendingAnchor;
     m_env->AttachCompleted(m_env->Wrap(m_seq));
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
@@ -1248,7 +1248,7 @@ void c_l_block_map_explicit_key::Run()
     if(m_phase == 3)
     {
         //Header done: content frame at the effective content indent.
-        const size_t content = m_n + m_env->m_blockScalarExplicitDigit;
+        const size_t content = m_n + m_env->m_blockScalar.m_explicitDigit;
         if(m_folded)
         {
             m_child = new_ref<l_folded_content>(GetParser(), m_env, content);
@@ -1567,7 +1567,7 @@ void l_block_map_explicit_value::Run()
     if(m_phase == 3)
     {
         //Header done: content frame at the effective content indent.
-        const size_t content = m_n + m_env->m_blockScalarExplicitDigit;
+        const size_t content = m_n + m_env->m_blockScalar.m_explicitDigit;
         if(m_folded)
         {
             m_child = new_ref<l_folded_content>(GetParser(), m_env, content);
@@ -2001,7 +2001,7 @@ void c_l_block_map_implicit_value::Run()
     if(m_phase == 3)
     {
         //Header done: content frame at the effective content indent.
-        const size_t content = m_n + m_env->m_blockScalarExplicitDigit;
+        const size_t content = m_n + m_env->m_blockScalar.m_explicitDigit;
         if(m_folded)
         {
             m_child = new_ref<l_folded_content>(GetParser(), m_env, content);
@@ -2169,10 +2169,10 @@ void ns_l_compact_mapping::Run()
         //directly: pairs are appended at entry time, so the frame pushes no
         //slot of its own (D4). Any properties landed in front of the frame
         //are captured so the entry nodes cannot consume them (D8).
-        m_pendingTag = e.m_tag;
-        m_pendingAnchor = e.m_anchor;
-        e.m_tag.clear();
-        e.m_anchor.clear();
+        m_pendingTag = e.m_props.m_tag;
+        m_pendingAnchor = e.m_props.m_anchor;
+        e.m_props.m_tag.clear();
+        e.m_props.m_anchor.clear();
         m_map = new_ref<model::yaml::Mapping>();
         m_child = new_ref<ns_l_block_map_entry>(GetParser(), m_env, m_n, m_map);
         m_phase = 1;
@@ -2234,8 +2234,8 @@ void ns_l_compact_mapping::Run()
     //Finish: attach the wrap through the slot the parent pushed (the frame
     //owns no slot to pop, D4). The captured properties are restored first
     //so the attach applies them to the collection node (D8).
-    e.m_tag = m_pendingTag;
-    e.m_anchor = m_pendingAnchor;
+    e.m_props.m_tag = m_pendingTag;
+    e.m_props.m_anchor = m_pendingAnchor;
     m_env->AttachCompleted(m_env->Wrap(m_map));
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();

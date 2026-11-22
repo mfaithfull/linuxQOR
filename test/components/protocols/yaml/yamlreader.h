@@ -18,8 +18,8 @@
 //YAML equivalent of JSONPartReader/JSONReader in test/components/formats/json.
 //Pipeline: FileConnector -> UnicodeTextFilter -> ParserSink<qor::protocols::yaml::value>.
 //Unlike the JSON readers this one reports failure instead of assuming it: the
-//yaml_gap_*.yaml fixtures deliberately exercise grammar the parser does not
-//implement yet, so a failed parse is data, not a crash.
+//fixture set also carries reject cases (tab indentation, unterminated
+//quotes, unknown anchors...), so a failed parse is data, not a crash.
 class YAMLDocumentReader
 {
 public:

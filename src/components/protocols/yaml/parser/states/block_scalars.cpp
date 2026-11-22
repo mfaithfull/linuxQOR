@@ -323,7 +323,7 @@ void c_indentation_indicator::Run()
     {
         throw Serious("yaml grammar: c-indentation-indicator expected an indentation digit");
     }
-    e.m_blockScalarExplicitDigit = static_cast<size_t>(c - 0x30);
+    e.m_blockScalar.m_explicitDigit = static_cast<size_t>(c - 0x30);
     e.Commit(1);
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
@@ -371,7 +371,7 @@ void c_chomping_indicator::Run()
     {
         throw Serious("yaml grammar: c-chomping-indicator expected the mode's indicator");
     }
-    e.m_blockScalarChomp = static_cast<int>(m_mode);
+    e.m_blockScalar.m_chomp = static_cast<int>(m_mode);
     e.Commit(1);
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
@@ -382,9 +382,9 @@ void c_chomping_indicator::Run()
 c_b_block_header::c_b_block_header(Parser* parser, YamlEnv* env, size_t n) :
     ParserState(parser), m_env(env)
 {
-    env->m_blockScalarParentIndent = n;
-    env->m_blockScalarExplicitDigit = 0;
-    env->m_blockScalarChomp = 0;
+    env->m_blockScalar.m_parentIndent = n;
+    env->m_blockScalar.m_explicitDigit = 0;
+    env->m_blockScalar.m_chomp = 0;
     Enter = [this]()
     {
         Run();
@@ -949,7 +949,7 @@ l_literal_content::~l_literal_content() noexcept = default;
 void l_literal_content::Run()
 {
     YamlEnv& e = *m_env;
-    const EChomp mode = static_cast<EChomp>(m_env->m_blockScalarChomp);
+    const EChomp mode = static_cast<EChomp>(m_env->m_blockScalar.m_chomp);
     if(m_phase == 0)
     {
         //The optional text group is present only when its first
@@ -960,7 +960,7 @@ void l_literal_content::Run()
             m_result.code = Result::MORE_DATA;
             return;
         }
-        if(m_env->m_blockScalarExplicitDigit == 0)
+        if(m_env->m_blockScalar.m_explicitDigit == 0)
         {
             //Auto-detect: the content indent is the space run of the first
             //line holding a non-white code point; it must be deeper than
@@ -982,7 +982,7 @@ void l_literal_content::Run()
                     m_result.code = Result::MORE_DATA;
                     return;
                 }
-                if(static_cast<size_t>(run) <= m_env->m_blockScalarParentIndent)
+                if(static_cast<size_t>(run) <= m_env->m_blockScalar.m_parentIndent)
                 {
                     m_phase = 2;    //no line deeper than the parent: absent
                 }
@@ -1649,7 +1649,7 @@ l_folded_content::~l_folded_content() noexcept = default;
 void l_folded_content::Run()
 {
     YamlEnv& e = *m_env;
-    const EChomp mode = static_cast<EChomp>(m_env->m_blockScalarChomp);
+    const EChomp mode = static_cast<EChomp>(m_env->m_blockScalar.m_chomp);
     if(m_phase == 0)
     {
         //The optional text group is present only when a first
@@ -1660,7 +1660,7 @@ void l_folded_content::Run()
             m_result.code = Result::MORE_DATA;
             return;
         }
-        if(m_env->m_blockScalarExplicitDigit == 0)
+        if(m_env->m_blockScalar.m_explicitDigit == 0)
         {
             //Auto-detect: the content indent is the space run of the first
             //line holding a non-white code point; it must be deeper than
@@ -1682,7 +1682,7 @@ void l_folded_content::Run()
                     m_result.code = Result::MORE_DATA;
                     return;
                 }
-                if(static_cast<size_t>(run) <= m_env->m_blockScalarParentIndent)
+                if(static_cast<size_t>(run) <= m_env->m_blockScalar.m_parentIndent)
                 {
                     m_phase = 2;    //no line deeper than the parent: absent
                 }

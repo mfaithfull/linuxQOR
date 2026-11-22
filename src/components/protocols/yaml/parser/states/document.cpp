@@ -153,18 +153,16 @@ namespace
     //in an earlier one. Directive state is scoped the same way (YAML 1.2
     //section 6.8: "the scope of a directive is a single document... after
     //the end of that document, the directives... are no longer in scope"),
-    //so the version-directive fields and the %TAG handle table are reset
-    //per document (the reset runs before the document's own directives are
-    //parsed): a shorthand tag in a later document may not resolve a handle
-    //declared in an earlier one, its %TAG duplicate check starts fresh, and
-    //the version-directive state does not carry over.
+    //so the version frame and the document-scope frame (%TAG handles,
+    //anchors) are reset per document (the reset runs before the document's
+    //own directives are parsed): a shorthand tag in a later document may
+    //not resolve a handle declared in an earlier one, its %TAG duplicate
+    //check starts fresh, and the version-directive state does not carry
+    //over.
     void PushDocSlot(YamlEnv& e)
     {
-        e.m_anchors.clear();
-        e.m_tagHandles.clear();
-        e.m_yamlMajor = 0;
-        e.m_yamlMinor = 0;
-        e.m_yamlVersionSeen = false;
+        e.m_docScope.Reset();
+        e.m_version.Reset();
         YamlEnv::Pending slot;
         slot.m_kind = YamlEnv::Pending::RootDoc;
         e.PushSlot(slot);
@@ -531,7 +529,7 @@ void l_bare_document::Run()
     {
         //Header done: the content frame runs at the effective indent and
         //attaches the string node through the RootDoc slot (D4).
-        const size_t content = m_n + m_env->m_blockScalarExplicitDigit;
+        const size_t content = m_n + m_env->m_blockScalar.m_explicitDigit;
         if(m_folded)
         {
             m_child = new_ref<l_folded_content>(GetParser(), m_env, content);

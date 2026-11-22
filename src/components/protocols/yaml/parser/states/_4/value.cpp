@@ -107,9 +107,9 @@ namespace qor { namespace protocols { namespace yaml {
         //tolerated with a warning) is preserved on the exported document
         //root, so the object model carries the declared version through
         //the reader boundary.
-        if(m_env.m_yamlVersionSeen)
+        if(m_env.m_version.m_seen)
         {
-            valueNode->GetObject()->SetYamlVersion(m_env.m_yamlMajor, m_env.m_yamlMinor);
+            valueNode->GetObject()->SetYamlVersion(m_env.m_version.m_major, m_env.m_version.m_minor);
         }
         GetParser()->PushNode(valueNode);
         m_result.code = Result::SUCCESS;

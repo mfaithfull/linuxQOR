@@ -702,10 +702,10 @@ void c_flow_sequence::Run()
             //The collection node owns the properties c-ns-properties landed
             //in front of the '[': capture them so the entry nodes cannot
             //consume them through their own attaches (D8).
-            m_pendingTag = e.m_tag;
-            m_pendingAnchor = e.m_anchor;
-            e.m_tag.clear();
-            e.m_anchor.clear();
+            m_pendingTag = e.m_props.m_tag;
+            m_pendingAnchor = e.m_props.m_anchor;
+            e.m_props.m_tag.clear();
+            e.m_props.m_anchor.clear();
             //One SeqItem slot for the whole sequence, reused across sibling
             //entries (D4); the container exists from open, so the finish's
             //wrap also covers the empty collection.
@@ -781,8 +781,8 @@ void c_flow_sequence::Run()
         //properties are restored to the env first so the attach applies
         //them to the collection node and registers its anchor (D8).
         m_env->PopSlot();
-        e.m_tag = m_pendingTag;
-        e.m_anchor = m_pendingAnchor;
+        e.m_props.m_tag = m_pendingTag;
+        e.m_props.m_anchor = m_pendingAnchor;
         m_env->AttachCompleted(m_env->Wrap(m_seq));
         m_result.code = Result::SUCCESS;
         Workflow()->PopStep();
@@ -1354,10 +1354,10 @@ void c_flow_mapping::Run()
             //The collection node owns the properties c-ns-properties landed
             //in front of the '{': capture them so the entry nodes cannot
             //consume them through their own attaches (D8).
-            m_pendingTag = e.m_tag;
-            m_pendingAnchor = e.m_anchor;
-            e.m_tag.clear();
-            e.m_anchor.clear();
+            m_pendingTag = e.m_props.m_tag;
+            m_pendingAnchor = e.m_props.m_anchor;
+            e.m_props.m_tag.clear();
+            e.m_props.m_anchor.clear();
             //The container exists from open; the finish's wrap also covers
             //the empty mapping. No slot is pushed here: each entry pushes
             //and pops its own MapPair slot (D4).
@@ -1429,8 +1429,8 @@ void c_flow_mapping::Run()
         //popped here (D4). The captured properties are restored to the env
         //first so the attach applies them to the collection node and
         //registers its anchor (D8).
-        e.m_tag = m_pendingTag;
-        e.m_anchor = m_pendingAnchor;
+        e.m_props.m_tag = m_pendingTag;
+        e.m_props.m_anchor = m_pendingAnchor;
         m_env->AttachCompleted(m_env->Wrap(m_map));
         m_result.code = Result::SUCCESS;
         Workflow()->PopStep();

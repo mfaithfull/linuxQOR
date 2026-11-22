@@ -2265,7 +2265,7 @@ void ns_plain::Run()
     //(null/true/false/int/float, else string) and attach it through the
     //slot the parent pushed, applying the env's pending anchor/tag (D8);
     //the slot is not popped (D4).
-    m_env->AttachCompleted(m_env->ResolveScalar(m_text, m_env->m_tag));
+    m_env->AttachCompleted(m_env->ResolveScalar(m_text, m_env->m_props.m_tag));
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }
