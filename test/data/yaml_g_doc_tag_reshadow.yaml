@@ -1,0 +1,7 @@
+%TAG !e! tag:example.com,2000:
+---
+- !e!foo bar
+...
+%TAG !e! tag:example.org,2001:
+---
+- !e!foo bar

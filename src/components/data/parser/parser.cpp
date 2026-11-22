@@ -71,8 +71,22 @@ namespace qor { namespace data {
         qor_pp_ofcontext;
         while(!IsComplete() && (m_StepStack.size() > 0 ))
         {
-            CurrentStep()->Enter();
-            if(dynamic_cast<parser::ParserState*>(CurrentStep())->m_result.code == parser::Result::eResultCode::MORE_DATA)
+            fastflow::Step* step = CurrentStep();
+            //Cast while the step is certainly alive: a step that completes
+            //inside Enter() pops itself, and PopStep() runs the parent's
+            //Resume(), which often rebinds its m_child ref - freeing the
+            //popped step. Only the still-on-stack case is safe to touch.
+            parser::ParserState* state = dynamic_cast<parser::ParserState*>(step);
+            step->Enter();
+            //A stall is only real when the step that asked for more data is
+            //still the one on top: Enter() may have popped it (the step that
+            //asked is gone, the stack may even be empty - CurrentStep()
+            //returns null there), pushed a child that now tops the stack (its
+            //parent parks itself in MORE_DATA while a child runs), or
+            //returned to a parent carrying a stale MORE_DATA result.
+            if(state != nullptr
+                && CurrentStep() == state
+                && state->m_result.code == parser::Result::MORE_DATA)
             {
                 log::debug("Parse ran out of data.");
                 break;

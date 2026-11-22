@@ -92,9 +92,26 @@ namespace
     }
 
     //Push one RootDoc attachment slot on the env's slot stack (the node
-    //the document produces lands in YamlEnv::m_lastDoc).
+    //the document produces lands in YamlEnv::m_lastDoc). Anchors are scoped
+    //to their document (YAML 1.2 section 6.10.2: "anchor names are unique
+    //inside a single document... two documents may use the same anchor name
+    //independently"), so each new document starts with an empty anchor
+    //table; an alias in a later document may not resolve an anchor defined
+    //in an earlier one. Directive state is scoped the same way (YAML 1.2
+    //section 6.8: "the scope of a directive is a single document... after
+    //the end of that document, the directives... are no longer in scope"),
+    //so the version-directive fields and the %TAG handle table are reset
+    //per document (the reset runs before the document's own directives are
+    //parsed): a shorthand tag in a later document may not resolve a handle
+    //declared in an earlier one, its %TAG duplicate check starts fresh, and
+    //the version-directive state does not carry over.
     void PushDocSlot(YamlEnv& e)
     {
+        e.m_anchors.clear();
+        e.m_tagHandles.clear();
+        e.m_yamlMajor = 0;
+        e.m_yamlMinor = 0;
+        e.m_yamlVersionSeen = false;
         YamlEnv::Pending slot;
         slot.m_kind = YamlEnv::Pending::RootDoc;
         e.PushSlot(slot);

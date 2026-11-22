@@ -246,6 +246,11 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_g_doc_stream_two.yaml",      "two-document '---' stream, last node wins", "parse", "mapping" },
     { "yaml_g_doc_stream_three.yaml",    "three-document stream, last node wins", "parse", "mapping" },
     { "yaml_g_doc_stream_enddots.yaml",  "stream ending after '...' suffix", "parse", "mapping" },
+    { "yaml_g_doc_anchor_scope.yaml",    "anchor from document 1 is out of scope in document 2 (reject)", "error", "-" },
+    { "yaml_g_doc_anchor_reshadow.yaml", "same anchor name redefined inside document 2", "parse", "sequence" },
+    { "yaml_g_doc_tag_scope.yaml",       "tag handle from document 1 is out of scope in document 2 (reject)", "error", "-" },
+    { "yaml_g_doc_tag_reshadow.yaml",    "same %TAG handle redeclared for document 2", "parse", "sequence" },
+    { "yaml_g_doc_version_scope.yaml",   "%YAML directive scope per document", "parse", "mapping" },
     //Document marker cluster (LandDocumentLayer / marker fixtures):
     { "yaml_g_doc_marker_dash.yaml",     "valid '---' directives-end marker", "parse", "string" },
     { "yaml_g_doc_marker_four.yaml",     "'----' folds as a plain scalar start", "parse", "string" },
