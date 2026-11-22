@@ -91,12 +91,17 @@ namespace qor { namespace protocols { namespace yaml {
         }
         auto valueNode = new_ref<ValueNode>();
         //The node contract copies the model, but the document node's own
-        //tag lives on the Value wrapper: carry it across too, otherwise a
-        //root-level tagged node loses its tag at the reader boundary (D8).
+        //tag and anchor live on the Value wrapper: carry them across too,
+        //otherwise a root-level tagged/anchored node loses them at the
+        //reader boundary (D8).
         valueNode->GetObject()->SetValue(document->GetValue());
         if(!document->GetTag().empty())
         {
             valueNode->GetObject()->SetTag(document->GetTag());
+        }
+        if(!document->GetAnchor().empty())
+        {
+            valueNode->GetObject()->SetAnchor(document->GetAnchor());
         }
         GetParser()->PushNode(valueNode);
         m_result.code = Result::SUCCESS;

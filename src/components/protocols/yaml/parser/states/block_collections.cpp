@@ -34,7 +34,10 @@ namespace
                         //the implicit key on the rest of the line)
         K_LITERAL = 3,  //'|'
         K_FOLDED = 4,   //'>'
-        K_FLOW = 5      //flow/properties/plain content (s-l+flow-in-block)
+        K_FLOW = 5,     //flow/properties/plain content (s-l+flow-in-block)
+        K_PROPS = 6     //c-ns-properties and nothing else on the line:
+                        //the node follows on a later line (block-node
+                        //property chain, not the flow/plain node branch)
     };
 
     //Next-line probe kinds: what the content line at the front position is.
@@ -102,6 +105,11 @@ namespace
         return colon;
     }
 
+    //1 = the line at offset off carries only c-ns-properties tokens (the
+    //node sits on a later line); 0 = not properties-only; -1 = more data.
+    //Defined below with the other peek helpers. Nothing consumed.
+    int PropsOnlyLineAhead(YamlEnv& e, size_t off);
+
     //Classify the same-line content at the current position (inline white
     //after an entry/':' indicator not yet consumed): K_END for a line end,
     //comment or EOS (the following-line branch owns them), else the kind
@@ -147,6 +155,22 @@ namespace
         if(e.At(sp) == '>' /*c-folded*/)
         {
             return K_FOLDED;
+        }
+        if(charclass::c_tag(e.At(sp)) || charclass::c_anchor(e.At(sp)))
+        {
+            //Properties at the start of the same-line content: they need
+            //the block-node property chain (phase 6) when the line ends
+            //after them; inline content behind them keeps the flow/plain
+            //node branch.
+            const int props = PropsOnlyLineAhead(e, sp);
+            if(props < 0)
+            {
+                return -1;
+            }
+            if(props == 1)
+            {
+                return K_PROPS;
+            }
         }
         const int map = MapEntryAt(e, sp);
         if(map < 0)
@@ -219,6 +243,92 @@ namespace
             return 0;
         }
         return (charclass::c_tag(e.At(0)) || charclass::c_anchor(e.At(0))) ? 1 : 0;
+    }
+
+    //After c-ns-properties: 0 = the properties line carries nothing but
+    //s-white/comment/line-break/EOS (the node follows on a later line);
+    //1 = node content follows on the same line; ws carries the leading
+    //s-white run length. -1 = more data needed. Nothing consumed.
+    int PropsLineEnds(YamlEnv& e, size_t& ws)
+    {
+        ws = 0;
+        for(;;)
+        {
+            e.Ensure(ws + 1);
+            if(ws >= e.ViewSize())
+            {
+                return e.AtEnd() ? 0 : -1;
+            }
+            if(!charclass::s_space(e.At(ws)))
+            {
+                break;
+            }
+            ++ws;
+        }
+        const uint32_t c = e.At(ws);
+        return (YamlEnv::IsEol(c) || charclass::c_comment(c)) ? 0 : 1;
+    }
+
+    //1 = the line at offset off carries only c-ns-properties tokens: up to
+    //two '!'/'&' lead tokens followed by nothing but s-white/comment/EOL/
+    //EOS (the node sits on a later line). 0 = inline content follows or
+    //the line does not start with a property token. -1 = more data.
+    //Nothing consumed; bounded line scan (D2).
+    int PropsOnlyLineAhead(YamlEnv& e, size_t off)
+    {
+        size_t p = off;
+        for(int tok = 0; tok < 2; ++tok)
+        {
+            e.Ensure(p + 1);
+            if(p >= e.ViewSize())
+            {
+                return e.AtEnd() ? 0 : -1;
+            }
+            const uint32_t lead = e.At(p);
+            if(!charclass::c_tag(lead) && !charclass::c_anchor(lead))
+            {
+                return 0;
+            }
+            ++p;
+            for(;;)
+            {
+                e.Ensure(p + 1);
+                if(p >= e.ViewSize())
+                {
+                    return e.AtEnd() ? 1 : -1;
+                }
+                const uint32_t t = e.At(p);
+                if(YamlEnv::IsSpace(t) || YamlEnv::IsEol(t) || charclass::c_comment(t))
+                {
+                    break;
+                }
+                ++p;
+            }
+            for(;;)
+            {
+                e.Ensure(p + 1);
+                if(p >= e.ViewSize())
+                {
+                    return e.AtEnd() ? 1 : -1;
+                }
+                if(!charclass::s_space(e.At(p)))
+                {
+                    break;
+                }
+                ++p;
+            }
+            e.Ensure(p + 1);
+            if(p >= e.ViewSize())
+            {
+                return e.AtEnd() ? 1 : -1;
+            }
+            const uint32_t nx = e.At(p);
+            if(YamlEnv::IsEol(nx) || charclass::c_comment(nx))
+            {
+                return 1;
+            }
+        }
+        return 0;
     }
 
     //Implicit-key branch selector (the bounded property-skipping scan of
@@ -415,6 +525,11 @@ void c_l_block_seq_entry::Run()
             m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
             m_phase = 3;
             break;
+        case K_PROPS:
+            e.Commit(m_sp);
+            m_child = new_ref<c_ns_properties>(GetParser(), m_env, m_n + 1, EContext::BLOCK_IN);
+            m_phase = 6;
+            break;
         default:
             //s-l+flow-in-block: in-line separator, then the flow node.
             m_child = new_ref<s_separate>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
@@ -542,16 +657,10 @@ void c_l_block_seq_entry::Run()
     }
     if(m_phase == 6)
     {
-        m_child = new_ref<s_separate>(GetParser(), m_env, m_n + 1, EContext::BLOCK_IN);
-        m_phase = 7;
-        Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
-        m_result.code = Result::MORE_DATA;
-        return;
-    }
-    if(m_phase == 7)
-    {
-        //Properties then the block scalar header: the s-separate consumed
-        //whatever separated them, so the front is the header indicator.
+        //Properties landed in the env: a block scalar header may follow
+        //directly (s-l+block-scalar), the node may continue on the same
+        //line (s-l+flow-in-block), or the properties line ends and
+        //s-l-comments hands over to the following content line.
         e.Ensure(1);
         if(e.ViewSize() == 0)
         {
@@ -562,14 +671,95 @@ void c_l_block_seq_entry::Run()
             m_result.code = Result::MORE_DATA;
             return;
         }
-        if(e.At(0) != '|' && e.At(0) != '>')
+        if(e.At(0) == '|' /*c-literal*/ || e.At(0) == '>' /*c-folded*/)
         {
-            throw Serious("yaml grammar: block sequence entry properties expect a block scalar");
+            m_folded = (e.At(0) == '>');
+            e.Commit(1);
+            m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
+            m_phase = 3;
+            Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+            m_result.code = Result::MORE_DATA;
+            return;
         }
-        m_folded = (e.At(0) == '>');
-        e.Commit(1);
-        m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
-        m_phase = 3;
+        size_t ws = 0;
+        const int ends = PropsLineEnds(e, ws);
+        if(ends < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(ends == 1)
+        {
+            m_child = new_ref<ns_flow_node>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
+            m_phase = 5;
+            Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        e.Commit(ws);
+        m_child = new_ref<s_l_comments>(GetParser(), m_env);
+        m_phase = 7;
+        Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+        m_result.code = Result::MORE_DATA;
+        return;
+    }
+    if(m_phase == 7)
+    {
+        //Properties in front of a following node line (s-l+block-collection):
+        //s-l-comments left the front at a content line start or EOS; the
+        //line's shape decides seq-space(n,BLOCK-IN) / l+block-mapping(n) /
+        //block scalar / flow node. The properties are still in the env; the
+        //frame or chain attaches them to the collection node itself
+        //(captured at frame open, D8).
+        const int doc = e.AtDocMarker();
+        if(doc < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(doc == 1)
+        {
+            throw Serious("yaml grammar: block sequence entry properties expect a node");
+        }
+        size_t ind = 0;
+        const int kind = NextLineProbe(e, ind);
+        if(kind < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(kind == N_EOS)
+        {
+            throw Serious("yaml grammar: block sequence entry properties ran out of input");
+        }
+        if(kind == N_PROP || ind <= m_n)
+        {
+            throw Serious("yaml grammar: block sequence entry properties expect a node");
+        }
+        switch(kind)
+        {
+        case N_SEQ:
+            m_child = new_ref<seq_space>(GetParser(), m_env, m_n, EContext::BLOCK_IN);
+            m_phase = 9;
+            break;
+        case N_MAP:
+            e.Commit(ind);
+            m_child = new_ref<ns_l_compact_mapping>(GetParser(), m_env, ind);
+            m_phase = 9;
+            break;
+        case N_LITERAL:
+        case N_FOLDED:
+            e.Commit(ind + 1);
+            m_folded = (kind == N_FOLDED);
+            m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
+            m_phase = 3;
+            break;
+        default:
+            e.Commit(ind);
+            m_child = new_ref<ns_flow_node>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
+            m_phase = 5;
+            break;
+        }
         Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
         m_result.code = Result::MORE_DATA;
         return;
@@ -967,6 +1157,11 @@ void c_l_block_map_explicit_key::Run()
             m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
             m_phase = 3;
             break;
+        case K_PROPS:
+            e.Commit(m_sp);
+            m_child = new_ref<c_ns_properties>(GetParser(), m_env, m_n + 1, EContext::BLOCK_OUT);
+            m_phase = 6;
+            break;
         default:
             m_child = new_ref<s_separate>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
             m_phase = 4;
@@ -1099,16 +1294,9 @@ void c_l_block_map_explicit_key::Run()
     }
     if(m_phase == 6)
     {
-        m_child = new_ref<s_separate>(GetParser(), m_env, m_n + 1, EContext::BLOCK_OUT);
-        m_phase = 7;
-        Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
-        m_result.code = Result::MORE_DATA;
-        return;
-    }
-    if(m_phase == 7)
-    {
-        //Properties then the block scalar header (the properties landed in
-        //the env and apply to the scalar node through AttachCompleted).
+        //Properties landed in the env: header indicator directly, node
+        //content continuing on the same line, or the properties line ends
+        //and s-l-comments hands over to the following content line.
         e.Ensure(1);
         if(e.ViewSize() == 0)
         {
@@ -1119,14 +1307,93 @@ void c_l_block_map_explicit_key::Run()
             m_result.code = Result::MORE_DATA;
             return;
         }
-        if(e.At(0) != '|' && e.At(0) != '>')
+        if(e.At(0) == '|' /*c-literal*/ || e.At(0) == '>' /*c-folded*/)
         {
-            throw Serious("yaml grammar: explicit mapping key properties expect a block scalar");
+            m_folded = (e.At(0) == '>');
+            e.Commit(1);
+            m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
+            m_phase = 3;
+            Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+            m_result.code = Result::MORE_DATA;
+            return;
         }
-        m_folded = (e.At(0) == '>');
-        e.Commit(1);
-        m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
-        m_phase = 3;
+        size_t ws = 0;
+        const int ends = PropsLineEnds(e, ws);
+        if(ends < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(ends == 1)
+        {
+            m_child = new_ref<ns_flow_node>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
+            m_phase = 5;
+            Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        e.Commit(ws);
+        m_child = new_ref<s_l_comments>(GetParser(), m_env);
+        m_phase = 7;
+        Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+        m_result.code = Result::MORE_DATA;
+        return;
+    }
+    if(m_phase == 7)
+    {
+        //Properties in front of a following node line (s-l+block-collection,
+        //BLOCK-OUT: the sequence may start at the entry's own column): the
+        //frame or chain attaches the env properties to the collection node
+        //itself (captured at frame open, D8).
+        const int doc = e.AtDocMarker();
+        if(doc < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(doc == 1)
+        {
+            throw Serious("yaml grammar: explicit mapping key properties expect a node");
+        }
+        size_t ind = 0;
+        const int kind = NextLineProbe(e, ind);
+        if(kind < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(kind == N_EOS)
+        {
+            throw Serious("yaml grammar: explicit mapping key properties ran out of input");
+        }
+        if(kind == N_PROP || ind < m_n || (ind == m_n && kind != N_SEQ))
+        {
+            throw Serious("yaml grammar: explicit mapping key properties expect a node");
+        }
+        switch(kind)
+        {
+        case N_SEQ:
+            m_child = new_ref<seq_space>(GetParser(), m_env, m_n, EContext::BLOCK_OUT);
+            m_phase = 9;
+            break;
+        case N_MAP:
+            e.Commit(ind);
+            m_child = new_ref<ns_l_compact_mapping>(GetParser(), m_env, ind);
+            m_phase = 9;
+            break;
+        case N_LITERAL:
+        case N_FOLDED:
+            e.Commit(ind + 1);
+            m_folded = (kind == N_FOLDED);
+            m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
+            m_phase = 3;
+            break;
+        default:
+            e.Commit(ind);
+            m_child = new_ref<ns_flow_node>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
+            m_phase = 5;
+            break;
+        }
         Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
         m_result.code = Result::MORE_DATA;
         return;
@@ -1210,6 +1477,11 @@ void l_block_map_explicit_value::Run()
             m_folded = (kind == K_FOLDED);
             m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
             m_phase = 3;
+            break;
+        case K_PROPS:
+            e.Commit(m_sp);
+            m_child = new_ref<c_ns_properties>(GetParser(), m_env, m_n + 1, EContext::BLOCK_OUT);
+            m_phase = 6;
             break;
         default:
             m_child = new_ref<s_separate>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
@@ -1341,15 +1613,9 @@ void l_block_map_explicit_value::Run()
     }
     if(m_phase == 6)
     {
-        m_child = new_ref<s_separate>(GetParser(), m_env, m_n + 1, EContext::BLOCK_OUT);
-        m_phase = 7;
-        Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
-        m_result.code = Result::MORE_DATA;
-        return;
-    }
-    if(m_phase == 7)
-    {
-        //Properties then the block scalar header.
+        //Properties landed in the env: header indicator directly, node
+        //content continuing on the same line, or the properties line ends
+        //and s-l-comments hands over to the following content line.
         e.Ensure(1);
         if(e.ViewSize() == 0)
         {
@@ -1360,14 +1626,93 @@ void l_block_map_explicit_value::Run()
             m_result.code = Result::MORE_DATA;
             return;
         }
-        if(e.At(0) != '|' && e.At(0) != '>')
+        if(e.At(0) == '|' /*c-literal*/ || e.At(0) == '>' /*c-folded*/)
         {
-            throw Serious("yaml grammar: explicit mapping value properties expect a block scalar");
+            m_folded = (e.At(0) == '>');
+            e.Commit(1);
+            m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
+            m_phase = 3;
+            Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+            m_result.code = Result::MORE_DATA;
+            return;
         }
-        m_folded = (e.At(0) == '>');
-        e.Commit(1);
-        m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
-        m_phase = 3;
+        size_t ws = 0;
+        const int ends = PropsLineEnds(e, ws);
+        if(ends < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(ends == 1)
+        {
+            m_child = new_ref<ns_flow_node>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
+            m_phase = 5;
+            Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        e.Commit(ws);
+        m_child = new_ref<s_l_comments>(GetParser(), m_env);
+        m_phase = 7;
+        Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+        m_result.code = Result::MORE_DATA;
+        return;
+    }
+    if(m_phase == 7)
+    {
+        //Properties in front of a following node line (s-l+block-collection,
+        //BLOCK-OUT: the sequence may start at the mapping's own column):
+        //the frame or chain attaches the env properties to the collection
+        //node itself (captured at frame open, D8).
+        const int doc = e.AtDocMarker();
+        if(doc < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(doc == 1)
+        {
+            throw Serious("yaml grammar: explicit mapping value properties expect a node");
+        }
+        size_t ind = 0;
+        const int kind = NextLineProbe(e, ind);
+        if(kind < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(kind == N_EOS)
+        {
+            throw Serious("yaml grammar: explicit mapping value properties ran out of input");
+        }
+        if(kind == N_PROP || ind < m_n || (ind == m_n && kind != N_SEQ))
+        {
+            throw Serious("yaml grammar: explicit mapping value properties expect a node");
+        }
+        switch(kind)
+        {
+        case N_SEQ:
+            m_child = new_ref<seq_space>(GetParser(), m_env, m_n, EContext::BLOCK_OUT);
+            m_phase = 9;
+            break;
+        case N_MAP:
+            e.Commit(ind);
+            m_child = new_ref<ns_l_compact_mapping>(GetParser(), m_env, ind);
+            m_phase = 9;
+            break;
+        case N_LITERAL:
+        case N_FOLDED:
+            e.Commit(ind + 1);
+            m_folded = (kind == N_FOLDED);
+            m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
+            m_phase = 3;
+            break;
+        default:
+            e.Commit(ind);
+            m_child = new_ref<ns_flow_node>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
+            m_phase = 5;
+            break;
+        }
         Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
         m_result.code = Result::MORE_DATA;
         return;
@@ -1566,6 +1911,11 @@ void c_l_block_map_implicit_value::Run()
             m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
             m_phase = 3;
             break;
+        case K_PROPS:
+            e.Commit(m_sp);
+            m_child = new_ref<c_ns_properties>(GetParser(), m_env, m_n + 1, EContext::BLOCK_OUT);
+            m_phase = 6;
+            break;
         default:
             m_child = new_ref<s_separate>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
             m_phase = 4;
@@ -1697,15 +2047,9 @@ void c_l_block_map_implicit_value::Run()
     }
     if(m_phase == 6)
     {
-        m_child = new_ref<s_separate>(GetParser(), m_env, m_n + 1, EContext::BLOCK_OUT);
-        m_phase = 7;
-        Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
-        m_result.code = Result::MORE_DATA;
-        return;
-    }
-    if(m_phase == 7)
-    {
-        //Properties then the block scalar header.
+        //Properties landed in the env: header indicator directly, node
+        //content continuing on the same line, or the properties line ends
+        //and s-l-comments hands over to the following content line.
         e.Ensure(1);
         if(e.ViewSize() == 0)
         {
@@ -1716,14 +2060,93 @@ void c_l_block_map_implicit_value::Run()
             m_result.code = Result::MORE_DATA;
             return;
         }
-        if(e.At(0) != '|' && e.At(0) != '>')
+        if(e.At(0) == '|' /*c-literal*/ || e.At(0) == '>' /*c-folded*/)
         {
-            throw Serious("yaml grammar: implicit mapping value properties expect a block scalar");
+            m_folded = (e.At(0) == '>');
+            e.Commit(1);
+            m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
+            m_phase = 3;
+            Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+            m_result.code = Result::MORE_DATA;
+            return;
         }
-        m_folded = (e.At(0) == '>');
-        e.Commit(1);
-        m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
-        m_phase = 3;
+        size_t ws = 0;
+        const int ends = PropsLineEnds(e, ws);
+        if(ends < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(ends == 1)
+        {
+            m_child = new_ref<ns_flow_node>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
+            m_phase = 5;
+            Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        e.Commit(ws);
+        m_child = new_ref<s_l_comments>(GetParser(), m_env);
+        m_phase = 7;
+        Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+        m_result.code = Result::MORE_DATA;
+        return;
+    }
+    if(m_phase == 7)
+    {
+        //Properties in front of a following node line (s-l+block-collection,
+        //BLOCK-OUT: the sequence may start at the mapping's own column):
+        //the frame or chain attaches the env properties to the collection
+        //node itself (captured at frame open, D8).
+        const int doc = e.AtDocMarker();
+        if(doc < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(doc == 1)
+        {
+            throw Serious("yaml grammar: implicit mapping value properties expect a node");
+        }
+        size_t ind = 0;
+        const int kind = NextLineProbe(e, ind);
+        if(kind < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(kind == N_EOS)
+        {
+            throw Serious("yaml grammar: implicit mapping value properties ran out of input");
+        }
+        if(kind == N_PROP || ind < m_n || (ind == m_n && kind != N_SEQ))
+        {
+            throw Serious("yaml grammar: implicit mapping value properties expect a node");
+        }
+        switch(kind)
+        {
+        case N_SEQ:
+            m_child = new_ref<seq_space>(GetParser(), m_env, m_n, EContext::BLOCK_OUT);
+            m_phase = 9;
+            break;
+        case N_MAP:
+            e.Commit(ind);
+            m_child = new_ref<ns_l_compact_mapping>(GetParser(), m_env, ind);
+            m_phase = 9;
+            break;
+        case N_LITERAL:
+        case N_FOLDED:
+            e.Commit(ind + 1);
+            m_folded = (kind == N_FOLDED);
+            m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
+            m_phase = 3;
+            break;
+        default:
+            e.Commit(ind);
+            m_child = new_ref<ns_flow_node>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
+            m_phase = 5;
+            break;
+        }
         Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
         m_result.code = Result::MORE_DATA;
         return;

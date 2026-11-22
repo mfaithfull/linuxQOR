@@ -73,6 +73,10 @@ struct YamlFixture
     //mapping root). "-" = not asserted, "" = expect no tag.
     const char* m_tag{ "-" };
     const char* m_childTag{ "-" };
+    //Anchor probes (model::yaml::Value::GetAnchor): same node positions for
+    //the anchor name. "-" = not asserted, "" = expect no anchor.
+    const char* m_anchor{ "-" };
+    const char* m_childAnchor{ "-" };
 };
 
 //Every yaml_*.yaml in test/data, grouped by the grammar area they probe.
@@ -159,6 +163,18 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_g_prop_flowmap_tag.yaml",    "'!!map' tag on a flow mapping node", "parse", "mapping", "tag:yaml.org,2002:map", "-" },
     { "yaml_g_prop_nested_coll_tag.yaml","tagged/anchored flow mapping as a flow sequence entry", "parse", "sequence", "", "tag:yaml.org,2002:map" },
     { "yaml_g_prop_flowseq_empty_tag.yaml","'!!seq &x' tag and anchor on an empty flow sequence", "parse", "sequence", "tag:yaml.org,2002:seq", "-" },
+    //Properties-only line in front of a block node (block-node chain and
+    //the document bare-document branch): the property lands on the node
+    //the following line starts; mapping-pair value slots carry their own
+    //tag/anchor (AttachCompleted MapPair copy).
+    { "yaml_g_prop_doc_map_tag.yaml",    "'--- !!map' then a block mapping", "parse", "mapping", "tag:yaml.org,2002:map" },
+    { "yaml_g_prop_doc_seq_tag.yaml",    "'--- !!seq' then a block sequence", "parse", "sequence", "tag:yaml.org,2002:seq" },
+    { "yaml_g_prop_doc_anchor.yaml",     "'--- &root' then a block sequence", "parse", "sequence", "-", "-", "root" },
+    { "yaml_g_prop_bmap_value_tag.yaml", "'k: !!str 1' tag on a pair value", "parse", "mapping", "", "tag:yaml.org,2002:str" },
+    { "yaml_g_prop_bmap_value_anchor.yaml","'k: &x 1' anchor on a pair value", "parse", "mapping", "-", "-", "", "x" },
+    { "yaml_g_prop_bmap_value_seq.yaml", "'k: !!seq' then a block sequence value", "parse", "mapping", "", "tag:yaml.org,2002:seq" },
+    { "yaml_g_prop_bseq_entry_map.yaml", "'- !!map' then a block mapping entry", "parse", "sequence", "", "tag:yaml.org,2002:map" },
+    { "yaml_g_prop_bmap_explkey_seq.yaml","'? !!seq' explicit key then a block sequence", "parse", "mapping" },
     //Double-quoted scalar cluster (LandFlowGrammar / double-quoted item):
     { "yaml_g_dq_escapes.yaml",        "c-double-quoted full escape table", "parse", "string" },
     { "yaml_g_dq_hex.yaml",            "ns-esc-8/16/32-bit hex escapes", "parse", "string" },
@@ -361,6 +377,8 @@ int main(const int argc, const char** argv, char** /*env*/)
                 std::string rootName;
                 std::string rootTag;
                 std::string childTag;
+                std::string rootAnchor;
+                std::string childAnchor;
 
                 if(result.m_status == YAMLDocumentReader::Status::no_data)
                 {
@@ -375,12 +393,14 @@ int main(const int argc, const char** argv, char** /*env*/)
                         rootName = TypeName(result.m_model->GetType());
                         detail = std::string("root=") + rootName;
                         rootTag = result.m_model->GetTag();
+                        rootAnchor = result.m_model->GetAnchor();
                         qor::protocols::model::yaml::ValueModel& rootModel = *result.m_model->GetValue();
                         if(qor::protocols::model::yaml::Sequence* seq = dynamic_cast<qor::protocols::model::yaml::Sequence*>(&rootModel))
                         {
                             if(!seq->m_values.empty())
                             {
                                 childTag = seq->m_values.front()->GetTag();
+                                childAnchor = seq->m_values.front()->GetAnchor();
                             }
                         }
                         else if(qor::protocols::model::yaml::Mapping* map = dynamic_cast<qor::protocols::model::yaml::Mapping*>(&rootModel))
@@ -388,6 +408,7 @@ int main(const int argc, const char** argv, char** /*env*/)
                             if(!map->m_pairs.empty())
                             {
                                 childTag = map->m_pairs.front()->GetValue().GetTag();
+                                childAnchor = map->m_pairs.front()->GetValue().GetAnchor();
                             }
                         }
                         if(!rootTag.empty())
@@ -397,6 +418,14 @@ int main(const int argc, const char** argv, char** /*env*/)
                         if(!childTag.empty())
                         {
                             detail += " childTag=" + childTag;
+                        }
+                        if(!rootAnchor.empty())
+                        {
+                            detail += " anchor=" + rootAnchor;
+                        }
+                        if(!childAnchor.empty())
+                        {
+                            detail += " childAnchor=" + childAnchor;
                         }
                     }
                     if(gotParse != wantParse)
@@ -423,6 +452,18 @@ int main(const int argc, const char** argv, char** /*env*/)
                         status = "FAIL";
                         reason = "first child tag mismatch";
                         detail = "childTag=" + childTag + " expected childTag=" + fixture.m_childTag;
+                    }
+                    else if(gotParse && fixture.m_anchor[0] != '-' && rootAnchor != fixture.m_anchor)
+                    {
+                        status = "FAIL";
+                        reason = "root anchor mismatch";
+                        detail = "anchor=" + rootAnchor + " expected anchor=" + fixture.m_anchor;
+                    }
+                    else if(gotParse && fixture.m_childAnchor[0] != '-' && childAnchor != fixture.m_childAnchor)
+                    {
+                        status = "FAIL";
+                        reason = "first child anchor mismatch";
+                        detail = "childAnchor=" + childAnchor + " expected childAnchor=" + fixture.m_childAnchor;
                     }
                     else
                     {

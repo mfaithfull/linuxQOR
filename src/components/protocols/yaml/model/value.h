@@ -35,10 +35,15 @@ namespace qor { namespace protocols { namespace model { namespace yaml {
         const std::string& GetTag() const { return m_tag; }
         void SetTag(const std::string& tag) { m_tag = tag; }
 
+        //Anchor name carried by the node, empty = unanchored
+        const std::string& GetAnchor() const { return m_anchor; }
+        void SetAnchor(const std::string& anchor) { m_anchor = anchor; }
+
     private:
 
         polymorphic<ValueModel> m_valueModel;
         std::string m_tag;
+        std::string m_anchor;
     };
 
 }}}}//qor::protocols::model::yaml

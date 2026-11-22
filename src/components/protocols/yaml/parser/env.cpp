@@ -828,6 +828,11 @@ ref_of<model::yaml::Value>::type YamlEnv::ResolveScalar(const std::string& text,
 
 void YamlEnv::AttachCompleted(const ref_of<model::yaml::Value>::type& v)
 {
+    RegisterAnchor(v);
+    if(v.IsNotNull() && !m_tag.empty())
+    {
+        v->SetTag(m_tag); //resolved tag lands on the node's Value (D8)
+    }
     if(!m_slots.empty())
     {
         Pending& p = m_slots.back();
@@ -839,7 +844,12 @@ void YamlEnv::AttachCompleted(const ref_of<model::yaml::Value>::type& v)
         case Pending::MapPair:
             if(p.m_pair.IsNotNull())
             {
-                p.m_pair->GetValue().SetValue(v->GetValue());
+                //The pair holds its own Value slot, so the model copy must
+                //carry the completed node's tag and anchor across too.
+                model::yaml::Value& slot = p.m_pair->GetValue();
+                slot.SetValue(v->GetValue());
+                slot.SetTag(v->GetTag());
+                slot.SetAnchor(v->GetAnchor());
             }
             break;
         case Pending::SeqItem:
@@ -852,11 +862,6 @@ void YamlEnv::AttachCompleted(const ref_of<model::yaml::Value>::type& v)
             break;
         }
     }
-    RegisterAnchor(v);
-    if(v.IsNotNull() && !m_tag.empty())
-    {
-        v->SetTag(m_tag); //resolved tag lands on the node's Value (D8)
-    }
     m_tag.clear();
     m_anchor.clear();
 }
@@ -866,6 +871,10 @@ void YamlEnv::RegisterAnchor(const ref_of<model::yaml::Value>::type& v)
     if(!m_anchor.empty())
     {
         m_anchors[m_anchor] = v;
+        if(v.IsNotNull())
+        {
+            v->SetAnchor(m_anchor); //anchor name lands on the node's Value
+        }
     }
 }
 

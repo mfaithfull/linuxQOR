@@ -91,6 +91,70 @@ namespace
         return e.PeekKeyColon(off);
     }
 
+    //1 = the content line at offset off carries only c-ns-properties
+    //tokens: up to two '!'/'&' lead tokens followed by nothing but
+    //s-white/comment/EOL/EOS (the node itself is on a later line, so the
+    //properties need the block-node machine, not the flow/plain one).
+    //0 = the line starts with something else or carries inline content
+    //after the properties (the existing flow/plain route handles those).
+    //-1 = more data. Nothing consumed; bounded line scan (D2).
+    int PropsOnlyLineAt(YamlEnv& e, size_t off)
+    {
+        size_t p = off;
+        for(int tok = 0; tok < 2; ++tok)
+        {
+            e.Ensure(p + 1);
+            if(p >= e.ViewSize())
+            {
+                return e.AtEnd() ? 0 : -1;
+            }
+            const uint32_t lead = e.At(p);
+            if(lead != '!' /*c-tag*/ && lead != '&' /*c-anchor*/)
+            {
+                return 0;
+            }
+            ++p;
+            for(;;)
+            {
+                e.Ensure(p + 1);
+                if(p >= e.ViewSize())
+                {
+                    return e.AtEnd() ? 1 : -1;
+                }
+                const uint32_t t = e.At(p);
+                if(YamlEnv::IsSpace(t) || YamlEnv::IsEol(t) || t == '#')
+                {
+                    break;
+                }
+                ++p;
+            }
+            for(;;)
+            {
+                e.Ensure(p + 1);
+                if(p >= e.ViewSize())
+                {
+                    return e.AtEnd() ? 1 : -1;
+                }
+                if(!charclass::s_space(e.At(p)))
+                {
+                    break;
+                }
+                ++p;
+            }
+            e.Ensure(p + 1);
+            if(p >= e.ViewSize())
+            {
+                return e.AtEnd() ? 1 : -1;
+            }
+            const uint32_t nx = e.At(p);
+            if(YamlEnv::IsEol(nx) || nx == '#')
+            {
+                return 1;
+            }
+        }
+        return 0;
+    }
+
     //Push one RootDoc attachment slot on the env's slot stack (the node
     //the document produces lands in YamlEnv::m_lastDoc). Anchors are scoped
     //to their document (YAML 1.2 section 6.10.2: "anchor names are unique
@@ -407,6 +471,29 @@ void l_bare_document::Run()
             return;
         }
         m_n = ind;
+        if(e.At(ind) == '!' /*c-tag*/ || e.At(ind) == '&' /*c-anchor*/)
+        {
+            //A properties-only line in front of the document node: the
+            //block-node machine lands the tag/anchor in the env and the
+            //node on the following line carries them (D8 capture at the
+            //frame open). Lines with inline content after the properties
+            //keep the flow/plain route below (they already pass).
+            const int props = PropsOnlyLineAt(e, ind);
+            if(props < 0)
+            {
+                m_result.code = Result::MORE_DATA;
+                return;
+            }
+            if(props == 1)
+            {
+                e.Commit(ind);
+                m_child = new_ref<c_ns_properties>(GetParser(), m_env, 0, EContext::BLOCK_IN);
+                m_phase = 10;
+                Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+                m_result.code = Result::MORE_DATA;
+                return;
+            }
+        }
         if(e.At(ind) == '|' /*c-literal*/ || e.At(ind) == '>' /*c-folded*/)
         {
             m_folded = (e.At(ind) == '>');
@@ -483,6 +570,127 @@ void l_bare_document::Run()
         //Empty node: the production pairs it with s-l-comments.
         m_child = new_ref<s_l_comments>(GetParser(), m_env);
         m_phase = 9;
+        Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+        m_result.code = Result::MORE_DATA;
+        return;
+    }
+    if(m_phase == 10)
+    {
+        //Properties landed in the env: a block-scalar header follows the
+        //properties directly, or the properties line ends and
+        //s-l-comments hands over to the node line below.
+        e.Ensure(1);
+        if(e.ViewSize() == 0)
+        {
+            if(e.AtEnd())
+            {
+                throw Serious("yaml grammar: document properties ran out of input");
+            }
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(e.At(0) == '|' /*c-literal*/ || e.At(0) == '>' /*c-folded*/)
+        {
+            m_folded = (e.At(0) == '>');
+            e.Commit(1);
+            m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
+            m_phase = 2;
+            Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        size_t ws = 0;
+        for(;;)
+        {
+            e.Ensure(ws + 1);
+            if(ws >= e.ViewSize())
+            {
+                break;
+            }
+            if(!charclass::s_space(e.At(ws)))
+            {
+                break;
+            }
+            ++ws;
+        }
+        e.Commit(ws);
+        m_child = new_ref<s_l_comments>(GetParser(), m_env);
+        m_phase = 11;
+        Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
+        m_result.code = Result::MORE_DATA;
+        return;
+    }
+    if(m_phase == 11)
+    {
+        //Properties in front of the document's following node line: the
+        //collection frame or scalar chain attaches the env properties to
+        //the node itself (captured at frame open, D8).
+        const int doc = e.AtDocMarker();
+        if(doc < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(doc == 1)
+        {
+            throw Serious("yaml grammar: document properties expect a node");
+        }
+        size_t ind2 = 0;
+        const int scan = ScanIndent(e, ind2);
+        if(scan < 0)
+        {
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(scan == 0)
+        {
+            throw Serious("yaml grammar: document properties ran out of input");
+        }
+        if(e.At(ind2) == '!' /*c-tag*/ || e.At(ind2) == '&' /*c-anchor*/)
+        {
+            throw Serious("yaml grammar: document properties expect a node");
+        }
+        if(e.At(ind2) == '|' /*c-literal*/ || e.At(ind2) == '>' /*c-folded*/)
+        {
+            m_n = ind2;
+            m_folded = (e.At(ind2) == '>');
+            e.Commit(ind2 + 1);
+            m_child = new_ref<c_b_block_header>(GetParser(), m_env, m_n);
+            m_phase = 2;
+        }
+        else
+        {
+            const int dash = e.PeekDashSpace(ind2);
+            if(dash < 0)
+            {
+                m_result.code = Result::MORE_DATA;
+                return;
+            }
+            const int map = MapEntryAt(e, ind2);
+            if(map < 0)
+            {
+                m_result.code = Result::MORE_DATA;
+                return;
+            }
+            if(dash == 1)
+            {
+                e.Commit(ind2);
+                m_child = new_ref<ns_l_compact_sequence>(GetParser(), m_env, ind2);
+                m_phase = 9;
+            }
+            else if(map == 1)
+            {
+                e.Commit(ind2);
+                m_child = new_ref<ns_l_compact_mapping>(GetParser(), m_env, ind2);
+                m_phase = 9;
+            }
+            else
+            {
+                e.Commit(ind2);
+                m_child = new_ref<ns_flow_node>(GetParser(), m_env, ind2, EContext::BLOCK_IN);
+                m_phase = 3;
+            }
+        }
         Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
         m_result.code = Result::MORE_DATA;
         return;
