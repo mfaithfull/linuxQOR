@@ -83,26 +83,12 @@ namespace
     //1 = the content line at offset off starts a map entry: the '?'
     //explicit indicator followed by white/EOL/EOS, or a c-mapping-value
     //':' (followed by white/EOL/EOS) on the rest of the line with quoted
-    //spans skipped (the env's line-scoped scan). 0 = no, -1 = more data.
-    //Nothing consumed.
+    //spans and comments skipped. 0 = no, -1 = more data. Nothing consumed.
+    //The env's line-scan owns the whole decision ('?' shape included): a
+    //duplicated '?' check here diverged from it for '?content' plain keys.
     int MapEntryAt(YamlEnv& e, size_t off)
     {
-        e.Ensure(off + 2);
-        if(off < e.ViewSize() && charclass::c_mapping_key(e.At(off)))
-        {
-            if(off + 1 >= e.ViewSize())
-            {
-                return e.AtEnd() ? 1 : -1;   //'?' at EOS: explicit empty key
-            }
-            const uint32_t nxt = e.At(off + 1);
-            if(YamlEnv::IsSpace(nxt) || YamlEnv::IsEol(nxt))
-            {
-                return 1;
-            }
-            return 0;   //'?content': plain content, not the indicator
-        }
-        const int colon = e.PeekKeyColon(off);
-        return colon;
+        return e.PeekKeyColon(off);
     }
 
     //1 = the line at offset off carries only c-ns-properties tokens (the

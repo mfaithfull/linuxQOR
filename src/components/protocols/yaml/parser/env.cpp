@@ -334,13 +334,13 @@ int YamlEnv::PeekDashSpace(size_t n)
     return (IsSpace(nxt) || IsEol(nxt)) ? 1 : 0;
 }
 
-    int YamlEnv::PeekKeyColon(size_t n)
-    {
-        size_t i = n;
-        //Flow nesting depth: a ':' inside a flow collection is not the
-        //block mapping-value indicator, and an unclosed flow continues the
-        //key across line breaks.
-        int flowDepth = 0;
+int YamlEnv::PeekKeyColon(size_t n)
+{
+    size_t i = n;
+    //Flow nesting depth: a ':' inside a flow collection is not the
+    //block mapping-value indicator, and an unclosed flow continues the
+    //key across line breaks.
+    int flowDepth = 0;
     if(ViewSize() < i + 1)
     {
         if(!Ensure(i + 1) && !IsEOS())
@@ -362,33 +362,16 @@ int YamlEnv::PeekDashSpace(size_t n)
             }
             if(ViewSize() < i + 2)
             {
-                return 0; //'?' at EOS with nothing after it
+                return 1; //'?' at EOS: explicit empty-key entry
             }
         }
         const uint32_t nxt = At(i + 1);
         if(IsSpace(nxt) || IsEol(nxt))
         {
-            ++i;
-            for(;;)
-            {
-                if(i >= ViewSize())
-                {
-                    if(!Ensure(i + 1) && !IsEOS())
-                    {
-                        return -1;
-                    }
-                    if(i >= ViewSize())
-                    {
-                        return 0;
-                    }
-                }
-                if(!IsSpace(At(i)))
-                {
-                    break;
-                }
-                ++i;
-            }
+            return 1; //c-mapping-key shape: the line opens a map entry
         }
+        //'?content': ns-plain-first lets '?' start a plain scalar; fall
+        //through to the line scan for that key's ':' colon.
     }
     for(;;)
     {
@@ -515,6 +498,44 @@ int YamlEnv::PeekDashSpace(size_t n)
                 ++i;
             }
             continue;
+        }
+        if(c == '#')
+        {
+            //c-nb-comment-text: '#' at line start or after s-white runs to
+            //the line break. A block implicit key cannot reach past it, so
+            //at flow depth 0 a comment start ends the search. Inside an
+            //open flow the comment dies at the break and the flow line
+            //continues. '#' glued to ns-char text is plain-scalar content
+            //and keeps scanning.
+            if(!PeekCommentStart(i))
+            {
+                ++i;
+                continue;
+            }
+            if(flowDepth == 0)
+            {
+                return 0;
+            }
+            for(;;)
+            {
+                if(i >= ViewSize())
+                {
+                    if(!Ensure(i + 1) && !IsEOS())
+                    {
+                        return -1;
+                    }
+                    if(i >= ViewSize())
+                    {
+                        return 0; //comment runs to EOS: no key colon follows
+                    }
+                }
+                if(IsEol(At(i)))
+                {
+                    break;
+                }
+                ++i;
+            }
+            continue; //the outer loop crosses the break (flowDepth > 0)
         }
         if(c == ':' && flowDepth == 0)
         {

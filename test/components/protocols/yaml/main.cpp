@@ -271,6 +271,17 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_g_compact_seq.yaml",         "ns-l-compact-sequence at the key column", "parse", "mapping" },
     { "yaml_g_compact_map.yaml",         "ns-l-compact-mapping inside sequence entries", "parse", "sequence" },
     { "yaml_g_compact_seqvalue.yaml",    "compact sequence as compact mapping value", "parse", "sequence" },
+    //PeekKeyColon probe cluster (env line-scan vs the grammar's key/colon
+    //productions: quoted keys with escaped quotes/colons, '#' comment
+    //starts mid-peek, flow-depth colon handling):
+    { "yaml_g_pkcol_quoted_escapes.yaml","quoted block keys with escaped quotes/backslashes and colons", "parse", "mapping" },
+    { "yaml_g_pkcol_comment_scalar.yaml","bare scalar followed by '# comment:' run (no key colon)", "parse", "string" },
+    { "yaml_g_pkcol_comment_after_key.yaml","colon-bearing trailing comment on a real entry", "parse", "mapping" },
+    { "yaml_g_pkcol_flow_key.yaml",      "flow sequence/mapping as implicit block map key", "parse", "mapping" },
+    { "yaml_g_pkcol_url_scalar.yaml",    "':' not space-followed stays plain scalar text", "parse", "string" },
+    { "yaml_g_pkcol_flow_comment.yaml",  "colon-bearing comment inside a multi-line flow value", "parse", "mapping" },
+    { "yaml_g_pkcol_flow_key_break.yaml","line break inside an implicit flow key at block root (reject)", "error", "-" },
+    { "yaml_g_pkcol_question_plain.yaml","'?content' plain implicit key (ns-plain-first '?' lookahead)", "parse", "mapping" },
     //Document stream cluster (LandDocumentLayer / stream fixtures):
     { "yaml_g_doc_stream_single.yaml",   "single-document stream, no markers", "parse", "mapping" },
     { "yaml_g_doc_stream_two.yaml",      "two-document '---' stream, last node wins", "parse", "mapping" },

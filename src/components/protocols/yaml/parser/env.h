@@ -59,7 +59,9 @@ namespace qor { namespace protocols { namespace yaml {
         //return 1 yes, 0 no, -1 more data needed (not EOS)
         int PeekDocMarker(size_t n);
         int PeekDashSpace(size_t n);
-        int PeekKeyColon(size_t n);           //':' + space/EOL/end on the line from n, quotes skipped
+        int PeekKeyColon(size_t n);           //line opens a map entry: '?' shape, or ':' + space/EOL/end
+                                              //from n with quotes/flow spans skipped; a comment start
+                                              //(# after white/EOL, no flow open) ends the line
         //b-break as one unit at view offset n: 2 for CRLF, 1 for a lone CR or
         //LF, 0 when the item at n is not a break, -1 when more data is needed
         //to decide (check AtEnd() to tell EOS from a starved ring).
