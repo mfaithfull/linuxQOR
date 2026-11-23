@@ -12,6 +12,7 @@ Type: Plan
 Title: "Write the game engine"
 Parent: "../plan.md"      # path relative to this file; empty at the root
 Level: 1                  # root = 0; a child is its parent Level + 1
+Cursor: 0                 # 0-based index into Items of the next not-yet-executed item
 Items:
   - Title: Write the engine core
     Status: Planning
@@ -23,6 +24,8 @@ Items:
 ```
 
 `Content:` is always a path pointer. It is empty while an item is unrefined and never inlines a plan.
+
+`Cursor:` is execution state, written at creation as `0` and never inferred. An executor bumps it to the index of the next item it has not closed - after an item's action completes and its stop condition prints, and for a child item, after its whole subtree is executed - so an interrupted session resumes at the right item without re-reading executed work. `Status:` stays planning state; `Cursor:` counts executed items, so the plan is executed when `Cursor:` equals the item count. The body `## Resume` line narrates the same point in prose.
 
 ## Statuses
 
