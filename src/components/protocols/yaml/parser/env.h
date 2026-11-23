@@ -192,7 +192,7 @@ namespace qor { namespace protocols { namespace yaml {
         //productions under the 1.x-with-warning policy (parser/states/
         //directives.{h,cpp}); the root value state stamps it onto the
         //document root of the object model (states/value.cpp). Reset
-        //per document (parser/states/document.cpp).
+        //per document (parser/states/document/stream/l_yaml_stream.cpp).
         struct YamlVersion
         {
             size_t m_major{0};
@@ -202,7 +202,7 @@ namespace qor { namespace protocols { namespace yaml {
         };
 
         //Block scalar header results (c-b-block-header, parser/states/
-        //block_scalars.{h,cpp}): the c-indentation-indicator digit (0 = no
+        //blocks/scalar/header/): the c-indentation-indicator digit (0 = no
         //indicator, auto-detect the content indent from the first content
         //line) and the c-chomping-indicator mode (-1 STRIP, 0 CLIP, +1
         //KEEP), alongside the parent indentation recorded by the header

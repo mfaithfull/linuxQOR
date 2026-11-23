@@ -32,7 +32,7 @@ namespace qor { namespace protocols { namespace yaml {
     //the RootDoc slot: stamp the document-scoped %YAML version onto the
     //root node (before the next PushDocSlot resets the directive frame)
     //and push it onto the parser's node stack. Shared by the stream
-    //production (parser/states/document.cpp) and the root value state's
+    //production (parser/states/document/stream/l_yaml_stream.cpp) and the root value state's
     //empty-stream fallback (states/value.cpp).
     inline ref_of<DocumentNode>::type MakeDocumentNode(Parser* parser, YamlEnv& e)
     {

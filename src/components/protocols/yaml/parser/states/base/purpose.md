@@ -7,4 +7,12 @@ every moved class already derives from the base that provides its shared
 behaviour.
 
 Current bases: CharRunProbeBase (greedy character-run and white-run scanning
-through the YamlEnv lookahead view).
+through the YamlEnv lookahead view); TagHandleProbeBase (c-tag-handle shape
+match, derived from CharRunProbeBase); TextAccumulatorBase (scalar text
+accumulator pointer, blank-line count, and fold-text append shared by the
+flow-quoted and block-scalar chains); IndentShapeProbeBase (s-indent scan,
+block map-entry shape, and properties-only-line peek shared by the document
+and block-collection frames); PropertyStashBase (pending tag/anchor captured
+at collection-frame open and restored before the finish attach);
+MapPairFrameBase (pair/capture refs, key-text extraction, and the capture and
+own MapPair slot push shared by the flow and block map-entry classes).

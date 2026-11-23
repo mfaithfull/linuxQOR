@@ -9,6 +9,7 @@
 #include "src/qor/flyers/log/debug.h"
 
 #include "value.h"
+#include "document/stream/l_yaml_stream.h"
 #include "../nodes/document.h"
 
 //Streaming root per D6/D7: one l-yaml-stream (grammar section 9) over the

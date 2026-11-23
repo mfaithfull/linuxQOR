@@ -1,0 +1,32 @@
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+
+#ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_FLOW_MAPPING_ENTRY_C_NS_FLOW_MAP_ADJACENT_VALUE
+#define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_FLOW_MAPPING_ENTRY_C_NS_FLOW_MAP_ADJACENT_VALUE
+
+#include "../../../../tokens.h"
+#include "../../../../env.h"
+#include "../../../structure/context.h"
+#include "flow_value_chain_base.h"
+
+namespace qor { namespace protocols { namespace yaml {
+
+    //c-ns-flow-map-adjacent-value(n,c) ::= c-mapping-value
+    //   ( ( s-separate(n,c)? ns-flow-node(n,c) ) | e-node )
+    //Consumer: ':' (the JSON key form, no plain-safe lookahead), then the
+    //optional separator plus value node unless the close or a collect entry
+    //follows, in which case the empty node. No slot of its own.
+    class qor_pp_module_interface(QOR_YAML) c_ns_flow_map_adjacent_value final : public ParserState, public FlowValueChainBase
+    {
+    public:
+        c_ns_flow_map_adjacent_value(Parser* parser, YamlEnv* env, size_t n, EContext ctx);
+        virtual ~c_ns_flow_map_adjacent_value() noexcept;
+
+    private:
+        void Run();
+        bool ConsumeMappingValue(YamlEnv& e) override;
+    };
+
+}}} //qor::protocols::yaml
+
+#endif//QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_FLOW_MAPPING_ENTRY_C_NS_FLOW_MAP_ADJACENT_VALUE

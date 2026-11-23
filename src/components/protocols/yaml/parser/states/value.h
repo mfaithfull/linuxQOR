@@ -4,8 +4,8 @@
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_VALUE
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_VALUE
 
+#include "../env.h"
 #include "../tokens.h"
-#include "document.h"
 
 namespace qor { namespace protocols { namespace yaml {
 

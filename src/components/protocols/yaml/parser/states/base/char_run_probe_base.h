@@ -23,6 +23,9 @@ namespace qor { namespace protocols { namespace yaml {
         //Greedy s-white run length peeked at the current position. SIZE_MAX =
         //starved ring (more data); EOS terminates the run.
         static size_t WsRunLen(YamlEnv& e);
+
+        //Greedy committed s-white run; stops at the first non-white item.
+        static void ConsumeWhiteRun(YamlEnv& e);
     };
 
 }}} //qor::protocols::yaml

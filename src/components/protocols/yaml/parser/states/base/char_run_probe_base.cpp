@@ -44,4 +44,21 @@ size_t CharRunProbeBase::WsRunLen(YamlEnv& e)
     }
 }
 
+void CharRunProbeBase::ConsumeWhiteRun(YamlEnv& e)
+{
+    for(;;)
+    {
+        e.Ensure(1);
+        if(e.ViewSize() == 0)
+        {
+            return;
+        }
+        if(!charclass::s_white(e.At(0)))
+        {
+            return;
+        }
+        e.Commit(1);
+    }
+}
+
 }}} //qor::protocols::yaml
