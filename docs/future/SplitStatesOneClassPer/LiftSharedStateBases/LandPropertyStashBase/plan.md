@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the property stash base"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Add PropertyStashBase source pair and CMake entry
     Status: Atomic
@@ -26,6 +26,10 @@ Slug: `LandPropertyStashBase` - from "Land the property stash base"; `the` is dr
 ## Goal
 
 Introduce `PropertyStashBase` for the pending tag and anchor members that flow and block collection frames repeatedly stash and restore.
+
+## Resume
+
+All 4 items landed 23 Nov; plan complete. `states/base/property_stash_base.{h,cpp}` owns protected `m_pendingTag`/`m_pendingAnchor` plus `StashProps`/`RestoreProps` composing with `YamlEnv::m_props` (no property-application duplication). `c_flow_sequence`, `c_flow_mapping`, `ns_l_compact_sequence`, and `ns_l_compact_mapping` derive `PropertyStashBase`; their class-local pending members deleted; the four inline stash/restore pairs replaced by base calls. Gate green `Covered: 202/202` exit 0.
 
 ## Context
 

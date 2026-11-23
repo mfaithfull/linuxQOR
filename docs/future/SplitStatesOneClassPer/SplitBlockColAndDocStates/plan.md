@@ -3,7 +3,7 @@ Type: Plan
 Title: "Split the block collection and document states"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Land block collection and document bases
     Status: Refined

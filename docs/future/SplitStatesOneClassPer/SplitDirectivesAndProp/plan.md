@@ -3,7 +3,7 @@ Type: Plan
 Title: "Split the directive and property states"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Land directive helper bases
     Status: Refined
@@ -28,6 +28,10 @@ Items:
 # SplitDirectivesAndProp
 
 Slug: `SplitDirectivesAndProp` - from "Split the directive and property states"; `the` is dropped and the remainder is PascalCased to 22 chars.
+
+## Resume
+
+All 6 items landed 23 Nov; plan complete. `directives.{h,cpp}` and `tagprops.{h,cpp}` deleted and removed from `CMakeLists.txt`; the 14 directive classes now sit in `states/directives/entry/` (4), `directives/yamlversion/` (2), `directives/tagdirective/` (5), `directives/tagprefix/` (3), and the 8 property classes in `states/properties/anchor/` (3) and `properties/tag/` (5, plus folder-local `TagPropertyProbeBase`). Helper bases landed first: `DirectiveVersionProbeBase` in `states/base/`, `AnchorPropertyProbeBase` in `states/properties/`, `TagPropertyProbeBase` folder-local in `properties/tag/`. Gate green `Covered: 202/202` exit 0 after each folder. Next in the root plan: `SplitFlowScalarStates`.
 
 ## Goal
 

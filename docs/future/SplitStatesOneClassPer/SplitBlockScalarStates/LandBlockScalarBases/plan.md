@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land block scalar bases"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Add block scalar purposes, echomp, and blank-line base source pair and CMake entry
     Status: Atomic
@@ -22,6 +22,10 @@ Items:
 # LandBlockScalarBases
 
 Slug: `LandBlockScalarBases` - from "Land block scalar bases"; PascalCased to 20 chars.
+
+## Resume
+
+All 4 items landed 23 Nov; plan complete. Purpose.md written for `states/blocks/{,scalar/,scalar/{header,chomped,literal,folded,spaced,lines}}`. `EChomp` moved to `states/blocks/scalar/header/echomp.h` (header-only; `block_scalars.h` now includes it). Bases in place and compiled, unused until the class moves: `BlockBlankLineProbeBase` (`EmptyBlockLineAt`, `EmptyBlockLineOffAt`, `ScanBlankLinesAt`, `ConsumeBlankBlockLine`), `BlockScalarLineShapeBase` (`ColumnShapeAt` + `LiteralLineAt`/`FoldedLineAt`/`SpacedLineAt`), and `ScalarLineTextBase` over `TextAccumulatorBase` (`ProbeIndentChar`, `AppendNbRunToText`) in `states/base/`; `ChompedEmptyTailBase` folder-local to `scalar/chomped/` (`EmptyTailPhase`, `TrailCommentStartAt`, `CommentLineAt`) deriving over `BlockBlankLineProbeBase`; `BlockScalarContentFrameBase` in `states/base/` over `BlockBlankLineProbeBase` (`ScanContentStart` auto-detect, `ChompMode`, `FinalizeStringNode`, private `DetectLineAt`/`SpaceRunAt`). The old `block_scalars.cpp` anon helpers stay until their last user moves (Decision 8: behaviour frozen). Gate green `Covered: 202/202` exit 0. Next: SplitBlockScalarStates move items.
 
 ## Goal
 

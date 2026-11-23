@@ -3,7 +3,7 @@ Type: Plan
 Title: "Split the block scalar states"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Land block scalar bases
     Status: Refined
@@ -25,6 +25,10 @@ Items:
 # SplitBlockScalarStates
 
 Slug: `SplitBlockScalarStates` - from "Split the block scalar states"; `the` is dropped and the remainder is PascalCased to 20 chars.
+
+## Resume
+
+Items 2-5 landed 23 Nov (each group gate green `Covered: 202/202` exit 0). Header/chomped pairs sit in `states/blocks/scalar/header/` and `chomped/` (chomped classes derive from `ChompedEmptyTailBase`). Literal pairs sit in `states/blocks/scalar/literal/`: `l_nb_literal_text` derives `ScalarLineTextBase` + `BlockBlankLineProbeBase`, `l_literal_content` derives `BlockScalarContentFrameBase` + `BlockScalarLineShapeBase` (uses `ScanContentStart`/`ChompMode`/`FinalizeStringNode`), `b_nb_literal_next` stays on `TextAccumulatorBase`. Spaced pairs sit in `states/blocks/scalar/spaced/`: `s_nb_spaced_text` on `ScalarLineTextBase`, `b_l_spaced` on `TextAccumulatorBase` + `BlockBlankLineProbeBase` (`ConsumeBlankBlockLine`), `l_nb_spaced_lines` also on `BlockScalarLineShapeBase`. Folded pairs sit in `states/blocks/scalar/folded/` (`s_nb_folded_text` on `ScalarLineTextBase` via `ProbeIndentChar`/`AppendNbRunToText`, `l_nb_folded_lines` on `TextAccumulatorBase` + `BlockBlankLineProbeBase` + `BlockScalarLineShapeBase` with `m_blanks` from the accumulator base); lines pairs sit in `states/blocks/scalar/lines/` (`l_nb_same_lines` blank loop via `ConsumeBlankBlockLine(e,n,true,m_text)`; `l_nb_diff_lines` uses inherited `ScanBlankLinesAt`/`FoldedLineAt`/`SpacedLineAt`). Item 5: `l_folded_content` moved to `folded/l_folded_content.{h,cpp}` on `BlockScalarContentFrameBase` + `BlockScalarLineShapeBase`; `block_scalars.{h,cpp}` deleted (anon helpers went with their last users; `EmptyBlockLineAt` deleted in item 4); the `parser/states/block_scalars.cpp` CMake line removed and `folded/l_folded_content.cpp` added; `block_collections.h` now includes `../tokens.h` + `../env.h` (the `ParserState` provider that `block_scalars.h` used to carry); `block_collections.cpp` and `document.cpp` include `blocks/scalar/folded/l_folded_content.h` directly; the `parser/env.h` path comment points at `parser/states/blocks/scalar/header/`. Final gate green `Covered: 202/202` exit 0. Plan complete.
 
 ## Goal
 

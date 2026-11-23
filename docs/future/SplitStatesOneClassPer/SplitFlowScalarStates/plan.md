@@ -3,7 +3,7 @@ Type: Plan
 Title: "Split the flow scalar states"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Land flow helper bases
     Status: Refined
@@ -31,6 +31,10 @@ Items:
 # SplitFlowScalarStates
 
 Slug: `SplitFlowScalarStates` - from "Split the flow scalar states"; `the` is dropped and the remainder is PascalCased to 19 chars.
+
+## Resume
+
+All 7 items landed 23 Nov; plan complete. `flow_quoted.{h,cpp}` deleted and removed from `CMakeLists.txt`; its 31 classes now sit in `states/flow/empty/` (2), `states/flow/quoted/escape/` (4), `states/flow/quoted/double/` (5), `states/flow/quoted/single/` (6 + folder-local `SingleQuotedFrameBase`), `states/flow/quoted/scalar/` (4), `states/flow/plain/safe/` (5), `states/flow/plain/line/` (5). All anon helpers deleted: fold/blank/verbatim helpers on `FlowLineFoldProbeBase`, plain-safe guards and run on `PlainSafeProbeBase`, `PlainContinuesNextLine` kept as a private static of `ns_plain_multi_line`. Dead `flow_quoted.h` includes removed from `flow_collections.h` and `block_collections.h`; `flow_collections.cpp` gained direct scalar/plain includes. Gate green `Covered: 202/202` exit 0 after each folder. Next in the root plan: `SplitFlowCollections`.
 
 ## Goal
 

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the text accumulator base"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Add TextAccumulatorBase source pair and CMake entry
     Status: Atomic
@@ -26,6 +26,17 @@ Slug: `LandTextAccumulatorBase` - from "Land the text accumulator base"; `the` i
 ## Goal
 
 Introduce `TextAccumulatorBase` for scalar text ownership and blank/fold append behaviour before the flow-scalar and block-scalar splits, so scalar classes do not copy text-accumulation machinery into their new files.
+
+## Resume
+
+All 4 items landed; plan complete.
+
+1. `base/text_accumulator_base.{h,cpp}` created: `TextAccumulatorBase` mixin (not `ParserState`-derived) with protected `std::string* m_text`, `size_t m_blanks{0}`, protected ctor `TextAccumulatorBase(std::string*)`, and member `AppendFoldText(size_t blanks)` (space for zero blanks, one `'\n'` per blank). CMakeLists entry added; purpose.md row added.
+2. All 22 flow-quoted pointer-holder classes in `flow_quoted.{h,cpp}` (`nb_double_char` .. `ns_plain_multi_line`) now `final : public ParserState, public TextAccumulatorBase`; their `m_text`/`m_blanks` members removed; ctors initialize the base (`ParserState(parser), TextAccumulatorBase(text), ...`). The TU-local static `AppendFoldText` and the inline fold loop in `s_double_break` replaced by the base call. The value-owning owners (`c_double_quoted`, `c_single_quoted`, `ns_plain`) keep their own `std::string m_text` buffers untouched.
+3. All 12 block-scalar pointer holders in `block_scalars.{h,cpp}` converted the same way (including the dead `m_blanks` members of `l_nb_folded_lines`/`l_nb_spaced_lines` lifted to the base); the inline fold loop in `l_nb_folded_lines` replaced by `AppendFoldText(m_blanks)`. `l_literal_content`/`l_folded_content` keep their value buffers.
+4. Gate green after `cmake -B cmakebuild` + build: `Covered: 202/202`, exit 0 (run from `cmakebuild/test/components/protocols/yaml/Debug`).
+
+Gate CWD note: `QORTestYAML.exe` must run from its own Debug directory (relative fixture paths); wrong CWD reproduces false failures (CreateFileA err=3). Also: do not pipe `cmake --build` output through a capped background-process monitor — the pipe backpressure stalls msbuild; redirect to a file instead.
 
 ## Context
 

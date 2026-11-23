@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the indent shape probe base"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Add IndentShapeProbeBase source pair and CMake entry
     Status: Atomic
@@ -26,6 +26,10 @@ Slug: `LandIndentShapeProbeBase` - from "Land the indent shape probe base"; `the
 ## Goal
 
 Introduce `IndentShapeProbeBase` for the block indentation and map-entry shape probes shared by document and block-collection frame classes.
+
+## Resume
+
+All 4 items landed 23 Nov; plan complete. `states/base/indent_shape_probe_base.{h,cpp}` owns protected statics `ScanIndent`, `MapEntryAt`, and the reconciled `PropsOnlyLineAt` (the two copies were functionally identical; the charclass-predicate form was kept). `l_bare_document`, `ns_l_compact_sequence`, `seq_space`, and `ns_l_compact_mapping` derive `ParserState, IndentShapeProbeBase`; the TU-local composite free probes in block_collections moved into `CollectionProbes : IndentShapeProbeBase`; all TU-local `ScanIndent`/`MapEntryAt`/`PropsOnlyLine*` copies deleted; `DotsMarkerAt` left document-only. Gate green `Covered: 202/202` exit 0.
 
 ## Context
 

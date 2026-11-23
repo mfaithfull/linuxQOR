@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land property helper bases"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Add property purposes and AnchorPropertyProbeBase source pair and CMake entry
     Status: Atomic

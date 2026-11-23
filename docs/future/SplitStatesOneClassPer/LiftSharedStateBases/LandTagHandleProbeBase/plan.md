@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the tag-handle probe base"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Add TagHandleProbeBase source pair and CMake entry
     Status: Atomic
@@ -26,6 +26,10 @@ Slug: `LandTagHandleProbeBase` - from "Land the tag-handle probe base"; `the` is
 ## Goal
 
 Introduce `TagHandleProbeBase` as the shared tag-handle scanner above `CharRunProbeBase`, then remove duplicated tag-handle and namespace suffix logic from directive and tag property translation units.
+
+## Resume
+
+Items 1-4 landed 23 Nov 2026: item 1 `base/tag_handle_probe_base.{h,cpp}` (`TagHandleProbeBase : CharRunProbeBase`, protected static `TagHandleAt`) with the `CMakeLists.txt` entry and `purpose.md` row; item 2 directive users (`l_directive`/`ns_tag_directive`/`c_tag_handle` derive `TagHandleProbeBase`; the TU-local `DirectiveProbes::TagHandleAt` deleted, call sites resolve through the base); item 3 tag property users (`PropertyProbes` derives `TagHandleProbeBase`; the TU-local copy deleted; `ShorthandTagAt` resolves through the base); item 4 gate green `Covered: 202/202` exit 0. Note for future gates: `QORTestYAML.exe` resolves fixture paths relative to its own directory - run it with the exe directory as the working directory. Plan complete.
 
 ## Context
 

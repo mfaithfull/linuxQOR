@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the structure helper bases"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Add structure folder purposes and context header
     Status: Atomic
@@ -32,6 +32,10 @@ Slug: `LandStructureHelperBases` - from "Land the structure helper bases"; `the`
 ## Goal
 
 Land the header-only structure context and the helper bases needed by the section-6 structure classes before moving any `foundational` state class into a `structure/` folder.
+
+## Resume
+
+All 6 items landed 23 Nov; plan complete. `states/structure/` with `purpose.md` + `context.h` (`EContext` moved out of `foundational.h`, which now includes `structure/context.h`) and purpose.md in `indent/`, `linebreak/`, `separator/`, `comment/`. Bases: `base/exact_space_run_base.{h,cpp}` (protected `m_n`/`m_done` + `ConsumeExactSpaces(e, label)`, exact-space loop semantics preserved); `structure/linebreak/blank_line_probe_base.{h,cpp}` (static `ConsumeBlankLines` verbatim); `base/comment_line_probe_base.{h,cpp}` (static `CommentLineUnit` verbatim); `structure/separator/separator_lines_phase_base.{h,cpp}` (instance `SeparateLinesPhase(e)` composing the other three bases, phase state in members). All four `.cpp` in `CMakeLists.txt`. Gate green `Covered: 202/202` exit 0.
 
 ## Context
 

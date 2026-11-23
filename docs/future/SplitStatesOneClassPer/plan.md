@@ -3,7 +3,7 @@ Type: Plan
 Title: "Split YAML parser states to one class per file"
 Parent: ""
 Level: 0
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Lift the shared state bases
     Status: Refined

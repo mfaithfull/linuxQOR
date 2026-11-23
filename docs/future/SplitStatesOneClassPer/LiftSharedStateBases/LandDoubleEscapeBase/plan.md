@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the double escape base"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Add DoubleEscapeFrameBase source pair and CMake entry
     Status: Atomic
@@ -23,6 +23,10 @@ Slug: `LandDoubleEscapeBase` - from "Land the double escape base"; `the` is drop
 ## Goal
 
 Introduce `DoubleEscapeFrameBase` for the repeated double-quoted escape decoder state, while deferring the final flow-quoting folder move to `SplitFlowScalarStates`.
+
+## Resume
+
+All 3 items landed 23 Nov; plan complete. `states/double_escape_frame_base.{h,cpp}` holds the decode tuple plus `DecodeStep`/`RunStep`/`StartsDoubleChar`; the six flow_quoted double-quoted classes derive `ParserState, DoubleEscapeFrameBase` and the TU-local `TryDoubleChar`/`DoubleRun`/`StartsDoubleChar` helpers are deleted. Gate green `Covered: 202/202` exit 0.
 
 ## Context
 

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Split the structure states"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Land the structure helper bases
     Status: Refined
@@ -28,6 +28,10 @@ Items:
 # SplitStructureStates
 
 Slug: `SplitStructureStates` - from "Split the structure states"; `the` is dropped and the remainder is PascalCased to 18 chars.
+
+## Resume
+
+All 6 items landed 22-23 Nov; plan complete. `foundational.{h,cpp}` deleted and removed from `CMakeLists.txt`; the 19 structure classes now sit in `states/structure/indent/` (6 pairs), `structure/linebreak/` (5 pairs + `BlankLineProbeBase`), `structure/separator/` (3 pairs + `SeparatorLinesPhaseBase`), `structure/comment/` (5 pairs), plus `structure/context.h`. Helper bases landed first: `ExactSpaceRunBase`, `BlankLineProbeBase`, `CommentLineProbeBase`, `SeparatorLinesPhaseBase`. Gate green `Covered: 202/202` exit 0 after each folder. Next in the root plan: `SplitDirectivesAndProp`.
 
 ## Goal
 

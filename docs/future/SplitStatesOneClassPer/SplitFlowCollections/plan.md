@@ -3,7 +3,7 @@ Type: Plan
 Title: "Split the flow collection states"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Land flow collection bases
     Status: Refined
@@ -31,6 +31,10 @@ Items:
 # SplitFlowCollections
 
 Slug: `SplitFlowCollections` - from "Split the flow collection states"; `the` is dropped and the remainder is PascalCased to 18 chars.
+
+## Resume
+
+All 6 items landed 23 Nov; plan complete. `flow_collections.{h,cpp}` deleted and removed from `CMakeLists.txt`; the 27 classes now sit in `states/flow/alias/` (1), `flow/sequence/` (4), `flow/node/` (6), `flow/key/` (2), `flow/pair/` (4), `flow/mapping/` (4), `flow/mapping/entry/` (6). `PairAhead` stayed private in `ns_flow_seq_entry.cpp`; `NsPlainSafe` stayed in `c_ns_flow_map_separate_value.cpp`; `InFlowCtx` not lifted. The dead `flow_collections.h` include is gone from `block_collections.h` (only prose comments reference the old TU name). Gate green `Covered: 202/202` exit 0 (re-verified 23 Nov). Next in the root plan: `SplitBlockScalarStates`.
 
 ## Goal
 

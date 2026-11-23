@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the map pair frame base"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Add MapPairFrameBase source pair and CMake entry
     Status: Atomic
@@ -26,6 +26,10 @@ Slug: `LandMapPairFrameBase` - from "Land the map pair frame base"; `the` is dro
 ## Goal
 
 Introduce `MapPairFrameBase` for the pair/capture slot creation and map-pair plumbing repeated by flow mapping entries and block mapping entries.
+
+## Resume
+
+All 4 items landed 23 Nov; plan complete. `states/base/map_pair_frame_base.{h,cpp}` owns protected `m_pair`/`m_capture` refs plus static `PairKeyText`, `StartPair`, `SetPairKeyFromCapture`, and `PushPairSlot`. Flow users converted (`ns_flow_map_explicit_entry`, `ns_flow_map_yaml_key_entry`, `c_ns_flow_map_empty_key_entry`, `c_ns_flow_map_json_key_entry`, `ns_flow_pair_yaml_key_entry`, `c_ns_flow_pair_json_key_entry` derive; local pair/capture refs and key-text helper deleted). Block users converted (`c_l_block_map_explicit_entry`, `ns_l_block_map_implicit_entry` derive; local refs, local `PairKeyText`, and the now-unused `model/string.h`/`model/number.h` includes deleted in both collection TUs). Slot-stack discipline unchanged. Gate green `Covered: 202/202` exit 0.
 
 ## Context
 

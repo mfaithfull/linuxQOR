@@ -3,7 +3,7 @@ Type: Plan
 Title: "Lift the shared state bases"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Land the char-run probe base
     Status: Refined
@@ -35,6 +35,10 @@ Slug: `LiftSharedStateBases` - from "Lift the shared state bases"; `the` is drop
 ## Goal
 
 Replace the duplicated anonymous-namespace probe, stash, accumulator, and slot-plumbing machinery in the existing YAML state translation units with named intermediate base classes before the state classes start moving.
+
+## Resume
+
+All 7 child items landed 23 Nov; plan complete. Bases in place: `CharRunProbeBase`, `TagHandleProbeBase`, `TextAccumulatorBase`, `DoubleEscapeFrameBase`, `IndentShapeProbeBase`, `PropertyStashBase`, `MapPairFrameBase` (see each child plan's Resume). Gate green `Covered: 202/202` exit 0 after each landing. Next in the root plan: `SplitStructureStates`.
 
 ## Context
 

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land block collection and document bases"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Add block folder purposes and shape and indented node bases and CMake entries
     Status: Atomic
@@ -22,6 +22,10 @@ Items:
 # LandBlockColAndDocBases
 
 Slug: `LandBlockColAndDocBases` - from "Land block collection and document bases"; `and` is kept, `collection` and `document` are abbreviated to fit the 24-char cap alongside the parent slug.
+
+## Resume
+
+All 4 items landed 23 Nov; plan complete. `purpose.md` written for `states/blocks/{sequence/,mapping/,mapping/{frame,explicit,implicit}}/` and `states/document/{,affix/,stream/}`. Bases in place and compiled, unused until the class moves: `BlockShapeProbeBase` over `IndentShapeProbeBase` (`DashShapeAt`), `BlockIndentedNodeBase` over it (`ESameKind`/`ENextKind`, `m_kind`/`m_sp`/`m_folded`, `SameLineProbe`, `NextLineProbe`, `PropertyStartAt`, `PropsLineEnds`), `BlockCollectionFrameBase` over `PropertyStashBase` + `BlockShapeProbeBase` (`FrameLineProbe`: the shared sibling-loop doc-marker/indent/column compare and close codes), `BlockMappingEntryBase` over `MapPairFrameBase` (+ `IndentShapeProbeBase` for the `ScanIndent` its verbatim `ExplicitValueAhead` needs; owns `m_map` and the shared `FinishEntry` slot pop), and `DocumentMarkerProbeBase` (`DotsMarkerAt`) in `states/base/`. `final` dropped on `c_l_block_seq_entry`, `seq_space`, `ns_l_compact_sequence`, `ns_l_compact_mapping`, `c_l_block_map_explicit_entry`, `c_l_block_map_explicit_key`, `l_block_map_explicit_value`, `ns_l_block_map_implicit_entry`, `c_l_block_map_implicit_value`, `c_document_end`, `c_forbidden`, `l_yaml_stream`. The `block_collections.cpp`/`document.cpp` anon helper blocks stay until their last user moves (Decision 8: behaviour frozen). Gate green `Covered: 202/202` exit 0. Next: SplitBlockColAndDocStates move item 2 (sequence folder).
 
 ## Goal
 

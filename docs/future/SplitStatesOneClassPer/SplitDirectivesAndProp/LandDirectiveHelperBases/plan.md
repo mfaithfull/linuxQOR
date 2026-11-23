@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land directive helper bases"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 2
 Items:
   - Title: Add directive purposes and DirectiveVersionProbeBase source pair and CMake entry
     Status: Atomic

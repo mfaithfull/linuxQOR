@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land the char-run probe base"
 Parent: "../plan.md"
 Level: 2
-Cursor: 1
+Cursor: 5
 Items:
   - Title: Add CharRunProbeBase folder purpose, source pair, and CMake entry
     Status: Atomic
@@ -32,7 +32,7 @@ Introduce `CharRunProbeBase` as the first shared YAML state base, move all exist
 
 ## Resume
 
-Item 1 landed 23 Nov 2026: `parser/states/base/` with `purpose.md`, `char_run_probe_base.{h,cpp}` (protected statics `RunLenAt`, `WsRunLen`) and the `CMakeLists.txt` entry; regenerate + build clean, gate green `Covered: 202/202` exit 0. Next: item 2, convert directive users and delete the local `RunLenAt` in `directives.cpp`.
+Items 1-5 landed 23 Nov 2026: item 1 `parser/states/base/` with `purpose.md`, `char_run_probe_base.{h,cpp}` and the `CMakeLists.txt` entry; item 2 directive users (10 classes derive `ParserState, CharRunProbeBase`; `TagHandleAt`/`DecValueAt`/`VersionAt` now statics of TU-local `DirectiveProbes : CharRunProbeBase`; local `RunLenAt` deleted); item 3 tag property users (`ns_anchor_name`/`c_verbatim_tag` derive; five composite probes now statics of TU-local `PropertyProbes : CharRunProbeBase`; local `RunLenAt` deleted); item 4 foundational users (`s_line_prefix`, `s_flow_line_prefix`, `l_empty`, `s_flow_folded`, `s_separate_in_line`, `s_separate` derive; `ConsumeWhiteRun` now a base protected static; `SeparateLinesPhase` now a static of TU-local `FoundationalProbes : CharRunProbeBase`; local `WsRunLen` and `ConsumeWhiteRun` deleted); item 5 gate green `Covered: 202/202` exit 0. Plan complete.
 
 ## Context
 

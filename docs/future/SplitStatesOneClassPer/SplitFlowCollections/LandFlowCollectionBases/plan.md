@@ -3,7 +3,7 @@ Type: Plan
 Title: "Land flow collection bases"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Add collection purposes and SeparateStartProbeBase source pair and CMake entry
     Status: Atomic
@@ -25,6 +25,10 @@ Items:
 # LandFlowCollectionBases
 
 Slug: `LandFlowCollectionBases` - from "Land flow collection bases"; PascalCased to 23 chars.
+
+## Resume
+
+All 5 items landed 23 Nov; plan complete. The seven flow collection bases are in place and compiled, unused until the class moves: `SeparateStartProbeBase`, `FlowContentStartProbeBase`, `FlowPropertyAheadProbeBase`, `FlowEntryChainBase`, `FlowCollectionFrameBase` (deriving over `PropertyStashBase`), and `FlowKeyEntryFrameBase` (deriving over `MapPairFrameBase`) in `states/base/`; `FlowValueChainBase` folder-local to `states/flow/mapping/entry/`. Purpose.md written for `states/flow/{alias,sequence,node,key,pair,mapping,mapping/entry}`. `ParserState`/`Parser` come into the yaml namespace via the `parser/tokens.h` using-directives, the established state-header import. The value-chain base .cpp temporarily includes `flow_collections.h` for `ns_flow_node`; swap to `states/flow/node/` when that folder lands. `PairAhead`/`NsPlainSafe` stay private in their single-user classes; `InFlowCtx` not lifted. Gate green `Covered: 202/202` exit 0 after each CMake change. Next: SplitFlowCollections items 1-6 move the 27 classes onto these bases.
 
 ## Goal
 
