@@ -10,7 +10,7 @@
 #include "src/components/data/pipeline/sinks/parsersink/parsersink.h"
 #include "src/components/data/pipeline/filters/unicodetextfilter/textfilter.h"
 #include "src/components/io/pipeline/connectors/fileconnector/fileconnector.h"
-#include "src/components/protocols/yaml/parser/states/_4/value.h"
+#include "src/components/protocols/yaml/parser/states/value.h"
 #include "src/components/protocols/yaml/parser/nodes/document.h"
 #include "src/components/protocols/yaml/model/value.h"
 #include "src/qor/flyers/log/defaultloghandler.h"

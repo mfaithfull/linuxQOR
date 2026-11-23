@@ -1,11 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
 
-#ifndef QOR_PP_H_PROTOCOLS_YAML_PARSER_VALUE
-#define QOR_PP_H_PROTOCOLS_YAML_PARSER_VALUE
+#ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_VALUE
+#define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_VALUE
 
-#include "../../tokens.h"
-#include "../document.h"
+#include "../tokens.h"
+#include "document.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
@@ -40,4 +40,4 @@ namespace qor { namespace protocols { namespace yaml {
 
 }}} //qor::protocols::yaml
 
-#endif//QOR_PP_H_PROTOCOLS_YAML_PARSER_VALUE
+#endif//QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_VALUE

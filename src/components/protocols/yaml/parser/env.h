@@ -191,7 +191,7 @@ namespace qor { namespace protocols { namespace yaml {
         //Version-directive storage: filled by the %YAML directive
         //productions under the 1.x-with-warning policy (parser/states/
         //directives.{h,cpp}); the root value state stamps it onto the
-        //document root of the object model (states/_4/value.cpp). Reset
+        //document root of the object model (states/value.cpp). Reset
         //per document (parser/states/document.cpp).
         struct YamlVersion
         {
@@ -235,7 +235,7 @@ namespace qor { namespace protocols { namespace yaml {
         //l-yaml-stream reads it at each document completion and emits one
         //DocumentNode per document onto the parser's node stack (the
         //emission helper is parser/nodes/document.h). m_docCount counts the
-        //emitted documents: the root value state (states/_4/value.cpp) uses
+        //emitted documents: the root value state (states/value.cpp) uses
         //it to add the null-document fallback only for a document-less
         //stream. Both are stream-scoped: deliberately NOT part of the
         //per-document reset.

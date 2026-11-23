@@ -1,0 +1,30 @@
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+
+#ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BASE_CHAR_RUN_PROBE_BASE
+#define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BASE_CHAR_RUN_PROBE_BASE
+
+#include "../../env.h"
+
+namespace qor { namespace protocols { namespace yaml {
+
+    //Cross-folder base owning the greedy character-run scanners duplicated as
+    //TU-local helpers (LiftSharedStateBases: directives, tagprops, foundational).
+    class qor_pp_module_interface(QOR_YAML) CharRunProbeBase
+    {
+    protected:
+        CharRunProbeBase() = default;
+        ~CharRunProbeBase() = default;
+
+        //Greedy run length of pred() items starting at view offset off. SIZE_MAX
+        //= starved ring (more data); EOS terminates the run.
+        static size_t RunLenAt(YamlEnv& e, size_t off, bool (*pred)(uint32_t));
+
+        //Greedy s-white run length peeked at the current position. SIZE_MAX =
+        //starved ring (more data); EOS terminates the run.
+        static size_t WsRunLen(YamlEnv& e);
+    };
+
+}}} //qor::protocols::yaml
+
+#endif//QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BASE_CHAR_RUN_PROBE_BASE

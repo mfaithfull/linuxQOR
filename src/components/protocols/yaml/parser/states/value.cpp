@@ -9,7 +9,7 @@
 #include "src/qor/flyers/log/debug.h"
 
 #include "value.h"
-#include "../../nodes/document.h"
+#include "../nodes/document.h"
 
 //Streaming root per D6/D7: one l-yaml-stream (grammar section 9) over the
 //shared YamlEnv consumes the whole code point buffer. The stream completes

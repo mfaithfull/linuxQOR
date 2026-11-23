@@ -11,7 +11,8 @@ parser/states/flow_collections.cpp
 parser/states/block_scalars.cpp
 parser/states/block_collections.cpp
 parser/states/document.cpp
-parser/states/_4/value.cpp)
+parser/states/value.cpp
+parser/states/base/char_run_probe_base.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
