@@ -44,6 +44,17 @@ The Memory Bank consists of markdown files in the memory-bank folder
      into `tmp/` is not versioned, findable, or durable.
    - Format is specified in `docs/agent/TOOL-FORMAT.md`
 
+## Source doc links
+
+When modifying any file under `src/`:
+- If it has no `// doc: docs/src/<path>/<name>.md` line after the license
+  header, add one. The path mirrors the source path; the doc may not exist yet.
+- If that doc exists, read it before editing, and update it in the same change
+  if the contract it records changes.
+
+Do not retrofit files you are not editing. Details: `memory-bank/codingConventions.md`
+(## Comments); what the docs may contain: `docs/src/README.md`.
+
 ## Memory Bank Updates
 
 Memory Bank updates occur when:

@@ -34,6 +34,12 @@ See `memory-bank/systemPatterns.md` for the layering rules. In short: `src/confi
 
 ## Comments
  - When writing a comment into a source file you never extend an existing comment. Old comments must be removed to prevent distraction by stale information. More than 2 lines is not a comment it belongs in documentation. Source code is not a log of work.
+ - Anything longer than a comment belongs in the shadow doc tree: `docs/src/<path>/<name>.md` for `src/<path>/<name>.<ext>`. The association is a link comment placed after the license header and before the include guard:
+   ```cpp
+   // doc: docs/src/qor/flyers/error/errorbase.md
+   ```
+   The path is derived mechanically from the source path; add the link whenever you edit a file that lacks it, and never rewrite one you are not editing. A missing doc means no contract is recorded, not that none applies.
+ - Before editing a source file, read its doc if one exists. When an edit changes the contract the doc records, update the doc in the same change; a doc that contradicts the code is worse than no doc.
 
 ## Module interface
 
