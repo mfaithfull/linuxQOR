@@ -74,19 +74,6 @@ parser/states/blocks/scalar/folded/l_folded_content.cpp
 parser/states/blocks/scalar/lines/l_nb_same_lines.cpp
 parser/states/blocks/scalar/lines/l_nb_diff_lines.cpp
 parser/states/directives/entry/l_directive.cpp
-parser/states/directives/entry/ns_reserved_directive.cpp
-parser/states/directives/entry/ns_directive_name.cpp
-parser/states/directives/entry/ns_directive_parameter.cpp
- parser/states/directives/yamlversion/ns_yaml_directive.cpp
- parser/states/directives/yamlversion/ns_yaml_version.cpp
- parser/states/directives/tagdirective/ns_tag_directive.cpp
- parser/states/directives/tagdirective/c_tag_handle.cpp
- parser/states/directives/tagdirective/c_primary_tag_handle.cpp
- parser/states/directives/tagdirective/c_secondary_tag_handle.cpp
- parser/states/directives/tagdirective/c_named_tag_handle.cpp
- parser/states/directives/tagprefix/ns_tag_prefix.cpp
- parser/states/directives/tagprefix/c_ns_local_tag_prefix.cpp
- parser/states/directives/tagprefix/ns_global_tag_prefix.cpp
  parser/states/structure/linebreak/blank_line_probe_base.cpp
  parser/states/structure/linebreak/l_empty.cpp
  parser/states/structure/linebreak/b_as_space.cpp
