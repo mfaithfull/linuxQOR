@@ -26,4 +26,7 @@ index:
   - UseWhen: "queue the QOR lib targets a commit touched into docs/raw/pending.md - the post-commit hook's queue half - and prove the exclusion guard: docs/wiki/, docs/raw/, docs/future/, docs/archive/ and wiki:-prefixed subjects enqueue nothing"
     Scope: "one commit's diff mapped through the set(target qor_*) declarations in src/; appends added_by: hook entries to <RawRoot>/pending.md, deduped against the queue"
     File: "tools/wiki-enqueue/tool.md"
+  - UseWhen: "enforce the doc-link convention at commit time - check the staged src/ sources for their // doc: line (MISSING/MISMATCH/DUPLICATE block the commit), or -Fix the worktree copies and name what to re-stage"
+    Scope: "staged files read from the index and named worktree files under src/ (.c .cpp .h .hh .hpp .inl); the .git/hooks/pre-commit hook exits on the verdict"
+    File: "tools/doc-link-check/tool.md"
 ---
