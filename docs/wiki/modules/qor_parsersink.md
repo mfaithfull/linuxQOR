@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_parsersink"
 Target: qor_parsersink
 Status: current
-LastVerified: 2026-11-21
+LastVerified: 2026-11-24
 Claims: 14
 Summary: "The code-point sink that closes the filter-to-parser chain: Push assigns Parse's measured delta to unitsWritten, answers Ok and fires the success signal when the parse consumed units and EndOfStream when it consumed none on an EOS buffer; Reset re-arms unconditionally, with no EOS gate and no sink-side EOD state."
 Anchors:
@@ -12,6 +12,7 @@ Anchors:
   - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink/CMakeLists.txt, anchor: commit:cc76ea1e26113cbceca6c40080c519749f619229, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink/CMakeLists.txt, anchor: commit:9ad9b80d25a07687de02054195e949806edadfeb, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink/CMakeLists.txt, anchor: commit:fe85cade0b459f9e3f02e3b69d7f1bb308f8b921, verified: 2026-11-21 }
+  - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink/CMakeLists.txt, anchor: commit:b17b0ac021570618948bc4c60b5ea1f7f6d89048, verified: 2026-11-22 }
   - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink/parsersink.h, symbol: BaseParserSink, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/data/pipeline/sinks/parsersink/parsersink.cpp, symbol: BaseParserSink::Push, verified: 2026-11-20 }
   - { kind: in-tree, path: src/framework/data/pipeline/flow.h, symbol: FlowState, verified: 2026-11-20 }
@@ -21,6 +22,7 @@ Sources:
   - hook-cc76ea1e26-qor_parsersink
   - hook-9ad9b80d25-qor_parsersink
   - hook-fe85cade0b-qor_parsersink
+  - hook-b17b0ac021-qor_parsersink
 Judges:
   - cmake --build cmakebuild --target qor_parsersink --parallel 8
 ---
@@ -28,7 +30,7 @@ Judges:
 # qor_parsersink
 
 Configured at `src/components/data/pipeline/sinks/CMakeLists.txt:3`; the folder is 4 files,
-190 lines: 13-line `CMakeLists.txt`, 77-line `parsersink.h`, 64-line `parsersink.cpp`,
+191 lines: 13-line `CMakeLists.txt`, 78-line `parsersink.h`, 64-line `parsersink.cpp`,
 36-line bootstrap. The `.h`/`.cpp` carry the BSL SPDX line (`:2` each), the bootstrap the
 23-line MIT block with no SPDX (`:1-3`). `FEATURES.md:91` carries it as bare "Semi stable" -
 a status with no description sentence.
@@ -70,17 +72,20 @@ a status with no description sentence.
   override.
 - `unitsWritten` is the parse result: `unitsWritten = Parse()` (`parsersink.cpp:35`), and
   `ParserSink::Parse` returns the position delta
-  `m_sourceContext->GetPosition() - initialPosition` (`parsersink.h:65-72`) - a count of
+  `m_sourceContext->GetPosition() - initialPosition` (`parsersink.h:66-73`) - a count of
   code points consumed in this call, not a cumulative position.
 - The sink has no EOD state of its own: no `SetEOD` or end-of-data flag exists anywhere in
-  the tree, and `Reset` (`parsersink.h:53-59`) re-arms unconditionally - context
-  `Reset()` plus a fresh `TObjectState` (`:56-58`) - with no EOS gate and no log; the
+  the tree, and `Reset` (`parsersink.h:53-60`) re-arms unconditionally - `m_parser.Reset()`
+  (`:56`, added at `commit:b17b0ac021`), context `Reset()` plus a fresh `TObjectState`
+  (`:57-59`) - with no EOS gate and no log; the
   `"EOS reached. Reset not possible."` branch is gone since `commit:9ad9b80d25`. The flag
   is set upstream only -
   `copyfilter.cpp:25` and `inlineprocessor.h:115` propagate the source EOS - nothing in
   this folder writes it.
-- The judge compiles the named `.cpp` into a 1,046,528-byte dll (stamped 21 Nov 2026
-  23:23:05) with 2 warnings, both C4100 `alignment: unreferenced parameter` from the included
+- The judge compiles the named `.cpp` into a 1,046,528-byte dll (stamped 22 Nov 2026
+  00:45:50, rebuilt with the parser reset `commit:b17b0ac021` put into `Reset`); a re-run prints
+  up-to-date lines only, no `cl.exe` and no warning - the 2 C4100 `alignment: unreferenced
+  parameter` warnings come from the included
   `src/framework/app/workflow/tefallocator.h:27,93` - none from this folder's sources.
 - `docs/agent/purposes.md:90` gives it the shared "pipeline sinks" row.
 
@@ -94,7 +99,7 @@ a status with no description sentence.
 - The null-buffer path leaves the caller's `unitsWritten` untouched: the assignment runs
   only inside the buffer test (`parsersink.cpp:33-36`), and the result is `Error` (`:49`).
 - Default-ctor template nulls the context: the no-buffer ctor (`parsersink.h:39-42`) leaves
-  `m_sourceContext` empty, and both `Parse` (`:68`) and `Reset` (`:56`) dereference it before
+  `m_sourceContext` empty, and both `Parse` (`:69`) and `Reset` (`:57`) dereference it before
   any buffer test -
   a consumer that constructs `ParserSink<T>()` and later resets or parses crashes on the
   ref, not on a check.
@@ -104,7 +109,7 @@ a status with no description sentence.
   (`cpp:64`) says `qor::parser::components` where the code says `qor::pipeline::components`
   (`parsersink.h:75`).
 - Release-elided logging with no flyer left: `log::debug("Nothing to Push!")`
-  (`parsersink.cpp:54`) and `log::debug("Parser consumed {0} bytes.")` (`parsersink.h:70`)
+  (`parsersink.cpp:54`) and `log::debug("Parser consumed {0} bytes.")` (`parsersink.h:71`)
   are the release-elided function (`src/qor/flyers/log/debug.h:23-31`), while the error paths
   use the `serious`/`fatal` flyers (`parsersink.cpp:48`, `:61`); the `log::Debug` flyer call
   the old `Reset` carried is gone since `commit:9ad9b80d25`.

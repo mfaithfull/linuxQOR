@@ -4,19 +4,21 @@ PageType: module
 Title: "qor_parser"
 Target: qor_parser
 Status: current
-LastVerified: 2026-11-21
+LastVerified: 2026-11-24
 Claims: 14
 Summary: "The grammar framework 18 other CMakeLists link - 9 exported state classes, a template half (combinators plus 15 RFC5234 productions) and 17 tokens; it has no test target of its own, one of its 11 .cpp compiles nothing, and the judge linked nothing new."
 Anchors:
   - { kind: in-tree, path: src/components/data/parser, symbol: qor_parser, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/parser/CMakeLists.txt, symbol: qor_parser, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/parser/CMakeLists.txt, anchor: commit:fe85cade0b459f9e3f02e3b69d7f1bb308f8b921, verified: 2026-11-21 }
+  - { kind: in-tree, path: src/components/data/parser/CMakeLists.txt, anchor: commit:b17b0ac021570618948bc4c60b5ea1f7f6d89048, verified: 2026-11-22 }
   - { kind: in-tree, path: src/components/data/parser/parser.h, symbol: Parser, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/parser/state.h, symbol: ParserState, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/parser/states/rfc5234.h, symbol: ALPHA, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/parser/states/sequence.h, symbol: Sequence_t, verified: 2026-11-18 }
 Sources:
   - hook-fe85cade0b-qor_parser
+  - hook-b17b0ac021-qor_parser
 Judges:
   - cmake --build cmakebuild --target qor_parser --parallel 8
 ---
@@ -27,7 +29,7 @@ Judges:
 (`docs/agent/purposes.md:77`), and the folder explains itself at length: "The Parser class is
 derived from qor::Workflow but doesn't use the standard Run function. It adds Parse and FinalParse
 instead" (`src/components/data/parser/purpose.md:2-3`). The folder is 34 files - 11 `.cpp`
-(905 lines), 19 `.h` (1,357), three `purpose.md` (107 + 48 + 2) and a 22-line `CMakeLists.txt`;
+(942 lines), 19 `.h` (1,358), three `purpose.md` (107 + 48 + 2) and a 22-line `CMakeLists.txt`;
 it builds SHARED.
 
 - The widest fan-in in this group so far: 20 of the tree's 280 `CMakeLists.txt` name the target -
@@ -61,9 +63,13 @@ it builds SHARED.
   (`src/components/data/formats/json/parser/tokens.h:21`).
 - `Parser` is a workflow object: it derives from `Fastflow` (`parser.h:17`,
   `src/framework/app/workflow/fastflow.h` included at `:10`), exposes `Parse`/`FinalParse`
-  (`:31-32`) instead of `Run`, keeps a node stack (`m_nodes`, `:49`) and a per-token state cache
-  (`m_stateCache`, `:50`; `GetStateCache` `:37`). `ParserState` is a `fastflow::Step`
-  (`state.h:23`) with `Prepare`/`Emit`/`Fail` (`:38-40`).
+  (`:31-32`) and `Reset` (`:33`) instead of `Run`, keeps a node stack (`m_nodes`, `:50`) and a
+  per-token state cache (`m_stateCache`, `:51`; `GetStateCache` `:38`). `ParserState` is a
+  `fastflow::Step` (`state.h:23`) with `Prepare`/`Emit`/`Fail` (`:38-40`). `Parser::Reset`
+  (`parser.cpp:209-221`) discards error/final/complete flags, the result, the step stack, the node
+  stack and the whole state cache so one Parser can be reused for a fresh document - it landed at
+  `commit:b17b0ac021` together with the `Drain` stall break, which `commit:e16928a6d2` narrowed to
+  fire only while the `MORE_DATA`-parked step is still the one on top (`parser.cpp:74-93`).
 - The folder is the only component folder here with its own `purpose.md` (107 lines): "every
   grammar production gets it's own class, closely matching the ABNF" (`:20-21`), and a production
   census - "JSON has about 30 productions, YAML 1.2.2 has 211, Powershell > 300" (`:107`).
@@ -71,9 +77,10 @@ it builds SHARED.
   `docs/agent/parsers.md:59` "`qor_parser` (the framework)" and the core-dep rule
   `docs/agent/add_module.md:42`.
 - The judge build links nothing new: exit 0, a log of up-to-date lines only, no `cl.exe` and no
-  warning; `qor_parser.dll` (1,324,544 bytes) is stamped 21 Nov 2026 22:17:33, `.exp` and `.lib`
-  20 Nov 2026 11:33:00, and the newest source is `parser.cpp` - stamped 21 Nov 2026 22:16:29 with
-  the `<cstdio>` (`:7`) and `<typeinfo>` (`:8`) includes `commit:fe85cade0b` added.
+  warning; `qor_parser.dll` (1,326,592 bytes) is stamped 22 Nov 2026 06:04:44, newer than
+  `parser.cpp` (22 Nov 2026 01:40:40) after `commit:b17b0ac021` and `commit:e16928a6d2` grew it;
+  the `<cstdio>` (`:7`) and `<typeinfo>` (`:8`) includes `commit:fe85cade0b` added are still the
+  file's only C includes.
 
 ## Failure modes
 

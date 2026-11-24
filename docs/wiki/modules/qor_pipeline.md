@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_pipeline"
 Target: qor_pipeline
 Status: current
-LastVerified: 2026-11-21
+LastVerified: 2026-11-24
 Claims: 13
 Summary: "Sink/Source data pipeline whose Pipeline is itself a Filter; widest gate-token surface in the tree and an Element copy path that reads an uninitialised pointer."
 Anchors:
@@ -20,6 +20,7 @@ Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:5fbd42562cc003676f2a6dba0b591c1c64d9677c, verified: 2026-11-20 }
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:07a6485b94d9070fe1ead8316df67cc226907b8c, verified: 2026-11-20 }
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:fe85cade0b459f9e3f02e3b69d7f1bb308f8b921, verified: 2026-11-21 }
+  - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:e16928a6d2586112946ce95ddd38f31642719691, verified: 2026-11-22 }
   - { kind: in-tree, path: src/framework/data/pipeline/buffer.cpp, symbol: Buffer::GetItems, verified: 2026-11-21 }
   - { kind: in-tree, path: src/framework/data/pipeline/buffercontext.h, symbol: ConsumeItems, verified: 2026-11-21 }
   - { kind: in-tree, path: src/framework/data/pipeline/pipeline.cpp, symbol: Pipeline::PumpAll, verified: 2026-11-21 }
@@ -30,6 +31,7 @@ Sources:
   - hook-5fbd42562c-qor_pipeline
   - hook-07a6485b94-qor_pipeline
   - hook-fe85cade0b-qor_pipeline
+  - hook-e16928a6d2-qor_pipeline
 Judges:
   - cmake --build cmakebuild --target qor_pipeline --parallel 8
 ---
@@ -86,10 +88,11 @@ sink.cpp filter.cpp pipeline.cpp plug.cpp iosink.cpp copyfilter.cpp` - at versio
   the buffer, and `ConsumeItems` (`:59-65`) takes ownership of part of the most recent
   reservation through `ReadAcknowledge` and advances `m_position`, releasing back anything
   reserved but not consumed.
-- `Pipeline::PumpAll` prints what it pumps: the loop (`pipeline.cpp:218-240`) calls
-  `Filter::Pump` while `ShouldContinue` holds, and every pass is logged to stderr by
-  `fprintf(stderr, "PUMPALL toPump=%zu pumped=%zu flow=%d\n", ...)` (`pipeline.cpp:235`) - the
-  only `fprintf` in the folder, so the pump is traceable from outside the `log::debug` elision.
+- `Pipeline::PumpAll` pumps silently: the loop (`pipeline.cpp:216-237`) calls
+  `Filter::Pump` while `ShouldContinue` holds and totals the per-pass units into `unitsPumped`
+  (`:233`); the stderr trace `commit:fe85cade0b` had added with its `<cstdio>` include is gone
+  since `commit:e16928a6d2`, so a pass leaves no mark outside the release-elided
+  `log::debug("Buffer full. Pipeline stalled.")` (`:227`) and the returned `FlowState`.
 - `purpose.md` is the largest in the slice by an order of magnitude - 60 lines, 392 words, with ASCII
   diagrams walking the semi-circular buffer's read and write heads through a 4K buffer in five steps.
   `docs/agent/purposes.md` compresses all of it to one line ending "semicircular.", a word the source
