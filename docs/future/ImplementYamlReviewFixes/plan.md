@@ -3,7 +3,7 @@ Type: Plan
 Title: "Implement YAML review fixes"
 Parent: ""
 Level: 0
-Cursor: 4
+Cursor: 5
 Items:
   - Title: Delete the dead state classes
     Status: Refined

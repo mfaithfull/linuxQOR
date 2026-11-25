@@ -1,10 +1,12 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/folded/l_folded_content.md
 
 #include "src/configuration/configuration.h"
 
 #include "l_folded_content.h"
 #include "../lines/l_nb_diff_lines.h"
+#include "../../../../charclass.h"
 #include "../chomped/b_chomped_last.h"
 #include "../chomped/l_chomped_empty.h"
 
@@ -43,14 +45,13 @@ void l_folded_content::Run()
         if(start >= 0)
         {
             const size_t o = static_cast<size_t>(start);
-            const int f = FoldedLineAt(e, m_n, o);
-            const int sp = SpacedLineAt(e, m_n, o);
-            if(f < 0 || sp < 0)
+            const int nb = ColumnShapeAt(e, m_n, o, &charclass::nb_char);
+            if(nb < 0)
             {
                 m_result.code = Result::MORE_DATA;
                 return;
             }
-            if(f > 0 || sp > 0)
+            if(nb > 0)
             {
                 m_child = new_ref<l_nb_diff_lines>(GetParser(), m_env, m_n, &m_text);
                 m_phase = 1;

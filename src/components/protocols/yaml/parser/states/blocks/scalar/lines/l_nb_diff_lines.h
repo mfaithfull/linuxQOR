@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/lines/l_nb_diff_lines.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_SCALAR_LINES_L_NB_DIFF_LINES
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_SCALAR_LINES_L_NB_DIFF_LINES
@@ -18,7 +19,7 @@ namespace qor { namespace protocols { namespace yaml {
     //reaching another group (the same-lines groups must differ in their
     //first line's shape or the star cannot re-enter); each join break
     //contributes one line feed.
-    class qor_pp_module_interface(QOR_YAML) l_nb_diff_lines final : public ParserState, public TextAccumulatorBase, public BlockBlankLineProbeBase, public BlockScalarLineShapeBase
+    class qor_pp_module_interface(QOR_YAML) l_nb_diff_lines final : public ParserState, public TextAccumulatorBase, public BlockScalarLineShapeBase
     {
     public:
         l_nb_diff_lines(Parser* parser, YamlEnv* env, size_t n, std::string* text);

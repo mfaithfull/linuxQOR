@@ -1,10 +1,12 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/lines/l_nb_diff_lines.md
 
 #include "src/configuration/configuration.h"
 
 #include "l_nb_diff_lines.h"
 #include "l_nb_same_lines.h"
+#include "../../../../charclass.h"
 #include "../../../structure/linebreak/b_as_space.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -38,42 +40,15 @@ void l_nb_diff_lines::Run()
     if(m_phase == 1)
     {
         //(b-as-line-feed l-nb-same-lines(n))*: the star ends unless the
-        //break plus leading blank lines are provably followed by another
-        //same-lines group (its first line must differ in run type, since
-        //the finished group's own star would otherwise have taken it).
-        const int brk = e.BreakLenAt(0);
-        if(brk < 0)
-        {
-            if(!e.AtEnd())
-            {
-                m_result.code = Result::MORE_DATA;
-                return;
-            }
-            m_result.code = Result::SUCCESS;   //EOS: the star ends
-            Workflow()->PopStep();
-            return;
-        }
-        if(brk == 0)
-        {
-            m_result.code = Result::SUCCESS;   //no break: the star ends
-            Workflow()->PopStep();
-            return;
-        }
-        const int off = ScanBlankLinesAt(e, m_n, static_cast<size_t>(brk));
-        if(off < 0)
+        //break plus blank lines are provably followed by another nb line.
+        size_t blanks = 0;
+        const int next = NextTextLineAt(e, m_n, &charclass::nb_char, blanks);
+        if(next == -1)
         {
             m_result.code = Result::MORE_DATA;
             return;
         }
-        const size_t o = static_cast<size_t>(off);
-        const int f = FoldedLineAt(e, m_n, o);
-        const int sp = SpacedLineAt(e, m_n, o);
-        if(f < 0 || sp < 0)
-        {
-            m_result.code = Result::MORE_DATA;
-            return;
-        }
-        if(f == 0 && sp == 0)
+        if(next <= 0)
         {
             m_result.code = Result::SUCCESS;   //the star ends here
             Workflow()->PopStep();

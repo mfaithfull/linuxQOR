@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/literal/l_literal_content.md
 
 #include "src/configuration/configuration.h"
 
 #include "l_literal_content.h"
 #include "l_nb_literal_text.h"
 #include "b_nb_literal_next.h"
+#include "../../../../charclass.h"
 #include "../chomped/b_chomped_last.h"
 #include "../chomped/l_chomped_empty.h"
 
@@ -63,42 +65,24 @@ void l_literal_content::Run()
     if(m_phase == 1)
     {
         //b-nb-literal-next(n)*: take the next join only when the break,
-        //the blank lines and the following literal line are all provable;
-        //otherwise the star ends and the chomped tail owns the break.
-        for(;;)
+        //the blank lines and the following literal line are all provable.
+        size_t blanks = 0;
+        const int next = NextTextLineAt(e, m_n, &charclass::nb_char, blanks);
+        if(next == -1)
         {
-            const int brk = e.BreakLenAt(0);
-            if(brk < 0)
-            {
-                if(e.AtEnd())
-                {
-                    m_phase = 2;    //EOS: b-chomped-last takes <eos>
-                    break;
-                }
-                m_result.code = Result::MORE_DATA;
-                return;
-            }
-            if(brk == 0)
-            {
-                throw Serious("yaml grammar: l-literal-content expected a line break after the text line");
-            }
-            const int off = ScanBlankLinesAt(e, m_n, static_cast<size_t>(brk));
-            if(off < 0)
-            {
-                m_result.code = Result::MORE_DATA;
-                return;
-            }
-            const int lit = LiteralLineAt(e, m_n, static_cast<size_t>(off));
-            if(lit < 0)
-            {
-                m_result.code = Result::MORE_DATA;
-                return;
-            }
-            if(lit == 0)
-            {
-                m_phase = 2;    //the star ends here
-                break;
-            }
+            m_result.code = Result::MORE_DATA;
+            return;
+        }
+        if(next == -2)
+        {
+            throw Serious("yaml grammar: l-literal-content expected a line break after the text line");
+        }
+        if(next == 0)
+        {
+            m_phase = 2;    //the star ends here
+        }
+        else
+        {
             m_child = new_ref<b_nb_literal_next>(GetParser(), m_env, m_n, &m_text);
             Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
             m_result.code = Result::MORE_DATA;

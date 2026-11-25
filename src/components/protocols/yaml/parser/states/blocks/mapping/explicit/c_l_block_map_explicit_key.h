@@ -1,12 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/mapping/explicit/c_l_block_map_explicit_key.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_MAPPING_EXPLICIT_C_L_BLOCK_MAP_EXPLICIT_KEY
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_MAPPING_EXPLICIT_C_L_BLOCK_MAP_EXPLICIT_KEY
 
 #include "../../../../tokens.h"
 #include "../../../../env.h"
-#include "../../../base/block_indented_node_base.h"
+#include "../../../base/block_node_chain_base.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
@@ -16,7 +17,7 @@ namespace qor { namespace protocols { namespace yaml {
     //in the BLOCK-OUT context (following collections at column >= n for
     //sequences, >= n+1 for mappings). The key node attaches through the
     //capture slot the entry pushed; no slot is owned or popped here.
-    class qor_pp_module_interface(QOR_YAML) c_l_block_map_explicit_key : public ParserState, public BlockIndentedNodeBase
+    class qor_pp_module_interface(QOR_YAML) c_l_block_map_explicit_key : public ParserState, public BlockNodeChainBase
     {
     public:
         c_l_block_map_explicit_key(Parser* parser, YamlEnv* env, size_t n);
@@ -24,10 +25,6 @@ namespace qor { namespace protocols { namespace yaml {
 
     private:
         void Run();
-        YamlEnv* m_env;
-        size_t m_n;
-        int m_phase{0};
-        ref_of<ParserState>::type m_child;
     };
 
 }}} //qor::protocols::yaml

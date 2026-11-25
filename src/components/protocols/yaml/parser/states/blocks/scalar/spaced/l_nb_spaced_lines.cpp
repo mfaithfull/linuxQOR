@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/spaced/l_nb_spaced_lines.md
 
 #include "src/configuration/configuration.h"
 
 #include "l_nb_spaced_lines.h"
 #include "s_nb_spaced_text.h"
 #include "b_l_spaced.h"
+#include "../../../../charclass.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
@@ -40,37 +42,14 @@ void l_nb_spaced_lines::Run()
         //(b-l-spaced(n) s-nb-spaced-text(n))*: take the next join only when
         //the break, its blank lines and the following spaced line are all
         //provable.
-        const int brk = e.BreakLenAt(0);
-        if(brk < 0)
-        {
-            if(!e.AtEnd())
-            {
-                m_result.code = Result::MORE_DATA;
-                return;
-            }
-            m_result.code = Result::SUCCESS;   //EOS: the star ends
-            Workflow()->PopStep();
-            return;
-        }
-        if(brk == 0)
-        {
-            m_result.code = Result::SUCCESS;   //no break: the star ends
-            Workflow()->PopStep();
-            return;
-        }
-        const int off = ScanBlankLinesAt(e, m_n, static_cast<size_t>(brk));
-        if(off < 0)
+        size_t blanks = 0;
+        const int next = NextTextLineAt(e, m_n, &charclass::s_white, blanks);
+        if(next == -1)
         {
             m_result.code = Result::MORE_DATA;
             return;
         }
-        const int sp = SpacedLineAt(e, m_n, static_cast<size_t>(off));
-        if(sp < 0)
-        {
-            m_result.code = Result::MORE_DATA;
-            return;
-        }
-        if(sp == 0)
+        if(next <= 0)
         {
             m_result.code = Result::SUCCESS;   //the star ends here
             Workflow()->PopStep();

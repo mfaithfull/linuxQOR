@@ -29,6 +29,7 @@ parser/states/base/scalar_line_text_base.cpp
 parser/states/base/block_scalar_content_frame_base.cpp
 parser/states/base/block_shape_probe_base.cpp
 parser/states/base/block_indented_node_base.cpp
+parser/states/base/block_node_chain_base.cpp
 parser/states/base/block_collection_frame_base.cpp
 parser/states/base/block_mapping_entry_base.cpp
 parser/states/base/document_marker_probe_base.cpp
@@ -101,6 +102,7 @@ parser/states/directives/entry/l_directive.cpp
   parser/states/flow/quoted/single/nb_ns_single_in_line.cpp
   parser/states/flow/quoted/single/s_single_next_line.cpp
   parser/states/flow/quoted/single/nb_single_multi_line.cpp
+  parser/states/flow/quoted/quoted_scalar_base.cpp
    parser/states/flow/quoted/scalar/c_double_quoted.cpp
    parser/states/flow/quoted/scalar/c_single_quoted.cpp
    parser/states/flow/plain/safe/ns_plain_first.cpp

@@ -68,6 +68,9 @@ namespace qor { namespace protocols { namespace yaml {
         //return 1 yes, 0 no, -1 more data needed (not EOS)
         int PeekDocMarker(size_t n);
         int PeekDashSpace(size_t n);
+        //Marker probe: the len code points of marker at n followed by
+        //s-space, eol, or EOS. 1 yes, 0 no, -1 more data needed.
+        int PeekMarkerAt(size_t n, const uint32_t* marker, size_t len);
         int PeekKeyColon(size_t n);           //'?' shape, or ':' + space/EOL/end, spans skipped
                                               //a comment start (# after white/EOL) ends the line
         //b-break as one unit at n: 2 CRLF, 1 lone CR/LF, 0 not a break,

@@ -1,12 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/mapping/explicit/l_block_map_explicit_value.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_MAPPING_EXPLICIT_L_BLOCK_MAP_EXPLICIT_VALUE
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_MAPPING_EXPLICIT_L_BLOCK_MAP_EXPLICIT_VALUE
 
 #include "../../../../tokens.h"
 #include "../../../../env.h"
-#include "../../../base/block_indented_node_base.h"
+#include "../../../base/block_node_chain_base.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
@@ -16,7 +17,7 @@ namespace qor { namespace protocols { namespace yaml {
     //s-indent after proving the shape), then the absorbed BLOCK-OUT
     //s-l+block-indented machine. The value node attaches through the
     //entry's MapPair slot; no slot owned here.
-    class qor_pp_module_interface(QOR_YAML) l_block_map_explicit_value : public ParserState, public BlockIndentedNodeBase
+    class qor_pp_module_interface(QOR_YAML) l_block_map_explicit_value : public ParserState, public BlockNodeChainBase
     {
     public:
         l_block_map_explicit_value(Parser* parser, YamlEnv* env, size_t n);
@@ -24,10 +25,6 @@ namespace qor { namespace protocols { namespace yaml {
 
     private:
         void Run();
-        YamlEnv* m_env;
-        size_t m_n;
-        int m_phase{0};
-        ref_of<ParserState>::type m_child;
     };
 
 }}} //qor::protocols::yaml

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Factor the live duplicates"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Land the block node chain base
     Status: Atomic

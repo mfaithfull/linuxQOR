@@ -1,12 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/mapping/implicit/c_l_block_map_implicit_value.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_MAPPING_IMPLICIT_C_L_BLOCK_MAP_IMPLICIT_VALUE
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_MAPPING_IMPLICIT_C_L_BLOCK_MAP_IMPLICIT_VALUE
 
 #include "../../../../tokens.h"
 #include "../../../../env.h"
-#include "../../../base/block_indented_node_base.h"
+#include "../../../base/block_node_chain_base.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
@@ -21,7 +22,7 @@ namespace qor { namespace protocols { namespace yaml {
     //sequences (seq-space(n,BLOCK-OUT) - the legal same-column block
     //sequence) and >= n+1 for mappings, or the empty node. The value
     //attaches through the entry's MapPair slot.
-    class qor_pp_module_interface(QOR_YAML) c_l_block_map_implicit_value : public ParserState, public BlockIndentedNodeBase
+    class qor_pp_module_interface(QOR_YAML) c_l_block_map_implicit_value : public ParserState, public BlockNodeChainBase
     {
     public:
         c_l_block_map_implicit_value(Parser* parser, YamlEnv* env, size_t n);
@@ -29,10 +30,6 @@ namespace qor { namespace protocols { namespace yaml {
 
     private:
         void Run();
-        YamlEnv* m_env;
-        size_t m_n;
-        int m_phase{0};
-        ref_of<ParserState>::type m_child;
     };
 
 }}} //qor::protocols::yaml

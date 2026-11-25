@@ -15,4 +15,8 @@ block map-entry shape, and properties-only-line peek shared by the document
 and block-collection frames); PropertyStashBase (pending tag/anchor captured
 at collection-frame open and restored before the finish attach);
 MapPairFrameBase (pair/capture refs, key-text extraction, and the capture and
-own MapPair slot push shared by the flow and block map-entry classes).
+own MapPair slot push shared by the flow and block map-entry classes);
+BlockNodeChainBase (the absorbed s-l+block-indented / s-l+block-node node
+chain - same-line and following-line dispatch, block-scalar header handoff,
+flow-node tail, and properties branches - shared by the four block entry
+states).

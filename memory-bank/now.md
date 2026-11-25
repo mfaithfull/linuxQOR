@@ -1,6 +1,6 @@
 ---
-Session: ses_e0ad17999ffeesuPOscMxxVDLP
-Prompt: "What approaches can you suggest to improve the way we handle EOF/EOD/EOS in pipeline elements? At the moment we can raise a signal for an OnEndOfData event from a Source but there's no clearly correct place to handle that. The overall Pipeline doesn't own that state and other, downstream, pipeline elements may still have data to process so the signal isn't that useful to them."
+Session: ses_dee253cbbffewmQiNMEyhrxOHi
+Prompt: 'Please continue implementing the the plan at docs\future\ImplementYamlReviewFixes\plan.md Next item is FactorLiveDuplicates (root item 4)'
 #A list of files to read after compacting
 Resources:
   -
@@ -11,4 +11,10 @@ Resources:
 
 Plan:
 
-  - [ ] ''
+  Plan: docs/future/ImplementYamlReviewFixes/FactorLiveDuplicates/plan.md (root item 4; items 0-3 landed)
+  Gate: cmake --build cmakebuild --target QORTestYAML --config Debug; run cmakebuild/test/components/protocols/yaml/Debug/QORTestYAML.exe from its own Debug dir
+
+  - [x] Land the block node chain base (BlockNodeChainBase for 4x properties->tag/anchor/alias/e-node chain)
+  - [x] Unify the quoted scalar wrappers (c_single_quoted vs c_double_quoted in states/flow/quoted/scalar/)
+  - [x] Extend the block header scan use (NextTextLineAt on BlockScalarLineShapeBase, now derived from BlockBlankLineProbeBase; l_nb_diff/spaced/folded_lines + l_literal_content + l_folded_content call it)
+  - [x] Collapse the marker probe triplicate (YamlEnv::PeekMarkerAt is the one scan; PeekDocMarker, PeekDashSpace, DotsMarkerAt delegate)

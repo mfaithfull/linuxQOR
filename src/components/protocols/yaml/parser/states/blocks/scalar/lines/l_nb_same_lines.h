@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/lines/l_nb_same_lines.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_SCALAR_LINES_L_NB_SAME_LINES
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_SCALAR_LINES_L_NB_SAME_LINES
@@ -17,7 +18,7 @@ namespace qor { namespace protocols { namespace yaml {
     //Frame: consumes each leading blank line (one line feed each), then
     //the run type chosen by the first following text line: s-white at
     //column n selects the spaced run, otherwise the folded run.
-    class qor_pp_module_interface(QOR_YAML) l_nb_same_lines final : public ParserState, public TextAccumulatorBase, public BlockBlankLineProbeBase, public BlockScalarLineShapeBase
+    class qor_pp_module_interface(QOR_YAML) l_nb_same_lines final : public ParserState, public TextAccumulatorBase, public BlockScalarLineShapeBase
     {
     public:
         l_nb_same_lines(Parser* parser, YamlEnv* env, size_t n, std::string* text);

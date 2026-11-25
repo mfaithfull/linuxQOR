@@ -76,3 +76,12 @@ way, which is what makes `Select-String -Pattern '^- id: '` the entry count.
 
 <!-- Entries are appended below this line. An empty section is the steady state, not a missing
      file. The count belongs to `tools/wiki-census pending`, never to prose in this file. -->
+- id: hook-6bf5fe9e6e-qor_yaml
+  added_by: hook
+  kind: in-tree
+  path: src/components/protocols/yaml/CMakeLists.txt
+  anchor: #qor_yaml
+  pin: commit:6bf5fe9e6e9bd8904fa389b52556d3da56bf4d1d
+  verified: 2026-11-24
+  target: qor_yaml
+  why: post-commit hook on 6bf5fe9e6e touched 32 file(s): src/components/protocols/yaml/CMakeLists.txt, src/components/protocols/yaml/parser/states/directives/entry/ns_directive_name.cpp,

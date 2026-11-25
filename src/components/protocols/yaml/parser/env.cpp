@@ -263,71 +263,53 @@ int YamlEnv::PeekCommentStart(size_t n) const
     return (IsSpace(At(n - 1)) || IsEol(At(n - 1))) ? 1 : 0;
 }
 
-int YamlEnv::PeekDocMarker(size_t n)
+int YamlEnv::PeekMarkerAt(size_t n, const uint32_t* marker, size_t len)
 {
-    if(ViewSize() < n + 3)
+    if(ViewSize() < n + len)
     {
-        if(!Ensure(n + 3) && !IsEOS())
+        if(!Ensure(n + len) && !IsEOS())
         {
             return -1;
         }
-        if(ViewSize() < n + 3)
+        if(ViewSize() < n + len)
         {
-            return 0; //EOS: fewer than three items remain, cannot be a marker
+            return 0; //EOS: fewer than len items remain, cannot be a marker
         }
     }
-    const uint32_t a = At(n), b = At(n + 1), c = At(n + 2);
-    const bool dash = (a == '-' && b == '-' && c == '-');
-    const bool dots = (a == '.' && b == '.' && c == '.');
-    if(!dash && !dots)
+    for(size_t i = 0; i < len; ++i)
     {
-        return 0;
+        if(At(n + i) != marker[i])
+        {
+            return 0;
+        }
     }
-    if(ViewSize() < n + 4)
+    if(ViewSize() < n + len + 1)
     {
-        if(!Ensure(n + 4) && !IsEOS())
+        if(!Ensure(n + len + 1) && !IsEOS())
         {
             return -1;
         }
-        if(ViewSize() < n + 4)
+        if(ViewSize() < n + len + 1)
         {
             return 1; //EOS right after the marker: end-of-stream is a legal follower
         }
     }
-    const uint32_t nxt = At(n + 3);
+    const uint32_t nxt = At(n + len);
     return (IsSpace(nxt) || IsEol(nxt)) ? 1 : 0;
+}
+
+int YamlEnv::PeekDocMarker(size_t n)
+{
+    static const uint32_t dash[3] = { '-', '-', '-' };
+    static const uint32_t dots[3] = { '.', '.', '.' };
+    const int hit = PeekMarkerAt(n, dash, 3);
+    return hit != 0 ? hit : PeekMarkerAt(n, dots, 3);
 }
 
 int YamlEnv::PeekDashSpace(size_t n)
 {
-    if(ViewSize() < n + 1)
-    {
-        if(!Ensure(n + 1) && !IsEOS())
-        {
-            return -1;
-        }
-        if(ViewSize() < n + 1)
-        {
-            return 0; //EOS: nothing at n
-        }
-    }
-    if(At(n) != '-')
-    {
-        return 0;
-    }
-    if(ViewSize() < n + 2)
-    {
-        if(!Ensure(n + 2) && !IsEOS())
-        {
-            return -1;
-        }
-        if(ViewSize() < n + 2)
-        {
-            return 1; //'-' at EOS: end-of-stream is a legal separator
-        }
-    }
-    const uint32_t nxt = At(n + 1);
-    return (IsSpace(nxt) || IsEol(nxt)) ? 1 : 0;
+    static const uint32_t dash[1] = { '-' };
+    return PeekMarkerAt(n, dash, 1);
 }
 
 int YamlEnv::PeekKeyColon(size_t n)

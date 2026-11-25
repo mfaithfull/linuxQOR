@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/spaced/l_nb_spaced_lines.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_SCALAR_SPACED_L_NB_SPACED_LINES
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_SCALAR_SPACED_L_NB_SPACED_LINES
@@ -17,7 +18,7 @@ namespace qor { namespace protocols { namespace yaml {
     //Consumer: the first spaced line, then every following break provably
     //joined to another spaced line; each such join contributes line feeds
     //as in b-l-spaced.
-    class qor_pp_module_interface(QOR_YAML) l_nb_spaced_lines final : public ParserState, public TextAccumulatorBase, public BlockBlankLineProbeBase, public BlockScalarLineShapeBase
+    class qor_pp_module_interface(QOR_YAML) l_nb_spaced_lines final : public ParserState, public TextAccumulatorBase, public BlockScalarLineShapeBase
     {
     public:
         l_nb_spaced_lines(Parser* parser, YamlEnv* env, size_t n, std::string* text);

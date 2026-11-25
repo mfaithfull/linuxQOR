@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/folded/l_nb_folded_lines.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_SCALAR_FOLDED_L_NB_FOLDED_LINES
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_SCALAR_FOLDED_L_NB_FOLDED_LINES
@@ -18,7 +19,7 @@ namespace qor { namespace protocols { namespace yaml {
     //joined to another folded line (a break plus complete blank lines
     //followed by an n-indented ns-char line). The pusher computes the fold:
     //no blanks contributes one space, k blanks contribute k line feeds.
-    class qor_pp_module_interface(QOR_YAML) l_nb_folded_lines final : public ParserState, public TextAccumulatorBase, public BlockBlankLineProbeBase, public BlockScalarLineShapeBase
+    class qor_pp_module_interface(QOR_YAML) l_nb_folded_lines final : public ParserState, public TextAccumulatorBase, public BlockScalarLineShapeBase
     {
     public:
         l_nb_folded_lines(Parser* parser, YamlEnv* env, size_t n, std::string* text);
