@@ -3,7 +3,7 @@ Type: Plan
 Title: "Delete dead predicates and aux code"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Delete the 31 dead charclass predicates
     Status: Atomic

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Fix directive and URI validation"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Add the reserved-directive fallback
     Status: Atomic

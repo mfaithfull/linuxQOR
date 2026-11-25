@@ -3,7 +3,7 @@ Type: Plan
 Title: "Delete the dead state classes"
 Parent: "../plan.md"
 Level: 1
-Cursor: 1
+Cursor: 4
 Items:
   - Title: Delete the 13 dead directive classes
     Status: Atomic

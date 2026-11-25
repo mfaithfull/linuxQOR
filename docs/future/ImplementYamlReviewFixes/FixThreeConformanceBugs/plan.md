@@ -3,7 +3,7 @@ Type: Plan
 Title: "Fix the three conformance bugs"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Fix s-l-comments after a directive
     Status: Atomic
