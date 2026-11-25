@@ -3,7 +3,7 @@ Type: Plan
 Title: "Generate scalars"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Add the _true state
     Status: Atomic
@@ -31,6 +31,10 @@ Items:
 ## Goal
 
 Write the scalar half of the YAML generator: the model-driven states for `true`/`false`, numbers, and strings in every recorded `ScalarStyle`, plus the `_value` dispatcher that routes a `Value` to the right state.
+
+## Resume
+
+Complete: all 7 items closed. Gate run 25 Nov 2026: `qor_yaml.dll` and `QORTestYAMLGenerator.exe` build clean in `build/` (CMake reconfigure needed after the CMakeLists edit), exe run from its build directory prints `[OK](24/24)` + exit 0. `_true`/`_false` mirror `_null`; `_number` is `std::to_chars` shortest round-trip with non-finite FAILURE; `_string` honours single/double_/plain with the plain-safety fallback to double_ (the guard mirrors `YamlEnv::ResolveScalar` so a quoted fallback keeps the string type); `_blockscalar` reproduces literal/folded per G8 with the indent parameter defaulting to 2 (the collections increment passes the carried indent); `_value` routes by type and style, rejecting collections until the next increment. Next increment: `../GenerateCollections/plan.md`.
 
 ## Context
 

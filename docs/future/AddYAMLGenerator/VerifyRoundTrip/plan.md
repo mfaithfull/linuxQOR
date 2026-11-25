@@ -3,7 +3,7 @@ Type: Plan
 Title: "Verify the round trip"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Round-trip representative fixtures
     Status: Atomic

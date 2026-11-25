@@ -3,7 +3,7 @@ Type: Plan
 Title: "Model equality comparison"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Add the virtual Equals to ValueModel
     Status: Atomic

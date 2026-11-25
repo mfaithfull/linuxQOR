@@ -3,7 +3,7 @@ Type: Plan
 Title: "Generate collections"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Add the _sequence state
     Status: Atomic

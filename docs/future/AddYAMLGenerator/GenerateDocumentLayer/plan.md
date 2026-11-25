@@ -3,7 +3,7 @@ Type: Plan
 Title: "Generate the document layer"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Add the _document state
     Status: Atomic

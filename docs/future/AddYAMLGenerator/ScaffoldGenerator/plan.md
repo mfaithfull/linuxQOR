@@ -3,7 +3,7 @@ Type: Plan
 Title: "Scaffold the generator"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Write purpose and status docs
     Status: Atomic
@@ -31,6 +31,10 @@ Items:
 ## Goal
 
 Stand up `src/components/protocols/yaml/generator/` and the `QORTestYAMLGenerator` exe so one trivial state (`_null`) is proven end-to-end into a buffer, and the stage gate - `qor_yaml` builds cleanly, the test exe builds and runs producing output - holds from here on.
+
+## Resume
+
+Complete: all 7 items closed. Gate run 25 Nov 2026: `qor_yaml.dll` and `QORTestYAMLGenerator.exe` build clean in `build/`, exe run from its build directory prints `[OK](1/1)` + exit 0. Next increment: `../GenerateScalars/plan.md`.
 
 ## Context
 

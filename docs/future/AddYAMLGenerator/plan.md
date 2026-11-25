@@ -3,7 +3,7 @@ Type: Plan
 Title: "Add a YAML generator"
 Parent:
 Level: 0
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Scaffold the generator
     Status: Refined
