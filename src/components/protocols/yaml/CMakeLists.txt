@@ -1,6 +1,18 @@
 set(target qor_yaml)
 
 add_library(${target} SHARED qor_yaml.cpp
+generator/states/_null.cpp
+generator/states/_true.cpp
+generator/states/_false.cpp
+generator/states/_number.cpp
+generator/states/_string.cpp
+generator/states/_blockscalar.cpp
+generator/states/_value.cpp
+generator/states/_sequence.cpp
+generator/states/_mapping.cpp
+generator/states/_properties.cpp
+generator/states/_document.cpp
+generator/states/_stream.cpp
 parser/env.cpp
 parser/charclass.cpp
 parser/states/value.cpp
@@ -148,4 +160,4 @@ qor_pp_ver_major=${PROJECT_VERSION_MAJOR}
 qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
 qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 
-target_link_libraries(${target} qor_module qor_host qor_current qor_sync qor_injection qor_parser qor_workflow qor_pipeline qor_issue qor_error qor_log)
+target_link_libraries(${target} qor_module qor_host qor_current qor_sync qor_injection qor_parser qor_generator qor_workflow qor_pipeline qor_issue qor_error qor_log)
