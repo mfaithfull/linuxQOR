@@ -7,6 +7,7 @@
 #include "src/qor/flyers/error/error.h"
 
 #include "c_ns_properties.h"
+#include "../../wire.h"
 #include "../../../charclass.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -134,14 +135,7 @@ size_t PropertySeparateProbe::ProbeSeparateToProperty(YamlEnv& e, size_t off, si
 c_ns_properties::c_ns_properties(Parser* parser, YamlEnv* env, size_t n, EContext ctx) :
     ParserState(parser), m_env(env), m_n(n), m_ctx(ctx)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_ns_properties::Run);
 }
 
 c_ns_properties::~c_ns_properties() noexcept = default;

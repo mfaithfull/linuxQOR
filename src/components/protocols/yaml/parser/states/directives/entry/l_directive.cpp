@@ -7,6 +7,7 @@
 #include "src/qor/flyers/error/error.h"
 
 #include "l_directive.h"
+#include "../../wire.h"
 #include "../../../charclass.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -16,14 +17,7 @@ namespace qor { namespace protocols { namespace yaml {
 l_directive::l_directive(Parser* parser, YamlEnv* env) :
     ParserState(parser), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &l_directive::Run);
 }
 
 l_directive::~l_directive() noexcept = default;
