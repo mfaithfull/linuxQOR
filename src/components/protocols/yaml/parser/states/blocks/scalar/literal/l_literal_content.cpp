@@ -5,6 +5,7 @@
 #include "src/configuration/configuration.h"
 
 #include "l_literal_content.h"
+#include "../../../wire.h"
 #include "l_nb_literal_text.h"
 #include "b_nb_literal_next.h"
 #include "../../../../charclass.h"
@@ -16,14 +17,7 @@ namespace qor { namespace protocols { namespace yaml {
 l_literal_content::l_literal_content(Parser* parser, YamlEnv* env, size_t n) :
     ParserState(parser), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &l_literal_content::Run);
 }
 
 l_literal_content::~l_literal_content() noexcept = default;

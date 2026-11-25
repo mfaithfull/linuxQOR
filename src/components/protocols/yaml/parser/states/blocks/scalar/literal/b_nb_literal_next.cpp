@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/literal/b_nb_literal_next.md
 
 #include "src/configuration/configuration.h"
 
 #include "b_nb_literal_next.h"
+#include "../../../wire.h"
 #include "l_nb_literal_text.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -11,14 +13,7 @@ namespace qor { namespace protocols { namespace yaml {
 b_nb_literal_next::b_nb_literal_next(Parser* parser, YamlEnv* env, size_t n, std::string* text) :
     ParserState(parser), TextAccumulatorBase(text), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &b_nb_literal_next::Run);
 }
 
 b_nb_literal_next::~b_nb_literal_next() noexcept = default;

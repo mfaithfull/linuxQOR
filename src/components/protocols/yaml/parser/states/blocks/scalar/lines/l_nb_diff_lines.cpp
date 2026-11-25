@@ -5,6 +5,7 @@
 #include "src/configuration/configuration.h"
 
 #include "l_nb_diff_lines.h"
+#include "../../../wire.h"
 #include "l_nb_same_lines.h"
 #include "../../../../charclass.h"
 #include "../../../structure/linebreak/b_as_space.h"
@@ -14,14 +15,7 @@ namespace qor { namespace protocols { namespace yaml {
 l_nb_diff_lines::l_nb_diff_lines(Parser* parser, YamlEnv* env, size_t n, std::string* text) :
     ParserState(parser), TextAccumulatorBase(text), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &l_nb_diff_lines::Run);
 }
 
 l_nb_diff_lines::~l_nb_diff_lines() noexcept = default;

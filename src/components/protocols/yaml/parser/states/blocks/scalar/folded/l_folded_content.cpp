@@ -5,6 +5,7 @@
 #include "src/configuration/configuration.h"
 
 #include "l_folded_content.h"
+#include "../../../wire.h"
 #include "../lines/l_nb_diff_lines.h"
 #include "../../../../charclass.h"
 #include "../chomped/b_chomped_last.h"
@@ -15,14 +16,7 @@ namespace qor { namespace protocols { namespace yaml {
 l_folded_content::l_folded_content(Parser* parser, YamlEnv* env, size_t n) :
     ParserState(parser), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &l_folded_content::Run);
 }
 
 l_folded_content::~l_folded_content() noexcept = default;

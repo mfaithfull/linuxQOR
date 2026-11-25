@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/mapping/implicit/ns_l_block_map_implicit_entry.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "ns_l_block_map_implicit_entry.h"
+#include "../../../wire.h"
 #include "../../../../charclass.h"
 #include "ns_s_block_map_implicit_key.h"
 #include "c_l_block_map_implicit_value.h"
@@ -18,14 +20,7 @@ ns_l_block_map_implicit_entry::ns_l_block_map_implicit_entry(Parser* parser, Yam
     ParserState(parser), m_env(env), m_n(n)
 {
     m_map = map;
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_l_block_map_implicit_entry::Run);
 }
 
 ns_l_block_map_implicit_entry::~ns_l_block_map_implicit_entry() noexcept = default;

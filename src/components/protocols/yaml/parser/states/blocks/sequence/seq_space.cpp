@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/sequence/seq_space.md
 
 #include "src/configuration/configuration.h"
 
 #include "seq_space.h"
+#include "../../wire.h"
 #include "ns_l_compact_sequence.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -11,14 +13,7 @@ namespace qor { namespace protocols { namespace yaml {
 seq_space::seq_space(Parser* parser, YamlEnv* env, size_t n, EContext ctx) :
     ParserState(parser), m_env(env), m_n(n), m_ctx(ctx)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &seq_space::Run);
 }
 
 seq_space::~seq_space() noexcept = default;

@@ -1,19 +1,16 @@
 # l_folded_content
 
-Content frame for `l-folded-content`: the optional folded text group
-(one `l-nb-diff-lines` run) and the chomped tail.
+One `l-folded-content(n)` production: the whole block folded scalar
+body.
 
 ## Contract
 
-- The text group is present only when a first text line is provable past
-  the leading blank lines and the auto-detected content indent: an
-  nb-char character at column n (folded or spaced run type).
-- When the group is absent the chomped tail runs directly; the finished
-  text is applied through the env's pending property onto the slot the
-  parent pushed (the slot is not popped).
-
-## Decisions
-
-- The first-line probe was a folded-or-spaced double probe; one nb-char
-  probe replaces it because nb-char is exactly ns-char union s-white
-  (ImplementYamlReviewFixes, review 2.4 factor).
+- The optional text group is present only when a first
+  `l-nb-same-lines` group is provable past the leading blank lines and
+  the auto-detected content indent; the body runs as
+  `l-nb-diff-lines`.
+- The chomped tail is `b-chomped-last` then `l-chomped-empty`, both in
+  the header's chomp mode.
+- The finished text becomes a string node applied through the env's
+  pending property (anchor/tag, D8) onto the slot the parent pushed;
+  the slot is not popped (D4).

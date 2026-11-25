@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/header/c_b_block_header.md
 
 #include "src/configuration/configuration.h"
 
 #include "c_b_block_header.h"
+#include "../../../wire.h"
 #include "c_indentation_indicator.h"
 #include "c_chomping_indicator.h"
 #include "../../../structure/comment/s_b_comment.h"
@@ -16,14 +18,7 @@ c_b_block_header::c_b_block_header(Parser* parser, YamlEnv* env, size_t n) :
     env->m_blockScalar.m_parentIndent = n;
     env->m_blockScalar.m_explicitDigit = 0;
     env->m_blockScalar.m_chomp = 0;
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_b_block_header::Run);
 }
 
 c_b_block_header::~c_b_block_header() noexcept = default;

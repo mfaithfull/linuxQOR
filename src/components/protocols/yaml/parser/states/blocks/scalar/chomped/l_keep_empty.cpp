@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/chomped/l_keep_empty.md
 
 #include "src/configuration/configuration.h"
 
 #include "l_keep_empty.h"
+#include "../../../wire.h"
 #include "l_trail_comments.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -11,14 +13,7 @@ namespace qor { namespace protocols { namespace yaml {
 l_keep_empty::l_keep_empty(Parser* parser, YamlEnv* env, size_t n, std::string* text) :
     ParserState(parser), ChompedEmptyTailBase(text), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &l_keep_empty::Run);
 }
 
 l_keep_empty::~l_keep_empty() noexcept = default;

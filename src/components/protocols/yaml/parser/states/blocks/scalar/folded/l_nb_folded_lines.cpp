@@ -5,6 +5,7 @@
 #include "src/configuration/configuration.h"
 
 #include "l_nb_folded_lines.h"
+#include "../../../wire.h"
 #include "s_nb_folded_text.h"
 #include "../../../../charclass.h"
 #include "../../../structure/linebreak/b_l_folded.h"
@@ -14,14 +15,7 @@ namespace qor { namespace protocols { namespace yaml {
 l_nb_folded_lines::l_nb_folded_lines(Parser* parser, YamlEnv* env, size_t n, std::string* text) :
     ParserState(parser), TextAccumulatorBase(text), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &l_nb_folded_lines::Run);
 }
 
 l_nb_folded_lines::~l_nb_folded_lines() noexcept = default;

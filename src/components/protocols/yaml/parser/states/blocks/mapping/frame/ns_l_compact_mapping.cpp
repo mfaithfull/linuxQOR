@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/mapping/frame/ns_l_compact_mapping.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "ns_l_compact_mapping.h"
+#include "../../../wire.h"
 #include "ns_l_block_map_entry.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -13,14 +15,7 @@ namespace qor { namespace protocols { namespace yaml {
 ns_l_compact_mapping::ns_l_compact_mapping(Parser* parser, YamlEnv* env, size_t n) :
     ParserState(parser), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_l_compact_mapping::Run);
 }
 
 ns_l_compact_mapping::~ns_l_compact_mapping() noexcept = default;

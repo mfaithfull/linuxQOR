@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/sequence/ns_l_compact_sequence.md
 
 #include "src/configuration/configuration.h"
 
 #include "ns_l_compact_sequence.h"
+#include "../../wire.h"
 #include "c_l_block_seq_entry.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -11,14 +13,7 @@ namespace qor { namespace protocols { namespace yaml {
 ns_l_compact_sequence::ns_l_compact_sequence(Parser* parser, YamlEnv* env, size_t n) :
     ParserState(parser), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_l_compact_sequence::Run);
 }
 
 ns_l_compact_sequence::~ns_l_compact_sequence() noexcept = default;

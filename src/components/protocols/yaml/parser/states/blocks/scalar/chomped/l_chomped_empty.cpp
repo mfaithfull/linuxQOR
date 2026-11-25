@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/chomped/l_chomped_empty.md
 
 #include "src/configuration/configuration.h"
 
 #include "l_chomped_empty.h"
+#include "../../../wire.h"
 #include "l_keep_empty.h"
 #include "l_strip_empty.h"
 
@@ -12,14 +14,7 @@ namespace qor { namespace protocols { namespace yaml {
 l_chomped_empty::l_chomped_empty(Parser* parser, YamlEnv* env, size_t n, EChomp mode, std::string* text) :
     ParserState(parser), TextAccumulatorBase(text), m_env(env), m_n(n), m_mode(mode)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &l_chomped_empty::Run);
 }
 
 l_chomped_empty::~l_chomped_empty() noexcept = default;

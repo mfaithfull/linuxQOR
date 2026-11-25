@@ -1,23 +1,18 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/header/c_chomping_indicator.md
 
 #include "src/configuration/configuration.h"
 
 #include "c_chomping_indicator.h"
+#include "../../../wire.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
 c_chomping_indicator::c_chomping_indicator(Parser* parser, YamlEnv* env, EChomp mode) :
     ParserState(parser), m_env(env), m_mode(mode)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_chomping_indicator::Run);
 }
 
 c_chomping_indicator::~c_chomping_indicator() noexcept = default;

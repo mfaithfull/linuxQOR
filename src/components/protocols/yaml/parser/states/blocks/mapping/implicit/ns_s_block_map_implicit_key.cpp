@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/mapping/implicit/ns_s_block_map_implicit_key.md
 
 #include "src/configuration/configuration.h"
 
 #include "ns_s_block_map_implicit_key.h"
+#include "../../../wire.h"
 #include "../../../../charclass.h"
 #include "../../../flow/key/ns_s_implicit_yaml_key.h"
 #include "../../../flow/key/c_s_implicit_json_key.h"
@@ -79,14 +81,7 @@ namespace
 ns_s_block_map_implicit_key::ns_s_block_map_implicit_key(Parser* parser, YamlEnv* env) :
     ParserState(parser), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_s_block_map_implicit_key::Run);
 }
 
 ns_s_block_map_implicit_key::~ns_s_block_map_implicit_key() noexcept = default;

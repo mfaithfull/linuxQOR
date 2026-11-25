@@ -1,23 +1,18 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/chomped/b_chomped_last.md
 
 #include "src/configuration/configuration.h"
 
 #include "b_chomped_last.h"
+#include "../../../wire.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
 b_chomped_last::b_chomped_last(Parser* parser, YamlEnv* env, EChomp mode, std::string* text) :
     ParserState(parser), TextAccumulatorBase(text), m_env(env), m_mode(mode)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &b_chomped_last::Run);
 }
 
 b_chomped_last::~b_chomped_last() noexcept = default;

@@ -7,6 +7,7 @@
 #include "src/qor/flyers/error/error.h"
 
 #include "c_l_block_map_implicit_value.h"
+#include "../../../wire.h"
 #include "../../../../charclass.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -14,14 +15,7 @@ namespace qor { namespace protocols { namespace yaml {
 c_l_block_map_implicit_value::c_l_block_map_implicit_value(Parser* parser, YamlEnv* env, size_t n) :
     ParserState(parser), BlockNodeChainBase(env, n, EContext::BLOCK_OUT, 0, "implicit mapping value")
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_l_block_map_implicit_value::Run);
 }
 
 c_l_block_map_implicit_value::~c_l_block_map_implicit_value() noexcept = default;

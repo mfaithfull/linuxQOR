@@ -7,20 +7,14 @@
 #include "src/qor/flyers/error/error.h"
 
 #include "c_l_block_seq_entry.h"
+#include "../../wire.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
 c_l_block_seq_entry::c_l_block_seq_entry(Parser* parser, YamlEnv* env, size_t n) :
     ParserState(parser), BlockNodeChainBase(env, n, EContext::BLOCK_IN, 1, "block sequence entry")
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_l_block_seq_entry::Run);
 }
 
 c_l_block_seq_entry::~c_l_block_seq_entry() noexcept = default;

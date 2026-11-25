@@ -5,6 +5,7 @@
 #include "src/configuration/configuration.h"
 
 #include "l_nb_same_lines.h"
+#include "../../../wire.h"
 #include "../folded/l_nb_folded_lines.h"
 #include "../spaced/l_nb_spaced_lines.h"
 
@@ -13,14 +14,7 @@ namespace qor { namespace protocols { namespace yaml {
 l_nb_same_lines::l_nb_same_lines(Parser* parser, YamlEnv* env, size_t n, std::string* text) :
     ParserState(parser), TextAccumulatorBase(text), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &l_nb_same_lines::Run);
 }
 
 l_nb_same_lines::~l_nb_same_lines() noexcept = default;

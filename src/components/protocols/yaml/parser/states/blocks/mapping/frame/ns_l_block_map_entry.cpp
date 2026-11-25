@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/mapping/frame/ns_l_block_map_entry.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "ns_l_block_map_entry.h"
+#include "../../../wire.h"
 #include "../../../../charclass.h"
 #include "../explicit/c_l_block_map_explicit_entry.h"
 #include "../implicit/ns_l_block_map_implicit_entry.h"
@@ -16,14 +18,7 @@ ns_l_block_map_entry::ns_l_block_map_entry(Parser* parser, YamlEnv* env, size_t 
     const ref_of<model::yaml::Mapping>::type& map) :
     ParserState(parser), m_env(env), m_n(n), m_map(map)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_l_block_map_entry::Run);
 }
 
 ns_l_block_map_entry::~ns_l_block_map_entry() noexcept = default;

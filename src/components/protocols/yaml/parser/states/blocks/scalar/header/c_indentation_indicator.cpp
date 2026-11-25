@@ -1,23 +1,18 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/header/c_indentation_indicator.md
 
 #include "src/configuration/configuration.h"
 
 #include "c_indentation_indicator.h"
+#include "../../../wire.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
 c_indentation_indicator::c_indentation_indicator(Parser* parser, YamlEnv* env) :
     ParserState(parser), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_indentation_indicator::Run);
 }
 
 c_indentation_indicator::~c_indentation_indicator() noexcept = default;

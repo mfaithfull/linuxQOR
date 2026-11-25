@@ -1,23 +1,18 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/scalar/spaced/b_l_spaced.md
 
 #include "src/configuration/configuration.h"
 
 #include "b_l_spaced.h"
+#include "../../../wire.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
 b_l_spaced::b_l_spaced(Parser* parser, YamlEnv* env, size_t n, std::string* text) :
     ParserState(parser), TextAccumulatorBase(text), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &b_l_spaced::Run);
 }
 
 b_l_spaced::~b_l_spaced() noexcept = default;
