@@ -19,6 +19,11 @@ tree (document root, sequence child, pair key/value) is a `ref_of<Value>`.
   its version and markers.
 - `Value` holds no children. Nodes that hold children express that through a
   `Container` payload, not through extra members here.
+- `Equals(const Value&)` compares the nodes structurally: type and style
+  under the G7 tolerance, then tag and anchor, then the payload through the
+  virtual `ValueModel::Equals`. The namespace helper `ValuesEqual` compares
+  two `ref_of<Value>` slots, treating a null slot as equal only to a null
+  slot.
 
 ## Decisions
 

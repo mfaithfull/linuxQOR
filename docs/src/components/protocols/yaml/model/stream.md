@@ -13,6 +13,8 @@ the top of the `model::yaml` AST.
   receive a fresh parse.
 - `Stream` owns no parse state and no node metadata beyond the document
   list; it is a container of completed documents, nothing else.
+- `Equals(const Stream&)` compares streams structurally: the same documents
+  in the same stream order, each through `Document::Equals`.
 
 ## Decisions
 

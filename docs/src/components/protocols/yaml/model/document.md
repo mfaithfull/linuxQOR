@@ -20,6 +20,11 @@ document-level metadata — the `%YAML` version directive and the explicit
 - `m_explicitStart` records that a `---` start marker was present;
   `m_explicitEnd` records that a `...` end marker was present. Both default
   to false, matching an implicit document.
+- `Equals(const Document&)` compares documents structurally: the recorded
+  `%YAML` version (presence, then major/minor), the explicit start/end
+  markers, and the root node through `ValuesEqual`. It is a plain member,
+  not the `ValueModel::Equals` override: a `Document` is never held as a
+  `Value` payload.
 
 ## Decisions
 

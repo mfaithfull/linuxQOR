@@ -18,6 +18,11 @@
 - `m_flow` records the presentation form: true when the mapping was written
   in flow form (`{ ... }`), false for a block mapping. It exists for
   generator fidelity and defaults to false.
+- `Equals` compares mappings structurally and order-sensitively: same flow
+  flag, same entries in the same order (the generator preserves entry
+  order, so a reordered mapping is a real difference). The plain
+  `Equals(const Mapping&)` does the work; the override of the virtual
+  `ValueModel::Equals` checks type and style first, then delegates.
 
 ## Decisions
 

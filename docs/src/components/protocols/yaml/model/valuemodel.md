@@ -23,6 +23,15 @@ presentation style — and is the polymorphic target held by `Value`.
   not here.
 - `ValueModel` owns no child storage and no node properties that belong to
   the node rather than the payload (tag, anchor); those live on `Value`.
+- `Equals(const ValueModel&)` is virtual and false on the base: the base
+  owns no payload to compare, so every concrete model overrides it, starting
+  from `SameTypeAndStyle` (same resolved type, style under the G7
+  tolerance) before comparing its own members. The collection models
+  override it too, delegating to their plain `Equals`.
+- `StyleEquivalent` is the shared G7 rule: `plain`/`single`/`double_` are
+  interchangeable when payload and type match (the generator's plain-safety
+  fallback may change the quoted form), while `literal`/`folded` are
+  compared strictly because the generator reproduces them exactly.
 
 ## Decisions
 

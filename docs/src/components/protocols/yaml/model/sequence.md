@@ -14,6 +14,11 @@
   for generator fidelity and defaults to false.
 - A sequence may be empty; an empty `m_values` is a valid parsed result,
   not an error state.
+- `Equals` compares sequences structurally and order-sensitively: same flow
+  flag, same children in the same order (the generator preserves child
+  order, so a reordered sequence is a real difference). The plain
+  `Equals(const Sequence&)` does the work; the override of the virtual
+  `ValueModel::Equals` checks type and style first, then delegates.
 
 ## Decisions
 

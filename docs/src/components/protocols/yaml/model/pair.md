@@ -17,6 +17,9 @@ appears as a child.
 - `m_explicitKey` records that the key was introduced by the `?`
   mapping-key indicator, so a round-trip can restore the explicit form. It
   defaults to false for ordinary `key:` entries.
+- `Equals(const Pair&)` compares the entry structurally: the explicit-key
+  flag and both node slots through `ValuesEqual` (a null slot is equal only
+  to a null slot).
 
 ## Decisions
 

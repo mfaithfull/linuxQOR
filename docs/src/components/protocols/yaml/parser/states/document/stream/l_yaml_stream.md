@@ -13,9 +13,10 @@ over the whole code point buffer.
   completes; the document-scoped directive frame (version, `%TAG`
   handles) and anchor table are reset when the entry opens, so
   directives and anchors never cross a document boundary.
-- The `...` end marker is probed before the entry is popped, and the
-  document records whether its start and end markers were explicit
-  (`m_explicitStart` / `m_explicitEnd`).
+- The `---` start marker is probed before the first document entry opens
+  (including directive documents), and the `...` end marker is probed
+  before the entry is popped; the document records whether its start and
+  end markers were explicit (`m_explicitStart` / `m_explicitEnd`).
 - On each document completion the shared document-node helper stamps the
   document-scoped `%YAML` version onto the document, adds it to the
   env's stream collection, and emits one `DocumentNode` onto the
