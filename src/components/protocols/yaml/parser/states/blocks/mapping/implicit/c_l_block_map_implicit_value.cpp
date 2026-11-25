@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/mapping/implicit/c_l_block_map_implicit_value.md
 
 #include "src/configuration/configuration.h"
 
@@ -251,8 +252,8 @@ void c_l_block_map_implicit_value::Run()
         }
         if(ends == 1)
         {
-            m_child = new_ref<ns_flow_node>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
-            m_phase = 5;
+            m_child = new_ref<s_separate>(GetParser(), m_env, m_n + 1, EContext::FLOW_OUT);
+            m_phase = 4;
             Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
             m_result.code = Result::MORE_DATA;
             return;

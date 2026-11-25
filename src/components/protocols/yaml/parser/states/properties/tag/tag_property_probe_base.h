@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/properties/tag/tag_property_probe_base.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_PROPERTIES_TAG_TAG_PROPERTY_PROBE_BASE
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_PROPERTIES_TAG_TAG_PROPERTY_PROBE_BASE
@@ -26,8 +27,8 @@ namespace qor { namespace protocols { namespace yaml {
         //c-ns-tag-property alternatives peeked at view offset off, tried in
         //grammar order (verbatim, shorthand, non-specific). SIZE_MAX = more
         //data, 0 = no tag at off, otherwise the total length with the resolved
-        //tag in out. Verbatim without its closing '>' falls through to the
-        //shorthand alternative per the grammar alternation.
+        //tag in out. A verbatim tag ('!<') commits to that alternative: a
+        //malformed URI or a missing '>' is a hard error.
         static size_t PeekTagAt(YamlEnv& e, size_t off, std::string& out);
     };
 

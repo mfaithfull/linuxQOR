@@ -1,6 +1,6 @@
 set(target qor_yaml)
 
-add_library(${target} SHARED qor_yaml.cpp yaml.cpp
+add_library(${target} SHARED qor_yaml.cpp
 parser/env.cpp
 parser/charclass.cpp
 parser/states/value.cpp
@@ -44,11 +44,9 @@ parser/states/blocks/mapping/implicit/ns_l_block_map_implicit_entry.cpp
 parser/states/blocks/mapping/implicit/ns_s_block_map_implicit_key.cpp
 parser/states/blocks/mapping/implicit/c_l_block_map_implicit_value.cpp
 parser/states/document/affix/l_document_prefix.cpp
-parser/states/document/affix/c_directives_end.cpp
-parser/states/document/affix/c_document_end.cpp
-parser/states/document/affix/l_document_suffix.cpp
-parser/states/document/affix/c_forbidden.cpp
-parser/states/document/stream/l_bare_document.cpp
+ parser/states/document/affix/c_directives_end.cpp
+ parser/states/document/affix/l_document_suffix.cpp
+ parser/states/document/stream/l_bare_document.cpp
 parser/states/document/stream/l_explicit_document.cpp
 parser/states/document/stream/l_directive_document.cpp
 parser/states/document/stream/l_any_document.cpp
@@ -74,64 +72,38 @@ parser/states/blocks/scalar/folded/l_folded_content.cpp
 parser/states/blocks/scalar/lines/l_nb_same_lines.cpp
 parser/states/blocks/scalar/lines/l_nb_diff_lines.cpp
 parser/states/directives/entry/l_directive.cpp
- parser/states/structure/linebreak/blank_line_probe_base.cpp
- parser/states/structure/linebreak/l_empty.cpp
- parser/states/structure/linebreak/b_as_space.cpp
- parser/states/structure/linebreak/b_l_trimmed.cpp
- parser/states/structure/linebreak/b_l_folded.cpp
- parser/states/structure/linebreak/s_flow_folded.cpp
- parser/states/structure/separator/separator_lines_phase_base.cpp
- parser/states/structure/separator/s_separate_in_line.cpp
- parser/states/structure/separator/s_separate.cpp
- parser/states/structure/separator/s_separate_lines.cpp
+  parser/states/structure/linebreak/blank_line_probe_base.cpp
+  parser/states/structure/linebreak/b_as_space.cpp
+  parser/states/structure/linebreak/b_l_folded.cpp
+  parser/states/structure/linebreak/s_flow_folded.cpp
+  parser/states/structure/separator/separator_lines_phase_base.cpp
+  parser/states/structure/separator/s_separate_in_line.cpp
+  parser/states/structure/separator/s_separate.cpp
  parser/states/structure/comment/c_nb_comment_text.cpp
  parser/states/structure/comment/b_comment.cpp
  parser/states/structure/comment/s_b_comment.cpp
  parser/states/structure/comment/l_comment.cpp
  parser/states/structure/comment/s_l_comments.cpp
-parser/states/structure/indent/s_indent.cpp
-parser/states/structure/indent/s_indent_less_than.cpp
-parser/states/structure/indent/s_indent_less_or_equal.cpp
-parser/states/structure/indent/s_line_prefix.cpp
-parser/states/structure/indent/s_block_line_prefix.cpp
-parser/states/structure/indent/s_flow_line_prefix.cpp
+ parser/states/structure/indent/s_indent_less_than.cpp
  parser/states/properties/anchor_property_probe_base.cpp
- parser/states/properties/tag/tag_property_probe_base.cpp
- parser/states/properties/anchor/ns_anchor_char.cpp
- parser/states/properties/anchor/ns_anchor_name.cpp
- parser/states/properties/anchor/c_ns_anchor_property.cpp
- parser/states/properties/tag/c_non_specific_tag.cpp
- parser/states/properties/tag/c_verbatim_tag.cpp
- parser/states/properties/tag/c_ns_shorthand_tag.cpp
- parser/states/properties/tag/c_ns_tag_property.cpp
- parser/states/properties/tag/c_ns_properties.cpp
+  parser/states/properties/tag/tag_property_probe_base.cpp
+  parser/states/properties/tag/c_ns_properties.cpp
  parser/states/flow/empty/e_scalar.cpp
  parser/states/flow/empty/e_node.cpp
- parser/states/flow/quoted/escape/nb_double_char.cpp
- parser/states/flow/quoted/escape/ns_double_char.cpp
-  parser/states/flow/quoted/escape/c_quoted_quote.cpp
-  parser/states/flow/quoted/escape/s_double_escaped.cpp
+   parser/states/flow/quoted/escape/s_double_escaped.cpp
   parser/states/flow/quoted/double/nb_double_one_line.cpp
   parser/states/flow/quoted/double/nb_ns_double_in_line.cpp
   parser/states/flow/quoted/double/s_double_break.cpp
   parser/states/flow/quoted/double/s_double_next_line.cpp
   parser/states/flow/quoted/double/nb_double_multi_line.cpp
-  parser/states/flow/quoted/single/single_quoted_frame_base.cpp
-  parser/states/flow/quoted/single/nb_single_char.cpp
-  parser/states/flow/quoted/single/ns_single_char.cpp
-  parser/states/flow/quoted/single/nb_single_one_line.cpp
+   parser/states/flow/quoted/single/single_quoted_frame_base.cpp
+   parser/states/flow/quoted/single/nb_single_one_line.cpp
   parser/states/flow/quoted/single/nb_ns_single_in_line.cpp
   parser/states/flow/quoted/single/s_single_next_line.cpp
   parser/states/flow/quoted/single/nb_single_multi_line.cpp
-  parser/states/flow/quoted/scalar/c_double_quoted.cpp
-  parser/states/flow/quoted/scalar/nb_double_text.cpp
-  parser/states/flow/quoted/scalar/c_single_quoted.cpp
-  parser/states/flow/quoted/scalar/nb_single_text.cpp
-  parser/states/flow/plain/safe/ns_plain_first.cpp
-  parser/states/flow/plain/safe/ns_plain_safe_out.cpp
-  parser/states/flow/plain/safe/ns_plain_safe_in.cpp
-  parser/states/flow/plain/safe/ns_plain_safe.cpp
-  parser/states/flow/plain/safe/ns_plain_char.cpp
+   parser/states/flow/quoted/scalar/c_double_quoted.cpp
+   parser/states/flow/quoted/scalar/c_single_quoted.cpp
+   parser/states/flow/plain/safe/ns_plain_first.cpp
   parser/states/flow/plain/line/nb_ns_plain_in_line.cpp
   parser/states/flow/plain/line/ns_plain_one_line.cpp
   parser/states/flow/plain/line/s_ns_plain_next_line.cpp

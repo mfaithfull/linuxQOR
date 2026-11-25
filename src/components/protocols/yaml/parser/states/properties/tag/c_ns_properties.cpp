@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/properties/tag/c_ns_properties.md
 
 #include "src/configuration/configuration.h"
 
@@ -74,34 +75,36 @@ size_t PropertySeparateProbe::ProbeSeparateToProperty(YamlEnv& e, size_t off, si
                 }
             }
             k += bl;
+            //s-flow-line-prefix(n): measure the leading space run before
+            //consuming the line's white, else the indent check sees 0.
+            const size_t sp = RunLenAt(e, k, charclass::s_space);
+            if(sp == SIZE_MAX)
+            {
+                return SIZE_MAX;
+            }
             const size_t w2 = RunLenAt(e, k, charclass::s_white);
             if(w2 == SIZE_MAX)
             {
                 return SIZE_MAX;
             }
-            k += w2;
-            e.Ensure(k + 1);
-            if(e.ViewSize() < k + 1)
+            const size_t p = k + w2;
+            e.Ensure(p + 1);
+            if(e.ViewSize() < p + 1)
             {
                 return e.AtEnd() ? 0 : SIZE_MAX;
             }
-            const uint32_t c = e.At(k);
+            const uint32_t c = e.At(p);
             if(charclass::b_break(c) || c == 0x23)
             {
                 continue;   //blank or comment line
             }
-            break;          //start of the next content line
+            if(sp < n)
+            {
+                return 0;   //s-flow-line-prefix(n) needs n leading spaces
+            }
+            k += n;         //content line: skip the indent, keep the rest
+            break;
         }
-        const size_t sp = RunLenAt(e, k, charclass::s_space);
-        if(sp == SIZE_MAX)
-        {
-            return SIZE_MAX;
-        }
-        if(sp < n)
-        {
-            return 0;       //s-flow-line-prefix(n) needs n spaces
-        }
-        k += n;
         const size_t w3 = RunLenAt(e, k, charclass::s_white);
         if(w3 == SIZE_MAX)
         {

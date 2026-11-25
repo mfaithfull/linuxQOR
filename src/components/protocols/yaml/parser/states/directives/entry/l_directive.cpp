@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/directives/entry/l_directive.md
 
 #include "src/configuration/configuration.h"
 
@@ -79,38 +80,41 @@ void l_directive::Run()
                 m_result.code = Result::MORE_DATA;
                 return;
             }
-            if(ws == 0)
-            {
-                throw Serious("yaml grammar: %YAML name without a version is not reserved");
-            }
             size_t len = 0, major = 0, minor = 0;
-            const int r = VersionAt(e, ws, len, major, minor);
-            if(r < 0)
+            int r = 0;
+            if(ws > 0)
             {
-                m_result.code = Result::MORE_DATA;
-                return;
+                r = VersionAt(e, ws, len, major, minor);
+                if(r < 0)
+                {
+                    m_result.code = Result::MORE_DATA;
+                    return;
+                }
             }
-            if(r == 0)
+            if(ws == 0 || r == 0)
             {
-                throw Serious("yaml grammar: %YAML directive expected a dotted version");
+                m_kind = 2;   //not a yaml-directive: reserved fallback
             }
-            if(major != 1)
+            else
             {
-                throw Serious("yaml grammar: %YAML major version must be 1");
+                if(major != 1)
+                {
+                    throw Serious("yaml grammar: %YAML major version must be 1");
+                }
+                if(minor != 2)
+                {
+                    //Scoped handler (see YamlWarningHandler, parser/env.h): must wrap
+                    //the warning() call itself, not the state's lifetime.
+                    YamlWarningHandler toleratedVersion;
+                    warning("yaml directive: %YAML version {0}.{1} is not 1.2: processing the document as 1.2", major, minor);
+                }
+                e.Commit(ws + len);
+                m_env->m_version.m_major = major;
+                m_env->m_version.m_minor = minor;
+                m_env->m_version.m_seen = true;
             }
-            if(minor != 2)
-            {
-                //Scoped handler (see YamlWarningHandler, parser/env.h): must wrap
-                //the warning() call itself, not the state's lifetime.
-                YamlWarningHandler toleratedVersion;
-                warning("yaml directive: %YAML version {0}.{1} is not 1.2: processing the document as 1.2", major, minor);
-            }
-            e.Commit(ws + len);
-            m_env->m_version.m_major = major;
-            m_env->m_version.m_minor = minor;
-            m_env->m_version.m_seen = true;
         }
-        else if(m_kind == 1)
+        if(m_kind == 1)
         {
             size_t off = 0;
             const size_t ws1 = RunLenAt(e, off, charclass::s_white);
@@ -119,69 +123,97 @@ void l_directive::Run()
                 m_result.code = Result::MORE_DATA;
                 return;
             }
-            if(ws1 == 0)
-            {
-                throw Serious("yaml grammar: %TAG directive expected white after 'TAG'");
-            }
-            off += ws1;
             size_t h = 0;
             int hkind = 0;
-            const int hr = TagHandleAt(e, off, h, hkind);
-            if(hr < 0)
+            int hr = 0;
+            if(ws1 > 0)
             {
-                if(e.AtEnd())
+                off += ws1;
+                hr = TagHandleAt(e, off, h, hkind);
+                if(hr < 0)
                 {
-                    throw Serious("yaml grammar: l-directive ran out of input");
+                    if(e.AtEnd())
+                    {
+                        throw Serious("yaml grammar: l-directive ran out of input");
+                    }
+                    m_result.code = Result::MORE_DATA;
+                    return;
                 }
-                m_result.code = Result::MORE_DATA;
-                return;
-            }
-            if(hr == 0)
-            {
-                throw Serious("yaml grammar: %TAG directive expected '!' to open the tag handle");
             }
             std::string handle;
-            for(size_t i = 0; i < h; ++i)
+            size_t ws2 = 0;
+            bool ok = (ws1 > 0 && hr == 1);
+            if(ok)
             {
-                handle += static_cast<char>(e.At(off + i));
+                for(size_t i = 0; i < h; ++i)
+                {
+                    handle += static_cast<char>(e.At(off + i));
+                }
+                off += h;
+                ws2 = RunLenAt(e, off, charclass::s_white);
+                if(ws2 == SIZE_MAX)
+                {
+                    m_result.code = Result::MORE_DATA;
+                    return;
+                }
+                ok = (ws2 > 0);
             }
-            off += h;
-            const size_t ws2 = RunLenAt(e, off, charclass::s_white);
-            if(ws2 == SIZE_MAX)
+            size_t pre = 0;
+            if(ok)
             {
-                m_result.code = Result::MORE_DATA;
-                return;
+                off += ws2;
+                //ns-global-tag-prefix / ns-local-tag-prefix: the first
+                //character is ns-tag-char, the rest ns-uri-char.
+                e.Ensure(off + 1);
+                if(e.ViewSize() < off + 1)
+                {
+                    if(!e.AtEnd())
+                    {
+                        m_result.code = Result::MORE_DATA;
+                        return;
+                    }
+                    ok = false;
+                }
+                else if(!charclass::ns_tag_char(e.At(off)))
+                {
+                    ok = false;   //first char is a flow indicator: not a prefix
+                }
+                else
+                {
+                    pre = UriRunAt(e, off, charclass::ns_uri_char);
+                    if(pre == SIZE_MAX)
+                    {
+                        m_result.code = Result::MORE_DATA;
+                        return;
+                    }
+                    ok = (pre > 0);
+                }
             }
-            if(ws2 == 0)
+            if(!ok)
             {
-                throw Serious("yaml grammar: %TAG directive expected white after the tag handle");
+                m_kind = 2;   //not a tag-directive: reserved fallback
             }
-            off += ws2;
-            const size_t pre = RunLenAt(e, off, charclass::ns_uri_char);
-            if(pre == SIZE_MAX)
+            else
             {
-                m_result.code = Result::MORE_DATA;
-                return;
+                std::string prefix;
+                for(size_t i = 0; i < pre; ++i)
+                {
+                    prefix += static_cast<char>(e.At(off + i));
+                }
+                std::string prior;
+                if(m_env->LookupTagHandle(handle, prior))
+                {
+                    throw Serious("yaml grammar: duplicate %TAG handle");
+                }
+                e.Commit(off + pre);
+                m_env->AddTagHandle(handle, prefix);
             }
-            if(pre == 0)
-            {
-                throw Serious("yaml grammar: %TAG directive expected a tag prefix");
-            }
-            std::string prefix;
-            for(size_t i = 0; i < pre; ++i)
-            {
-                prefix += static_cast<char>(e.At(off + i));
-            }
-            std::string prior;
-            if(m_env->LookupTagHandle(handle, prior))
-            {
-                throw Serious("yaml grammar: duplicate %TAG handle");
-            }
-            e.Commit(off + pre);
-            m_env->AddTagHandle(handle, prefix);
         }
-        else
+        if(m_kind == 2)
         {
+            //reserved-directive: warn-and-continue through the scoped handler.
+            YamlWarningHandler reservedDirective;
+            warning("yaml directive: unrecognized directive treated as reserved");
             size_t total = RunLenAt(e, 0, charclass::ns_char);
             if(total == SIZE_MAX)
             {
@@ -218,7 +250,8 @@ void l_directive::Run()
     }
     if(m_phase == 3)
     {
-        //s-l-comments tail: exactly one comment/break unit ends the line.
+        //s-l-comments head: the directive line's own s-b-comment unit. The
+        //line-end rule applies to every kind, reserved included.
         size_t len = 0, ws = 0;
         const int r = CommentLineUnit(e, len, ws);
         if(r < 0)
@@ -228,13 +261,31 @@ void l_directive::Run()
         }
         if(r == 0)
         {
-            if(m_kind != 2)
-            {
-                throw Serious("yaml grammar: directive content must end the line");
-            }
+            throw Serious("yaml grammar: directive content must end the line");
         }
-        else if(len > 0)
+        if(len > 0)
         {
+            e.Commit(len);
+        }
+        m_phase = 4;
+    }
+    if(m_phase == 4)
+    {
+        //l-comment* greedy loop (as in separator_lines_phase_base): comment
+        //and blank lines may follow the directive, stopping before content.
+        for(;;)
+        {
+            size_t len = 0, ws = 0;
+            const int r = CommentLineUnit(e, len, ws);
+            if(r < 0)
+            {
+                m_result.code = Result::MORE_DATA;
+                return;
+            }
+            if(r == 0 || len == 0)
+            {
+                break;
+            }
             e.Commit(len);
         }
         m_result.code = Result::SUCCESS;

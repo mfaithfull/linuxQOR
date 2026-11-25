@@ -161,8 +161,8 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_g_dir_yaml_11.yaml",       "%YAML 1.1 accepted with warning", "parse", "mapping", "-", "-", "-", "-", "1.1" },
     { "yaml_g_dir_yaml_120.yaml",      "%YAML 1.20 accepted with warning", "parse", "mapping", "-", "-", "-", "-", "1.20" },
     { "yaml_g_dir_yaml_20.yaml",       "%YAML 2.0 major version != 1 (reject)", "error", "-" },
-    { "yaml_g_dir_yaml_bad.yaml",      "%YAML 1.x malformed version (reject)", "error", "-" },
-    { "yaml_g_dir_yaml_bare.yaml",     "%YAML name without version (reject)", "error", "-" },
+    { "yaml_g_dir_yaml_bad.yaml",      "%YAML 1.x malformed version falls back to reserved", "parse", "mapping" },
+    { "yaml_g_dir_yaml_bare.yaml",     "%YAML name without version falls back to reserved", "parse", "mapping" },
     { "yaml_g_dir_tag.yaml",           "%TAG handle+prefix shorthand", "parse", "sequence" },
     { "yaml_g_dir_reserved.yaml",      "reserved %FOO directive passes", "parse", "mapping" },
     //Tag-handle/prefix cluster (LandGrammarFoundation / tag item):
@@ -174,6 +174,12 @@ constexpr YamlFixture fixtures[] = {
     //Property/anchor cluster (LandGrammarFoundation / properties item):
     { "yaml_g_prop_anchor.yaml",       "anchor plus alias", "parse", "mapping" },
     { "yaml_g_prop_verbatim.yaml",     "verbatim !<uri> tag", "parse", "mapping" },
+    //URI-escape validation (review 3.5 regression):
+    { "yaml_g_tag_verbatim_esc.yaml",  "verbatim !<%20> legal escape", "parse", "mapping" },
+    { "yaml_g_tag_verbatim_badesc.yaml","verbatim !<%zz> bad escape (reject)", "error", "-" },
+    { "yaml_g_tag_shorthand_badesc.yaml","shorthand suffix stops at bare '%' (reject)", "error", "-" },
+    { "yaml_g_dir_tagprefix_badesc.yaml","%TAG prefix with bad escape falls to reserved", "parse", "mapping" },
+    { "yaml_g_dir_tagprefix_firstchar.yaml","%TAG prefix first char must be ns-tag-char (reserved)", "parse", "mapping" },
     { "yaml_g_prop_nonspecific.yaml",  "non-specific '!' tag", "parse", "mapping" },
     { "yaml_g_prop_tag_anchor.yaml",   "tag-then-anchor property order", "parse", "sequence" },
     { "yaml_g_prop_bad_anchor.yaml",   "empty anchor name before flow indicator (reject)", "error", "-" },
@@ -195,6 +201,8 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_g_prop_bmap_value_seq.yaml", "'k: !!seq' then a block sequence value", "parse", "mapping", "", "tag:yaml.org,2002:seq" },
     { "yaml_g_prop_bseq_entry_map.yaml", "'- !!map' then a block mapping entry", "parse", "sequence", "", "tag:yaml.org,2002:map" },
     { "yaml_g_prop_bmap_explkey_seq.yaml","'? !!seq' explicit key then a block sequence", "parse", "mapping" },
+    { "yaml_g_prop_crossline.yaml",      "tag and anchor separated across a line break (review 3.2)", "parse", "mapping", "-", "-", "-", "b" },
+    { "yaml_g_alias_anchorcolon.yaml",   "alias name runs through ':' like the anchor (review 3.3)", "parse", "mapping", "-", "-", "-", "a:b" },
     //Double-quoted scalar cluster (LandFlowGrammar / double-quoted item):
     { "yaml_g_dq_escapes.yaml",        "c-double-quoted full escape table", "parse", "string" },
     { "yaml_g_dq_hex.yaml",            "ns-esc-8/16/32-bit hex escapes", "parse", "string" },
@@ -332,6 +340,14 @@ constexpr YamlFixture fixtures[] = {
     { "yaml_g_doc_dirdoc_tag.yaml",      "'%TAG' directive document with shorthand tag", "parse", "sequence" },
     { "yaml_g_doc_dirdoc_nocloser.yaml", "directives without '---' (reject)", "error", "-" },
     { "yaml_g_doc_dirdoc_eof.yaml",      "directives then EOS, no document (reject)", "error", "-" },
+    //s-l-comments after directives (review 3.1 regression):
+    { "yaml_g_doc_dirdoc_comment.yaml",  "comment line after '%YAML' before '---'", "parse", "mapping", "-", "-", "-", "-", "1.2" },
+    { "yaml_g_doc_dirdoc_between.yaml",  "blank/comment lines between directives", "parse", "sequence", "-", "tag:example.com,2000:foo", "-", "-", "1.2" },
+    //reserved-directive fallback (review 3.4/3.7 regression):
+    { "yaml_g_dir_reserved_yaml.yaml",   "'%YAML foo' falls back to reserved", "parse", "mapping" },
+    { "yaml_g_dir_reserved_tag.yaml",    "'%TAG !x' falls back to reserved", "parse", "mapping" },
+    { "yaml_g_dir_reserved_name.yaml",   "unknown directive name is reserved", "parse", "mapping" },
+    { "yaml_g_dir_reserved_nobreak.yaml","reserved directive with no line break (reject)", "error", "-" },
     //c-forbidden cluster (LandDocumentLayer / forbidden fixture):
     { "yaml_g_doc_forbidden_bom.yaml",   "BOM inside the stream after a document (reject)", "error", "-" },
 };

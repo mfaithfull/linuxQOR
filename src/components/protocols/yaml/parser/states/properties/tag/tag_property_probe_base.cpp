@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/properties/tag/tag_property_probe_base.md
 
 #include "src/configuration/configuration.h"
 
@@ -32,7 +33,7 @@ size_t TagPropertyProbeBase::ShorthandTagAt(YamlEnv& e, size_t off, std::string&
     {
         return 0;
     }
-    const size_t sfx = RunLenAt(e, off + h, charclass::ns_tag_char);
+    const size_t sfx = UriRunAt(e, off + h, charclass::ns_tag_char);
     if(sfx == SIZE_MAX)
     {
         return SIZE_MAX;
@@ -90,31 +91,36 @@ size_t TagPropertyProbeBase::PeekTagAt(YamlEnv& e, size_t off, std::string& out)
     }
     if(have2 && e.At(off + 1) == 0x3C)      //'!' '<'
     {
-        const size_t uri = RunLenAt(e, off + 2, charclass::ns_uri_char);
+        //c-verbatim-tag: once '<' opens it, the URI and closing '>' are
+        //mandatory - a malformed URI or missing '>' is a hard error, not a
+        //fall-back to the shorthand alternative.
+        const size_t uri = UriRunAt(e, off + 2, charclass::ns_uri_char);
         if(uri == SIZE_MAX)
         {
             return SIZE_MAX;
         }
-        if(uri > 0)
+        if(uri == 0)
         {
-            e.Ensure(off + 2 + uri + 1);
-            if(e.ViewSize() < off + 2 + uri + 1)
-            {
-                if(!e.AtEnd())
-                {
-                    return SIZE_MAX;
-                }
-            }
-            else if(e.At(off + 2 + uri) == 0x3E)   //'>'
-            {
-                for(size_t i = 0; i < uri; ++i)
-                {
-                    YamlEnv::AppendUTF8(out, e.At(off + 2 + i));
-                }
-                return 2 + uri + 1;
-            }
+            throw Serious("yaml grammar: verbatim tag needs a nonempty URI");
         }
-        //no closing '>': fall through to the shorthand alternative.
+        e.Ensure(off + 2 + uri + 1);
+        if(e.ViewSize() < off + 2 + uri + 1)
+        {
+            if(!e.AtEnd())
+            {
+                return SIZE_MAX;
+            }
+            throw Serious("yaml grammar: unterminated verbatim tag");
+        }
+        if(e.At(off + 2 + uri) != 0x3E)   //'>'
+        {
+            throw Serious("yaml grammar: unterminated verbatim tag");
+        }
+        for(size_t i = 0; i < uri; ++i)
+        {
+            YamlEnv::AppendUTF8(out, e.At(off + 2 + i));
+        }
+        return 2 + uri + 1;
     }
     const size_t sh = ShorthandTagAt(e, off, out);
     if(sh != 0)

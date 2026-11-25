@@ -1,4 +1,5 @@
-c-ns-properties and the tag property productions (grammar lines 629-670):
-verbatim, shorthand, and non-specific tag alternatives plus the ordered
-two-property production. Tag scanning and handle-table resolution are
-provided by the folder-local TagPropertyProbeBase.
+c-ns-properties (grammar lines 629-670) is the only state class here: it
+recognises the ordered two-property production and resolves the verbatim,
+shorthand and non-specific tag alternatives through the folder-local
+TagPropertyProbeBase, which provides the tag scanning and handle-table
+resolution.

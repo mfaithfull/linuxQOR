@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/directives/entry/l_directive.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_DIRECTIVES_ENTRY_L_DIRECTIVE
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_DIRECTIVES_ENTRY_L_DIRECTIVE
@@ -29,6 +30,7 @@ namespace qor { namespace protocols { namespace yaml {
         int m_phase{0};
         int m_kind{-1};        //0 YAML, 1 TAG, 2 reserved
         using TagHandleProbeBase::RunLenAt;    //shared scanner disambiguation
+        using TagHandleProbeBase::UriRunAt;
     };
 
 }}} //qor::protocols::yaml
