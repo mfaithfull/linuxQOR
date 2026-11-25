@@ -22,6 +22,17 @@ namespace qor { namespace protocols { namespace model { namespace yaml {
         Pair() = default;
         virtual ~Pair() = default;
 
+        //Structural equality of the entry: the explicit-key flag and both
+        //node slots (a null slot is equal only to a null slot).
+        bool Equals(const Pair& other) const
+        {
+            if(m_explicitKey != other.m_explicitKey)
+            {
+                return false;
+            }
+            return ValuesEqual(m_key, other.m_key) && ValuesEqual(m_value, other.m_value);
+        }
+
         ref_of<Value>::type m_key;
         ref_of<Value>::type m_value;
         bool m_explicitKey{false};

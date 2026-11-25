@@ -49,6 +49,26 @@ namespace qor { namespace protocols { namespace model { namespace yaml {
         bool m_explicitStart{false};
         bool m_explicitEnd{false};
 
+        //Structural equality of two documents: the recorded %YAML version
+        //(presence and value), the explicit start/end markers, and the root
+        //node (a null root is equal only to a null root).
+        bool Equals(const Document& other) const
+        {
+            if(m_explicitStart != other.m_explicitStart || m_explicitEnd != other.m_explicitEnd)
+            {
+                return false;
+            }
+            if(HasYamlVersion() != other.HasYamlVersion())
+            {
+                return false;
+            }
+            if(HasYamlVersion() && (GetYamlMajor() != other.GetYamlMajor() || GetYamlMinor() != other.GetYamlMinor()))
+            {
+                return false;
+            }
+            return ValuesEqual(m_root, other.m_root);
+        }
+
     private:
 
         ref_of<Value>::type m_root;

@@ -29,6 +29,24 @@ namespace qor { namespace protocols { namespace model { namespace yaml {
         size_t Count() const { return m_documents.size(); }
         void Clear() { m_documents.clear(); }
 
+        //Structural equality of two streams: the same documents in the same
+        //stream order.
+        bool Equals(const Stream& other) const
+        {
+            if(m_documents.size() != other.m_documents.size())
+            {
+                return false;
+            }
+            for(size_t index = 0; index < m_documents.size(); ++index)
+            {
+                if(!m_documents[index]->Equals(*other.m_documents[index]))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         std::vector<ref_of<Document>::type> m_documents;
     };
 

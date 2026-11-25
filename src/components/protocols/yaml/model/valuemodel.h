@@ -37,7 +37,7 @@ namespace qor { namespace protocols { namespace model { namespace yaml {
 
         virtual ~ValueModel() = default;
 
-        virtual ValueType GetType()
+        virtual ValueType GetType() const
         {
             return ValueType::_null;
         }
@@ -45,7 +45,40 @@ namespace qor { namespace protocols { namespace model { namespace yaml {
         ScalarStyle GetStyle() const { return m_style; }
         void SetStyle(ScalarStyle style) { m_style = style; }
 
+        //Structural equality of the payload. The base owns no payload to
+        //compare, so it is never equal: every concrete model overrides this
+        //and starts from SameTypeAndStyle before comparing its own members.
+        virtual bool Equals(const ValueModel& /*other*/) const
+        {
+            return false;
+        }
+
+        //G7 tolerance: plain/single/double_ are interchangeable when the
+        //payload and resolved type match, because the generator's
+        //plain-safety fallback may change the quoted form. literal/folded
+        //are compared strictly: the generator reproduces them exactly.
+        static bool StyleEquivalent(ScalarStyle left, ScalarStyle right)
+        {
+            if(left == right)
+            {
+                return true;
+            }
+            return IsPlainOrQuoted(left) && IsPlainOrQuoted(right);
+        }
+
+        //Shared prefix for the Equals overrides: same resolved type and
+        //style under the G7 tolerance.
+        bool SameTypeAndStyle(const ValueModel& other) const
+        {
+            return GetType() == other.GetType() && StyleEquivalent(GetStyle(), other.GetStyle());
+        }
+
     private:
+
+        static bool IsPlainOrQuoted(ScalarStyle style)
+        {
+            return style == ScalarStyle::plain || style == ScalarStyle::single || style == ScalarStyle::double_;
+        }
 
         ScalarStyle m_style{ScalarStyle::plain};
     };

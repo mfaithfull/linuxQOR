@@ -18,7 +18,7 @@ namespace qor { namespace protocols { namespace model { namespace yaml {
         Mapping(){ }
         virtual ~Mapping() = default;
 
-        virtual ValueType GetType() override
+        virtual ValueType GetType() const override
         {
             return ValueType::mapping;
         }
@@ -48,6 +48,33 @@ namespace qor { namespace protocols { namespace model { namespace yaml {
             {
                 pair.m_value = child;
             }
+        }
+
+        //Structural equality of two mappings: same flow flag and the same
+        //entries in the same order. Order-sensitive: the generator
+        //preserves entry order, so a reordered mapping is a real
+        //difference.
+        bool Equals(const Mapping& other) const
+        {
+            if(m_flow != other.m_flow || m_pairs.size() != other.m_pairs.size())
+            {
+                return false;
+            }
+            for(size_t index = 0; index < m_pairs.size(); ++index)
+            {
+                if(!m_pairs[index]->Equals(*other.m_pairs[index]))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        //Virtual entry point for Value::Equals: the type check confirms the
+        //concrete model before the cast.
+        virtual bool Equals(const ValueModel& other) const override
+        {
+            return SameTypeAndStyle(other) && Equals(static_cast<const Mapping&>(other));
         }
 
         std::vector<ref_of<Pair>::type> m_pairs;
