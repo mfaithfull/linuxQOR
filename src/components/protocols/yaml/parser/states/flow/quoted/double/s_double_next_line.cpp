@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/quoted/double/s_double_next_line.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "s_double_next_line.h"
+#include "../../../wire.h"
 #include "nb_ns_double_in_line.h"
 #include "s_double_break.h"
 
@@ -14,14 +16,7 @@ namespace qor { namespace protocols { namespace yaml {
 s_double_next_line::s_double_next_line(Parser* parser, YamlEnv* env, size_t n, std::string* text) :
     ParserState(parser), DoubleEscapeFrameBase(text), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &s_double_next_line::Run);
 }
 
 s_double_next_line::~s_double_next_line() noexcept = default;

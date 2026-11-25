@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/plain/safe/ns_plain_first.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "ns_plain_first.h"
+#include "../../../wire.h"
 #include "../../../../charclass.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -13,14 +15,7 @@ namespace qor { namespace protocols { namespace yaml {
 ns_plain_first::ns_plain_first(Parser* parser, YamlEnv* env, EContext ctx, std::string* text, bool* prevNs) :
     ParserState(parser), TextAccumulatorBase(text), m_env(env), m_ctx(ctx), m_prevNs(prevNs)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_plain_first::Run);
 }
 
 ns_plain_first::~ns_plain_first() noexcept = default;

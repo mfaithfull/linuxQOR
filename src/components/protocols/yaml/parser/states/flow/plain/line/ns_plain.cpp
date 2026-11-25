@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/plain/line/ns_plain.md
 
 #include "src/configuration/configuration.h"
 
 #include "ns_plain.h"
+#include "../../../wire.h"
 #include "ns_plain_one_line.h"
 #include "ns_plain_multi_line.h"
 
@@ -12,14 +14,7 @@ namespace qor { namespace protocols { namespace yaml {
 ns_plain::ns_plain(Parser* parser, YamlEnv* env, size_t n, EContext ctx) :
     ParserState(parser), m_env(env), m_n(n), m_ctx(ctx)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_plain::Run);
 }
 
 ns_plain::~ns_plain() noexcept = default;

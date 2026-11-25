@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/empty/e_node.md
 
 #include "src/configuration/configuration.h"
 
 #include "e_node.h"
+#include "../../wire.h"
 #include "e_scalar.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -11,14 +13,7 @@ namespace qor { namespace protocols { namespace yaml {
 e_node::e_node(Parser* parser, YamlEnv* env) :
     ParserState(parser), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &e_node::Run);
 }
 
 e_node::~e_node() noexcept = default;

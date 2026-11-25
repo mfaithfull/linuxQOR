@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/plain/line/s_ns_plain_next_line.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "s_ns_plain_next_line.h"
+#include "../../../wire.h"
 #include "../../../structure/linebreak/s_flow_folded.h"
 #include "nb_ns_plain_in_line.h"
 
@@ -14,14 +16,7 @@ namespace qor { namespace protocols { namespace yaml {
 s_ns_plain_next_line::s_ns_plain_next_line(Parser* parser, YamlEnv* env, size_t n, EContext ctx, std::string* text, bool* prevNs) :
     ParserState(parser), TextAccumulatorBase(text), m_env(env), m_n(n), m_ctx(ctx), m_prevNs(prevNs)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &s_ns_plain_next_line::Run);
 }
 
 s_ns_plain_next_line::~s_ns_plain_next_line() noexcept = default;

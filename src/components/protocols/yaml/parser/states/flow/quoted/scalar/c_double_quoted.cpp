@@ -5,6 +5,7 @@
 #include "src/configuration/configuration.h"
 
 #include "c_double_quoted.h"
+#include "../../../wire.h"
 #include "../double/nb_double_one_line.h"
 #include "../double/nb_double_multi_line.h"
 
@@ -13,14 +14,7 @@ namespace qor { namespace protocols { namespace yaml {
 c_double_quoted::c_double_quoted(Parser* parser, YamlEnv* env, size_t n, EContext ctx) :
     ParserState(parser), QuotedScalarBase(env, n, ctx, 0x22, "c-double-quoted", "double")
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_double_quoted::Run);
 }
 
 c_double_quoted::~c_double_quoted() noexcept = default;

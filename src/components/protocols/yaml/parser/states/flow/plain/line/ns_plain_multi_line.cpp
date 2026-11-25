@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/plain/line/ns_plain_multi_line.md
 
 #include "src/configuration/configuration.h"
 
 #include "ns_plain_multi_line.h"
+#include "../../../wire.h"
 #include "../../../../charclass.h"
 #include "ns_plain_one_line.h"
 #include "s_ns_plain_next_line.h"
@@ -13,14 +15,7 @@ namespace qor { namespace protocols { namespace yaml {
 ns_plain_multi_line::ns_plain_multi_line(Parser* parser, YamlEnv* env, size_t n, EContext ctx, std::string* text, bool* prevNs) :
     ParserState(parser), TextAccumulatorBase(text), m_env(env), m_n(n), m_ctx(ctx), m_prevNs(prevNs)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_plain_multi_line::Run);
 }
 
 ns_plain_multi_line::~ns_plain_multi_line() noexcept = default;

@@ -1,23 +1,18 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/quoted/double/nb_ns_double_in_line.md
 
 #include "src/configuration/configuration.h"
 
 #include "nb_ns_double_in_line.h"
+#include "../../../wire.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
 nb_ns_double_in_line::nb_ns_double_in_line(Parser* parser, YamlEnv* env, std::string* text) :
     ParserState(parser), DoubleEscapeFrameBase(text), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &nb_ns_double_in_line::Run);
 }
 
 nb_ns_double_in_line::~nb_ns_double_in_line() noexcept = default;

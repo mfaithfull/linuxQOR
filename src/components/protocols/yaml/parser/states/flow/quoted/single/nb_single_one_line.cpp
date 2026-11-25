@@ -1,23 +1,18 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/quoted/single/nb_single_one_line.md
 
 #include "src/configuration/configuration.h"
 
 #include "nb_single_one_line.h"
+#include "../../../wire.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
 nb_single_one_line::nb_single_one_line(Parser* parser, YamlEnv* env, std::string* text) :
     ParserState(parser), SingleQuotedFrameBase(text), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &nb_single_one_line::Run);
 }
 
 nb_single_one_line::~nb_single_one_line() noexcept = default;

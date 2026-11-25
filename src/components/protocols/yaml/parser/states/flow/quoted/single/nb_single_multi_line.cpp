@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/quoted/single/nb_single_multi_line.md
 
 #include "src/configuration/configuration.h"
 
 #include "nb_single_multi_line.h"
+#include "../../../wire.h"
 #include "s_single_next_line.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -11,14 +13,7 @@ namespace qor { namespace protocols { namespace yaml {
 nb_single_multi_line::nb_single_multi_line(Parser* parser, YamlEnv* env, size_t n, std::string* text) :
     ParserState(parser), SingleQuotedFrameBase(text), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &nb_single_multi_line::Run);
 }
 
 nb_single_multi_line::~nb_single_multi_line() noexcept = default;

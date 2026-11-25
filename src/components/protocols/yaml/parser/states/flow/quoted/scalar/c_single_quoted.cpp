@@ -5,6 +5,7 @@
 #include "src/configuration/configuration.h"
 
 #include "c_single_quoted.h"
+#include "../../../wire.h"
 #include "../single/nb_single_one_line.h"
 #include "../single/nb_single_multi_line.h"
 
@@ -13,14 +14,7 @@ namespace qor { namespace protocols { namespace yaml {
 c_single_quoted::c_single_quoted(Parser* parser, YamlEnv* env, size_t n, EContext ctx) :
     ParserState(parser), QuotedScalarBase(env, n, ctx, 0x27, "c-single-quoted", "single")
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_single_quoted::Run);
 }
 
 c_single_quoted::~c_single_quoted() noexcept = default;

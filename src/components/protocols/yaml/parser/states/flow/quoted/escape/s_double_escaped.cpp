@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/quoted/escape/s_double_escaped.md
 
 #include "src/configuration/configuration.h"
 
 #include "s_double_escaped.h"
+#include "../../../wire.h"
 #include "../../../../charclass.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -11,14 +13,7 @@ namespace qor { namespace protocols { namespace yaml {
 s_double_escaped::s_double_escaped(Parser* parser, YamlEnv* env, size_t n) :
     ParserState(parser), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &s_double_escaped::Run);
 }
 
 s_double_escaped::~s_double_escaped() noexcept = default;

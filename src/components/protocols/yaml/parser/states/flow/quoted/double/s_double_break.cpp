@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/quoted/double/s_double_break.md
 
 #include "src/configuration/configuration.h"
 
 #include "s_double_break.h"
+#include "../../../wire.h"
 #include "../../../structure/linebreak/s_flow_folded.h"
 #include "../escape/s_double_escaped.h"
 
@@ -12,14 +14,7 @@ namespace qor { namespace protocols { namespace yaml {
 s_double_break::s_double_break(Parser* parser, YamlEnv* env, size_t n, std::string* text) :
     ParserState(parser), TextAccumulatorBase(text), m_env(env), m_n(n)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &s_double_break::Run);
 }
 
 s_double_break::~s_double_break() noexcept = default;
