@@ -59,6 +59,16 @@ A pipeline element is usually its own shared library. A filter derives from `qor
 - JSON model shape: `Object` has a public member vector; `Array` has a public value vector; most other state is read through getters. `String` stores decoded text, so original escapes are not recoverable from the model.
 - Empty containers need explicit generator state branches. The JSON object state advances per member and closes at `position == count * 2`, so `count == 0` needs its own branch.
 
+## YAML parser (qor_yaml) after-state
+
+Landed 25 Nov 2026 (`docs/future/ImplementYamlReviewFixes/`, review `docs/yamlreview.md` closed):
+
+- One class per unique structural production under `src/components/protocols/yaml/parser/states/`, grouped by grammar chapter folder, each with a `purpose.md`. Reference grammar `test/data/yaml_grammar.md` (never Read whole; grep pinned section ranges). Three productions carry **Implementation note** blockquotes marking deliberate parser choices: `nb-json` (C1 controls admitted in quoted scalars, verbatim spec [2]), `l-yaml-stream` (mid-stream BOM rejected via `c-forbidden`, fixture `yaml_g_doc_forbidden_bom`), `c-flow-indicator` (`,` is a flow indicator in YAML 1.2.2 - the review's contrary note was a review error).
+- Dead-code census is zero: the 41 unreachable state classes and 31 dead `charclass` predicates are deleted; `charclass` holds only predicates with live callers, and `YamlEnv::IsSpace/IsEol/IsHexDigit` delegate to it (single source of truth).
+- The three probe-confirmed conformance fixes and the four directive/URI validation fixes landed with permanent `yaml_g_*` regression rows in `test/components/protocols/yaml/main.cpp`; the fixture bar is 215/215, run from the exe's own Debug directory.
+- Shared state machinery lives in `states/base/` (e.g. `block_node_chain_base`, `flow_key_entry_frame_base`, probe bases) and `states/flow/quoted/quoted_scalar_base`; ctor `Enter`/`Resume` wiring collapses to the yaml-local free helper `WireRun` in `parser/states/wire.h` - no framework `qor::ParserState` edit.
+- Every `.h`/`.cpp` under the component carries a `// doc:` line after its license header pointing at a mirrored contract doc under `docs/src/components/protocols/yaml/`; deleted sources left no orphan docs.
+
 ## Windows api_layer: Win32 entry-point binding
 
 Each `src/platform/os/windows/api_layer/<lib>` module wraps one system DLL with a stateless idiom. Since 5 Nov 2026 the

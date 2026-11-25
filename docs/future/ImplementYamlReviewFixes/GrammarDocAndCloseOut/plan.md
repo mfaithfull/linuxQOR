@@ -3,7 +3,7 @@ Type: Plan
 Title: "Grammar doc and close-out"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Correct the grammar document
     Status: Atomic

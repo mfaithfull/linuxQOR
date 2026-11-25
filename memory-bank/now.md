@@ -1,6 +1,6 @@
 ---
-Session: ses_dee253cbbffewmQiNMEyhrxOHi
-Prompt: 'Please continue implementing the the plan at docs\future\ImplementYamlReviewFixes\plan.md Next item is FactorLiveDuplicates (root item 4)'
+Session: ses_ded697f90ffeSgGgyNHV9wHkGD
+Prompt: 'Please continue implementing the the plan at docs\future\ImplementYamlReviewFixes\plan.md Next root item is 7,GrammarDocAndCloseOut'
 #A list of files to read after compacting
 Resources:
   -
@@ -11,10 +11,14 @@ Resources:
 
 Plan:
 
-  Plan: docs/future/ImplementYamlReviewFixes/FactorLiveDuplicates/plan.md (root item 4; items 0-3 landed)
-  Gate: cmake --build cmakebuild --target QORTestYAML --config Debug; run cmakebuild/test/components/protocols/yaml/Debug/QORTestYAML.exe from its own Debug dir
+  Root: docs/future/ImplementYamlReviewFixes/plan.md - item 7 GrammarDocAndCloseOut
+  (docs/future/ImplementYamlReviewFixes/GrammarDocAndCloseOut/plan.md)
 
-  - [x] Land the block node chain base (BlockNodeChainBase for 4x properties->tag/anchor/alias/e-node chain)
-  - [x] Unify the quoted scalar wrappers (c_single_quoted vs c_double_quoted in states/flow/quoted/scalar/)
-  - [x] Extend the block header scan use (NextTextLineAt on BlockScalarLineShapeBase, now derived from BlockBlankLineProbeBase; l_nb_diff/spaced/folded_lines + l_literal_content + l_folded_content call it)
-  - [x] Collapse the marker probe triplicate (YamlEnv::PeekMarkerAt is the one scan; PeekDocMarker, PeekDashSpace, DotsMarkerAt delegate)
+  - [x] Correct the grammar document - three Implementation-note blockquotes in
+        test/data/yaml_grammar.md (nb-json C1 range, l-yaml-stream BOM tail vs
+        c-forbidden, c-flow-indicator ',' = spec [23] verbatim; review's
+        "1.2.2 excludes ','" claim is a review error). Gate green 215/215.
+  - [x] Audit doc-link and contract coverage - 128 edited .h/.cpp vs baseline
+        4dcb00a8: 128 // doc: lines, 128 mirrored docs, 0 gaps, 0 orphans.
+  - [x] Update records and commit - systemPatterns.md YAML after-state,
+        TODO.md row done, close-out commit; wiki re-queue via post-commit hook.

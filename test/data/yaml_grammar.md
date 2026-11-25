@@ -2,6 +2,8 @@
 
 This document contains the production rules from the [YAML 1.2.2 specification](https://yaml.org/spec/1.2.2/) rendered in EBNF-style notation. The specification uses a notation that is already EBNF-like, so the rules below are reproduced verbatim from the spec (grouped by spec chapter).
 
+Three productions carry an **Implementation note** blockquote recording a deliberate parser choice; the fenced blocks themselves stay verbatim.
+
 There are **211 productions** in the grammar for YAML 1.2.2.
 
 ## Notation
@@ -45,6 +47,11 @@ There are **211 productions** in the grammar for YAML 1.2.2.
     x09              # Tab character
   | [x20-x10FFFF]    # Non-C0-control characters
 ```
+
+> **Implementation note (spec [2], verbatim):** the range `[x20-x10FFFF]`
+> deliberately admits DEL and the C1 controls (x80-x84, x86-x9F) into quoted
+> scalars; §5.1's C1 exclusion governs `c-printable`, not JSON-compatible
+> quoted content. The parser matches this production exactly.
 
 ```
  c-byte-order-mark ::= xFEFF
@@ -153,6 +160,11 @@ There are **211 productions** in the grammar for YAML 1.2.2.
   | c-mapping-start     # '{'
   | c-mapping-end       # '}'
 ```
+
+> **Implementation note (spec [23], verbatim):** `,` (c-collect-entry) *is* a
+> flow indicator in YAML 1.2.2; the parser treats it as one in
+> `ns-anchor-char`, `ns-tag-char` and `ns-plain-safe-in`. This is deliberate,
+> not a deviation from the spec.
 
 ```
  b-line-feed ::= x0A
@@ -1572,3 +1584,9 @@ l-chomped-empty(n,KEEP)  ::= l-keep-empty(n)
     | l-explicit-document
   )*
 ```
+
+> **Implementation note (spec [211], verbatim):** the `| c-byte-order-mark`
+> tail alternative re-specifies the encoding only at a document-prefix
+> boundary; `c-forbidden` makes a BOM *inside* a document an error, so the
+> parser throws on a mid-stream BOM (fixture `yaml_g_doc_forbidden_bom`).
+> This is a deliberate c-forbidden enforcement, not a grammar deviation.
