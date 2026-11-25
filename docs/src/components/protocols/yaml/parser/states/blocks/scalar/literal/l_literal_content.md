@@ -11,6 +11,7 @@ body.
   indent; joins are taken only when fully provable (D2/D3).
 - The chomped tail is `b-chomped-last` then `l-chomped-empty`, both in
   the header's chomp mode.
-- The finished text becomes a string node applied through the env's
-  pending property (anchor/tag, D8) onto the slot the parent pushed;
-  the slot is not popped (D4).
+- The finished text becomes a string node recording the `literal`
+  scalar style, applied through the env's pending property
+  (anchor/tag, D8) onto the innermost open container; the container is
+  not popped (D4).

@@ -13,8 +13,9 @@ Cross-folder base owning the absorbed `s-l+block-indented` /
   `ns-flow-node` tail, and the `c-ns-properties` branches.
 - `RunNodeChain` returns true when a child was pushed or the view is short
   (the leaf reports `MORE_DATA`), false when the node completed (the leaf
-  reports `SUCCESS` and pops its step). The base pushes and pops no slot:
-  the node attaches through the slot the entry's frame owns.
+  reports `SUCCESS` and pops its step). The base pushes and pops no open
+  container: the node attaches to the innermost open container, the
+  entry's frame.
 - The context rule is carried by `ctx`: in BLOCK-OUT a following block
   sequence may sit at the entry's own column n (`seq-space(n,BLOCK-OUT)`),
   in BLOCK-IN following content must sit deeper than n. The same predicate

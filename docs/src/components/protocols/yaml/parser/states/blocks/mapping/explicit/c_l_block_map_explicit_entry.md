@@ -5,13 +5,15 @@ block-mapping entry (`?` key, optional `:` value).
 
 ## Contract
 
-- The pair is created and appended to the frame's mapping at entry;
-  the key node attaches through the throwaway capture slot so its
-  pending properties apply (D8).
+- The pair is created and appended to the frame's mapping at entry and
+  its key is marked explicit, so a round-trip can restore the `?`
+  form.
+- The key node attaches through the open mapping so its pending
+  properties apply (D8).
 - The value decision is a peek-only probe (no commit on MORE_DATA, so
-  the phase stays idempotent, D3): the capture slot pop and the own
-  slot push happen only once the probe has proved.
-- A proved value consumes the following line's s-indent(n) and runs
+  the phase stays idempotent, D3).
+- A proved value consumes the following line's `s-indent(n)` and runs
   `l-block-map-explicit-value`; otherwise the value is the empty node
   (`e-node`).
-- The finish pops the entry's own slot.
+- On finish the open mapping already holds the pair's key and value
+  and the entry pops only its step.

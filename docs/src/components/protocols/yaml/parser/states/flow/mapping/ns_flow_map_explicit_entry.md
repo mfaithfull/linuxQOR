@@ -6,9 +6,11 @@ One `ns-flow-map-explicit-entry(n,c)` production: the entry after the
 ## Contract
 
 - When the next char is a collect-entry `,` or the mapping end `}`, the
-  entry is the `e-node e-node` null-key, null-value pair: the key
-  `e-node` attaches into the capture slot, the value `e-node` into the
-  pair itself (D4).
-- Otherwise the explicit key carries a value-less entry through
-  `ns-flow-map-implicit-entry`.
-- The pair lands in the mapping the chain shares.
+  entry is the `e-node e-node` null-key, null-value pair: the pair is
+  created and appended with the explicit-key flag set, and both
+  `e-node`s attach through the open mapping into the pair (D4).
+- Otherwise the entry runs through `ns-flow-map-implicit-entry`,
+  passing the explicit-key state down so the chosen key entry marks
+  its pair explicit and retains the key node (D1 reuse).
+- The pair lands in the mapping the chain shares; that mapping is the
+  open container routing the key and value nodes into the pair.

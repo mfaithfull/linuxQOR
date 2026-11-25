@@ -10,7 +10,9 @@ block-mapping entry (key `:` value).
   empty-key alternative (`e-scalar` key), otherwise the implicit key
   production (`ns-s-block-map-implicit-key`).
 - The pair is created and appended to the frame's mapping at entry;
-  the key lands from the capture slot, then the entry's own MapPair
-  slot is pushed for the value chain.
-- The value runs `c-l-block-map-implicit-value`; the finish pops the
-  entry's own slot.
+  the key and value nodes attach through the open mapping, which
+  routes them into the pair. The pair's key is not marked explicit:
+  this is the implicit form.
+- The value runs `c-l-block-map-implicit-value`; on finish the open
+  mapping already holds the pair's key and value and the entry pops
+  only its step.

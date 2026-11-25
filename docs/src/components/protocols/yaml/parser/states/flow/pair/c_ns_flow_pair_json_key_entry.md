@@ -10,4 +10,7 @@ key entry.
 - The key child is `c-s-implicit-json-key` (the pair key is the
   key-context implicit form); the value child is
   `c-ns-flow-map-adjacent-value`.
-- The pair lands in the single-pair mapping the pair production shares.
+- The direct frame runs: the JSON key form takes the `:` with no
+  plain-safe lookahead.
+- The pair lands in the single-pair mapping the pair production
+  shares.

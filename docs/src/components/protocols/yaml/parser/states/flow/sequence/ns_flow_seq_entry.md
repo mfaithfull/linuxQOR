@@ -12,5 +12,6 @@ One `ns-flow-seq-entry(n,c)` production: a pair or a plain node entry.
   0 (node, including scans that end on an unterminated node, which
   latch in the node branch, D7), or -1 (view ran out before the
   decision).
-- The pair branch attaches its single-pair mapping through the
-  sequence's reused SeqItem slot (D4).
+- The pair branch runs `ns-flow-pair`, which pushes its single-pair
+  Mapping as the open container and on completion attaches Wrap(map)
+  through the enclosing sequence's open container (D4).

@@ -7,8 +7,11 @@ and `c-double-quoted`: open quote, body child, close probe, attach.
 
 - The wrapper consumes the open quote, runs the body child, then requires
   the matching close quote; the accumulated text becomes a string node
-  applied through the env's pending property (D8) onto the parent-pushed
-  slot, which is not popped (D4).
+  applied through the env's pending property (D8) onto the innermost
+  open container, which is not popped (D4).
+- The leaf supplies the quote character, the error words, and the
+  scalar style (`single` or `double_`) recorded on the finished string
+  node.
 - `RunQuotedScalar` returns true when a child was pushed or the view is
   short (the leaf reports `MORE_DATA`), false when the scalar closed and
   attached (the leaf reports `SUCCESS` and pops its step).

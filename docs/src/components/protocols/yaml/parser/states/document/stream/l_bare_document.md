@@ -14,6 +14,6 @@ One `l-bare-document` production: a document with no directives and no
   (D8 capture at frame open).
 - Properties followed by a block-scalar header or a node line continue
   the same chain; properties with no node to attach to latch (D7).
-- The node lands through the stream's RootDoc slot; on completion the
-  front is a content line start, a marker line, or EOS, and the document
-  never crosses a marker line.
+- The node attaches to the stream's open Document container; on
+  completion the front is a content line start, a marker line, or EOS,
+  and the document never crosses a marker line.

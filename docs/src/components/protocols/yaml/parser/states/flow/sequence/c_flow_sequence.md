@@ -7,5 +7,6 @@ One `c-flow-sequence(n,c)` production: the `[` collection frame.
 - The frame machinery (open bracket, entries child, `]` close probe,
   attach) is inherited from `FlowCollectionFrameBase`; this class
   supplies the entries child: `in-flow`.
-- The completed `Sequence` attaches through the env's pending property
-  (D8) onto the slot the parent pushed; the slot is not popped (D4).
+- The frame pops its own open-container entry, then the completed
+  `Sequence` attaches through the env's pending property (D8) onto the
+  parent's open container, which is not popped (D4).

@@ -10,7 +10,9 @@ The parser's root value state: the streaming entry point that hosts one
 - Re-entry happens only after the stream has completed and popped itself
   at true end-of-stream (D5).
 - The stream emits one `DocumentNode` per completed document; this state
-  only supplies the fallback null document node when the stream produced
-  none (empty or blank-only input).
+  only supplies the empty-stream fallback: when the stream produced no
+  document (empty or blank-only input), it creates a `Document` with a
+  null root value and emits it through the shared document-node helper,
+  so the reader always receives at least one document.
 - Grammar errors latch through `Serious` thrown anywhere in the cluster;
   the result reports the total consumed length.

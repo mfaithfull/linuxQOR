@@ -9,5 +9,6 @@ block-mapping entry.
   the `?` commit here is defensive.
 - The node chain (properties, separator, node) is inherited from
   `BlockNodeChainBase` in BLOCK-OUT context.
-- The key node attaches through the entry's capture slot; the view
-  front ends at a content line start or end of stream.
+- The key node attaches to the entry's Mapping open container, which
+  fills the entry's Pair key; the view front ends at a content line
+  start or end of stream.

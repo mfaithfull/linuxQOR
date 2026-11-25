@@ -9,4 +9,7 @@ empty key.
   `FlowKeyEntryFrameBase`; this class supplies the children.
 - The key child is `e-node` (the empty node); the value child is
   `c-ns-flow-map-separate-value`.
-- The pair lands in the mapping the chain shares.
+- The direct frame runs: the value chain follows the key
+  unconditionally.
+- The pair lands in the mapping the chain shares, carrying the
+  explicit-key state passed down from the entry chain.

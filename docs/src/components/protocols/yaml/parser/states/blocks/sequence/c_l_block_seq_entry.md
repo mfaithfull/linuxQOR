@@ -9,5 +9,5 @@ One `c-l-block-seq-entry(n)` production: one block sequence entry.
   (never an ns-char).
 - The node chain (properties, separator, node) is inherited from
   `BlockNodeChainBase` in BLOCK-IN context.
-- The item node attaches through the frame's reused SeqItem slot (D4);
-  this entry owns no slot and never pops one.
+- The item node attaches to the frame's open Sequence container (D4);
+  this entry pushes no open container and pops none.

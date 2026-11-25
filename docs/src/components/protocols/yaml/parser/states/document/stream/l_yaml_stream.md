@@ -8,12 +8,18 @@ over the whole code point buffer.
 - The frame drives `l-document-prefix*` / `l-any-document?` /
   `l-document-suffix+` per the production; every handler is phase-based
   and idempotent (D3).
-- Each document gets one RootDoc slot pushed before it and popped when
-  its child completes; the document-scoped directive frame (version,
-  `%TAG` handles) and anchor table are reset per document.
-- On each document completion one `DocumentNode` is emitted onto the
-  parser's node stack, stamped with the document's `%YAML` version, so
-  every document reaches the reader.
+- Each document opens one `Document` entry on the env's open-container
+  stack before its child runs and pops that entry when the child
+  completes; the document-scoped directive frame (version, `%TAG`
+  handles) and anchor table are reset when the entry opens, so
+  directives and anchors never cross a document boundary.
+- The `...` end marker is probed before the entry is popped, and the
+  document records whether its start and end markers were explicit
+  (`m_explicitStart` / `m_explicitEnd`).
+- On each document completion the shared document-node helper stamps the
+  document-scoped `%YAML` version onto the document, adds it to the
+  env's stream collection, and emits one `DocumentNode` onto the
+  parser's node stack, so every document reaches the reader.
 - Marker lookahead is strict (D7): `---`/`...` match only as whole
   marker lines; a BOM is allowed only in the stream-start prefix and
   latches mid-stream; content after a document without `...` latches.

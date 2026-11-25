@@ -9,4 +9,8 @@ the separated `: ` value form.
   `FlowKeyEntryFrameBase`; this class supplies the children.
 - The key child is `ns-flow-yaml-node(n,c)`; the value child is
   `c-ns-flow-map-separate-value`.
-- The pair lands in the mapping the chain shares.
+- The dispatched frame runs: after the key, the optional separator and
+  the `:` decide between the separate-value chain and the `e-node`
+  empty-value alternative.
+- The pair lands in the mapping the chain shares, carrying the
+  explicit-key state passed down from the entry chain.
