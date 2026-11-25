@@ -29,4 +29,7 @@ index:
   - UseWhen: "enforce the doc-link convention at commit time - check the staged src/ sources for their // doc: line (MISSING/MISMATCH/DUPLICATE block the commit), or -Fix the worktree copies and name what to re-stage"
     Scope: "staged files read from the index and named worktree files under src/ (.c .cpp .h .hh .hpp .inl); the .git/hooks/pre-commit hook exits on the verdict"
     File: "tools/doc-link-check/tool.md"
+  - UseWhen: "collapse a parser state's Enter/Resume lambda wiring boilerplate into one helper call, add the helper include and the // doc: line, over a named list of .cpp files"
+    Scope: "any .cpp whose ctor repeats the Enter/Resume = [this](){ Run(); }; pattern; rewrites the named files in place (used by the yaml states tree, not tied to it)"
+    File: "tools/ctor-wire/tool.md"
 ---

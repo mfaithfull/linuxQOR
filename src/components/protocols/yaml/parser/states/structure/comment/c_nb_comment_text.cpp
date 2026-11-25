@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/structure/comment/c_nb_comment_text.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "c_nb_comment_text.h"
+#include "../../wire.h"
 #include "../../../charclass.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -13,14 +15,7 @@ namespace qor { namespace protocols { namespace yaml {
 c_nb_comment_text::c_nb_comment_text(Parser* parser, YamlEnv* env) :
     ParserState(parser), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_nb_comment_text::Run);
 }
 
 c_nb_comment_text::~c_nb_comment_text() noexcept = default;

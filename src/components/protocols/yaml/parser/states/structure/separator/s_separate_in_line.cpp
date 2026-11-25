@@ -1,25 +1,20 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/structure/separator/s_separate_in_line.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "s_separate_in_line.h"
+#include "../../wire.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
 s_separate_in_line::s_separate_in_line(Parser* parser, YamlEnv* env) :
     ParserState(parser), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &s_separate_in_line::Run);
 }
 
 s_separate_in_line::~s_separate_in_line() noexcept = default;

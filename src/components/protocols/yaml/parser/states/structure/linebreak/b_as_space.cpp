@@ -1,25 +1,20 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/structure/linebreak/b_as_space.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "b_as_space.h"
+#include "../../wire.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
 b_as_space::b_as_space(Parser* parser, YamlEnv* env) :
     ParserState(parser), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &b_as_space::Run);
 }
 
 b_as_space::~b_as_space() noexcept = default;

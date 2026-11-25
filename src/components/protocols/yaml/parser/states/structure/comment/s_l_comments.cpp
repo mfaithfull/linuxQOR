@@ -1,25 +1,20 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/structure/comment/s_l_comments.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "s_l_comments.h"
+#include "../../wire.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
 s_l_comments::s_l_comments(Parser* parser, YamlEnv* env) :
     ParserState(parser), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &s_l_comments::Run);
 }
 
 s_l_comments::~s_l_comments() noexcept = default;
