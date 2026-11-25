@@ -202,6 +202,7 @@ namespace qor { namespace protocols { namespace yaml {
 
         void Advance(uint32_t cp);
         int PeekCommentStart(size_t n) const;
+        int PeekQuotedStart(size_t n) const;
 
         pipeline::BufferContext<uint32_t>* m_context{nullptr};
         std::deque<uint32_t> m_view;

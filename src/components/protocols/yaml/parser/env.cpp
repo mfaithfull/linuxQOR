@@ -277,6 +277,25 @@ int YamlEnv::PeekCommentStart(size_t n) const
     return (IsSpace(At(n - 1)) || IsEol(At(n - 1))) ? 1 : 0;
 }
 
+//1 = the quote at n opens a quoted scalar token: it is glued to nothing on
+//its left (line start, s-white, or a flow indicator). A quote glued to
+//ns-char text is plain-scalar content, not a token start.
+int YamlEnv::PeekQuotedStart(size_t n) const
+{
+    const uint32_t c = At(n);
+    if(c != '"' && c != '\'')
+    {
+        return 0;
+    }
+    if(n == 0)
+    {
+        return (m_lastCommitted == 0 || IsSpace(m_lastCommitted) || IsEol(m_lastCommitted)
+            || m_lastCommitted == '{' || m_lastCommitted == '[' || m_lastCommitted == ',') ? 1 : 0;
+    }
+    const uint32_t p = At(n - 1);
+    return (IsSpace(p) || IsEol(p) || p == '{' || p == '[' || p == ',') ? 1 : 0;
+}
+
 int YamlEnv::PeekMarkerAt(size_t n, const uint32_t* marker, size_t len)
 {
     if(ViewSize() < n + len)
@@ -403,7 +422,7 @@ int YamlEnv::PeekKeyColon(size_t n)
             ++i;
             continue;
         }
-        if(c == '"')
+        if(c == '"' && PeekQuotedStart(i))
         {
             ++i;
             for(;;)
@@ -449,7 +468,7 @@ int YamlEnv::PeekKeyColon(size_t n)
             ++i;
             continue;
         }
-        if(c == '\'')
+        if(c == '\'' && PeekQuotedStart(i))
         {
             ++i;
             for(;;)

@@ -92,7 +92,37 @@ void l_yaml_stream::Run()
             m_result.code = Result::MORE_DATA;
             return;
         }
-        m_doc = PushDocument(e, false);
+        bool explicitStart = false;
+        if(e.At(0) == '%' /*c-directive*/)
+        {
+            e.Ensure(2);
+            if(e.ViewSize() < 2)
+            {
+                if(!e.AtEnd())
+                {
+                    m_result.code = Result::MORE_DATA;
+                    return;
+                }
+            }
+            else if(!(YamlEnv::IsSpace(e.At(1)) || YamlEnv::IsEol(e.At(1))))
+            {
+                explicitStart = true;
+            }
+        }
+        else
+        {
+            const int marker = e.AtDocMarker();
+            if(marker < 0)
+            {
+                m_result.code = Result::MORE_DATA;
+                return;
+            }
+            if(marker == 1)
+            {
+                explicitStart = true;
+            }
+        }
+        m_doc = PushDocument(e, explicitStart);
         m_docPending = true;
         m_child = new_ref<l_any_document>(GetParser(), m_env);
         m_phase = 2;
