@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/test/components/protocols/yaml/yamlreader.md
 
 #ifndef QOR_PP_H_TEST_COMPONENTS_PROTOCOLS_YAML_YAMLREADER
 #define QOR_PP_H_TEST_COMPONENTS_PROTOCOLS_YAML_YAMLREADER
@@ -12,7 +13,7 @@
 #include "src/components/io/pipeline/connectors/fileconnector/fileconnector.h"
 #include "src/components/protocols/yaml/parser/states/value.h"
 #include "src/components/protocols/yaml/parser/nodes/document.h"
-#include "src/components/protocols/yaml/model/value.h"
+#include "src/components/protocols/yaml/model/document.h"
 #include "src/qor/flyers/log/defaultloghandler.h"
 
 #include <algorithm>
@@ -41,8 +42,8 @@ public:
     struct Result
     {
         Status m_status{ Status::no_data };
-        //Document root models in stream order (the DocumentNode payloads).
-        std::vector< qor::ref_of< qor::protocols::model::yaml::Value >::type > m_docs;
+        //Document models in stream order (the DocumentNode payloads).
+        std::vector< qor::ref_of< qor::protocols::model::yaml::Document >::type > m_docs;
     };
 
     YAMLDocumentReader() : m_filter(), m_sink(m_filter){ }

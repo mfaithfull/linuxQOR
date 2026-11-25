@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/test/components/protocols/yaml/main.md
 
 //YAML parsing example
 //YAML equivalent of the JSON test app at test/components/formats/json: runs
@@ -26,6 +27,7 @@
 #include "src/framework/app/role/role.h"
 #include "src/components/qor/logaggregator/logaggregator.h"
 #include "src/components/io/pipeline/connectors/fileconnector/fileconnector.h"
+#include "src/components/protocols/yaml/model/document.h"
 #include "src/components/protocols/yaml/model/sequence.h"
 #include "src/components/protocols/yaml/model/mapping.h"
 #include "src/components/protocols/yaml/model/pair.h"
@@ -443,14 +445,15 @@ int main(const int argc, const char** argv, char** /*env*/)
                         //against the parser's former last-node behavior.
                         auto model = result.m_docs.back();
                         detail = "docs=" + std::to_string(result.m_docs.size());
-                        rootName = TypeName(model->GetType());
+                        auto root = model->GetRoot();
+                        rootName = TypeName(root->GetType());
                         detail += std::string(" root=") + rootName;
-                        rootTag = model->GetTag();
-                        rootAnchor = model->GetAnchor();
+                        rootTag = root->GetTag();
+                        rootAnchor = root->GetAnchor();
                         rootVersion = model->HasYamlVersion()
                             ? std::to_string(model->GetYamlMajor()) + "." + std::to_string(model->GetYamlMinor())
                             : "none";
-                        qor::protocols::model::yaml::ValueModel& rootModel = *model->GetValue();
+                        qor::protocols::model::yaml::ValueModel& rootModel = *root->GetValue();
                         if(qor::protocols::model::yaml::Sequence* seq = dynamic_cast<qor::protocols::model::yaml::Sequence*>(&rootModel))
                         {
                             if(!seq->m_values.empty())
@@ -461,10 +464,10 @@ int main(const int argc, const char** argv, char** /*env*/)
                         }
                         else if(qor::protocols::model::yaml::Mapping* map = dynamic_cast<qor::protocols::model::yaml::Mapping*>(&rootModel))
                         {
-                            if(!map->m_pairs.empty())
+                            if(!map->m_pairs.empty() && map->m_pairs.front()->m_value.IsNotNull())
                             {
-                                childTag = map->m_pairs.front()->GetValue().GetTag();
-                                childAnchor = map->m_pairs.front()->GetValue().GetAnchor();
+                                childTag = map->m_pairs.front()->m_value->GetTag();
+                                childAnchor = map->m_pairs.front()->m_value->GetAnchor();
                             }
                         }
                         if(!rootTag.empty())
