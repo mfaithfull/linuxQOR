@@ -1,11 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/tokens.md
 
 #ifndef QOR_PP_H_PROTOCOLS_YAML_PARSER_TOKENS
 #define QOR_PP_H_PROTOCOLS_YAML_PARSER_TOKENS
 
-#include <map>
-#include <string>
+#include <cstdint>
 
 #include "src/components/data/parser/state.h"
 #include "src/components/data/parser/states/rfc5234.h"
@@ -30,11 +30,6 @@ namespace qor { namespace protocols { namespace yaml {
         value = static_cast<uint64_t>(eToken::Max) + 1ull,
         document,
     };
-
-    inline const std::map<yamlToken, std::string> yamlTokenNames = {{
-        {yamlToken::value, "value"},
-        {yamlToken::document, "document"}
-    }};
 
 }}}//qor::protocols::yaml
 

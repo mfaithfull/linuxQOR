@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/env.md
 
 #include "src/configuration/configuration.h"
 
@@ -206,11 +207,6 @@ void YamlEnv::Advance(uint32_t cp)
 {
     if(cp == '\n' || cp == '\r')
     {
-        //CRLF is one line break: '\n' directly after '\r' must not bump the line again.
-        if(!(cp == '\n' && m_lastCommitted == '\r'))
-        {
-            ++m_line;
-        }
         m_column = 0;
     }
     else
@@ -680,45 +676,6 @@ void YamlEnv::SkipBlankLines()
         }
         break;
     }
-    m_lineIndent = m_column;
-}
-
-void YamlEnv::ConsumeFlowWS()
-{
-    for(;;)
-    {
-        ConsumeInlineWS();
-        Ensure(1);
-        if(m_view.empty())
-        {
-            return;
-        }
-        if(IsEol(m_view.front()))
-        {
-            ConsumeEol();
-            continue;
-        }
-        return;
-    }
-}
-
-size_t YamlEnv::ConsumeBlanksInline()
-{
-    size_t count = 0;
-    for(;;)
-    {
-        Ensure(1);
-        if(!m_view.empty() && IsSpace(m_view.front()))
-        {
-            Commit(1);
-            ++count;
-        }
-        else
-        {
-            break;
-        }
-    }
-    return count;
 }
 
 bool YamlEnv::AtCommentStart() const
@@ -732,9 +689,19 @@ bool YamlEnv::AtCommentStart() const
 
 //---- model construction ----
 
+bool YamlEnv::IsSpace(uint32_t c)
+{
+    return charclass::s_white(c);
+}
+
+bool YamlEnv::IsEol(uint32_t c)
+{
+    return charclass::b_char(c);
+}
+
 bool YamlEnv::IsHexDigit(uint32_t c)
 {
-    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+    return charclass::ns_hex_digit(c);
 }
 
 uint32_t YamlEnv::HexValue(uint32_t c)
@@ -953,15 +920,13 @@ bool YamlEnv::ReadNameToken(std::string& name, ENameStop stops)
         bool stop = false;
         if(stops == AnchorStop)
         {
-            stop = (c == ':' || c == ',' || c == '}' || c == ']' || c == '{' || c == '[');
+            //ns-anchor-char = ns-char - c-flow-indicator: ':' is not a flow
+            //indicator, so an anchor/alias name runs through it.
+            stop = (c == ',' || c == '}' || c == ']' || c == '{' || c == '[');
         }
-        else if(stops == TagStop)
+        else //TagStop
         {
             stop = (c == ',' || c == '}' || c == ']');
-        }
-        else //AliasStop
-        {
-            stop = (c == ':' || c == ',' || c == '}' || c == ']');
         }
         if(stop)
         {
@@ -969,69 +934,6 @@ bool YamlEnv::ReadNameToken(std::string& name, ENameStop stops)
         }
         Commit(1);
         AppendUTF8(name, c);
-    }
-}
-
-bool YamlEnv::ReadProperties()
-{
-    for(;;)
-    {
-        Ensure(1);
-        if(m_view.empty())
-        {
-            return true; //no (more) properties
-        }
-        const uint32_t c = m_view.front();
-        if(c == '&')
-        {
-            Commit(1);
-            if(!ReadNameToken(m_props.m_anchor, AnchorStop))
-            {
-                return false;
-            }
-        }
-        else if(c == '!')
-        {
-            Commit(1);
-            Ensure(1);
-            if(!m_view.empty() && m_view.front() == '<')
-            {
-                Commit(1);
-                for(;;)
-                {
-                    Ensure(1);
-                    if(m_view.empty())
-                    {
-                        m_props.m_tag = "!<>";
-                        return AtEnd();
-                    }
-                    if(m_view.front() == '>')
-                    {
-                        Commit(1);
-                        break;
-                    }
-                    Commit(1);
-                }
-                m_props.m_tag = "!<>";
-            }
-            else
-            {
-                if(!ReadNameToken(m_props.m_tag, TagStop))
-                {
-                    return false;
-                }
-            }
-        }
-        else
-        {
-            return true;
-        }
-        const size_t before = m_consumedTotal;
-        ConsumeInlineWS();
-        if(m_consumedTotal == before)
-        {
-            return true;
-        }
     }
 }
 
@@ -1047,7 +949,7 @@ bool YamlEnv::ReadAlias(ref_of<model::yaml::Value>::type& out)
         m_aliasStarted = true;
         m_aliasName.clear();
     }
-    if(!ReadNameToken(m_aliasName, AliasStop))
+    if(!ReadNameToken(m_aliasName, AnchorStop))
     {
         return false;
     }
