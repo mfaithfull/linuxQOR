@@ -1,0 +1,6 @@
+%YAML 1.2
+
+#c
+%TAG !e! tag:example.com,2000:
+---
+- !e!foo bar
