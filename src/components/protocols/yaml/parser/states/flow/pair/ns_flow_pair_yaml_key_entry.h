@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/pair/ns_flow_pair_yaml_key_entry.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_FLOW_PAIR_NS_FLOW_PAIR_YAML_KEY_ENTRY
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_FLOW_PAIR_NS_FLOW_PAIR_YAML_KEY_ENTRY
@@ -13,16 +14,16 @@ namespace qor { namespace protocols { namespace yaml {
 
     //ns-flow-pair-yaml-key-entry(n,c) ::= ns-s-implicit-yaml-key(FLOW-KEY)
     //   c-ns-flow-map-separate-value(n,c)
-    //Pair owner: the part-2 plumbing on the pair's mapping: create the
-    //Pair, capture the key node through a throwaway MapPair slot (the
-    //capture applies the key node's pending anchor/tag, D8), push the
-    //entry's own MapPair slot, then the reused separate-value chain
-    //supplies the value; the pair production wraps the mapping.
+     //Pair owner: the Pair is created and appended to the pair
+     //production's open mapping at entry; the open mapping routes the key
+     //node (applying its pending anchor/tag, D8) and the value into it,
+     //then the reused separate-value chain supplies the value; the pair
+     //production wraps the mapping.
     class qor_pp_module_interface(QOR_YAML) ns_flow_pair_yaml_key_entry final : public ParserState, public FlowKeyEntryFrameBase
     {
     public:
-        ns_flow_pair_yaml_key_entry(Parser* parser, YamlEnv* env, size_t n, EContext ctx,
-            const ref_of<model::yaml::Mapping>::type& map);
+        ns_flow_pair_yaml_key_entry(Parser* parser, YamlEnv* env, size_t n,
+            EContext ctx, const ref_of<model::yaml::Mapping>::type& map, bool explicitKey = false);
         virtual ~ns_flow_pair_yaml_key_entry() noexcept;
 
     private:

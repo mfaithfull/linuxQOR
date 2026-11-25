@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/mapping/entry/c_ns_flow_map_json_key_entry.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_FLOW_MAPPING_ENTRY_C_NS_FLOW_MAP_JSON_KEY_ENTRY
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_FLOW_MAPPING_ENTRY_C_NS_FLOW_MAP_JSON_KEY_ENTRY
@@ -21,7 +22,7 @@ namespace qor { namespace protocols { namespace yaml {
     {
     public:
         c_ns_flow_map_json_key_entry(Parser* parser, YamlEnv* env, size_t n, EContext ctx,
-            const ref_of<model::yaml::Mapping>::type& map);
+            const ref_of<model::yaml::Mapping>::type& map, bool explicitKey = false);
         virtual ~c_ns_flow_map_json_key_entry() noexcept;
 
     private:

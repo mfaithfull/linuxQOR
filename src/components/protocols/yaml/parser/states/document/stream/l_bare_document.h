@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/document/stream/l_bare_document.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_DOCUMENT_STREAM_L_BARE_DOCUMENT
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_DOCUMENT_STREAM_L_BARE_DOCUMENT
@@ -18,9 +19,9 @@ namespace qor { namespace protocols { namespace yaml {
     //marker line or EOS gives the empty node; '-' starts a block sequence
     //frame pinned to its column; the map-entry shape starts a block
     //mapping frame; '|'/ '>' start the block-scalar chain at the line's
-    //column; anything else is the flow/properties/plain node. The node
-    //attaches through the RootDoc slot the stream pushed; the class owns
-    //no slot.
+     //column; anything else is the flow/properties/plain node. The node
+     //attaches to the Document open-container entry the stream pushed;
+     //this class owns no open-container entry.
     class qor_pp_module_interface(QOR_YAML) l_bare_document final : public ParserState, public IndentShapeProbeBase
     {
     public:

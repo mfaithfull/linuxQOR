@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/pair/ns_flow_pair.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_FLOW_PAIR_NS_FLOW_PAIR
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_FLOW_PAIR_NS_FLOW_PAIR
@@ -16,10 +17,10 @@ namespace qor { namespace protocols { namespace yaml {
     //takes (grammar 960). '?' counts as the c-mapping-key indicator only
     //when no non-white char follows it; then the separator is mandatory
     //before the reused ns-flow-map-explicit-entry production. Everything
-    //else routes through the pair entry. The Mapping is created at entry,
-    //receives its one pair from the branch, and the finish attaches
-    //Wrap(map) through the slot the parent pushed - the enclosing
-    //sequence's reused SeqItem slot - popping nothing of its own (D4).
+    //else routes through the pair entry. The Mapping is created and pushed
+    //as the open container at entry, receives its one pair from the branch,
+    //and the finish pops its open-container entry and attaches Wrap(map)
+    //through the enclosing sequence's open container.
     class qor_pp_module_interface(QOR_YAML) ns_flow_pair final : public ParserState
     {
     public:

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/mapping/entry/ns_flow_map_implicit_entry.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_FLOW_MAPPING_ENTRY_NS_FLOW_MAP_IMPLICIT_ENTRY
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_FLOW_MAPPING_ENTRY_NS_FLOW_MAP_IMPLICIT_ENTRY
@@ -21,7 +22,7 @@ namespace qor { namespace protocols { namespace yaml {
     {
     public:
         ns_flow_map_implicit_entry(Parser* parser, YamlEnv* env, size_t n, EContext ctx,
-            const ref_of<model::yaml::Mapping>::type& map);
+            const ref_of<model::yaml::Mapping>::type& map, bool explicitKey = false);
         virtual ~ns_flow_map_implicit_entry() noexcept;
 
     private:
@@ -30,6 +31,7 @@ namespace qor { namespace protocols { namespace yaml {
         size_t m_n;
         EContext m_ctx;
         ref_of<model::yaml::Mapping>::type m_map;
+        bool m_explicitKey{false};
         int m_phase{0};
         ref_of<ParserState>::type m_child;
     };

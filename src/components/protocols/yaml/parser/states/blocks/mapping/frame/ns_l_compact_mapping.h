@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/mapping/frame/ns_l_compact_mapping.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_MAPPING_FRAME_NS_L_COMPACT_MAPPING
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_MAPPING_FRAME_NS_L_COMPACT_MAPPING
@@ -14,9 +15,10 @@ namespace qor { namespace protocols { namespace yaml {
     //   (s-indent(n) ns-l-block-map-entry(n))*
     //Mapping frame: creates the Mapping at open and loops the entries
     //pinned to column n; the frame ends on EOS, a document marker, or a
-    //content line at or below n that starts no map entry (closed
-    //unconsumed), and latches on a deeper line (D7). The finish attaches
-    //Wrap(map) through the slot the parent pushed (no slot owned).
+     //content line at or below n that starts no map entry (closed
+     //unconsumed), and latches on a deeper line (D7). The finish pops its
+     //own open-container entry and attaches Wrap(map) through the
+     //parent's open container.
     class qor_pp_module_interface(QOR_YAML) ns_l_compact_mapping : public ParserState, public BlockCollectionFrameBase
     {
     public:

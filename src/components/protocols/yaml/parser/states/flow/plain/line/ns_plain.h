@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/plain/line/ns_plain.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_FLOW_PLAIN_LINE_NS_PLAIN
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_FLOW_PLAIN_LINE_NS_PLAIN
@@ -14,9 +15,10 @@ namespace qor { namespace protocols { namespace yaml {
 
     //ns-plain(n,FLOW-OUT|FLOW-IN)  ::= ns-plain-multi-line(n,c)
     //ns-plain(n,BLOCK-KEY|FLOW-KEY) ::= ns-plain-one-line(c) (D1 collapse)
-    //Consumer: the body for the context, then the core-schema scalar
-    //resolution and attach through the parent-pushed slot (D4), applying the
-    //env's pending property (anchor/tag, D8); the slot is not popped.
+     //Consumer: the body for the context, then the core-schema scalar
+     //resolution and attach to the innermost open container (D4), applying
+     //the env's pending property (anchor/tag, D8); the container is not
+     //popped.
     class qor_pp_module_interface(QOR_YAML) ns_plain final : public ParserState
     {
     public:

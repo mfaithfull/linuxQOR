@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/blocks/sequence/ns_l_compact_sequence.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_SEQUENCE_NS_L_COMPACT_SEQUENCE
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BLOCKS_SEQUENCE_NS_L_COMPACT_SEQUENCE
@@ -12,12 +13,12 @@ namespace qor { namespace protocols { namespace yaml {
 
     //ns-l-compact-sequence(n) ::= c-l-block-seq-entry(n)
     //   (s-indent(n) c-l-block-seq-entry(n))*
-    //Sequence frame: creates the Sequence and its one reused SeqItem slot
+    //Sequence frame: creates the Sequence and pushes it as the open container
     //at open, then loops the entries pinned to column n; the frame ends on
     //EOS, a document marker, or a content line at column below n (closed
     //unconsumed for the parent), and latches on a deeper line (D7). The
-    //finish pops its own slot and attaches Wrap(seq) through the parent's
-    //slot (never popping it).
+    //finish pops its own open-container entry and attaches Wrap(seq) through
+    //the parent's open container.
     class qor_pp_module_interface(QOR_YAML) ns_l_compact_sequence : public ParserState, public BlockCollectionFrameBase
     {
     public:
