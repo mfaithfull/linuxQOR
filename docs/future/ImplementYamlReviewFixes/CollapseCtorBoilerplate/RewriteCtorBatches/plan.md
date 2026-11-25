@@ -3,7 +3,7 @@ Type: Plan
 Title: "Rewrite the ctor batches"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Rewrite structure and base ctors
     Status: Atomic

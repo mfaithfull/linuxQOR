@@ -3,7 +3,7 @@ Type: Plan
 Title: "Collapse the ctor boilerplate"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 2
 Items:
   - Title: Land the State wire helper
     Status: Atomic
