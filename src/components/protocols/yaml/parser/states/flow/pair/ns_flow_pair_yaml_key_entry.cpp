@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/pair/ns_flow_pair_yaml_key_entry.md
 
 #include "src/configuration/configuration.h"
 
 #include "ns_flow_pair_yaml_key_entry.h"
+#include "../../wire.h"
 #include "../key/ns_s_implicit_yaml_key.h"
 #include "../mapping/entry/c_ns_flow_map_separate_value.h"
 
@@ -13,14 +15,7 @@ ns_flow_pair_yaml_key_entry::ns_flow_pair_yaml_key_entry(Parser* parser, YamlEnv
     EContext ctx, const ref_of<model::yaml::Mapping>::type& map) :
     ParserState(parser), FlowKeyEntryFrameBase(env, n, ctx, map)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_flow_pair_yaml_key_entry::Run);
 }
 
 ns_flow_pair_yaml_key_entry::~ns_flow_pair_yaml_key_entry() noexcept = default;

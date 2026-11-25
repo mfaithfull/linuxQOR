@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/alias/c_ns_alias_node.md
 
 #include "src/configuration/configuration.h"
 
 #include "c_ns_alias_node.h"
+#include "../../wire.h"
 #include "../../../charclass.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -11,14 +13,7 @@ namespace qor { namespace protocols { namespace yaml {
 c_ns_alias_node::c_ns_alias_node(Parser* parser, YamlEnv* env) :
     ParserState(parser), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_ns_alias_node::Run);
 }
 
 c_ns_alias_node::~c_ns_alias_node() noexcept = default;

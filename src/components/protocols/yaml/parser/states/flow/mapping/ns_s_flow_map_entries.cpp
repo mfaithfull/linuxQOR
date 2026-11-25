@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/mapping/ns_s_flow_map_entries.md
 
 #include "src/configuration/configuration.h"
 
 #include "ns_s_flow_map_entries.h"
+#include "../../wire.h"
 #include "ns_flow_map_entry.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -12,14 +14,7 @@ ns_s_flow_map_entries::ns_s_flow_map_entries(Parser* parser, YamlEnv* env, size_
     const ref_of<model::yaml::Mapping>::type& map) :
     ParserState(parser), FlowEntryChainBase(env, n, ctx, 0), m_map(map)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_s_flow_map_entries::Run);
 }
 
 ns_s_flow_map_entries::~ns_s_flow_map_entries() noexcept = default;

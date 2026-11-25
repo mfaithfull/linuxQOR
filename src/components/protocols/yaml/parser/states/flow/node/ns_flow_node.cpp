@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/node/ns_flow_node.md
 
 #include "src/configuration/configuration.h"
 
 #include "ns_flow_node.h"
+#include "../../wire.h"
 #include "../../../charclass.h"
 #include "../alias/c_ns_alias_node.h"
 #include "../../properties/tag/c_ns_properties.h"
@@ -16,14 +18,7 @@ namespace qor { namespace protocols { namespace yaml {
 ns_flow_node::ns_flow_node(Parser* parser, YamlEnv* env, size_t n, EContext ctx) :
     ParserState(parser), m_env(env), m_n(n), m_ctx(ctx)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_flow_node::Run);
 }
 
 ns_flow_node::~ns_flow_node() noexcept = default;

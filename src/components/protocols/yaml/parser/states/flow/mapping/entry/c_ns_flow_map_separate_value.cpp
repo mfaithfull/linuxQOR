@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/mapping/entry/c_ns_flow_map_separate_value.md
 
 #include "src/configuration/configuration.h"
 
 #include "c_ns_flow_map_separate_value.h"
+#include "../../../wire.h"
 #include "../../../../charclass.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -30,14 +32,7 @@ namespace
 c_ns_flow_map_separate_value::c_ns_flow_map_separate_value(Parser* parser, YamlEnv* env, size_t n, EContext ctx) :
     ParserState(parser), FlowValueChainBase(env, n, ctx)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_ns_flow_map_separate_value::Run);
 }
 
 c_ns_flow_map_separate_value::~c_ns_flow_map_separate_value() noexcept = default;

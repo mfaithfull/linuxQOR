@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/key/ns_s_implicit_yaml_key.md
 
 #include "src/configuration/configuration.h"
 
 #include "ns_s_implicit_yaml_key.h"
+#include "../../wire.h"
 #include "../node/ns_flow_yaml_node.h"
 #include "../../structure/separator/s_separate_in_line.h"
 
@@ -12,14 +14,7 @@ namespace qor { namespace protocols { namespace yaml {
 ns_s_implicit_yaml_key::ns_s_implicit_yaml_key(Parser* parser, YamlEnv* env, EContext ctx) :
     ParserState(parser), m_env(env), m_ctx(ctx)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_s_implicit_yaml_key::Run);
 }
 
 ns_s_implicit_yaml_key::~ns_s_implicit_yaml_key() noexcept = default;

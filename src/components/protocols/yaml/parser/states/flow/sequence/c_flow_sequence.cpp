@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/sequence/c_flow_sequence.md
 
 #include "src/configuration/configuration.h"
 
 #include "c_flow_sequence.h"
+#include "../../wire.h"
 #include "in_flow.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -11,14 +13,7 @@ namespace qor { namespace protocols { namespace yaml {
 c_flow_sequence::c_flow_sequence(Parser* parser, YamlEnv* env, size_t n, EContext ctx) :
     ParserState(parser), FlowCollectionFrameBase(env, n, ctx, 1)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_flow_sequence::Run);
 }
 
 c_flow_sequence::~c_flow_sequence() noexcept = default;

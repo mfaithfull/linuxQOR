@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/node/c_flow_json_content.md
 
 #include "src/configuration/configuration.h"
 
 #include "c_flow_json_content.h"
+#include "../../wire.h"
 #include "../../../charclass.h"
 #include "../sequence/c_flow_sequence.h"
 #include "../mapping/c_flow_mapping.h"
@@ -15,14 +17,7 @@ namespace qor { namespace protocols { namespace yaml {
 c_flow_json_content::c_flow_json_content(Parser* parser, YamlEnv* env, size_t n, EContext ctx) :
     ParserState(parser), m_env(env), m_n(n), m_ctx(ctx)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_flow_json_content::Run);
 }
 
 c_flow_json_content::~c_flow_json_content() noexcept = default;

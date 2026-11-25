@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/node/ns_flow_yaml_content.md
 
 #include "src/configuration/configuration.h"
 
 #include "ns_flow_yaml_content.h"
+#include "../../wire.h"
 #include "../plain/line/ns_plain.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -11,14 +13,7 @@ namespace qor { namespace protocols { namespace yaml {
 ns_flow_yaml_content::ns_flow_yaml_content(Parser* parser, YamlEnv* env, size_t n, EContext ctx) :
     ParserState(parser), m_env(env), m_n(n), m_ctx(ctx)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_flow_yaml_content::Run);
 }
 
 ns_flow_yaml_content::~ns_flow_yaml_content() noexcept = default;

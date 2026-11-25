@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/mapping/ns_flow_map_explicit_entry.md
 
 #include "src/configuration/configuration.h"
 
 #include "ns_flow_map_explicit_entry.h"
+#include "../../wire.h"
 #include "../../../charclass.h"
 #include "../empty/e_node.h"
 #include "entry/ns_flow_map_implicit_entry.h"
@@ -14,14 +16,7 @@ ns_flow_map_explicit_entry::ns_flow_map_explicit_entry(Parser* parser, YamlEnv* 
     const ref_of<model::yaml::Mapping>::type& map) :
     ParserState(parser), m_env(env), m_n(n), m_ctx(ctx), m_map(map)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &ns_flow_map_explicit_entry::Run);
 }
 
 ns_flow_map_explicit_entry::~ns_flow_map_explicit_entry() noexcept = default;

@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/flow/key/c_s_implicit_json_key.md
 
 #include "src/configuration/configuration.h"
 
 #include "c_s_implicit_json_key.h"
+#include "../../wire.h"
 #include "../node/c_flow_json_node.h"
 #include "../../structure/separator/s_separate_in_line.h"
 
@@ -12,14 +14,7 @@ namespace qor { namespace protocols { namespace yaml {
 c_s_implicit_json_key::c_s_implicit_json_key(Parser* parser, YamlEnv* env, EContext ctx) :
     ParserState(parser), m_env(env), m_ctx(ctx)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_s_implicit_json_key::Run);
 }
 
 c_s_implicit_json_key::~c_s_implicit_json_key() noexcept = default;
