@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/pipeline/filters/unicodetextfilter/textfilter.md
 
 #include "src/configuration/configuration.h"
 #include <cmath>
@@ -8,7 +9,7 @@
 
 namespace qor{ namespace text { namespace components {
 
-    UnicodeTextFilter::UnicodeTextFilter() : pipeline::InlineProcessor<uint32_t, byte>(128, 128), 
+    UnicodeTextFilter::UnicodeTextFilter() : pipeline::InlineProcessor<uint32_t, byte>(128, 128),
         m_inputFormat(TextInputFormat::ascii), m_nextHandler(&UnicodeTextFilter::FirstByteHandler)
     { }
 
@@ -54,7 +55,7 @@ namespace qor{ namespace text { namespace components {
 
     void UnicodeTextFilter::DecodeToUTF32()
     {
-        while( (this->*m_nextHandler)() ){ };        
+        while( (this->*m_nextHandler)() ){ };
         m_writeCount > 0 ? m_sinkBuffer.WriteAcknowledge(m_writeCount) : m_sinkBuffer.WriteReject();
         m_inputIndex > 0 ? m_sourceBuffer.ReadAcknowledge(m_inputIndex) : m_sourceBuffer.ReadReject(m_inputSize);
     }
@@ -110,7 +111,7 @@ namespace qor{ namespace text { namespace components {
     }
 
     bool UnicodeTextFilter::FirstByteHandler()
-    {        
+    {
         if(m_inputIndex >= m_inputSize || m_writeCount >= m_writeSize)
         {
             return false;
@@ -120,7 +121,7 @@ namespace qor{ namespace text { namespace components {
         {
             case 0x00:
                 //Matches first byte of UTF-32BE only
-                m_inputIndex++;                
+                m_inputIndex++;
                 m_nextHandler = &UnicodeTextFilter::UTF32BESecondBOMByte;
             break;
             case  0xEF:
@@ -139,15 +140,18 @@ namespace qor{ namespace text { namespace components {
                 m_nextHandler = &UnicodeTextFilter::LEBOMByte2Handler;
             break;
             default:
-                m_inputFormat = TextInputFormat::ascii;
-                m_nextHandler = &UnicodeTextFilter::ASCIIHandler;
+                //No BOM: UTF-8 is the default encoding for the text formats
+                //this filter feeds, so bytes at or above 0x80 are decoded as
+                //UTF-8 rather than passed through as Latin-1 code units.
+                m_inputFormat = TextInputFormat::utf8;
+                m_nextHandler = &UnicodeTextFilter::UTF8LeadByteHandler;
                 break;
         }
         return true;
     }
 
     bool UnicodeTextFilter::LEBOMByte2Handler()
-    {        
+    {
         if(m_inputIndex >= m_inputSize)
         {
             return false;
@@ -155,8 +159,8 @@ namespace qor{ namespace text { namespace components {
 
         switch (m_data[m_inputIndex])
         {
-            case 0xFE:                
-                m_inputIndex++;                
+            case 0xFE:
+                m_inputIndex++;
                 m_nextHandler = &UnicodeTextFilter::LEBOMByte3Handler;
             break;
             default:
@@ -175,12 +179,12 @@ namespace qor{ namespace text { namespace components {
         }
         switch (m_data[m_inputIndex])
         {
-            case 0x00:                
-                m_inputIndex++;                
+            case 0x00:
+                m_inputIndex++;
                 m_nextHandler = &UnicodeTextFilter::LEUTF32BOMByte4Handler;
             break;
             default:
-                m_inputFormat = TextInputFormat::leutf16;                
+                m_inputFormat = TextInputFormat::leutf16;
                 m_nextHandler = &UnicodeTextFilter::UTF16LEByte1Handler;
                 break;
         }
@@ -207,7 +211,7 @@ namespace qor{ namespace text { namespace components {
         }
         return true;
     }
-    
+
     bool UnicodeTextFilter::UTF8SecondBOMByte()
     {
         if(m_inputIndex >= m_inputSize || m_writeCount >= m_writeSize)
@@ -226,8 +230,8 @@ namespace qor{ namespace text { namespace components {
             {
                 m_inputIndex--;
             }
-            m_inputFormat = TextInputFormat::ascii;
-            m_nextHandler = &UnicodeTextFilter::ASCIIHandler;
+            m_inputFormat = TextInputFormat::utf8;
+            m_nextHandler = &UnicodeTextFilter::UTF8LeadByteHandler;
         }
         return true;
     }
@@ -287,8 +291,8 @@ namespace qor{ namespace text { namespace components {
         else
         {
             m_inputIndex = 0;
-            m_inputFormat = TextInputFormat::ascii;
-            m_nextHandler = &UnicodeTextFilter::ASCIIHandler;
+            m_inputFormat = TextInputFormat::utf8;
+            m_nextHandler = &UnicodeTextFilter::UTF8LeadByteHandler;
         }
         return true;
     }
@@ -392,7 +396,7 @@ namespace qor{ namespace text { namespace components {
                 return false;
             }
 
-            uint32_t codePoint;
+            uint32_t codePoint = 0;
 
             switch(m_decodedLength)
             {
@@ -428,30 +432,30 @@ namespace qor{ namespace text { namespace components {
         m_space[m_writeCount++] = m_replacementCodePoint;
         switch(m_inputFormat)
         {
-            case TextInputFormat::ascii:                
+            case TextInputFormat::ascii:
                 m_nextHandler = &UnicodeTextFilter::ASCIIHandler;
                 break;
             case TextInputFormat::utf8:
                 m_nextHandler = &UnicodeTextFilter::UTF8LeadByteHandler;
                 break;
-            case TextInputFormat::beutf16:                
+            case TextInputFormat::beutf16:
                 m_nextHandler = &UnicodeTextFilter::UTF16BEByte1Handler;
                 break;
             case TextInputFormat::beutf32:
                 m_nextHandler = &UnicodeTextFilter::UTF32BEByte1Handler;
                 break;
-            case TextInputFormat::leutf16:                
+            case TextInputFormat::leutf16:
                 m_nextHandler = &UnicodeTextFilter::UTF16LEByte1Handler;
                 break;
             case TextInputFormat::leutf32:
                 m_nextHandler = &UnicodeTextFilter::UTF32LEByte1Handler;
                 break;
         }
-        return true;        
+        return true;
     }
 
     bool UnicodeTextFilter::ASCIIHandler()
-    {        
+    {
         while (m_inputIndex < m_inputSize && m_writeCount < m_writeSize)
         {
             m_space[m_writeCount++] = static_cast<uint32_t>(m_data[m_inputIndex++]);
@@ -460,7 +464,7 @@ namespace qor{ namespace text { namespace components {
     }
 
     bool UnicodeTextFilter::ASCIIHandlerSkipConsectiveWhitespace()
-    {        
+    {
         while (m_inputIndex < m_inputSize && m_writeCount < m_writeSize)
         {
             uint32_t ASCIICharacter = static_cast<uint32_t>(m_data[m_inputIndex++]);
@@ -469,7 +473,7 @@ namespace qor{ namespace text { namespace components {
             {
                 m_space[m_writeCount++] = ASCIICharacter;
             }
-            m_skipNextWhiteSpace = whiteSpace;            
+            m_skipNextWhiteSpace = whiteSpace;
         }
         return false;
     }
@@ -479,7 +483,7 @@ namespace qor{ namespace text { namespace components {
         if(m_inputIndex >= m_inputSize)
         {
             return false;
-        }        
+        }
         m_utf32 = static_cast<uint32_t>(m_data[m_inputIndex++]);
         m_nextHandler = &UnicodeTextFilter::UTF32BEByte2Handler;
         return true;
@@ -490,7 +494,7 @@ namespace qor{ namespace text { namespace components {
         if(m_inputIndex >= m_inputSize)
         {
             return false;
-        }        
+        }
         m_utf32 = ( m_utf32 << 8 ) | m_data[m_inputIndex++];
         m_nextHandler = &UnicodeTextFilter::UTF32BEByte3Handler;
         return true;
@@ -501,7 +505,7 @@ namespace qor{ namespace text { namespace components {
         if(m_inputIndex >= m_inputSize)
         {
             return false;
-        }        
+        }
         m_utf32 = ( m_utf32 << 8 ) | m_data[m_inputIndex++];
         m_nextHandler = &UnicodeTextFilter::UTF32BEByte4Handler;
         return true;
@@ -532,7 +536,7 @@ namespace qor{ namespace text { namespace components {
         m_nextHandler = &UnicodeTextFilter::UTF16BEByte2Handler;
         return true;
     }
-    
+
     bool UnicodeTextFilter::UTF16BEByte2Handler()
     {
         if(m_inputIndex >= m_inputSize || m_writeCount >= m_writeSize)
@@ -564,7 +568,7 @@ namespace qor{ namespace text { namespace components {
         if(m_inputIndex >= m_inputSize)
         {
             return false;
-        }        
+        }
         m_utf32 = ( m_utf32 << 8 ) | m_data[m_inputIndex++];
         m_nextHandler = &UnicodeTextFilter::UTF32LEByte3Handler;
         return true;
@@ -575,7 +579,7 @@ namespace qor{ namespace text { namespace components {
         if(m_inputIndex >= m_inputSize)
         {
             return false;
-        }        
+        }
         m_utf32 = ( m_utf32 << 8 ) | m_data[m_inputIndex++];
         m_nextHandler = &UnicodeTextFilter::UTF32LEByte4Handler;
         return true;
@@ -627,7 +631,7 @@ namespace qor{ namespace text { namespace components {
         }
         else
         {
-            m_space[m_writeCount++] = static_cast<uint32_t>(c);				
+            m_space[m_writeCount++] = static_cast<uint32_t>(c);
         }
         m_nextHandler = &UnicodeTextFilter::UTF16LEByte1Handler;
         return true;
