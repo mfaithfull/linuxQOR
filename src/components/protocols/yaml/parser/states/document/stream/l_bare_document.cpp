@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/document/stream/l_bare_document.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "l_bare_document.h"
+#include "../../wire.h"
 #include "../../structure/comment/s_l_comments.h"
 #include "../../flow/empty/e_node.h"
 #include "../../flow/node/ns_flow_node.h"
@@ -22,14 +24,7 @@ namespace qor { namespace protocols { namespace yaml {
 l_bare_document::l_bare_document(Parser* parser, YamlEnv* env) :
     ParserState(parser), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &l_bare_document::Run);
 }
 
 l_bare_document::~l_bare_document() noexcept = default;

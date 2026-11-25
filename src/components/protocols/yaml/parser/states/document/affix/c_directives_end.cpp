@@ -1,25 +1,20 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/document/affix/c_directives_end.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "c_directives_end.h"
+#include "../../wire.h"
 
 namespace qor { namespace protocols { namespace yaml {
 
 c_directives_end::c_directives_end(Parser* parser, YamlEnv* env) :
     ParserState(parser), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &c_directives_end::Run);
 }
 
 c_directives_end::~c_directives_end() noexcept = default;

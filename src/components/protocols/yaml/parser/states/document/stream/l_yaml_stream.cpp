@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/document/stream/l_yaml_stream.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "l_yaml_stream.h"
+#include "../../wire.h"
 #include "../affix/l_document_prefix.h"
 #include "../affix/l_document_suffix.h"
 #include "l_any_document.h"
@@ -57,14 +59,7 @@ namespace
 l_yaml_stream::l_yaml_stream(Parser* parser, YamlEnv* env) :
     ParserState(parser), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &l_yaml_stream::Run);
 }
 
 l_yaml_stream::~l_yaml_stream() noexcept = default;

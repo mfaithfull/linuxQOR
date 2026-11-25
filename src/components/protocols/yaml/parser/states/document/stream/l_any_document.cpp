@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/document/stream/l_any_document.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
 
 #include "l_any_document.h"
+#include "../../wire.h"
 #include "l_bare_document.h"
 #include "l_explicit_document.h"
 #include "l_directive_document.h"
@@ -15,14 +17,7 @@ namespace qor { namespace protocols { namespace yaml {
 l_any_document::l_any_document(Parser* parser, YamlEnv* env) :
     ParserState(parser), m_env(env)
 {
-    Enter = [this]()
-    {
-        Run();
-    };
-    Resume = [this]()
-    {
-        Run();
-    };
+    WireRun(*this, &l_any_document::Run);
 }
 
 l_any_document::~l_any_document() noexcept = default;

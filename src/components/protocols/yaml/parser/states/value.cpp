@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/value.md
 
 #include "src/configuration/configuration.h"
 
@@ -9,6 +10,7 @@
 #include "src/qor/flyers/log/debug.h"
 
 #include "value.h"
+#include "wire.h"
 #include "document/stream/l_yaml_stream.h"
 #include "../nodes/document.h"
 
@@ -26,14 +28,7 @@ namespace qor { namespace protocols { namespace yaml {
     value::value(Parser* parser) :
         ParserState(parser, static_cast<uint64_t>(yamlToken::value))
     {
-        Enter = [this]()
-        {
-            Run();
-        };
-        Resume = [this]()
-        {
-            Run();
-        };
+        WireRun(*this, &value::Run);
     }
 
     value::~value() noexcept = default;
