@@ -25,12 +25,15 @@ void ns_l_compact_mapping::Run()
     YamlEnv& e = *m_env;
     if(m_phase == 0)
     {
-        //The mapping exists from open and is passed to the entry chain
-        //directly: pairs are appended at entry time, so the frame pushes no
-        //slot of its own (D4). Any properties landed in front of the frame
-        //are captured so the entry nodes cannot consume them (D8).
+        //The mapping exists from open, is opened for the entry chain, and
+        //is passed to the entry chain directly: pairs are appended at entry
+        //time, and the key/value nodes attach through the open mapping
+        //(D4). Any properties landed in front of the frame are captured so
+        //the entry nodes cannot consume them (D8).
         StashProps(e);
         m_map = new_ref<model::yaml::Mapping>();
+        m_map->m_flow = false;
+        m_env->PushOpen(m_map);
         m_child = new_ref<ns_l_block_map_entry>(GetParser(), m_env, m_n, m_map);
         m_phase = 1;
         Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
@@ -73,9 +76,10 @@ void ns_l_compact_mapping::Run()
         }
         break;   //not an entry shape: close unconsumed, parent decides
     }
-    //Finish: attach the wrap through the slot the parent pushed (the frame
-    //owns no slot to pop, D4). The captured properties are restored first
-    //so the attach applies them to the collection node (D8).
+    //Finish: close the frame's own open mapping, then attach the wrap
+    //through the parent's open container (D4). The captured properties are
+    //restored first so the attach applies them to the collection node (D8).
+    m_env->PopOpen();
     RestoreProps(e);
     m_env->AttachCompleted(m_env->Wrap(m_map));
     m_result.code = Result::SUCCESS;

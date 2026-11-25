@@ -49,7 +49,7 @@ void c_l_block_map_explicit_key::Run()
         m_result.code = Result::MORE_DATA;
         return;
     }
-    //The key node completed (attached through the entry's capture slot);
+    //The key node completed (attached through the entry's open mapping);
     //the view front is a content line start or EOS.
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();

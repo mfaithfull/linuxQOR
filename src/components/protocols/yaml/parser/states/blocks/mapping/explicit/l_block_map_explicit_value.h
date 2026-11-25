@@ -15,8 +15,8 @@ namespace qor { namespace protocols { namespace yaml {
     //   s-l+block-indented(n,BLOCK-OUT)
     //Consumer: the ':' at column n (the entry consumed that line's
     //s-indent after proving the shape), then the absorbed BLOCK-OUT
-    //s-l+block-indented machine. The value node attaches through the
-    //entry's MapPair slot; no slot owned here.
+     //s-l+block-indented machine. The value node attaches through the
+     //entry's open mapping; no open-container entry owned here.
     class qor_pp_module_interface(QOR_YAML) l_block_map_explicit_value : public ParserState, public BlockNodeChainBase
     {
     public:

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/base/block_scalar_content_frame_base.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BASE_BLOCK_SCALAR_CONTENT_FRAME_BASE
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BASE_BLOCK_SCALAR_CONTENT_FRAME_BASE
@@ -32,8 +33,8 @@ namespace qor { namespace protocols { namespace yaml {
         static EChomp ChompMode(YamlEnv& e);
 
         //Attaches the finished string node through the env's pending
-        //property onto the slot the parent pushed (the slot is not popped).
-        static void FinalizeStringNode(YamlEnv& e, std::string& text);
+        //property onto the open container (the container is not popped).
+        static void FinalizeStringNode(YamlEnv& e, std::string& text, model::yaml::ScalarStyle style);
 
     private:
         static int DetectLineAt(YamlEnv& e, size_t off);

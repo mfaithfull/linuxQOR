@@ -39,17 +39,16 @@ void ns_flow_map_explicit_entry::Run()
         const uint32_t c = e.At(0);
         if(charclass::c_collect_entry(c) || charclass::c_mapping_end(c))
         {
-            //e-node e-node: the null-key, null-value pair. The key e-node
-            //attaches into the capture slot; the value e-node into the
-            //pair itself (D4).
-            StartPair(e, *m_map);
+            //e-node e-node: the null-key, null-value pair. Both e-nodes
+            //attach through the open mapping into the pair (D4).
+            StartPair(e, *m_map, true);
             m_child = new_ref<e_node>(GetParser(), m_env);
             m_phase = 1;
             Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
             m_result.code = Result::MORE_DATA;
             return;
         }
-        m_child = new_ref<ns_flow_map_implicit_entry>(GetParser(), m_env, m_n, m_ctx, m_map);
+        m_child = new_ref<ns_flow_map_implicit_entry>(GetParser(), m_env, m_n, m_ctx, m_map, true);
         m_phase = 3;
         Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
         m_result.code = Result::MORE_DATA;
@@ -57,8 +56,6 @@ void ns_flow_map_explicit_entry::Run()
     }
     if(m_phase == 1)
     {
-        SetPairKeyFromCapture(*m_env);
-        PushPairSlot(*m_env);
         m_child = new_ref<e_node>(GetParser(), m_env);
         m_phase = 2;
         Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
@@ -67,7 +64,6 @@ void ns_flow_map_explicit_entry::Run()
     }
     if(m_phase == 2)
     {
-        m_env->PopSlot();
         m_result.code = Result::SUCCESS;
         Workflow()->PopStep();
         return;

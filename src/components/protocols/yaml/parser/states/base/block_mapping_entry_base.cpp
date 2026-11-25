@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/base/block_mapping_entry_base.md
 
 #include "src/configuration/configuration.h"
 
@@ -27,11 +28,6 @@ int BlockMappingEntryBase::ExplicitValueAhead(YamlEnv& e, size_t n)
     }
     const uint32_t nxt = e.At(n + 1);
     return (YamlEnv::IsSpace(nxt) || YamlEnv::IsEol(nxt)) ? 1 : 0;
-}
-
-void BlockMappingEntryBase::FinishEntry(YamlEnv& e)
-{
-    e.PopSlot();
 }
 
 }}} //qor::protocols::yaml

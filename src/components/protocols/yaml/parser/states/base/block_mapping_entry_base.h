@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/base/block_mapping_entry_base.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BASE_BLOCK_MAPPING_ENTRY_BASE
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BASE_BLOCK_MAPPING_ENTRY_BASE
@@ -10,9 +11,10 @@
 
 namespace qor { namespace protocols { namespace yaml {
 
-    //Cross-folder base for the block map-entry pair owners: the map ref,
-    //the value-line probe, and the shared entry finish over the
-    //MapPairFrameBase capture-slot plumbing.
+    //Cross-folder base for the block map-entry pair owners: the map ref and
+    //the value-line probe over MapPairFrameBase. The open-container stack
+    //routes the entry's key and value into the pair, so the entry has no
+    //slot to pop at finish.
     class qor_pp_module_interface(QOR_YAML) BlockMappingEntryBase : public MapPairFrameBase, public IndentShapeProbeBase
     {
     protected:
@@ -26,10 +28,6 @@ namespace qor { namespace protocols { namespace yaml {
         //and starts l-block-map-explicit-value's ':' (followed by white/
         //EOL/EOS), 0 = it does not (the e-node branch), -1 = more data.
         static int ExplicitValueAhead(YamlEnv& e, size_t n);
-
-        //Shared entry finish: the value production completed, so pop the
-        //entry's own MapPair slot.
-        static void FinishEntry(YamlEnv& e);
     };
 
 }}} //qor::protocols::yaml

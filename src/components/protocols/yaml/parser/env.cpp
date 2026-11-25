@@ -150,6 +150,20 @@ YamlEnv::YamlEnv()
 void YamlEnv::Init(pipeline::BufferContext<uint32_t>* context)
 {
     m_context = context;
+    m_view.clear();
+    m_open.clear();
+    m_stream.Clear();
+    m_column = 0;
+    m_consumedTotal = 0;
+    m_ringStarved = false;
+    m_lastCommitted = 0;
+    m_aliasStarted = false;
+    m_aliasName.clear();
+    m_props.m_tag.clear();
+    m_props.m_anchor.clear();
+    m_version.Reset();
+    m_blockScalar = BlockScalarHeader{};
+    m_docScope.Reset();
 }
 
 //---- stream primitives ----
@@ -724,44 +738,49 @@ ref_of<model::yaml::Value>::type YamlEnv::MakeValue() const
     return new_ref<model::yaml::Value>();
 }
 
-ref_of<model::yaml::Value>::type YamlEnv::MakeNull() const
+ref_of<model::yaml::Value>::type YamlEnv::MakeNull(model::yaml::ScalarStyle style) const
 {
     auto v = MakeValue();
     model::yaml::_Null n;
+    n.SetStyle(style);
     v->SetValue(polymorphic<model::yaml::ValueModel>(n));
     return v;
 }
 
-ref_of<model::yaml::Value>::type YamlEnv::MakeBool(bool b) const
+ref_of<model::yaml::Value>::type YamlEnv::MakeBool(bool b, model::yaml::ScalarStyle style) const
 {
     auto v = MakeValue();
     if(b)
     {
         model::yaml::_True t;
+        t.SetStyle(style);
         v->SetValue(polymorphic<model::yaml::ValueModel>(t));
     }
     else
     {
         model::yaml::_False f;
+        f.SetStyle(style);
         v->SetValue(polymorphic<model::yaml::ValueModel>(f));
     }
     return v;
 }
 
-ref_of<model::yaml::Value>::type YamlEnv::MakeString(const std::string& text) const
+ref_of<model::yaml::Value>::type YamlEnv::MakeString(const std::string& text, model::yaml::ScalarStyle style) const
 {
     auto v = MakeValue();
     model::yaml::String str;
     str.SetValue(text);
+    str.SetStyle(style);
     v->SetValue(polymorphic<model::yaml::ValueModel>(str));
     return v;
 }
 
-ref_of<model::yaml::Value>::type YamlEnv::MakeNumber(double d) const
+ref_of<model::yaml::Value>::type YamlEnv::MakeNumber(double d, model::yaml::ScalarStyle style) const
 {
     auto v = MakeValue();
     model::yaml::Number n;
     n.SetValue(d);
+    n.SetStyle(style);
     v->SetValue(polymorphic<model::yaml::ValueModel>(n));
     return v;
 }
@@ -780,50 +799,61 @@ ref_of<model::yaml::Value>::type YamlEnv::Wrap(const ref_of<model::yaml::Sequenc
     return v;
 }
 
-ref_of<model::yaml::Value>::type YamlEnv::ResolveScalar(const std::string& text, const std::string& tag) const
+ref_of<model::yaml::Value>::type YamlEnv::ResolveScalar(const std::string& text, const std::string& tag, model::yaml::ScalarStyle style) const
 {
     if(tag == "!!null" || tag == "!null")
     {
-        return MakeNull();
+        return MakeNull(style);
     }
     if(tag == "!!str" || tag == "!str")
     {
-        return MakeString(text);
+        return MakeString(text, style);
     }
     if(tag == "!!bool" || tag == "!bool")
     {
-        return MakeBool(text == "true" || text == "True" || text == "TRUE");
+        return MakeBool(text == "true" || text == "True" || text == "TRUE", style);
     }
     if(tag == "!!int" || tag == "!int" || tag == "!!float" || tag == "!float")
     {
         double d = 0.0;
         if(ToNumber(text, d))
         {
-            return MakeNumber(d);
+            return MakeNumber(d, style);
         }
-        return MakeString(text);
+        return MakeString(text, style);
     }
     if(text.empty() || text == "~" || text == "null" || text == "Null" || text == "NULL")
     {
-        return MakeNull();
+        return MakeNull(style);
     }
     if(text == "true" || text == "True" || text == "TRUE")
     {
-        return MakeBool(true);
+        return MakeBool(true, style);
     }
     if(text == "false" || text == "False" || text == "FALSE")
     {
-        return MakeBool(false);
+        return MakeBool(false, style);
     }
     double d = 0.0;
     if(ToNumber(text, d))
     {
-        return MakeNumber(d);
+        return MakeNumber(d, style);
     }
-    return MakeString(text);
+    return MakeString(text, style);
 }
 
 //---- node attachment ----
+
+ref_of<model::yaml::Container>::type YamlEnv::PopOpen()
+{
+    if(m_open.empty())
+    {
+        return ref_of<model::yaml::Container>::type();
+    }
+    auto container = m_open.back();
+    m_open.pop_back();
+    return container;
+}
 
 void YamlEnv::AttachCompleted(const ref_of<model::yaml::Value>::type& v)
 {
@@ -832,34 +862,9 @@ void YamlEnv::AttachCompleted(const ref_of<model::yaml::Value>::type& v)
     {
         v->SetTag(m_props.m_tag); //resolved tag lands on the node's Value (D8)
     }
-    if(!m_slots.empty())
+    if(v.IsNotNull() && !m_open.empty())
     {
-        Pending& p = m_slots.back();
-        switch(p.m_kind)
-        {
-        case Pending::RootDoc:
-            m_lastDoc = v;
-            break;
-        case Pending::MapPair:
-            if(p.m_pair.IsNotNull())
-            {
-                //The pair holds its own Value slot, so the model copy must
-                //carry the completed node's tag and anchor across too.
-                model::yaml::Value& slot = p.m_pair->GetValue();
-                slot.SetValue(v->GetValue());
-                slot.SetTag(v->GetTag());
-                slot.SetAnchor(v->GetAnchor());
-            }
-            break;
-        case Pending::SeqItem:
-            if(p.m_seq.IsNotNull())
-            {
-                p.m_seq->m_values.push_back(v);
-            }
-            break;
-        default:
-            break;
-        }
+        m_open.back()->Append(v);
     }
     m_props.m_tag.clear();
     m_props.m_anchor.clear();

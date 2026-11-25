@@ -20,9 +20,9 @@ namespace qor { namespace protocols { namespace yaml {
     //(s-l+flow-in-block), a following block scalar, a following block
     //collection at column > n (seq-space(n,BLOCK-IN) / l+block-mapping(n)),
     //or the empty node when the following line sits at column <= n or is
-    //absent. The item value attaches through the frame's reused SeqItem
-    //slot; this class pushes and pops no slot. Ends at the start of the
-    //next content line (every branch runs s-l-comments or the block-scalar
+     //absent. The item value attaches to the frame's open Sequence; this
+     //class owns no open-container entry and pops none. Ends at the start
+     //of the next content line (every branch runs s-l-comments or the block-scalar
     //chomped tail last) or at EOS.
     class qor_pp_module_interface(QOR_YAML) c_l_block_seq_entry : public ParserState, public BlockNodeChainBase
     {

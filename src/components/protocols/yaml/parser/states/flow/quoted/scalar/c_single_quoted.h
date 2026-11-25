@@ -16,9 +16,10 @@ namespace qor { namespace protocols { namespace yaml {
 
     //c-single-quoted(n,c) ::= c-single-quote nb-single-text(n,c) c-single-quote
     //Consumer: the open quote, the body (one-line for the key contexts,
-    //multi-line otherwise), the closing quote; the accumulated text becomes
-    //a string value applied through the env (D8) onto the parent-pushed
-    //slot, which is not popped (D4). Unclosed at EOS latches an error (D7).
+     //multi-line otherwise), the closing quote; the accumulated text becomes
+     //a string value applied through the env (D8) onto the innermost open
+     //container, which is not popped (D4). Unclosed at EOS latches an
+     //error (D7).
     class qor_pp_module_interface(QOR_YAML) c_single_quoted final : public ParserState, public QuotedScalarBase
     {
     public:

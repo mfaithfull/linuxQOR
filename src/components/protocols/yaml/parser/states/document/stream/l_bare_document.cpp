@@ -160,7 +160,7 @@ void l_bare_document::Run()
     if(m_phase == 2)
     {
         //Header done: the content frame runs at the effective indent and
-        //attaches the string node through the RootDoc slot (D4).
+        //attaches the string node to the open Document entry (D4).
         const size_t content = m_n + m_env->m_blockScalar.m_explicitDigit;
         if(m_folded)
         {
@@ -314,8 +314,9 @@ void l_bare_document::Run()
         m_result.code = Result::MORE_DATA;
         return;
     }
-    //phase 9: the document node completed through the stream's RootDoc
-    //slot; the view front is a content line start, a marker line or EOS.
+    //phase 9: the document node completed into the stream's open
+    //Document entry; the view front is a content line start, a marker
+    //line or EOS.
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }

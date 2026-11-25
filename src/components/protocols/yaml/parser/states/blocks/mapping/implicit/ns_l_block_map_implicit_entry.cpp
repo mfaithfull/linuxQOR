@@ -65,16 +65,14 @@ void ns_l_block_map_implicit_entry::Run()
     }
     if(m_phase == 1)
     {
-        SetPairKeyFromCapture(e);
-        PushPairSlot(e);
         m_child = new_ref<c_l_block_map_implicit_value>(GetParser(), m_env, m_n);
         m_phase = 2;
         Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
         m_result.code = Result::MORE_DATA;
         return;
     }
-    //phase 2: the value production completed; pop the entry's own slot.
-    FinishEntry(e);
+    //phase 2: the value production completed; the open mapping already
+    //holds the pair's key and value.
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }

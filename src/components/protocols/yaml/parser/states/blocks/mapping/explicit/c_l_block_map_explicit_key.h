@@ -15,8 +15,9 @@ namespace qor { namespace protocols { namespace yaml {
     //   [lookahead != ns-char] s-l+block-indented(n,BLOCK-OUT)
     //Consumer: '?' at column n then the absorbed s-l+block-indented machine
     //in the BLOCK-OUT context (following collections at column >= n for
-    //sequences, >= n+1 for mappings). The key node attaches through the
-    //capture slot the entry pushed; no slot is owned or popped here.
+     //sequences, >= n+1 for mappings). The key node attaches through the
+     //entry's open mapping; no open-container entry is owned or popped
+     //here.
     class qor_pp_module_interface(QOR_YAML) c_l_block_map_explicit_key : public ParserState, public BlockNodeChainBase
     {
     public:

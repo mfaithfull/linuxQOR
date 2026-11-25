@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/base/flow_collection_frame_base.md
 
 #include "src/configuration/configuration.h"
 
@@ -50,21 +51,24 @@ bool FlowCollectionFrameBase::RunCollectionFrame(Parser* parser, Fastflow* wf)
             StashProps(e);
             if(m_isSequence)
             {
-                //One SeqItem slot for the whole sequence, reused across
-                //sibling entries (D4); the container exists from open, so
-                //the finish's wrap also covers the empty collection.
+                //The sequence is opened for the whole frame; sibling
+                //entries attach through it (D4). The container exists from
+                //open, so the finish's wrap also covers the empty
+                //collection.
                 m_seq = new_ref<model::yaml::Sequence>();
-                YamlEnv::Pending slot;
-                slot.m_kind = YamlEnv::Pending::SeqItem;
-                slot.m_seq = m_seq;
-                m_env->PushSlot(slot);
+                m_seq->m_flow = true;
+                m_env->PushOpen(m_seq);
+                m_opened = true;
             }
             else
             {
-                //The container exists from open; the finish's wrap also
-                //covers the empty mapping. No slot is pushed here: each
-                //entry pushes and pops its own MapPair slot (D4).
+                //The mapping is opened for the whole frame; each entry
+                //appends its pair and its key/value nodes attach through
+                //the open mapping (D4).
                 m_map = new_ref<model::yaml::Mapping>();
+                m_map->m_flow = true;
+                m_env->PushOpen(m_map);
+                m_opened = true;
             }
             m_phase = 1;
             continue;
@@ -129,25 +133,29 @@ bool FlowCollectionFrameBase::RunCollectionFrame(Parser* parser, Fastflow* wf)
             if(m_isSequence)
             {
                 m_seq = new_ref<model::yaml::Sequence>();
+                m_seq->m_flow = true;
             }
             else
             {
                 m_map = new_ref<model::yaml::Mapping>();
+                m_map->m_flow = true;
             }
         }
-        //The pusher pops its own slot, then the wrap attaches through the
-        //slot the parent pushed, which is not popped (D4). The captured
-        //properties are restored to the env first so the attach applies
-        //them to the collection node and registers its anchor (D8).
+        //The frame closes its own open container, then the wrap attaches
+        //through the parent's open container, which is not popped (D4). The
+        //captured properties are restored to the env first so the attach
+        //applies them to the collection node and registers its anchor (D8).
+        if(m_opened)
+        {
+            m_env->PopOpen();
+        }
+        RestoreProps(e);
         if(m_isSequence)
         {
-            m_env->PopSlot();
-            RestoreProps(e);
             m_env->AttachCompleted(m_env->Wrap(m_seq));
         }
         else
         {
-            RestoreProps(e);
             m_env->AttachCompleted(m_env->Wrap(m_map));
         }
         return false;

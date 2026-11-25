@@ -10,8 +10,8 @@
 
 namespace qor { namespace protocols { namespace yaml {
 
-QuotedScalarBase::QuotedScalarBase(YamlEnv* env, size_t n, EContext ctx, uint32_t quote, const char* label, const char* kind) :
-    m_env(env), m_n(n), m_ctx(ctx), m_quote(quote), m_label(label), m_kind(kind)
+QuotedScalarBase::QuotedScalarBase(YamlEnv* env, size_t n, EContext ctx, uint32_t quote, const char* label, const char* kind, model::yaml::ScalarStyle style) :
+    m_env(env), m_n(n), m_ctx(ctx), m_quote(quote), m_label(label), m_kind(kind), m_style(style)
 {
 }
 
@@ -55,8 +55,8 @@ bool QuotedScalarBase::RunQuotedScalar(Parser* parser, Fastflow* wf)
     }
     e.Commit(1);
     //String node, applied through the env's pending property (anchor/tag,
-    //D8) onto the slot the parent pushed; the slot is not popped (D4).
-    m_env->AttachCompleted(m_env->MakeString(m_text));
+    //D8) onto the open container; the container is not popped (D4).
+    m_env->AttachCompleted(m_env->MakeString(m_text, m_style));
     return false;
 }
 

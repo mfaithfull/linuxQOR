@@ -17,8 +17,9 @@ namespace qor { namespace protocols { namespace yaml {
     //c-double-quoted(n,c) ::= c-double-quote nb-double-text(n,c) c-double-quote
     //Consumer: the open quote, the body (one-line for the key contexts,
     //multi-line otherwise), the closing quote. At finish the accumulated
-    //text becomes a string model value applied through the env (pending
-    //anchor/tag) onto the parent-pushed slot; the slot is not popped (D4).
+     //text becomes a string model value applied through the env (pending
+     //anchor/tag) onto the innermost open container; the container is not
+     //popped (D4).
     //An unclosed scalar at EOS latches a grammar error (D7).
     class qor_pp_module_interface(QOR_YAML) c_double_quoted final : public ParserState, public QuotedScalarBase
     {

@@ -381,7 +381,7 @@ void ns_flow_seq_entry::Run()
         //PairAhead scan decides whether the entry is a pair - a ':'
         //mapping-value following the implicit key (grammar 1064-1104) -
         //or a plain node (D2). The pair entry attaches its single-pair
-        //mapping through the sequence's reused SeqItem slot (D4).
+        //mapping to the sequence's open container (D4).
         const int pair = PairAhead(*m_env);
         if(pair < 0)
         {

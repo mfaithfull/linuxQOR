@@ -39,8 +39,10 @@ void ns_flow_pair::Run()
                 return;
             }
             //The mapping receives its one pair from the branch; created at
-            //entry so the finish's wrap is always defined.
+            //entry and opened so the entry's key/value nodes land in it.
             m_map = new_ref<model::yaml::Mapping>();
+            m_map->m_flow = true;
+            e.PushOpen(m_map);
             if(charclass::c_mapping_key(e.At(0)))
             {
                 if(e.ViewSize() < 2 && !e.AtEnd())
@@ -83,9 +85,9 @@ void ns_flow_pair::Run()
             m_result.code = Result::MORE_DATA;
             return;
         }
-        //phase 2: the pair landed in m_map; attach Wrap(map) through the
-        //slot the parent pushed (the sequence's reused SeqItem slot),
-        //popping nothing of its own (D4).
+        //phase 2: the pair landed in m_map; close the mapping, then attach
+        //Wrap(map) through the parent's open container (D4).
+        e.PopOpen();
         m_env->AttachCompleted(m_env->Wrap(m_map));
         m_result.code = Result::SUCCESS;
         Workflow()->PopStep();

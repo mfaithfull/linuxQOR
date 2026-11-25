@@ -83,13 +83,15 @@ namespace qor { namespace protocols { namespace yaml {
         }
         m_finished = true;
         //l_yaml_stream emitted one DocumentNode per completed document
-        //(counted in YamlEnv::m_docCount). A stream that produced no
+        //(collected in YamlEnv::m_stream). A stream that produced no
         //document (empty or blank-only input) still gets one null document
         //node, matching the old empty-stream behavior and the reader's
         //document contract.
-        if(m_env.m_docCount == 0)
+        if(m_env.m_stream.IsEmpty())
         {
-            MakeDocumentNode(GetParser(), m_env);
+            auto doc = new_ref<model::yaml::Document>();
+            doc->Append(m_env.MakeNull());
+            MakeDocumentNode(GetParser(), m_env, doc);
         }
         m_result.code = Result::SUCCESS;
         m_result.token = m_token;

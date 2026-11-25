@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/base/block_scalar_content_frame_base.md
 
 #include "src/configuration/configuration.h"
 
@@ -52,9 +53,9 @@ EChomp BlockScalarContentFrameBase::ChompMode(YamlEnv& e)
     return static_cast<EChomp>(e.m_blockScalar.m_chomp);
 }
 
-void BlockScalarContentFrameBase::FinalizeStringNode(YamlEnv& e, std::string& text)
+void BlockScalarContentFrameBase::FinalizeStringNode(YamlEnv& e, std::string& text, model::yaml::ScalarStyle style)
 {
-    e.AttachCompleted(e.MakeString(text));
+    e.AttachCompleted(e.MakeString(text, style));
 }
 
 //The offset of the first line at or past off holding a non-white code

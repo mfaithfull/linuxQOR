@@ -13,8 +13,8 @@
 namespace qor { namespace protocols { namespace yaml {
 
 ns_flow_map_implicit_entry::ns_flow_map_implicit_entry(Parser* parser, YamlEnv* env, size_t n, EContext ctx,
-    const ref_of<model::yaml::Mapping>::type& map) :
-    ParserState(parser), m_env(env), m_n(n), m_ctx(ctx), m_map(map)
+    const ref_of<model::yaml::Mapping>::type& map, bool explicitKey) :
+    ParserState(parser), m_env(env), m_n(n), m_ctx(ctx), m_map(map), m_explicitKey(explicitKey)
 {
     WireRun(*this, &ns_flow_map_implicit_entry::Run);
 }
@@ -45,13 +45,13 @@ void ns_flow_map_implicit_entry::Run()
         switch(branch)
         {
         case 0:
-            m_child = new_ref<c_ns_flow_map_empty_key_entry>(GetParser(), m_env, m_n, m_ctx, m_map);
+            m_child = new_ref<c_ns_flow_map_empty_key_entry>(GetParser(), m_env, m_n, m_ctx, m_map, m_explicitKey);
             break;
         case 1:
-            m_child = new_ref<c_ns_flow_map_json_key_entry>(GetParser(), m_env, m_n, m_ctx, m_map);
+            m_child = new_ref<c_ns_flow_map_json_key_entry>(GetParser(), m_env, m_n, m_ctx, m_map, m_explicitKey);
             break;
         default:
-            m_child = new_ref<ns_flow_map_yaml_key_entry>(GetParser(), m_env, m_n, m_ctx, m_map);
+            m_child = new_ref<ns_flow_map_yaml_key_entry>(GetParser(), m_env, m_n, m_ctx, m_map, m_explicitKey);
             break;
         }
         m_phase = 1;

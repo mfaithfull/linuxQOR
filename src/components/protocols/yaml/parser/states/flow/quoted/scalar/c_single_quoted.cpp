@@ -12,7 +12,7 @@
 namespace qor { namespace protocols { namespace yaml {
 
 c_single_quoted::c_single_quoted(Parser* parser, YamlEnv* env, size_t n, EContext ctx) :
-    ParserState(parser), QuotedScalarBase(env, n, ctx, 0x27, "c-single-quoted", "single")
+    ParserState(parser), QuotedScalarBase(env, n, ctx, 0x27, "c-single-quoted", "single", model::yaml::ScalarStyle::single)
 {
     WireRun(*this, &c_single_quoted::Run);
 }

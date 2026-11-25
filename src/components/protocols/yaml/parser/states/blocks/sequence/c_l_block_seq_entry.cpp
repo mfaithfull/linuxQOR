@@ -46,8 +46,8 @@ void c_l_block_seq_entry::Run()
         m_result.code = Result::MORE_DATA;
         return;
     }
-    //The item node completed (attached through the frame's reused SeqItem
-    //slot, D4); this entry owns no slot and never pops one.
+    //The item node completed (attached to the frame's open Sequence,
+    //D4); this entry owns no open-container entry and never pops one.
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }

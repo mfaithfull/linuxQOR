@@ -40,9 +40,9 @@ void ns_plain::Run()
     }
     //The body is complete: resolve the text as a core-schema scalar
     //(null/true/false/int/float, else string) and attach it through the
-    //slot the parent pushed, applying the env's pending anchor/tag (D8);
-    //the slot is not popped (D4).
-    m_env->AttachCompleted(m_env->ResolveScalar(m_text, m_env->m_props.m_tag));
+    //open container, applying the env's pending anchor/tag (D8); the
+    //container is not popped (D4).
+    m_env->AttachCompleted(m_env->ResolveScalar(m_text, m_env->m_props.m_tag, model::yaml::ScalarStyle::plain));
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }

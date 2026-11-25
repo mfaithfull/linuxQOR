@@ -12,8 +12,8 @@
 namespace qor { namespace protocols { namespace yaml {
 
 c_ns_flow_map_json_key_entry::c_ns_flow_map_json_key_entry(Parser* parser, YamlEnv* env, size_t n, EContext ctx,
-    const ref_of<model::yaml::Mapping>::type& map) :
-    ParserState(parser), FlowKeyEntryFrameBase(env, n, ctx, map)
+    const ref_of<model::yaml::Mapping>::type& map, bool explicitKey) :
+    ParserState(parser), FlowKeyEntryFrameBase(env, n, ctx, map, explicitKey)
 {
     WireRun(*this, &c_ns_flow_map_json_key_entry::Run);
 }

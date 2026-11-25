@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/base/flow_key_entry_frame_base.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BASE_FLOW_KEY_ENTRY_FRAME_BASE
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BASE_FLOW_KEY_ENTRY_FRAME_BASE
@@ -16,10 +17,9 @@ namespace qor { namespace protocols { namespace yaml {
     //Shared key-entry pair wrapper over MapPairFrameBase for the
     //flow-mapping and flow-pair key-entry classes
     //(SplitFlowCollections): StartPair creates the pair on the entry's
-    //mapping and pushes the throwaway capture slot; BuildKeyChild lands
-    //the key node; SetPairKeyFromCapture (PairKeyText) pops the capture
-    //and sets the string key; the value alternative lands through the
-    //entry's own MapPair slot; the finish pops that slot (D4).
+    //mapping; BuildKeyChild lands the key node through the open mapping;
+     //BuildValueChild lands the value node through the same open mapping.
+     //The entry itself owns no open-container entry and pops none (D4).
     //RunKeyFrame is the direct form - the value chain follows the key
     //unconditionally (the empty-key and pair key entries).
     //RunDispatchedKeyFrame is the implicit-entry form - after the key the
@@ -30,13 +30,14 @@ namespace qor { namespace protocols { namespace yaml {
     {
     protected:
         FlowKeyEntryFrameBase(YamlEnv* env, size_t n, EContext ctx,
-            const ref_of<model::yaml::Mapping>::type& map);
+            const ref_of<model::yaml::Mapping>::type& map, bool explicitKey = false);
         ~FlowKeyEntryFrameBase() = default;
 
         YamlEnv* m_env;
         size_t m_n;
         EContext m_ctx;
         ref_of<model::yaml::Mapping>::type m_map;
+        bool m_explicitKey{false};
         int m_phase{0};
         ref_of<ParserState>::type m_child;
 
@@ -52,7 +53,7 @@ namespace qor { namespace protocols { namespace yaml {
 
         //Advance the direct frame. true = resume later (a child was
         //pushed: the caller sets MORE_DATA); false = the entry is done
-        //and its slot popped (the caller sets SUCCESS and PopStep).
+        //(the caller sets SUCCESS and PopStep).
         bool RunKeyFrame(Parser* parser, Fastflow* wf);
 
         //Advance the dispatched frame. Same protocol.

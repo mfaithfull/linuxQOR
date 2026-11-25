@@ -92,7 +92,7 @@ void ns_s_block_map_implicit_key::Run()
     if(m_phase == 0)
     {
         //The bounded property-skipping JSON/YAML selector (as in the flow
-        //implicit entries, D2); the key attaches through the capture slot.
+        //implicit entries, D2); the key attaches through the open mapping.
         if(BlockJsonKeyAhead(e) == 1)
         {
             m_child = new_ref<c_s_implicit_json_key>(GetParser(), m_env, EContext::BLOCK_KEY);

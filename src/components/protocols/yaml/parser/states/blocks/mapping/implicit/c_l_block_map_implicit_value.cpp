@@ -49,8 +49,8 @@ void c_l_block_map_implicit_value::Run()
         m_result.code = Result::MORE_DATA;
         return;
     }
-    //The value node completed (attached through the entry's MapPair slot);
-    //the view front is a content line start or EOS.
+    //The value node completed (attached through the entry's open
+    //mapping); the view front is a content line start or EOS.
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }

@@ -45,8 +45,8 @@ void c_ns_alias_node::Run()
     {
         throw Serious("yaml grammar: c-ns-alias-node resolved an unknown anchor");
     }
-    //Spec aliasing: the SAME model node object attaches through the slot
-    //the parent pushed, which is not popped (D4/D8).
+    //Spec aliasing: the SAME model node object attaches to the innermost
+    //open container, which is not popped (D4/D8).
     m_env->AttachCompleted(node);
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();

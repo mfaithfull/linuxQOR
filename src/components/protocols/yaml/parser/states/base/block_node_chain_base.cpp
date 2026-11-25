@@ -36,8 +36,8 @@ bool BlockNodeChainBase::RunNodeChain(Parser* parser, Fastflow* wf)
     YamlEnv& e = *m_env;
     if(m_phase == 1)
     {
-        //Same-line dispatch: the node attaches through the slot the entry
-        //pushed; no slot is owned or popped here.
+        //Same-line dispatch: the node attaches to the innermost open
+        //container; no open-container entry is owned or popped here.
         const int kind = SameLineProbe(e, m_sp);
         if(kind < 0)
         {

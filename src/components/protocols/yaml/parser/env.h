@@ -21,6 +21,9 @@
 #include "../model/mapping.h"
 #include "../model/pair.h"
 #include "../model/sequence.h"
+#include "../model/container.h"
+#include "../model/document.h"
+#include "../model/stream.h"
 #include "charclass.h"
 
 namespace qor { namespace protocols { namespace yaml {
@@ -40,7 +43,7 @@ namespace qor { namespace protocols { namespace yaml {
     };
 
     //Shared parse environment handed by reference to every streaming yaml
-    //state: lookahead view, column tracking, model slots, scalar resolution.
+    //state: lookahead view, column tracking, open-container stack, scalar resolution.
     class qor_pp_module_interface(QOR_YAML) YamlEnv
     {
     public:
@@ -95,13 +98,13 @@ namespace qor { namespace protocols { namespace yaml {
         //---- model construction ----
 
         ref_of<model::yaml::Value>::type MakeValue() const;
-        ref_of<model::yaml::Value>::type MakeNull() const;
-        ref_of<model::yaml::Value>::type MakeBool(bool b) const;
-        ref_of<model::yaml::Value>::type MakeString(const std::string& text) const;
-        ref_of<model::yaml::Value>::type MakeNumber(double d) const;
+        ref_of<model::yaml::Value>::type MakeNull(model::yaml::ScalarStyle style = model::yaml::ScalarStyle::plain) const;
+        ref_of<model::yaml::Value>::type MakeBool(bool b, model::yaml::ScalarStyle style = model::yaml::ScalarStyle::plain) const;
+        ref_of<model::yaml::Value>::type MakeString(const std::string& text, model::yaml::ScalarStyle style = model::yaml::ScalarStyle::plain) const;
+        ref_of<model::yaml::Value>::type MakeNumber(double d, model::yaml::ScalarStyle style = model::yaml::ScalarStyle::plain) const;
         ref_of<model::yaml::Value>::type Wrap(const ref_of<model::yaml::Mapping>::type& m) const;
         ref_of<model::yaml::Value>::type Wrap(const ref_of<model::yaml::Sequence>::type& seq) const;
-        ref_of<model::yaml::Value>::type ResolveScalar(const std::string& text, const std::string& tag) const;
+        ref_of<model::yaml::Value>::type ResolveScalar(const std::string& text, const std::string& tag, model::yaml::ScalarStyle style = model::yaml::ScalarStyle::plain) const;
 
         static void AppendUTF8(std::string& out, uint32_t cp);
         //Character tests delegate to charclass: one vocabulary, no re-table.
@@ -111,23 +114,14 @@ namespace qor { namespace protocols { namespace yaml {
         static uint32_t HexValue(uint32_t c);
 
         //---- node attachment ----
-        //A state pushes a slot naming the container its child will fill.
+        //A state pushes the container that is currently open; completed
+        //nodes attach to the innermost one.
 
-        struct Pending
+        void PushOpen(const ref_of<model::yaml::Container>::type& container)
         {
-            enum EKind
-            {
-                None,
-                RootDoc,
-                MapPair,
-                SeqItem
-            };
-            EKind m_kind{None};
-            ref_of<model::yaml::Pair>::type m_pair;
-            ref_of<model::yaml::Sequence>::type m_seq;
-        };
-        void PushSlot(const Pending& slot) { m_slots.push_back(slot); }
-        void PopSlot() { if(!m_slots.empty()) { m_slots.pop_back(); } }
+            m_open.push_back(container);
+        }
+        ref_of<model::yaml::Container>::type PopOpen();
         void AttachCompleted(const ref_of<model::yaml::Value>::type& v);
         void RegisterAnchor(const ref_of<model::yaml::Value>::type& v);
         //Null ref when the anchor name is unknown (alias error path).
@@ -141,7 +135,7 @@ namespace qor { namespace protocols { namespace yaml {
         bool ReadAlias(ref_of<model::yaml::Value>::type& out);   //'*' + name
 
         //---- cross-state frames ----
-        //Mutable slots shared between productions, grouped by writer/consumer.
+        //Mutable state shared between productions, grouped by writer/consumer.
 
         //Node properties pending on the next completed node, applied by
         //AttachCompleted and RegisterAnchor.
@@ -183,10 +177,9 @@ namespace qor { namespace protocols { namespace yaml {
         YamlVersion m_version;
         BlockScalarHeader m_blockScalar;
         DocumentScope m_docScope;
-        //Last completed document and emitted-document count; stream-scoped,
+        //Completed documents collected for the whole stream; stream-scoped,
         //not reset with the per-document scope.
-        ref_of<model::yaml::Value>::type m_lastDoc;
-        size_t m_docCount{0};
+        model::yaml::Stream m_stream;
 
         //Tag-handle storage: filled by the directive productions, consulted by
         //shorthand-tag resolution (D8).
@@ -212,7 +205,7 @@ namespace qor { namespace protocols { namespace yaml {
 
         pipeline::BufferContext<uint32_t>* m_context{nullptr};
         std::deque<uint32_t> m_view;
-        std::vector<Pending> m_slots;
+        std::vector<ref_of<model::yaml::Container>::type> m_open;
         size_t m_column{0};
         size_t m_consumedTotal{0};
         bool m_ringStarved{false};   //last Ensure() found the pipeline dry

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/parser/states/base/flow_collection_frame_base.md
 
 #ifndef QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BASE_FLOW_COLLECTION_FRAME_BASE
 #define QOR_PP_H_SRC_COMPONENTS_PROTOCOLS_YAML_PARSER_STATES_BASE_FLOW_COLLECTION_FRAME_BASE
@@ -39,6 +40,7 @@ namespace qor { namespace protocols { namespace yaml {
         //Mapping for a flow mapping.
         ref_of<model::yaml::Sequence>::type m_seq;
         ref_of<model::yaml::Mapping>::type m_map;
+        bool m_opened{false};
 
         //Construct the entries child into m_child: in-flow(n,c) for a
         //sequence, ns-s-flow-map-entries(n,in-flow(c),map) for a mapping.

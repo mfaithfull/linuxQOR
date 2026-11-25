@@ -100,8 +100,8 @@ void l_literal_content::Run()
         return;
     }
     //String node, applied through the env's pending property (anchor/tag,
-    //D8) onto the slot the parent pushed; the slot is not popped (D4).
-    FinalizeStringNode(e, m_text);
+    //D8) onto the open container; the container is not popped (D4).
+    FinalizeStringNode(e, m_text, model::yaml::ScalarStyle::literal);
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }

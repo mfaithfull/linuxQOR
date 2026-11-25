@@ -23,16 +23,14 @@ void ns_l_compact_sequence::Run()
     YamlEnv& e = *m_env;
     if(m_phase == 0)
     {
-        //The container and its one reused SeqItem slot exist from open
-        //(D4): an empty frame still finishes as an empty sequence.
-        //Any properties landed in front of the frame are captured so the
-        //entry nodes cannot consume them (D8).
+        //The container is opened from the frame (D4): an empty frame still
+        //finishes as an empty sequence. Any properties landed in front of
+        //the frame are captured so the entry nodes cannot consume them
+        //(D8).
         StashProps(e);
         m_seq = new_ref<model::yaml::Sequence>();
-        YamlEnv::Pending slot;
-        slot.m_kind = YamlEnv::Pending::SeqItem;
-        slot.m_seq = m_seq;
-        m_env->PushSlot(slot);
+        m_seq->m_flow = false;
+        m_env->PushOpen(m_seq);
         m_child = new_ref<c_l_block_seq_entry>(GetParser(), m_env, m_n);
         m_phase = 1;
         Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
@@ -76,11 +74,11 @@ void ns_l_compact_sequence::Run()
         }
         break;   //not an entry shape: close unconsumed, parent decides
     }
-    //Finish: pop the frame's own reused slot, then attach the wrap through
-    //the slot the parent pushed (never popping it, D4). The captured
-    //properties are restored first so the attach applies them to the
-    //collection node (D8).
-    m_env->PopSlot();
+    //Finish: close the frame's own open container, then attach the wrap
+    //through the parent's open container (never popping it, D4). The
+    //captured properties are restored first so the attach applies them to
+    //the collection node (D8).
+    m_env->PopOpen();
     RestoreProps(e);
     m_env->AttachCompleted(m_env->Wrap(m_seq));
     m_result.code = Result::SUCCESS;

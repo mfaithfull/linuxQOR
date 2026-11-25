@@ -30,8 +30,8 @@ void c_l_block_map_explicit_entry::Run()
     if(m_phase == 0)
     {
         //Pair created and appended at entry; the key node attaches through
-        //the throwaway capture slot so its pending properties apply (D8).
-        StartPair(e, *m_map);
+        //the open mapping so its pending properties apply (D8).
+        StartPair(e, *m_map, true);
         m_child = new_ref<c_l_block_map_explicit_key>(GetParser(), m_env, m_n);
         m_phase = 1;
         Workflow()->PushStep(m_child.AsRef<fastflow::Step>());
@@ -41,16 +41,13 @@ void c_l_block_map_explicit_entry::Run()
     if(m_phase == 1)
     {
         //The value decision is a peek-only probe (no commit on MORE_DATA),
-        //so the phase stays idempotent (D3): the capture slot pop and the
-        //own slot push happen only once the probe has proved.
+        //so the phase stays idempotent (D3).
         const int has = ExplicitValueAhead(e, m_n);
         if(has < 0)
         {
             m_result.code = Result::MORE_DATA;
             return;
         }
-        SetPairKeyFromCapture(e);
-        PushPairSlot(e);
         if(has == 1)
         {
             //l-block-map-explicit-value: the probe proved the following
@@ -68,8 +65,8 @@ void c_l_block_map_explicit_entry::Run()
         m_result.code = Result::MORE_DATA;
         return;
     }
-    //phase 2: the value alternative completed; pop the entry's own slot.
-    FinishEntry(e);
+    //phase 2: the value alternative completed; the open mapping already
+    //holds the pair's key and value.
     m_result.code = Result::SUCCESS;
     Workflow()->PopStep();
 }

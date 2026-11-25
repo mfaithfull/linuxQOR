@@ -12,7 +12,7 @@
 namespace qor { namespace protocols { namespace yaml {
 
 c_double_quoted::c_double_quoted(Parser* parser, YamlEnv* env, size_t n, EContext ctx) :
-    ParserState(parser), QuotedScalarBase(env, n, ctx, 0x22, "c-double-quoted", "double")
+    ParserState(parser), QuotedScalarBase(env, n, ctx, 0x22, "c-double-quoted", "double", model::yaml::ScalarStyle::double_)
 {
     WireRun(*this, &c_double_quoted::Run);
 }

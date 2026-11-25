@@ -19,8 +19,9 @@ namespace qor { namespace protocols { namespace yaml {
     {
     protected:
         //quote is the open/close character; label names the production and
-        //kind ("single"/"double") the quote words in the throws.
-        QuotedScalarBase(YamlEnv* env, size_t n, EContext ctx, uint32_t quote, const char* label, const char* kind);
+        //kind ("single"/"double") the quote words in the throws; style is
+        //the scalar representation recorded on the finished string node.
+        QuotedScalarBase(YamlEnv* env, size_t n, EContext ctx, uint32_t quote, const char* label, const char* kind, model::yaml::ScalarStyle style);
         ~QuotedScalarBase() = default;
 
         YamlEnv* m_env;
@@ -38,6 +39,7 @@ namespace qor { namespace protocols { namespace yaml {
         const uint32_t m_quote;
         const char* m_label;
         const char* m_kind;
+        const model::yaml::ScalarStyle m_style;
 
         //Construct the one-line (key contexts) or multi-line body child.
         virtual void BuildBodyChild(Parser* parser) = 0;

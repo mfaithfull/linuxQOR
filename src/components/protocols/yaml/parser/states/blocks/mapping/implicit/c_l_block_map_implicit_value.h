@@ -20,8 +20,8 @@ namespace qor { namespace protocols { namespace yaml {
     //s-l+block-indented): same-line block scalar or flow/properties node,
     //following block scalar, following block collection at column >= n for
     //sequences (seq-space(n,BLOCK-OUT) - the legal same-column block
-    //sequence) and >= n+1 for mappings, or the empty node. The value
-    //attaches through the entry's MapPair slot.
+     //sequence) and >= n+1 for mappings, or the empty node. The value
+     //attaches through the entry's open mapping.
     class qor_pp_module_interface(QOR_YAML) c_l_block_map_implicit_value : public ParserState, public BlockNodeChainBase
     {
     public:
