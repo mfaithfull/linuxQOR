@@ -15,6 +15,16 @@ clang-tidy -p build docs/.../file.cpp
 # green = "[OK](n/n)" in the output AND shell exit code 0. The QOR does not use ctest.
 
 ## Results
+### 2026-11-25 — qor_mime: YAML detection (step 18, application/yaml per RFC 9512) — VERIFIED (green)
+Test-first: `mime_recognises_yaml_signature` written FIRST, seen RED (`[FAIL] #18`, `[OK](18/19)`,
+exit 1, `tmp/qortestmime_step18_red.log`), then the YAML guard added in `Inspect()` (document start
+marker `---` + whitespace/EOL, and `%YAML ` directive; no magic number exists per RFC 9512).
+`cmake --build cmakebuild --target qor_mime` then `--target QORTestMIME` (separate commands, no
+`error C`/`warning C`/`LNK` in `tmp/qortestmime_step18_build_lib_green.log`,
+`tmp/qortestmime_step18_build_exe_green.log`); `cmakebuild\test\framework\data\mime\Debug\QORTestMIME.exe`
+→ `[TOTAL](19/19) [OK](19/19)`, no `[FAIL`, exit 0 (`tmp/qortestmime_step18_green.log`).
+Eleven target types plus the fallback recognised; no regressions in steps 0-17.
+
 ### 2026-10-26 — winqor_api_shell: 60 stateless shell32.dll wrappers (api_layer/shell) — VERIFIED (green)
 Target build: `cmake --build cmakebuild --target winqor_api_shell --parallel 8` > `tmp/build_shell2.log` exit 0,
 0 `error C` / `fatal error` lines, 16/16 objects, `winqor_api_shell.dll` relinked 2026-10-26 09:21

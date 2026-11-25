@@ -250,3 +250,33 @@
 ## Next increment
 - [x] No remaining `qor_mime` plan increments — steps 0-17 are done and verified.
 
+- [x] Step 18 `mime_recognises_yaml_signature` (post-plan increment — YAML added as the eleventh
+      target type, `application/yaml` per RFC 9512, registered 14 Feb 2024): test written FIRST
+      (TWO Push-mode streams in the one case, fresh elements for the second — the shape of steps
+      5/9/10/11/12/13: stream 1 a bare document opening with the document start marker `---\n`
+      then block mapping entries, stream 2 a directive document opening with `%YAML 1.2\n---\n`;
+      per stream asserts pass-through, `GetSignatureByteCount() == 16`, `== MIMEType::YAML`,
+      `"application/yaml"`) and seen RED — `mime_recognises_yaml_signature [FAIL], #18`,
+      `[TOTAL](19/19) [OK](18/19) [FAIL](1/19)`, exit 1 (log `tmp/qortestmime_step18_red.log`;
+      build logs `tmp/qortestmime_step18_build_lib_red.log`,
+      `tmp/qortestmime_step18_build_exe_red.log`), then `Inspect()` gained a tenth fixed-order
+      guard AFTER the JavaScript guards and BEFORE the plain text default (a YAML document is
+      printable text, so it must decide before the text default can claim it): (1) document start
+      marker — window opens with three hyphens `0x2D 0x2D 0x2D` and the fourth octet is space,
+      tab, line feed or carriage return (c-document-start, the same leading rule file(1) uses);
+      (2) `%YAML ` directive — plain `memcmp` vs `{25 59 41 4D 4C 20}` (YAML is case-sensitive,
+      so `markupMatch()` is NOT used). RFC 9512 records Magic number(s): N/A, so these two spec
+      text signatures are the content-based method; the `.yaml`/`.yml` extension heuristic is
+      filename glue an octet-stream filter cannot see and stays application-level. No collision
+      with earlier guards: the PDF guard claims only `%PDF`, the JSON guard sees `-`/`%` as the
+      first non-whitespace octet, the JavaScript guards need `#!`, `function ` or a source
+      comment. `mime.h` gained the `YAML` enum value (after `JavaScript`) and the ten→eleven
+      comment fix; `mime.cpp` gained the `GetTypeName()` case (enum + name table added BEFORE the
+      test per the step-3 data-first precedent, so the RED was the missing detector, not a
+      compile error) and the two stale order-list comments corrected (fallback is now the twelfth
+      and last guard). `// doc:` link lines added to both TUs; contract doc created at
+      `docs/src/framework/data/mime/mime.h.md`. Rebuilt `qor_mime` then `QORTestMIME` (separate
+      commands, `cmakebuild`) → `[TOTAL](19/19) [OK](19/19)`, no `[FAIL`, exit 0 (logs
+      `tmp/qortestmime_step18_build_lib_green.log`, `tmp/qortestmime_step18_build_exe_green.log`,
+      `tmp/qortestmime_step18_green.log`). **Eleven target types plus the fallback recognised.**
+

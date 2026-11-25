@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/mime/mime.md
 
 #include "src/configuration/configuration.h"
 #include <cstring>
@@ -155,14 +156,14 @@ namespace qor{ namespace mime{
                     memcpy(m_signature + m_signatureCount, data, unitsRequested * sourceBuffer->GetUnitSize());
                     m_signatureCount += unitsRequested;
                     sourceBuffer->ReadReject(unitsRequested);
-                    //Plan steps 3,4,5,6,7,8,9,10,11,12,13 - classify the captured leading octets. The evaluation
+                    //Plan steps 3,4,5,6,7,8,9,10,11,12,13,18 - classify the captured leading octets. The evaluation
                     //order is fixed so results are deterministic (most definite signature
                     //first): png, jpeg, gif, pdf, zip, then the text markups, then the
                     //fallback. Each guard asks only for the octets its own signature needs,
                     //so a shorter signature can decide before the window is full. The
                     //signature window is never consumed (the read was rejected), so these
                     //checks run again on every chunk as more leading octets arrive. The
-                    //octet-stream fallback (plan step 13) is the eleventh and last guard, added after
+                    //octet-stream fallback (plan step 13) is the twelfth and last guard, added after
                     //the plain text guard.
                     if(m_detectedType == MIMEType::Unresolved && m_signatureCount >= 8)
                     {
@@ -342,6 +343,40 @@ namespace qor{ namespace mime{
                         m_detectedType = MIMEType::JavaScript;
                     }
 
+                    //Plan step 18 - YAML has no magic number (RFC 9512 records Magic number(s): N/A),
+                    //so this is a text heuristic evaluated after the JavaScript guards and before the
+                    //plain text default, because a YAML document is printable text and must be decided
+                    //before the text default can claim it. Two leading signatures from the YAML
+                    //specification are recognised, any of which classifies the stream:
+                    //  (1) the document start marker - the window opens with three hyphens (0x2D) and
+                    //      the octet after them is a space, tab, line feed or carriage return
+                    //      (c-document-start; the same leading rule file(1) uses for YAML);
+                    //  (2) the %YAML directive - the window opens with the five characters "%YAML"
+                    //      followed by a space (the version directive that leads a directive
+                    //      document). The PDF guard above claims only the "%PDF" spelling, so a
+                    //      "%YAML" stream reaches this guard unresolved.
+                    //YAML is case-sensitive, so both compares are plain octet compares, not the
+                    //case-folded markupMatch. Neither signature can collide with the guards above:
+                    //the JSON guard sees a hyphen or a percent as the first non-whitespace octet and
+                    //declines, and the JavaScript guards need "#!", "function " or a source comment.
+                    if(m_detectedType == MIMEType::Unresolved && m_signatureCount >= 4 &&
+                        m_signature[0] == 0x2D && m_signature[1] == 0x2D && m_signature[2] == 0x2D)//document start "---"
+                    {
+                        const qor::byte afterMarker = m_signature[3];
+                        if(afterMarker == 0x20 || afterMarker == 0x09 || afterMarker == 0x0A || afterMarker == 0x0D)//space, tab, line feed, carriage return
+                        {
+                            m_detectedType = MIMEType::YAML;
+                        }
+                    }
+                    if(m_detectedType == MIMEType::Unresolved && m_signatureCount >= 6)
+                    {
+                        static const qor::byte yamlDirective[6] = { 0x25, 0x59, 0x41, 0x4D, 0x4C, 0x20 };//'%' 'Y' 'A' 'M' 'L' ' '
+                        if(memcmp(m_signature, yamlDirective, sizeof(yamlDirective)) == 0)
+                        {
+                            m_detectedType = MIMEType::YAML;
+                        }
+                    }
+
                     //Plan step 12 - plain text is the default for text: it has no magic number, no
                     //markup marker, no container opener and no source file leading signature, so it is
                     //recognised only after every definite signature above has failed to match. Two
@@ -385,9 +420,9 @@ namespace qor{ namespace mime{
                         }
                     }
 
-                    //Plan step 13 - the application/octet-stream fallback. It is the eleventh and last
+                    //Plan step 13 - the application/octet-stream fallback. It is the twelfth and last
                     //guard in the fixed order (png, jpeg, gif, pdf, zip, xml, html, json, javascript,
-                    //plain text, octet stream) and it is the only guard with no signature of its own:
+                    //yaml, plain text, octet stream) and it is the only guard with no signature of its own:
                     //it fires when every guard above it has declined, which makes the recognizer total -
                     //once the signature window is full, a stream that is none of the ten recognised
                     //types still gets a name, so an application reading GetTypeName() never sees an
@@ -436,6 +471,7 @@ namespace qor{ namespace mime{
             case MIMEType::HTML:         return "text/html";
             case MIMEType::JSON:         return "application/json";
             case MIMEType::JavaScript:   return "application/javascript";
+            case MIMEType::YAML:         return "application/yaml";
             case MIMEType::PlainText:    return "text/plain";
             case MIMEType::OctetStream:  return "application/octet-stream";
             case MIMEType::Unresolved:

@@ -126,6 +126,7 @@
 //expected - the recognizer passes octets through untouched - the case proves the existing module
 //composes with another filter.
 //step 17 - mime_type_name_drives_a_sink: the optional application-level glue increment. The recognizer's registered name is used by the test application to choose which StringSink receives the stream: "image/png" routes to an image sink and "text/plain" routes to a text sink. qor_mime supplies the name only; the routing is local glue in the test, so no qor_mime implementation change is expected. The case asserts the registered names and that only the sink selected by the recognised name receives the stream.
+//step 18 - mime_recognises_yaml_signature: the eleventh type. A stream that is a YAML document must be classified as application/yaml: GetDetectedType() == MIMEType::YAML and GetTypeName() == "application/yaml" (the media type registered by RFC 9512, February 2024). RFC 9512 records no magic number for YAML, so this is a text heuristic on two signatures taken from the YAML specification: the document start marker - the window opens with three hyphens followed by a space, tab, line feed or carriage return (c-document-start, the same leading rule file(1) uses) - and the %YAML directive - the window opens with the five characters "%YAML" followed by a space (the version directive that leads a directive document). The file extension heuristic (.yaml/.yml) is not available to a stream filter: it never sees a name, only octets, so extension mapping stays application glue. The test asserts the two signatures, one stream each with fresh elements for the second (the established shape of the multi-stream cases in steps 5, 9, 10, 11, 12 and 13). Evaluated after the JavaScript guards and before the plain text default in the fixed order (png, jpeg, gif, pdf, zip, xml, html, json, javascript, yaml, plain text, octet stream): a YAML document is printable text, so it must be decided before the text default can claim it, and none of the earlier guards can fire on it (the PDF guard claims only "%PDF", the JSON guard sees a hyphen or a percent as the first non-whitespace octet, and the JavaScript guards need "#!", "function " or a source comment). As in steps 3-13 the pass-through contract is re-checked. This case is written FIRST and seen RED - Inspect() has no YAML detector yet, though the enum value and the registered name are already in place.
 
 
 
@@ -1477,4 +1478,95 @@ qor_pp_test_case(mime_type_name_drives_a_sink)
 
     qor_pp_assert_that(routeTextSink.GetData() == textData).isTrue();
     qor_pp_assert_that(routeImageSink.GetData() == pngData).isTrue();
+}
+
+//Step 18 - the eleventh detection increment. A stream that is a YAML document must be classified as
+//application/yaml: GetDetectedType() == MIMEType::YAML and GetTypeName() == "application/yaml" (the
+//media type registered by RFC 9512). YAML has no magic number, so recognition is a text heuristic on
+//two YAML specification signatures: the document start marker (three hyphens followed by whitespace or
+//a line break) and the %YAML directive (the five characters "%YAML" followed by a space). The test
+//asserts both, one stream each, using fresh elements for the second (as in steps 5, 9, 10, 11, 12 and
+//13; Reset() reuse is plan step 15 and is not exercised here). As in steps 3-13 the pass-through
+//contract is re-checked so that adding a detector cannot break the octet stream proven earlier. This
+//case is written FIRST and seen RED - Inspect() has no YAML detector yet.
+qor_pp_test_case(mime_recognises_yaml_signature)
+{
+    //Push-mode wiring is the working pump path for a filter (see step 1 notes).
+    Pipeline testPipeline;
+    testPipeline.SetFlowMode(Element::FlowMode::Push);
+
+    ByteBuffer inBuffer(128);
+    ByteBuffer outBuffer(128);
+
+    StringSource source;
+    source.SetParent(&testPipeline);
+    source.SetBuffer(&inBuffer);
+
+    StringSink sink;
+    sink.SetParent(&testPipeline);
+    sink.SetBuffer(&outBuffer);
+
+    qor::mime::MIMERecognizerFilter recognizer;
+    recognizer.SetParent(&testPipeline);
+    recognizer.SetSource(&source);
+    recognizer.SetSink(&sink);
+
+    //Stream 1 - a bare YAML document opening with the document start marker "---" followed by a line
+    //feed, then block mapping entries, so the stream is longer than the sixteen byte window.
+    std::string yamlDocumentData;
+    yamlDocumentData += "---\n";
+    yamlDocumentData += "name: qor mime\n";
+    yamlDocumentData += "step: 18\n";
+
+    source.SetData(yamlDocumentData);
+
+    size_t unitsPumped = 0;
+    recognizer.Pump(unitsPumped, yamlDocumentData.length());
+
+    //The recognizer must not alter the octet stream.
+    qor_pp_assert_that(sink.GetData() == yamlDocumentData).isTrue();
+
+    //The stream is longer than the window, so the whole window was captured.
+    qor_pp_assert_that(recognizer.GetSignatureByteCount() == 16).isTrue();
+
+    //The leading document start marker makes the stream YAML.
+    qor_pp_assert_that(recognizer.GetDetectedType() == qor::mime::MIMEType::YAML).isTrue();
+    qor_pp_assert_that(std::string(recognizer.GetTypeName()) == "application/yaml").isTrue();
+
+    //Stream 2 - a directive document opening with the %YAML version directive, then the document
+    //start marker and a mapping entry. Fresh elements for the second stream.
+    ByteBuffer inBuffer2(128);
+    ByteBuffer outBuffer2(128);
+
+    StringSource source2;
+    source2.SetParent(&testPipeline);
+    source2.SetBuffer(&inBuffer2);
+
+    StringSink sink2;
+    sink2.SetParent(&testPipeline);
+    sink2.SetBuffer(&outBuffer2);
+
+    qor::mime::MIMERecognizerFilter recognizer2;
+    recognizer2.SetParent(&testPipeline);
+    recognizer2.SetSource(&source2);
+    recognizer2.SetSink(&sink2);
+
+    std::string yamlDirectiveData;
+    yamlDirectiveData += "%YAML 1.2\n";
+    yamlDirectiveData += "---\n";
+    yamlDirectiveData += "directive: versioned document\n";
+
+    source2.SetData(yamlDirectiveData);
+
+    size_t unitsPumped2 = 0;
+    recognizer2.Pump(unitsPumped2, yamlDirectiveData.length());
+
+    //The recognizer must not alter the octet stream, directive line included.
+    qor_pp_assert_that(sink2.GetData() == yamlDirectiveData).isTrue();
+
+    qor_pp_assert_that(recognizer2.GetSignatureByteCount() == 16).isTrue();
+
+    //The leading %YAML directive makes the stream YAML.
+    qor_pp_assert_that(recognizer2.GetDetectedType() == qor::mime::MIMEType::YAML).isTrue();
+    qor_pp_assert_that(std::string(recognizer2.GetTypeName()) == "application/yaml").isTrue();
 }

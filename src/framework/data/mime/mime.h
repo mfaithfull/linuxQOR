@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/mime/mime.md
 
 #ifndef QOR_PP_H_MIME_MIME
 #define QOR_PP_H_MIME_MIME
@@ -10,22 +11,23 @@
 //A MIME type recognizer expressed as a data pipeline filter. The filter sits between a
 //source and a sink in a pipeline. It never alters the octet stream; it inspects the
 //leading octets of whatever passes through it and classifies the stream as one of the
-//ten popular MIME types (see purpose.md and docs/archive/qor_mime_plan.md). The
+//eleven popular MIME types (see purpose.md and docs/archive/qor_mime_plan.md). The
 //recognised type is read back by the application or by the elements downstream.
 
 namespace qor{ namespace mime{
 
-    //The ten popular MIME types the recognizer targets, the fallback type used when no
+    //The eleven popular MIME types the recognizer targets, the fallback type used when no
     //signature matches, and the state before any octet has been inspected.
     enum class MIMEType
     {
         Unresolved,        //No octets inspected yet
-        OctetStream,       //application/octet-stream - fallback, not one of the ten
+        OctetStream,       //application/octet-stream - fallback, not one of the eleven
         PlainText,         //text/plain
         HTML,              //text/html
         JSON,              //application/json
         XML,               //application/xml
         JavaScript,        //application/javascript
+        YAML,              //application/yaml
         PNG,               //image/png
         JPEG,              //image/jpeg
         GIF,               //image/gif

@@ -10,7 +10,7 @@ This one does not. It recognises what the octets are.
     source --> [ MIMERecognizerFilter ] --> sink
                     |
                     +-- captures the leading octets into a signature window
-                    +-- classifies the stream as one of the ten popular MIME types
+                    +-- classifies the stream as one of the eleven popular MIME types
                     +-- leaves the stream untouched, so the sink sees the original data
 
 The recognised type is read back from the filter (GetDetectedType()/GetTypeName()), so an
@@ -20,10 +20,11 @@ TODO about MIME in src/components/protocols/http, the UI renderer loader convert
 type string to a file type by hand, and qor::framework::Resource::Type() is documented as
 "maybe mime-type of the resource".
 
-Ten popular MIME types targeted, plus application/octet-stream as the fallback:
+Eleven popular MIME types targeted, plus application/octet-stream as the fallback:
 
     text/plain        text/html       application/json      application/xml
-    application/javascript            image/png             image/jpeg
+    application/javascript            application/yaml
+    image/png             image/jpeg
     image/gif         application/pdf application/zip       (fallback application/octet-stream)
 
 Library: qor_mime (SHARED, QOR_MIME define)
