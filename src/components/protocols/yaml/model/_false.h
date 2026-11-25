@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/yaml/model/_false.md
 
 #ifndef QOR_PP_H_PROTOCOLS_YAML_MODEL_FALSE
 #define QOR_PP_H_PROTOCOLS_YAML_MODEL_FALSE
@@ -15,11 +16,16 @@ namespace qor { namespace protocols { namespace model { namespace yaml {
         _False(){};
         virtual ~_False() = default;
 
-        bool GetValue() { return false; }
+        bool GetValue() const { return false; }
 
-        virtual ValueType GetType() override
+        virtual ValueType GetType() const override
         {
             return ValueType::_false;
+        }
+
+        virtual bool Equals(const ValueModel& other) const override
+        {
+            return SameTypeAndStyle(other);
         }
     };
 
