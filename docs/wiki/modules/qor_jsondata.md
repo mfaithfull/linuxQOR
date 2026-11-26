@@ -4,12 +4,15 @@ PageType: module
 Title: "qor_jsondata"
 Target: qor_jsondata
 Status: current
-LastVerified: 2026-11-18
+LastVerified: 2026-11-26
 Claims: 13
 Summary: "The RFC 8259 grammar in one dll - 17 parser states, 11 generator states and a header-only model; all 29 sources compile, but the index row prints 5 of the 12 link libraries, the umbrella header has zero consumers and a 0-byte object.h sits in the root."
+Sources:
+  - hook-f80b0c56a2-qor_jsondata
 Anchors:
   - { kind: in-tree, path: src/components/data/formats/json, symbol: qor_jsondata, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/formats/json/CMakeLists.txt, symbol: qor_jsondata, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/components/data/formats/json/CMakeLists.txt, anchor: commit:f80b0c56a2664c7a38e9eee27a3676d3918752aa, verified: 2026-11-26 }
   - { kind: in-tree, path: src/components/data/formats/json/qor_json.cpp, symbol: ThisModule, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/formats/json/parser/tokens.h, symbol: jsonToken, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/formats/json/parser/helpers.h, symbol: GetTokenName, verified: 2026-11-18 }

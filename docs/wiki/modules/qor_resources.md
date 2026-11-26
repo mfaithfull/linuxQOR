@@ -4,15 +4,17 @@ PageType: module
 Title: "qor_resources"
 Target: qor_resources
 Status: current
-LastVerified: 2026-11-20
+LastVerified: 2026-11-26
 Claims: 12
 Summary: "Async resource manager behind the ResourceHub Feature; widest link line in the framework, and its Font path parses a font and throws the object away."
 Sources:
   - hook-3d36b712e2-qor_resources
   - hook-07a6485b94-qor_resources
+  - hook-f80b0c56a2-qor_resources
 Anchors:
   - { kind: in-tree, path: src/framework/data/resources, symbol: qor_resources, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/data/resources/CMakeLists.txt, symbol: qor_resources, verified: 2026-11-19 }
+  - { kind: in-tree, path: src/framework/data/resources/CMakeLists.txt, anchor: commit:f80b0c56a2664c7a38e9eee27a3676d3918752aa, verified: 2026-11-26 }
   - { kind: in-tree, path: src/framework/data/resources/manager.cpp, anchor: commit:3d36b712e2dfd5ade9d025c25e721591589c3d37, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/data/resources/types/pathresource.cpp, anchor: commit:3d36b712e2dfd5ade9d025c25e721591589c3d37, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/data/resources/resourcehub.h, symbol: ResourceHub, verified: 2026-11-16 }
@@ -28,16 +30,16 @@ Judges:
 
 "Async general resource manager: discovery, unique ID, classification, parsing -> validated in-memory
 objects; offloaded to background task. Use ResourceHub Feature + Paths/FileIndexes/Claimer."
-(`docs/agent/purposes.md`). Built SHARED from ten translation units at version 0.0.2
+(`docs/agent/purposes.md`). Built SHARED from eleven translation units at version 0.0.2
 (`src/framework/data/resources/CMakeLists.txt`).
 
-- Its link line names 17 `qor_` targets - the widest in `src/framework` and the second widest anywhere
+- Its link line names 18 `qor_` targets - the widest in `src/framework` and the second widest anywhere
   in `src`, measured over the 167 `target_link_libraries(${target} ...)` lines in the 208
   `CMakeLists.txt` under `src` (only `src/platform/os/windows/ui/gui` names more, at 19).
-  `docs/agent/repo_map.md` lists 6 of those 17:
+  `docs/agent/repo_map.md` lists 6 of those 18:
   `qor_module qor_thread qor_sync qor_platform qor_error qor_filesystem`. Absent from the row:
-  `qor_application qor_signals qor_log qor_pipeline qor_fileconnector qor_jsondata qor_parsersink
-  qor_parser qor_workflow qor_deserializersink qor_serialize`.
+  `qor_application qor_signals qor_log qor_pipeline qor_fileconnector qor_jsondata qor_yaml
+  qor_parsersink qor_parser qor_workflow qor_deserializersink qor_serialize`.
 - Almost nothing consumes it: one `CMakeLists.txt` links it, `examples/experimental/resourced`
   (two targets). Grepping the name finds a second file,
   `src/platform/os/linux/ui/x/xresources/CMakeLists.txt`, which is `linqor_resources` - a substring

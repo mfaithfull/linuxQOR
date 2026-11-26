@@ -4,14 +4,16 @@ PageType: module
 Title: "qor_workflow"
 Target: qor_workflow
 Status: current
-LastVerified: 2026-11-19
+LastVerified: 2026-11-26
 Claims: 10
 Summary: "Two state-machine engines in one target; the widest link line in the app layer, and it trades headers with qor_application over no link edge."
 Sources:
   - hook-cbffd54d10-qor_workflow
+  - hook-f80b0c56a2-qor_workflow
 Anchors:
   - { kind: in-tree, path: src/framework/app/workflow, symbol: qor_workflow, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/app/workflow/CMakeLists.txt, symbol: qor_workflow, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/framework/app/workflow/CMakeLists.txt, anchor: commit:f80b0c56a2664c7a38e9eee27a3676d3918752aa, verified: 2026-11-26 }
   - { kind: in-tree, path: src/framework/app/workflow/workflow.h, symbol: Workflow, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/app/workflow/fastflow.h, symbol: Fastflow, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/app/workflow/iworkflow.h, symbol: IWorkflow, verified: 2026-11-19 }

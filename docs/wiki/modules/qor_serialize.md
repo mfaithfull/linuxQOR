@@ -4,12 +4,15 @@ PageType: module
 Title: "qor_serialize"
 Target: qor_serialize
 Status: current
-LastVerified: 2026-11-18
+LastVerified: 2026-11-26
 Claims: 15
 Summary: "The io-tree serialization engine (folder io/deserializer, namespace serial): a qor_workflow state machine that parses an octet stream one byte per state-Enter and drives TTF font parsing in qor_resources - with an off-by-one written into both byte-walk paths and two of its six links missing from the index and graph."
+Sources:
+  - hook-f80b0c56a2-qor_serialize
 Anchors:
   - { kind: in-tree, path: src/components/io/deserializer, symbol: qor_serialize, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/io/deserializer/CMakeLists.txt, symbol: qor_serialize, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/components/io/deserializer/CMakeLists.txt, anchor: commit:f80b0c56a2664c7a38e9eee27a3676d3918752aa, verified: 2026-11-26 }
   - { kind: in-tree, path: src/components/io/deserializer/deserializer.h, symbol: Deserializer, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/io/deserializer/state.cpp, symbol: DeserializerState::DeserializerState, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/io/deserializer/deserializer.cpp, symbol: Deserializer::Read, verified: 2026-11-18 }
@@ -60,22 +63,22 @@ four headers, 254 of them in `structstate.h`, compile nowhere inside the target.
   object the Nth call writes `m_data[N-1]` and advances to N, and the (N+1)th call
   writes `m_data[N]` - one past the buffer - and only then declares `SUCCESS`; the
   reversed branch terminates correctly at index 0 (`:62`).
-- The defect is forked, not shared: `PrimitiveState<T>` (`structstate.h:34-111`) derives
+- The defect is forked, not shared: `PrimitiveState<T>` (`structstate.h:14-91`) derives
   from `workflow::State` - not from `DeserializerState` - and re-implements the same
-  `Enter` body including the same `m_index == m_size` test (`:56`), re-declaring the
+  `Enter` body including the same `m_index == m_size` test (`:36`), re-declaring the
   five members and all three `dynamic_cast` accessors; `StructState` copies the three
-  accessors a second time (`:184-199`) and the terminal specialization a third
-  (`:226-241`).
+  accessors a second time (`:166-179`) and the terminal specialization a third
+  (`:208-221`).
 - Struct parsing rides the reflection library: `StructState<struct_T,I,N>::Enter` calls
   `StateSelector<I, fieldCount>::Select` over `reflection::detail::tie_as_tuple`
-  (`structstate.h:162-167`), and each `Select` pushes exactly one state - its tail call
-  into `Select(I+1)` passes `recurse = false` (`:141`) only for the callee to return
-  false on that flag (`:121-124`), so the apparent recursion is vestigial and the
+  (`structstate.h:142-153`), and each `Select` pushes exactly one state - its tail call
+  into `Select(I+1)` passes `recurse = false` (`:121`) only for the callee to return
+  false on that flag (`:101-104`), so the apparent recursion is vestigial and the
   field stepping happens in `Resume`, which `SetState`s `StructState<struct_T, I+1, N>`
-  (`:175-178`); `StructureDeserializer<t>::base` is the alias consumers use (`:246-250`).
+  (`:155-158`); `StructureDeserializer<t>::base` is the alias consumers use (`:226-230`).
 - `StructState` carries dead plumbing: `m_data` is assigned from the object pointer
-  (`:159`) but read by no lambda in either specialization, and `m_index` is declared
-  (`:203`) never initialized and never touched.
+  (`:139`) but read by no lambda in either specialization, and `m_index` is declared
+  (`:183`) never initialized and never touched.
 - The structstate layer compiles only in consumers: the 254-line header builds no TU in
   this dll, and its templates instantiate in exactly one place in-tree -
   `src/framework/data/resources/types/font/reader/ttfinitial.h:11` - the TTF font
@@ -89,17 +92,19 @@ four headers, 254 of them in `structstate.h`, compile nowhere inside the target.
   requirement out to whoever instantiates it; `qor_resources` links the lib outright
   (`src/framework/data/resources/CMakeLists.txt:23`).
 - No test links or names it: grep for `qor_serialize`/`deserializer` across `test/`
-  finds nothing, and the whole license family is the 24-line MIT block "2008 - 2025"
-  (`deserializer.h:1-23` style) with a 35-line bootstrap of the same era - like
-  generatorsource and randomsource, unlike stringsource's 2-line SPDX. The judge linked
-  it exit=0 into a 1,019,392-byte dll stamped 11:33, newer than every file in the
-  folder (newest, `CMakeLists.txt`, 24 Oct 2026).
+  finds nothing, and the license family is no longer uniform: seven files carry the
+  24-line MIT block "2008 - 2025" (`deserializer.h:1-23` style) with a 35-line bootstrap
+  of the same era - like generatorsource and randomsource - but `structstate.h` now
+  carries the 2-line SPDX BSL-1.0 header, converted at `commit:f80b0c56a2`, like
+  stringsource's 2-line SPDX. The judge linked it exit=0 into a 1,019,392-byte dll, but
+  `structstate.h` was rewritten on 26 Nov 2026, so the dll no longer post-dates every
+  file in the folder.
 
 ## Failure modes
 
 - Every host-endian primitive parse overruns by one: `PrimitiveState<T>` maps
-  `m_data` onto `sizeof(T)` bytes (`structstate.h:41-42`) yet its `Enter` writes
-  `m_data[m_size]` before succeeding (`:51,56`), so each little-endian field both
+  `m_data` onto `sizeof(T)` bytes (`structstate.h:21-22`) yet its `Enter` writes
+  `m_data[m_size]` before succeeding (`:31,36`), so each little-endian field both
   scribbles one byte into its successor and consumes one extra octet from the stream,
   silently shifting every later field in the struct.
 - The pump is loud and lossy: each `Read` prints "Stack on entry has N states." to
