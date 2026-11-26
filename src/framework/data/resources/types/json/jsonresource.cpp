@@ -19,19 +19,18 @@ namespace qor{ namespace framework{ namespace res {
     {
         return s_jsonResourceType;
     }
-    
+
     void JSON::Name()
-    {        
-        std::string name = m_index.ToString();
-        m_URI = "json://<ip-address>/" + name;
+    {
+        m_URIBuilder.SetScheme("json");
         Resource::Name();
     }
 
     void JSON::Locate()
-    {        
+    {
         //Read contents of file and parse
         JSONReader reader;
-        
+
         m_object = reader(
             qor::io::components::FileConnector(
                 m_index,
@@ -39,7 +38,7 @@ namespace qor{ namespace framework{ namespace res {
                 qor::io::OpenFor::ReadOnly,
                 qor::io::WithFlags::None
             )
-        );  
+        );
         if(m_object.IsNotNull())
         {
             Resource::Locate();
@@ -48,7 +47,7 @@ namespace qor{ namespace framework{ namespace res {
     }
 
     void JSON::Claim()
-    {        
+    {
         //Claim the JSON object resulting from the parse
         Resource::Claim();
     }

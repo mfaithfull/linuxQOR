@@ -8,6 +8,7 @@
 #include <string>
 
 #include "src/framework/event/signals/signal.h"
+#include "src/components/protocols/uri/uribuilder.h"
 
 namespace qor{ namespace framework{
 
@@ -47,7 +48,7 @@ namespace qor{ namespace framework{
         Resource* m_batchKey;
         ResourceManager* m_manager;
         ResourceStatus m_status;
-        std::string m_URI;  //unique identifier for the resource
+        components::protocols::URIBuilder m_URIBuilder;
 
     private:
         static const char* s_baseResourceType;

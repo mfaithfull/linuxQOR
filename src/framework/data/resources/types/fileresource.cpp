@@ -29,7 +29,6 @@ namespace qor{ namespace framework{ namespace res {
         //To get a URI for the path
         //Firstly it's a path so prepend path://
         //Secondly it's a path local to this host so we need to add either the hostname or IP path://192.168.0.0/...
-        m_URI = "file://<ip-address>/" + name;
         Resource::Name();
     }
 
@@ -41,7 +40,7 @@ namespace qor{ namespace framework{ namespace res {
         }
         else
         {
-            continuable("Expected file resource {0} not present.", m_URI);
+            continuable("Expected file resource {0} not present.", m_URIBuilder.Build().ToString());
         }
     }
 
@@ -68,12 +67,12 @@ namespace qor{ namespace framework{ namespace res {
         }
         if(type == "JSON")
         {
-            m_manager->AddJSON(m_index);
+            m_manager->AddJSON(m_index, this);
             return;
         }
         if(type == "font")
         {
-            m_manager->AddFont(m_index);
+            m_manager->AddFont(m_index, this);
             return;
         }
         if(type == "bitmap")
@@ -96,20 +95,7 @@ namespace qor{ namespace framework{ namespace res {
 
     std::string File::GetContentGuess()
     {
-        if(m_URI.ends_with(".txt"))
-        {
-            return "text";
-        }
-        if(m_URI.ends_with(".ttf"))
-        {
-            return "font";
-        }
-        if(m_URI.ends_with(".json"))
-        {
-            return "JSON";
-        }
-
-        return "unknown";
+        return m_URIBuilder.Build().GetScheme();
     }
 
 }}}//qor::framework::res

@@ -11,7 +11,7 @@ namespace qor{ namespace framework{
 
     const char* Resource::s_baseResourceType = "Base resource type";
 
-    Resource::Resource(ResourceManager* manager, Resource* batchKey) : m_batchKey(batchKey),m_manager(manager),m_status(Unknown)
+    Resource::Resource(ResourceManager* manager, Resource* batchKey) : m_batchKey(batchKey), m_manager(manager), m_status(Unknown)
     {
         qor::connect(*this, &Resource::StatusEvent, *m_manager, &ResourceManager::ReceiveResourceUpdate, qor::ConnectionKind::QueuedConnection);
     }
@@ -21,7 +21,7 @@ namespace qor{ namespace framework{
         m_batchKey = src.m_batchKey;
         m_manager = src.m_manager;
         m_status = src.m_status;
-        m_URI = src.m_URI;
+        m_URIBuilder = src.m_URIBuilder;
 
         qor::connect(*this, &Resource::StatusEvent, *m_manager, &ResourceManager::ReceiveResourceUpdate, qor::ConnectionKind::QueuedConnection);
     }
@@ -43,7 +43,7 @@ namespace qor{ namespace framework{
 
     std::string Resource::URI()
     {
-        return m_URI;
+        return m_URIBuilder.Build().ToString();
     }
 
     void Resource::Name()

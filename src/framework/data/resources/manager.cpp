@@ -112,10 +112,10 @@ namespace qor{ namespace framework{
         m_running = false;
     }
 
-    void ResourceManager::OnNamed(Resource* res){}
-    void ResourceManager::OnLocated(Resource* res){}
-    void ResourceManager::OnClaimed(Resource* res){}
-    void ResourceManager::OnAvailable(Resource* res){}
-    void ResourceManager::OnRemoved(Resource* res){}
+    void ResourceManager::OnNamed(Resource* /*res*/){}
+    void ResourceManager::OnLocated(Resource* /*res*/){}
+    void ResourceManager::OnClaimed(Resource* /*res*/){}
+    void ResourceManager::OnAvailable(Resource* /*res*/){}
+    void ResourceManager::OnRemoved(Resource* /*res*/){}
 
 }}//qor::framework

@@ -22,8 +22,7 @@ namespace qor{ namespace framework{ namespace res {
 
     void YAML::Name()
     {
-        std::string name = m_index.ToString();
-        m_URI = "yaml://<ip-address>/" + name;
+        m_URIBuilder.SetScheme("yaml");
         Resource::Name();
     }
 

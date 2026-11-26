@@ -12,13 +12,13 @@
 
 namespace qor{ namespace framework{ namespace res {
 
-    class qor_pp_module_interface(QOR_RESOURCES) YAML : public File
+    class qor_pp_module_interface(QOR_RESOURCES) YAML : public Resource
     {
     public:
 
         static const char* StaticType();
 
-        YAML(ResourceManager* manager, const io::filesystem::Index& index, Resource* batchKey = nullptr) : File(manager, index, batchKey)
+        YAML(ResourceManager* manager, const io::filesystem::Index& index, Resource* batchKey = nullptr) : Resource(manager, batchKey), m_index(index)
         {
             Name();
         }
@@ -34,6 +34,7 @@ namespace qor{ namespace framework{ namespace res {
 
     protected:
 
+        const io::filesystem::Index m_index;
         ref_of<protocols::yaml::value>::type m_object;
 
     private:

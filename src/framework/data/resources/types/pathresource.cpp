@@ -22,13 +22,8 @@ namespace qor{ namespace framework{ namespace res {
 
     void Path::Name()
     {
-        std::string pathData = m_path.ToString();
-        //TODO:
-        std::string uri = "path://<ip_address>/" + pathData;
-        //To get a URI for the path
-        //Firstly it's a path so prepend path://
-        //Secondly it's a path local to this host so we need to add either the hostname or IP path://192.168.0.0/...
-        m_URI = uri;
+        m_URIBuilder.SetScheme("path");
+        m_URIBuilder.SetPath(m_path.ToString());
         Resource::Name();
     }
 

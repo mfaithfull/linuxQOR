@@ -24,25 +24,25 @@ namespace qor{ namespace framework{
     class qor_pp_module_interface(QOR_RESOURCES) ResourceManager : public SlotBase
     {
     public:
-    
+
         ResourceManager();
         virtual ~ResourceManager() = default;
 
         //This is the interface seen and used by resources----------------------------------------------------//|
         void ReceiveResourceUpdate(Resource* res, ResourceStatus status);                                     //|
         //This is the interface to be implemented by an actual resource manager----------------------------------.
-        virtual void AddPath(const io::filesystem::Path& path, Resource* batchKey = nullptr){}                //|.
-        virtual void AddFile(const io::filesystem::Index& file, Resource* batchKey = nullptr){}               //|.
-        virtual void AddJSON(const io::filesystem::Index& file, Resource* batchKey = nullptr){}               //|.
-        virtual void AddFont(const io::filesystem::Index& file, Resource* batchKey = nullptr){}               //|.
-        virtual void BeginBatch(Resource* batchKey){}                                                         //|.
-        virtual void EndBatch(Resource* batchKey){}											                  //|.
+        virtual void AddPath(const io::filesystem::Path& /*path*/, Resource* /*batchKey = nullptr*/){}        //|.
+        virtual void AddFile(const io::filesystem::Index& /*file*/, Resource* /*batchKey = nullptr*/){}           //|.
+        virtual void AddJSON(const io::filesystem::Index& /*file*/, Resource* /*batchKey = nullptr*/){}           //|.
+        virtual void AddFont(const io::filesystem::Index& /*file*/, Resource* /*batchKey = nullptr*/){}           //|.
+        virtual void BeginBatch(Resource* /*batchKey*/){}                                                     //|.
+        virtual void EndBatch(Resource* /*batchKey*/){}											              //|.
 
     protected:
 
-        void Start();        
-        void Stop();        
-                
+        void Start();
+        void Stop();
+
         virtual void OnNamed(Resource* res);                                                                  // .
         virtual void OnLocated(Resource* res);                                                                // .
         virtual void OnClaimed(Resource* res);                                  							  // .
@@ -51,15 +51,15 @@ namespace qor{ namespace framework{
 
         ref_of<thread::ThreadPool>::type m_threadPool;
 
-    private:        
+    private:
 
         int Run();
         virtual void queueSlot(PendingSlot data, ConnectionKind type) override;
-        
+
         std::deque<PendingSlot> m_array;
         std::mutex m_mutex;
         std::condition_variable m_alarm;
-        bool m_running;   
+        bool m_running;
 
     };
 }}//qor::framework
