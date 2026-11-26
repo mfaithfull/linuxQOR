@@ -1,8 +1,11 @@
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/uri/uri.md
 
 #include "src/configuration/configuration.h"
 #include "uri.h"
 
-namespace qor{ namespace data{
+namespace qor { namespace components { namespace protocols {
 
     URI::URI(std::string_view uri)
     {
@@ -14,7 +17,7 @@ namespace qor{ namespace data{
     {
 
     }
-        
+
     URI::URI(std::string_view, URIKind)
     {
 
@@ -27,7 +30,7 @@ namespace qor{ namespace data{
 
     URI::URI(URI&, URI&)
     {
-        
+
     }
 
-}}//qor::data
+}}}//qor::components::protocols

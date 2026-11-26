@@ -1,12 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/uri/uri.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_URI
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_URI
 
 #include <string>
 
-namespace qor{ namespace data{
+namespace qor { namespace components { namespace protocols {
 
     /*
     SchemeDelimiter read only string
@@ -26,6 +27,7 @@ namespace qor{ namespace data{
     UriSchemeTelnet
     UriSchemeWs
     UriSchemeWss     //WebSocket Secure
+    //We will extend this with custom scheme delimiters for MIME types, etc. as needed e.g. UriSchemeYAML -> yaml://
     */
 
     /*
@@ -66,7 +68,7 @@ namespace qor{ namespace data{
     EscapeUriString
     FromHex
     GetComponents
-    GetHashCode    
+    GetHashCode
     GetLeftPart
     GetObjectData
     HexEscape
@@ -93,7 +95,7 @@ namespace qor{ namespace data{
     */
 
     //URIBuilder
-    
+
     enum class URIFormat
     {
         UriEscaped	 = 1,   //Escaping is performed according to the rules in RFC 2396.
@@ -158,5 +160,6 @@ namespace qor{ namespace data{
         URI(URI&, URI&);
     };
 
-}}//qor::data
+}}}//qor::components::protocols
+
 #endif//QOR_PP_H_COMPONENTS_PROTOCOLS_URI

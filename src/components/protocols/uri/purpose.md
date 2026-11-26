@@ -1,0 +1,1 @@
+qor_uri intends to provide a URI class and the means to build all the kinds of URI objects and provide them as objects and strings in any of the valid formats as per https://datatracker.ietf.org/doc/html/rfc3986
