@@ -1,6 +1,6 @@
 set(target qor_uri)
 
-add_library(${target} SHARED qor_uri.cpp uri.cpp)
+add_library(${target} SHARED qor_uri.cpp uri.cpp uribuilder.cpp uriescape.cpp urischeme.cpp urihost.cpp uripath.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
