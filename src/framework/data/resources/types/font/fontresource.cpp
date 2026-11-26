@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/resources/types/font/fontresource.md
 
 #include "src/configuration/configuration.h"
 #include "src/framework/io/filesystem/fileindex.h"

@@ -94,7 +94,6 @@ int main(const int argc, const char** argv, char** env)
         [&logHandler]()->int
         {
             auto resourceHub = GetApplication<ResourcedApp>(qor_shared)->GetRole(qor_shared)->template GetFeature<ResourceHub>();
-            //auto resourceHub = GetFeature<ResourceHub>();
             filesystem::Path fontPath("../../../../../test/data/");
             Claimer<res::Font> font_claimer(resourceHub, fontPath);
             //Claimer<res::JSON> json_claimer(resourceHub, fontPath);

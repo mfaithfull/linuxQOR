@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/resources/types/font/ttfstructures.md
 
 #ifndef QOR_PP_H_FRAMEWORK_RESOURCES_TTF_STRUCTURES
 #define QOR_PP_H_FRAMEWORK_RESOURCES_TTF_STRUCTURES

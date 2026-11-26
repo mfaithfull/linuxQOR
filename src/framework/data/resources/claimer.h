@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/resources/claimer.md
 
 #ifndef QOR_PP_H_FRAMEWORK_RESOURCE_CLAIMER
 #define QOR_PP_H_FRAMEWORK_RESOURCE_CLAIMER

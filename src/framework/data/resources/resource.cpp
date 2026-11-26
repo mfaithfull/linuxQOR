@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/resources/resource.md
 
 #include "src/configuration/configuration.h"
 
@@ -15,8 +16,18 @@ namespace qor{ namespace framework{
         qor::connect(*this, &Resource::StatusEvent, *m_manager, &ResourceManager::ReceiveResourceUpdate, qor::ConnectionKind::QueuedConnection);
     }
 
+    Resource::Resource(const Resource& src)
+    {
+        m_batchKey = src.m_batchKey;
+        m_manager = src.m_manager;
+        m_status = src.m_status;
+        m_URI = src.m_URI;
+
+        qor::connect(*this, &Resource::StatusEvent, *m_manager, &ResourceManager::ReceiveResourceUpdate, qor::ConnectionKind::QueuedConnection);
+    }
+
     Resource::~Resource()
-    {        
+    {
         qor::disconnect(*this, &Resource::StatusEvent, *m_manager, &ResourceManager::ReceiveResourceUpdate);
     }
 
@@ -24,7 +35,7 @@ namespace qor{ namespace framework{
     {
         return m_manager;
     }
-    
+
     const char* Resource::Type()
     {
         return s_baseResourceType;
@@ -53,9 +64,25 @@ namespace qor{ namespace framework{
 
     void Resource::Claim()
     {
-        //Override to grab the resource, parse it and discover any sub resources
+        //Override to grab the resource, and discover any sub resources
         //Always call this base implementation at the end of the overriden implementation
         m_status = Claimed;
+        StatusEvent(this, m_status);
+    }
+
+    void Resource::Load()
+    {
+        //Override to load the resource into memory, parse it, and make it available for use
+        //Always call this base implementation at the end of the overriden implementation
+        m_status = Available;
+        StatusEvent(this, m_status);
+    }
+
+    void Resource::Remove()
+    {
+        //Override to remove the resource from memory, and clean up any sub resources
+        //Always call this base implementation at the end of the overriden implementation
+        m_status = Removed;
         StatusEvent(this, m_status);
     }
 

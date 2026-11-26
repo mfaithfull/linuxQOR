@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/resources/types/pathresource.md
 
 #include "src/configuration/configuration.h"
 #include "src/framework/io/filesystem/fileindex.h"
@@ -42,6 +43,7 @@ namespace qor{ namespace framework{ namespace res {
         {
             std::string expected = m_path.ToString();
             continuable("Expected resource {0} not present.", expected);
+            Resource::Remove();
         }
     }
 
@@ -103,6 +105,7 @@ namespace qor{ namespace framework{ namespace res {
         {
 
         }
+        Resource::Claim();
     }
 
     bool Path::IsARequestedPath(const io::filesystem::Index& index)

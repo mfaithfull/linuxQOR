@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/formats/json/parser/states/_3/fraction.md
 
 #include "src/configuration/configuration.h"
 
@@ -40,11 +41,11 @@ namespace qor { namespace data { namespace parser { namespace json {
         while(node.IsNotNull() && node->GetToken() != m_token)
         {
             uint64_t token = node->GetToken();
-            auto f = jsonTokenNames.find((jsonToken)token);
+            auto name = jsonTokenNames.find((jsonToken)token);
             std::string tokenName;
-            if(f != jsonTokenNames.end())
+            if(name != jsonTokenNames.end())
             {
-                tokenName = f->second;
+                tokenName = name->second;
             }
             else
             {

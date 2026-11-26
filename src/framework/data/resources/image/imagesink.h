@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/resources/image/imagesink.md
 
 #ifndef QOR_PP_H_FRAMEWORK_RESOURCES_IMAGE_CONNECTOR
 #define QOR_PP_H_FRAMEWORK_RESOURCES_IMAGE_CONNECTOR
@@ -19,7 +20,7 @@ namespace qor{ namespace framework{
     {
     public:
 
-        ImageSink(Image& image) : m_image(image){}
+        ImageSink(Image<PackedPixel<8, 8, 8>>& image) : m_image(image){}
         virtual ~ImageSink() = default;
 
         pipeline::FlowState Write(size_t& unitsWritten, size_t unitsToWrite) override
@@ -85,7 +86,7 @@ namespace qor{ namespace framework{
 
     protected:
 
-        Image& m_image;
+        Image<PackedPixel<8, 8, 8>>& m_image;
         size_t m_index{0};
     };
 

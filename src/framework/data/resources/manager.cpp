@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/resources/manager.md
 
 #include "src/configuration/configuration.h"
 
@@ -46,7 +47,8 @@ namespace qor{ namespace framework{
 
     int ResourceManager::Run()
     {
-        try{
+        try
+        {
             while (m_running)
             {
                 std::unique_lock<std::mutex> lock(m_mutex);

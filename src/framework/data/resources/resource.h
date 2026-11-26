@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/resources/resource.md
 
 #ifndef QOR_PP_H_FRAMEWORK_RESOURCES_RESOURCE
 #define QOR_PP_H_FRAMEWORK_RESOURCES_RESOURCE
@@ -17,7 +18,7 @@ namespace qor{ namespace framework{
         Located,        //Resource confirmed to exist, file, path, etc is a real thing as least for now.
         Claimed,        //We have opened the file/thing and if possible locked it/assigned it to a ResourceHub instance
         Available,      //The resource has been loaded, parsed and is immediately available as a Model
-        Removed,        //The resource has gone away. Notification only. 
+        Removed,        //The resource has gone away. Notification only.
     };
 
     class qor_pp_module_interface(QOR_RESOURCES) ResourceManager;
@@ -28,6 +29,7 @@ namespace qor{ namespace framework{
     public:
 
         Resource(ResourceManager* manager, Resource* batchKey = nullptr);
+        Resource(const Resource& src);
         virtual ~Resource();
         ResourceManager* Manager();
         virtual const char* Type(); //type, maybe mime-type of the resource, matching this class
@@ -36,14 +38,16 @@ namespace qor{ namespace framework{
         virtual void Name();
         virtual void Locate();
         virtual void Claim();
-        
+        virtual void Load();
+        virtual void Remove();
+
         qor_pp_signal_func StatusEvent(Resource* res, ResourceStatus status);
 
     protected:
         Resource* m_batchKey;
         ResourceManager* m_manager;
         ResourceStatus m_status;
-        std::string m_URI;  //unique identifier for the resource        
+        std::string m_URI;  //unique identifier for the resource
 
     private:
         static const char* s_baseResourceType;
