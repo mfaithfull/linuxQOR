@@ -5,37 +5,38 @@
 #include "src/configuration/configuration.h"
 #include "protocol.h"
 #include "reasonphrase.h"
-#include "client/requestsource/source.h"
-#include "client/responsesink/sink.h"
-
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
+    //Server side request and response protocol pipeline
+
     HTTPProtocol::HTTPProtocol() : qor::pipeline::Protocol(){ }
 
-    HTTPProtocol::~HTTPProtocol(){ }
+    HTTPProtocol::~HTTPProtocol() = default;
 
     io::network::sockets::eAddressFamily HTTPProtocol::GetAddressFamily() const
     {
         return io::network::sockets::eAddressFamily::AF_INet;
     }
 
-    qor::ref_of<qor::pipeline::InlineFilter<byte>>::type HTTPProtocol::GetNewRequestFilter() const
-    {            
-        return new_ref<HTTPFilter>();
+    ref_of<pipeline::InlineFilter<byte>>::type HTTPProtocol::GetNewRequestFilter() const
+    {
+        return new_ref<HTTPFilter>(GetRequestBufferSize());
     }
 
-    qor::ref_of<qor::pipeline::InlineFilter<byte>>::type HTTPProtocol::GetNewResponseFilter() const
-    {                        
-        return new_ref<HTTPFilter>();
+    ref_of<pipeline::InlineFilter<byte>>::type HTTPProtocol::GetNewResponseFilter() const
+    {
+        //No server side transformation of the outgoing direction: pass the
+        //generated response bytes straight through to the socket.
+        return new_ref<pipeline::InlineFilter<byte>>(GetResponseBufferSize());
     }
 
-    size_t HTTPProtocol::GetRequestBufferSize()
+    size_t HTTPProtocol::GetRequestBufferSize() const
     {
         return 16384;
     }
 
-    size_t HTTPProtocol::GetResponseBufferSize()
+    size_t HTTPProtocol::GetResponseBufferSize() const
     {
         return 16384;
     }
@@ -44,5 +45,5 @@ namespace qor { namespace components { namespace protocols { namespace http {
     {
         return HTTPReasonPhrase(statusCode);
     }
-    
+
 }}}}//qor::components::protocols::http

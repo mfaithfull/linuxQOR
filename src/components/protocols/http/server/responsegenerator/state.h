@@ -83,10 +83,11 @@ namespace qor { namespace components { namespace protocols { namespace http { na
         auto epochDays = std::chrono::floor<std::chrono::days>(now);
         std::chrono::year_month_day calendarDay{epochDays};
         auto secondsOfDay = std::chrono::duration_cast<std::chrono::seconds>(now - epochDays).count();
-        return std::format("{}, {:02d} {} {:02d}:{:02d}:{:02d} GMT",
+        return std::format("{}, {:02d} {} {:04d} {:02d}:{:02d}:{:02d} GMT",
             dayNames[std::chrono::weekday{epochDays}.c_encoding()],
             static_cast<unsigned int>(calendarDay.day()),
             monthNames[static_cast<unsigned int>(calendarDay.month()) - 1],
+            static_cast<int>(calendarDay.year()),
             secondsOfDay / 3600, (secondsOfDay % 3600) / 60, secondsOfDay % 60);
     }
 

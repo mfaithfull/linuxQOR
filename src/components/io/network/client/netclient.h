@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/io/network/client/netclient.md
 
 #ifndef QOR_PP_H_COMPONENTS_NETWORK_CLIENT
 #define QOR_PP_H_COMPONENTS_NETWORK_CLIENT
@@ -31,14 +32,18 @@ namespace qor{ namespace io{ namespace network { namespace components {
         {
             qor_pp_ofcontext;
             m_requestPipeline.ResetStream();
-            return m_requestPipeline.PumpSome() > 0 ? true : false;
+            size_t unitsPumped = 0;
+            pipeline::FlowState flowState = m_requestPipeline.PumpSome(unitsPumped);
+            return unitsPumped > 0 && !pipeline::IsFailure(flowState);
         }
 
         virtual bool Receive()
         {
             qor_pp_ofcontext;
             m_responsePipeline.ResetStream();
-            return m_responsePipeline.PumpSome() > 0 ? true : false;
+            size_t unitsPumped = 0;
+            pipeline::FlowState flowState = m_responsePipeline.PumpSome(unitsPumped);
+            return unitsPumped > 0 && !pipeline::IsFailure(flowState);
         }
 
     protected:
@@ -60,7 +65,7 @@ namespace qor{ namespace io{ namespace network { namespace components {
         Connect
         Send
         Receive
-        Disconnect        
+        Disconnect
     */
 
     class qor_pp_module_interface(QOR_NETCLIENT) NetworkClient : public BaseClient

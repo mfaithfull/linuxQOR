@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/io/network/server/netsession.md
 
 #ifndef QOR_PP_H_COMPONENTS_NETWORK_SESSION
 #define QOR_PP_H_COMPONENTS_NETWORK_SESSION
@@ -34,7 +35,7 @@ namespace qor{ namespace io{ namespace network { namespace components {
             connected->Enter = [this,protocol]()->void
             {
                 qor_pp_ofcontext;
-                log::debug("Servicing a connected client {0}", m_socket->m_fd);                                
+                log::debug("Servicing a connected client {0}", m_socket->m_fd);
                 m_ioSession = AppBuilder().TheApplication()(qor_shared).GetRole(qor_shared)->GetFeature<async::Service>()(qor_shared).GetSession();
                 m_pipeline = new_ref<SessionPipeline>(m_socket, m_ioSession, protocol);
                 SetState(running);
@@ -42,9 +43,10 @@ namespace qor{ namespace io{ namespace network { namespace components {
 
             running->Enter = [this]()->void
             {
-                qor_pp_ofcontext;                
-                auto unitsPumped = m_pipeline->PumpSome();
-                if(!unitsPumped)
+                qor_pp_ofcontext;
+                size_t unitsPumped = 0;
+                pipeline::FlowState flowState = m_pipeline->PumpSome(unitsPumped);
+                if(!unitsPumped || pipeline::IsFailure(flowState))
                 {
                     SetState(disconnect);
                 }

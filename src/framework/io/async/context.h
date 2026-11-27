@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/async/context.md
 
 #ifndef QOR_PP_H_FRAMEWORK_ASYNCIOCONTEXT
 #define QOR_PP_H_FRAMEWORK_ASYNCIOCONTEXT
@@ -154,13 +155,13 @@ namespace qor { namespace io{ namespace async{
                 return m_sharedContext.Read(ioDescriptor, buffer, len, offset);
             }
 
-            virtual inline task<int> Write(io::Descriptor* ioDescriptor, byte* buffer, size_t len, long offset) const
+            virtual inline task<int> Write(io::Descriptor* ioDescriptor, const byte* buffer, const size_t len, const long offset) const
             {
                 Lock lock(m_sharedContext.m_access);
                 return m_sharedContext.Write(ioDescriptor, buffer, len, offset);
             }
 
-            virtual inline task<int> Send(io::Descriptor* ioDescriptor, byte* buffer, size_t len, int flags) const
+            virtual inline task<int> Send(io::Descriptor* ioDescriptor, const byte* buffer, const size_t len, const int flags) const
             {
                 Lock lock(m_sharedContext.m_access);
                 return m_sharedContext.Send(ioDescriptor, buffer, len, flags);

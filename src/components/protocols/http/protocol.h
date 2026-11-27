@@ -10,20 +10,20 @@
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
-    class qor_pp_module_interface(QOR_HTTP) HTTPProtocol : public qor::pipeline::Protocol
+    //Request and response pipeline protocol
+    class qor_pp_module_interface_gcc(QOR_HTTP) HTTPProtocol : public qor::pipeline::Protocol
     {
     public:
 
-        HTTPProtocol();
-        virtual ~HTTPProtocol();
-        virtual io::network::sockets::eAddressFamily GetAddressFamily() const override;
-        virtual ref_of<qor::pipeline::InlineFilter<byte>>::type GetNewRequestFilter() const override;
-        virtual ref_of<qor::pipeline::InlineFilter<byte>>::type GetNewResponseFilter() const override;
-        virtual size_t GetRequestBufferSize();
-        virtual size_t GetResponseBufferSize();
-        static std::string GetReasonPhrase(unsigned int statusCode);
+        qor_pp_module_interface(QOR_HTTP) HTTPProtocol();
+        qor_pp_module_interface(QOR_HTTP) virtual ~HTTPProtocol();
+        qor_pp_module_interface(QOR_HTTP) virtual io::network::sockets::eAddressFamily GetAddressFamily() const override;
+        qor_pp_module_interface(QOR_HTTP) virtual ref_of<qor::pipeline::InlineFilter<byte>>::type GetNewRequestFilter() const override;
+        qor_pp_module_interface(QOR_HTTP) virtual ref_of<qor::pipeline::InlineFilter<byte>>::type GetNewResponseFilter() const override;
+        qor_pp_module_interface(QOR_HTTP) virtual size_t GetRequestBufferSize() const;
+        qor_pp_module_interface(QOR_HTTP) virtual size_t GetResponseBufferSize() const;
+        qor_pp_module_interface(QOR_HTTP) static std::string GetReasonPhrase(unsigned int statusCode);
     };
 }}}}
 
 #endif//QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_PROTOCOL
-
