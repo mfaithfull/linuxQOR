@@ -7,6 +7,18 @@ a run is in progress.
 
 ## Contract
 
+The state tree implements the RFC 9112 message grammar:
+
+```
+http-request    = request-line *( header-field CRLF ) CRLF [ message-body ]
+request-line    = method SP request-target SP HTTP-version CRLF
+request-target  = origin-form / absolute-form / authority-form / asterisk-form
+header-field    = field-name ":" OWS field-value OWS CRLF
+message-body    = *( chunk-size CRLF chunk-data CRLF ) last-chunk [ trailer-section ] CRLF
+                  / body-octets when the length is Content-Length
+trailer-section = *( field-name ":" OWS field-value OWS CRLF )
+```
+
 - `RequestGenInitial` composes the message: request-line, header section,
   body. It is the generator's initial state.
 - `RequestGenLine` writes `method SP request-target SP HTTP-version CRLF`.

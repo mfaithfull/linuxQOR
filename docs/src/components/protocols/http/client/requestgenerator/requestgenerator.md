@@ -23,8 +23,9 @@ into an octet stream written into the generator `Context`'s output space.
   CRLF`, matching the RFC 9110 OWS allowance.
 - `Run` stops when the output space is exhausted and can be called again
   after the space is refilled; the workflow state survives between calls and
-  the stream resumes exactly where it stopped. A call after completion with
-  an empty state stack is an error.
+  the stream resumes exactly where it stopped. Once the message is complete,
+  `Run` is idempotent: a further call reports completion and returns 0
+  without re-running the (now empty) state stack.
 - The generator assumes the `HTTPRequest` it is given outlives the run and
   that its method, target and field values are already valid tokens for the
   grammar; it does not validate them.
