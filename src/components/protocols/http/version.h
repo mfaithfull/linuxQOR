@@ -13,7 +13,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
         unsigned int minor = 1;
     };
     
-}}}}
+}}}}//qor::components::protocols::http
 
 #endif//QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_VERSION
 

@@ -214,9 +214,6 @@ namespace qor { namespace components { namespace protocols { namespace http {
                 Workflow()->PushState(new_ref<RequestGenString>(gen, m_name));
             };
 
-            //PopState resumes the new stack top, which may be a preceding
-            //sibling rather than one of this state's children: only pop once
-            //this state has actually run.
             Resume = [this]()
             {
                 if(m_EnteredAtLeastOnce)
@@ -258,9 +255,6 @@ namespace qor { namespace components { namespace protocols { namespace http {
                 }
             };
 
-            //PopState resumes the new stack top, which may be a preceding
-            //sibling rather than one of this state's children: only pop once
-            //this state has actually run.
             Resume = [this]()
             {
                 if(m_EnteredAtLeastOnce)
@@ -383,9 +377,6 @@ namespace qor { namespace components { namespace protocols { namespace http {
                 Workflow()->PushState(new_ref<RequestGenString>(gen, m_name));
             };
 
-            //PopState resumes the new stack top, which may be a preceding
-            //sibling rather than one of this state's children: only pop once
-            //this state has actually run.
             Resume = [this]()
             {
                 if(m_EnteredAtLeastOnce)
@@ -427,9 +418,6 @@ namespace qor { namespace components { namespace protocols { namespace http {
                 }
             };
 
-            //PopState resumes the new stack top, which may be a preceding
-            //sibling rather than one of this state's children: only pop once
-            //this state has actually run.
             Resume = [this]()
             {
                 if(m_EnteredAtLeastOnce)
@@ -629,13 +617,6 @@ namespace qor { namespace components { namespace protocols { namespace http {
         inline virtual ~RequestGenInitial() = default;
     };
 
-    //http-request    = request-line *( header-field CRLF ) CRLF [ message-body ]
-    //request-line    = method SP request-target SP HTTP-version CRLF
-    //request-target  = origin-form / absolute-form / authority-form / asterisk-form
-    //header-field    = field-name ":" OWS field-value OWS CRLF
-    //message-body    = *( chunk-size CRLF chunk-data CRLF ) last-chunk [ trailer-section ] CRLF
-    //                  / body-octets when the length is Content-Length
-    //trailer-section = *( field-name ":" OWS field-value OWS CRLF )
 }}}}//qor::components::protocols::http
 
 #endif//QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTGENERATOR_STATE

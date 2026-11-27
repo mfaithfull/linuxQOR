@@ -11,11 +11,12 @@
 #include "src/components/data/parser/nodes/char.h"
 #include "tokendefs.h"
 #include "status_linetoken.h"
+#include "bodytoken.h"
 #include "../../server/requestparser/field/field_linetoken.h"
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
-    //response = status-line *( field-line CRLF ) CRLF
+    //response = status-line *( field-line CRLF ) CRLF [ message-body ]
     class qor_pp_module_interface(QOR_HTTP) response : public data::parser::Sequence
     {
     public:

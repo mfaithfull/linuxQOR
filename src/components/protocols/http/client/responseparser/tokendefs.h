@@ -20,15 +20,17 @@ namespace qor { namespace components { namespace protocols { namespace http {
         status_code,
         reason_phrase,
         status_line,
+        body,
         response,
     };
 
-    static const std::map<const httpResponseToken, const std::string> httpResponseTokenNames = {{
+    inline const std::map<const httpResponseToken, const std::string> httpResponseTokenNames = {{
         {httpResponseToken::fobst, "fobst"},
         {httpResponseToken::version, "version"},
         {httpResponseToken::status_code, "status_code"},
         {httpResponseToken::reason_phrase, "reason_phrase"},
         {httpResponseToken::status_line, "status_line"},
+        {httpResponseToken::body, "body"},
         {httpResponseToken::response, "response"},
     }};
 

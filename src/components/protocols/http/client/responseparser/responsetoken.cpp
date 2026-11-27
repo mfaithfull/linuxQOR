@@ -17,10 +17,13 @@ namespace qor { namespace components { namespace protocols { namespace http {
             data::parser::Sequence( parser,
                 new_ref<status_line>(parser),
                 new_ref<data::parser::Sequence>( parser,
-                    new_ref<data::parser::ZeroOrMore>( parser,
-                        new_ref<field_line>(parser)
+                    new_ref<data::parser::Sequence>( parser,
+                        new_ref<data::parser::ZeroOrMore>( parser,
+                            new_ref<field_line>(parser)
+                        ),
+                        new_ref<data::parser::CRLF<uint32_t>>(parser)
                     ),
-                    new_ref<data::parser::CRLF<uint32_t>>(parser)
+                    new_ref<body>(parser)
                 ),
                 static_cast<uint64_t>(httpResponseToken::response)
             )
@@ -40,6 +43,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
         HTTPVersion version;
         unsigned int statusCode = 0;
         std::string reasonPhrase;
+        std::string bodyText;
         std::vector<std::pair<std::string, std::vector<std::string>>> headerFields;
 
         auto node = GetParser()->PopNode();
@@ -70,6 +74,14 @@ namespace qor { namespace components { namespace protocols { namespace http {
             {
                 log::debug("Reached the end of the header.");
             }
+            else if(token == static_cast<uint64_t>(httpResponseToken::body))
+            {
+                auto bodyNode = node.AsRef<BodyNode>();
+                if(bodyNode.IsNotNull())
+                {
+                    bodyText = bodyNode->GetObject()->m_body;
+                }
+            }
             else
             {
                 continuable("Response parsing failed. Unexpected token.");
@@ -88,6 +100,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
                 httpResponse->SetVersion(version);
                 httpResponse->SetStatus(statusCode);
                 httpResponse->SetReasonPhrase(reasonPhrase);
+                httpResponse->SetBody(bodyText);
 
                 for(auto it = headerFields.rbegin(); it != headerFields.rend(); ++it)
                 {

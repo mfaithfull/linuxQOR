@@ -4,12 +4,13 @@
 
 #include "src/configuration/configuration.h"
 
-#include <stack>
-#include <iostream>
+#include <format>
+#include <string>
 
 #include "requestgenerator.h"
 #include "state.h"
 #include "src/qor/flyers/error/error.h"
+#include "src/qor/flyers/log/imperative.h"
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
@@ -20,12 +21,17 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     int HTTPRequestGenerator::Run()
     {
-        m_complete = false;
+        if(m_complete)
+        {
+            note("Generator already complete. Nothing more to generate.");
+            return 0;
+        }
         if(m_StateStack.empty())
         {
             serious("No initial state set for HTTPRequestGenerator.");
             return -1;
         }
+        m_complete = false;
         try
         {
             while(!IsComplete() && m_context->HasSpace())
@@ -38,7 +44,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
             }
             if(IsComplete())
             {
-                note("Generator completed successfuly within available buffer.");
+                note("Generator completed successfully within available buffer.");
             }
             if(!m_context->HasSpace())
             {
@@ -47,15 +53,18 @@ namespace qor { namespace components { namespace protocols { namespace http {
         }
         catch(const Serious& error)
         {
-            std::cerr << error.what().Content() << '\n';
+            m_result = -1;
+            log::imperative("HTTPRequestGenerator failed: {0}", error.what().Content());
         }
         catch(const std::exception& e)
         {
-            std::cerr << e.what() << '\n';
+            m_result = -1;
+            log::imperative("HTTPRequestGenerator failed: {0}", e.what());
         }
         catch(...)
         {
-            std::cerr << "HTTPRequestGenerator failed due to unhandled exception.\n";
+            m_result = -1;
+            log::imperative("HTTPRequestGenerator failed due to unhandled exception.");
         }
 
         std::string stackNote = std::format("Stack on exit has {0} states.", m_StateStack.size());

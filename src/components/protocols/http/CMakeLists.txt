@@ -45,11 +45,11 @@ server/requestparser/uri/uri_asterisk_formtoken.cpp
 server/requestparser/uri/uri_authority_formtoken.cpp
 server/requestparser/uri/uri_origin_formtoken.cpp
 server/requestparser/userinfotoken.cpp
-client/responsesink/sink.cpp
 client/responseparser/versiontoken.cpp
 client/responseparser/status_codetoken.cpp
 client/responseparser/reason_phrasetoken.cpp
 client/responseparser/status_linetoken.cpp
+client/responseparser/bodytoken.cpp
 client/responseparser/responsetoken.cpp
 #server/responsegenerator/responsegenerator.cpp
 )

@@ -4,12 +4,11 @@
 
 #include "src/configuration/configuration.h"
 #include "sink.h"
-#include "src/framework/data/pipeline/source.h"
-#include "../responseparser/responsenode.h"
+#include "src/qor/flyers/log/debug.h"
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
-    HTTPSink::HTTPSink() : m_context(new_ref<pipeline::BufferContext<uint32_t>>(nullptr))
+    HTTPSink::HTTPSink() : m_codeBuffer(65536), m_context(&m_codeBuffer), m_parser(&m_context)
     {
         m_parser.SetInitialStep(new_ref<response>(&m_parser));
     }
@@ -19,73 +18,73 @@ namespace qor { namespace components { namespace protocols { namespace http {
         return m_response;
     }
 
+    bool HTTPSink::IsComplete() const
+    {
+        return m_parseDone;
+    }
+
     pipeline::FlowState HTTPSink::Write(size_t& unitsWritten, size_t unitsToWrite)
     {
-        pipeline::FlowState flowResult = pipeline::FlowState::Empty;
-        if(unitsToWrite != 0)
+        pipeline::FlowState flowResult = Sink::Write(unitsWritten, unitsToWrite);
+        //The base Write skips Push once the source reports end of stream, so
+        //the final parse has to be driven from here when the stream closes.
+        if(!m_parseDone && GetBuffer() && GetBuffer()->GetEOS())
         {
-            flowResult = Pull(unitsWritten, unitsToWrite);
-
-            if(flowResult == pipeline::FlowState::Ok)
-            {
-                flowResult = Push(unitsWritten, unitsWritten);
-            }
+            m_parser.FinalParse();
+            m_parseDone = true;
+            ExtractResponse();
         }
         return flowResult;
     }
 
-    pipeline::FlowState HTTPSink::Pull(size_t& unitsWritten, size_t unitsToWrite)
+    size_t HTTPSink::WriteBytes(byte* data, size_t bytesToWrite)
     {
-        return GetFlowMode() == FlowMode::Pull ? ActualSource()->Read(unitsWritten, unitsToWrite) : pipeline::FlowState::Ok;
-    }
-
-    pipeline::FlowState HTTPSink::Push(size_t& unitsWritten, size_t unitsToWrite)
-    {
-        pipeline::FlowState flowResult = pipeline::FlowState::Empty;
-        if(unitsToWrite > 0)
+        if(m_parseDone)
         {
-            pipeline::Buffer* buffer = GetBuffer();
-            if(buffer)
+            return bytesToWrite;
+        }
+        size_t consumed = 0;
+        while(consumed < bytesToWrite)
+        {
+            size_t count = bytesToWrite - consumed;
+            uint32_t* write = reinterpret_cast<uint32_t*>(m_codeBuffer.WriteRequest(count));
+            if(write != nullptr && count > 0)
             {
-                byte* data = buffer->ReadRequest(unitsToWrite);
-                size_t bytesWritten = Write(data, buffer->GetUnitSize() * unitsToWrite);
-                if(bytesWritten == 0)
+                for(size_t i = 0; i < count; ++i)
                 {
-                    if(buffer->GetEOS())
-                    {
-                        flowResult = pipeline::FlowState::EndOfStream;
-                    }
-                    else
-                    {
-                        flowResult = pipeline::FlowState::Stalled;
-                    }
+                    write[i] = static_cast<uint32_t>(static_cast<unsigned char>(data[consumed + i]));
                 }
-                else
-                {
-                    unitsWritten = bytesWritten / buffer->GetUnitSize();
-                    buffer->ReadAcknowledge(unitsWritten);
-                    OnWriteSuccess(unitsWritten);
-                    flowResult = pipeline::FlowState::Ok;
-                }
+                m_codeBuffer.WriteAcknowledge(count);
+                consumed += count;
             }
-            else
+            m_parser.Parse();
+            if(m_parser.IsComplete())
             {
-                flowResult = pipeline::FlowState::Error;
+                m_parseDone = true;
+                ExtractResponse();
+                return bytesToWrite;
+            }
+            if(write == nullptr || count == 0)
+            {
+                //The code buffer is full and the parse made no room for more.
+                break;
             }
         }
-        return flowResult;
+        return consumed;
     }
 
-    size_t HTTPSink::Write(byte* data, size_t bytesToWrite)
+    void HTTPSink::ExtractResponse()
     {
-        //m_context->SetData(data, bytesToWrite);
-        m_parser.Parse();
-        if(m_parser.IsComplete())
+        auto node = m_parser.PopNode();
+        if(node.IsNotNull())
         {
-            auto responseNode = m_parser.PopNode().template AsRef<ResponseNode>();
-            m_response = responseNode->GetObject();
+            auto responseNode = node.AsRef<ResponseNode>();
+            if(responseNode.IsNotNull())
+            {
+                m_response = responseNode->GetObject();
+                log::debug("HTTPSink received a complete response.");
+            }
         }
-        return m_context->GetPosition();
     }
 
 }}}}//qor::components::protocols::http

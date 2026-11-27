@@ -79,7 +79,8 @@ qor_pp_test_suite_case(HTTPResponseParseSuite, parsesOkResponseWithHeaders)
     auto response = ParseResponse("HTTP/1.1 200 OK\r\n"
         "Content-Type: text/html\r\n"
         "Content-Length: 12\r\n"
-        "\r\n");
+        "\r\n"
+        "Hello, World");
 
     qor_pp_assert_that(response.IsNotNull()).isTrue();
     if(response.IsNull()) return;
@@ -90,6 +91,7 @@ qor_pp_test_suite_case(HTTPResponseParseSuite, parsesOkResponseWithHeaders)
     qor_pp_assert_that(response->GetReasonPhrase() == "OK").isTrue();
     qor_pp_assert_that(response->GetHeaderValue("Content-Type") == "text/html").isTrue();
     qor_pp_assert_that(response->GetHeaderValue("Content-Length") == "12").isTrue();
+    qor_pp_assert_that(response->GetBody() == "Hello, World").isTrue();
 }
 
 qor_pp_test_suite_case(HTTPResponseParseSuite, parsesReasonPhraseWithSpaces)
@@ -133,6 +135,7 @@ qor_pp_test_suite_case(HTTPResponseParseSuite, parsesEmptyReasonPhrase)
     qor_pp_assert_that(response->GetStatus() == 204).isTrue();
     qor_pp_assert_that(response->GetReasonPhrase().empty()).isTrue();
     qor_pp_assert_that(response->CanHaveBody()).isFalse();
+    qor_pp_assert_that(response->GetBody().empty()).isTrue();
 }
 
 qor_pp_test_suite_case(HTTPResponseParseSuite, parsesInformationalResponse)
@@ -146,6 +149,45 @@ qor_pp_test_suite_case(HTTPResponseParseSuite, parsesInformationalResponse)
     qor_pp_assert_that(response->GetStatus() == 100).isTrue();
     qor_pp_assert_that(response->IsInformational()).isTrue();
     qor_pp_assert_that(response->CanHaveBody()).isFalse();
+}
+
+qor_pp_test_suite_case(HTTPResponseParseSuite, parsesChunkedBody)
+{
+    auto response = ParseResponse("HTTP/1.1 200 OK\r\n"
+        "Transfer-Encoding: chunked\r\n"
+        "\r\n"
+        "5\r\nHello\r\n"
+        "6\r\n World\r\n"
+        "0\r\n\r\n");
+
+    qor_pp_assert_that(response.IsNotNull()).isTrue();
+    if(response.IsNull()) return;
+
+    qor_pp_assert_that(response->GetStatus() == 200).isTrue();
+    qor_pp_assert_that(response->GetBody() == "Hello World").isTrue();
+}
+
+qor_pp_test_suite_case(HTTPResponseParseSuite, parsesBodyUntilEndOfStream)
+{
+    auto response = ParseResponse("HTTP/1.1 200 OK\r\n"
+        "\r\n"
+        "raw body data");
+
+    qor_pp_assert_that(response.IsNotNull()).isTrue();
+    if(response.IsNull()) return;
+
+    qor_pp_assert_that(response->GetStatus() == 200).isTrue();
+    qor_pp_assert_that(response->GetBody() == "raw body data").isTrue();
+}
+
+qor_pp_test_suite_case(HTTPResponseParseSuite, failsOnTruncatedContentLength)
+{
+    auto response = ParseResponse("HTTP/1.1 200 OK\r\n"
+        "Content-Length: 12\r\n"
+        "\r\n"
+        "abc");
+
+    qor_pp_assert_that(response.IsNull()).isTrue();
 }
 
 int main(int argc, const char** argv, char** env)

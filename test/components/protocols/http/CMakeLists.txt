@@ -2,11 +2,12 @@ set(target QORTestHTTPRequestParse)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 
-#add_executable(QORTestHTTPRequestGen test_httprequestgen.cpp)
+add_executable(QORTestHTTPRequestGen test_httprequestgen.cpp)
 add_executable(QORTestHTTPRequestParse test_httprequestparse.cpp)
 add_executable(QORTestHTTPResponseParse test_httpresponseparse.cpp)
+add_executable(QORTestHTTPResponseSink test_httpresponsesink.cpp)
 
-set(test_targets QORTestHTTPRequestParse QORTestHTTPResponseParse)
+set(test_targets QORTestHTTPRequestGen QORTestHTTPRequestParse QORTestHTTPResponseParse QORTestHTTPResponseSink)
 
 set(qor_libraries qor_module qor_compiler qor_host qor_arch qor_current qor_thread
 qor_injection qor_sync qor_text qor_issue qor_error qor_log qor_reporting qor_platform

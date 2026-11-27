@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/client/requestsource/source.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTSOURCE
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTSOURCE
@@ -34,4 +35,4 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
 }}}}//qor::components::protocols::http
 
-#endif // QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTSOURCE
+#endif//QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTSOURCE
