@@ -20,10 +20,10 @@ components exchange.
   and leaves the previous value unchanged when rejected, so callers can detect failure;
   a warning is also logged.
 - The reason phrase is optional data. When it is empty, the response generator falls
-  back to the default phrase for the status code from `HTTPProtocol::GetReasonPhrase`;
-  when it is set, that exact phrase is what the response represents and generation
-  must use it verbatim. RFC 9110 deprecates the reason phrase for HTTP/3 but it
-  remains part of the HTTP/1 status line.
+  back to the default phrase for the status code from `HTTPReasonPhrase`
+  (`src/components/protocols/http/reasonphrase.h`); when it is set, that exact phrase
+  is what the response represents and generation must use it verbatim. RFC 9110
+  deprecates the reason phrase for HTTP/3 but it remains part of the HTTP/1 status line.
 - `CanHaveBody` encodes RFC 9110 section 6.4.1: 1xx, 204 and 304 responses must not
   include content. `SetBody` warns when content is attached to such a response but
   does not discard it; enforcing the wire rules at generation time remains the
