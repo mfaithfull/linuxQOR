@@ -5,32 +5,36 @@
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSEGENERATOR_STATE
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSEGENERATOR_STATE
 
-#include <iostream>
+#include <algorithm>
+#include <cctype>
+#include <chrono>
+#include <format>
 #include <string>
 #include "src/platform/compiler/compiler.h"
 #include "src/qor/essentials/current/currentthread.h"
 #include "src/qor/memory/reference/newref.h"
 #include "src/framework/app/workflow/workflow.h"
-#include "src/components/data/parser/context.h"
-#include "../../protocol.h"
+#include "../../reasonphrase.h"
+#include "context.h"
+#include "responsegenerator.h"
 
 namespace qor { namespace components { namespace protocols { namespace http { namespace response {
 
-    class qor_pp_module_interface(QOR_HTTP) Generator;
-
-    class State : public workflow::State
+    class qor_pp_module_interface(QOR_HTTP) ResponseGenState : public qor::workflow::State
     {
     public:
 
-        inline State(Generator* generator) : workflow::State(generator)
-        {}
-        virtual inline ~State() = default;
+        inline ResponseGenState(HTTPResponseGenerator* responseGenerator) : qor::workflow::State(responseGenerator)
+        {
+        }
+
+        virtual inline ~ResponseGenState() = default;
 
     protected:
 
-        inline data::AbstractDataContext* GetContext()
+        inline class Context* GetContext()
         {
-            return dynamic_cast<Generator*>(m_Workflow)->GetContext();
+            return dynamic_cast<HTTPResponseGenerator*>(m_Workflow)->GetContext();
         }
 
         inline class Workflow* Workflow()
@@ -38,24 +42,65 @@ namespace qor { namespace components { namespace protocols { namespace http { na
             return dynamic_cast<class Workflow*>(m_Workflow);
         }
 
-        inline Generator* GetGenerator()
+        inline HTTPResponseGenerator* GetResponseGenerator()
         {
-            return dynamic_cast<Generator*>(m_Workflow);
+            return dynamic_cast<HTTPResponseGenerator*>(m_Workflow);
         }
+
     };
 
-    class Char : public State
+    //RFC 9112 section 6.1: a Transfer-Encoding of chunked replaces Content-Length
+    //as the message length and permits a trailer section.
+    inline bool IsChunkedTransferEncoding(const HTTPResponse& response)
+    {
+        auto range = response.GetHeaders().equal_range("Transfer-Encoding");
+        for(auto it = range.first; it != range.second; ++it)
+        {
+            std::string value = it->second;
+            std::transform(value.begin(), value.end(), value.begin(),
+                [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if(value.find("chunked") != std::string::npos)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    //RFC 9110 section 6.6.1: an origin server with a clock must date 2xx, 3xx
+    //and 4xx responses, and may date the others.
+    inline bool RequiresDate(unsigned int statusCode)
+    {
+        return statusCode >= 200 && statusCode < 500;
+    }
+
+    //RFC 9110 section 5.6.7: senders generate HTTP-date in IMF-fixdate form.
+    inline std::string IMFFixDate()
+    {
+        static constexpr const char* dayNames[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+        static constexpr const char* monthNames[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+        auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
+        auto epochDays = std::chrono::floor<std::chrono::days>(now);
+        std::chrono::year_month_day calendarDay{epochDays};
+        auto secondsOfDay = std::chrono::duration_cast<std::chrono::seconds>(now - epochDays).count();
+        return std::format("{}, {:02d} {} {:02d}:{:02d}:{:02d} GMT",
+            dayNames[std::chrono::weekday{epochDays}.c_encoding()],
+            static_cast<unsigned int>(calendarDay.day()),
+            monthNames[static_cast<unsigned int>(calendarDay.month()) - 1],
+            secondsOfDay / 3600, (secondsOfDay % 3600) / 60, secondsOfDay % 60);
+    }
+
+    class ResponseGenChar : public ResponseGenState
     {
     public:
 
-        inline Char(Generator* generator, byte character) : State(generator)
+        inline ResponseGenChar(HTTPResponseGenerator* generator, byte character) : ResponseGenState(generator)
         {
             m_EnteredAtLeastOnce = false;
 
             Enter = [this, character]()
             {
                 m_EnteredAtLeastOnce = true;
-                std::cout << (char)character;
                 GetContext()->PutOctet(character);
                 Workflow()->PopState();
             };
@@ -69,58 +114,28 @@ namespace qor { namespace components { namespace protocols { namespace http { na
             };
         }
 
-        virtual inline ~Char() = default;
+        inline virtual ~ResponseGenChar() = default;
 
     private:
 
         bool m_EnteredAtLeastOnce;
     };
 
-    class CRLF : public State
+    class ResponseGenString : public ResponseGenState
     {
     public:
 
-        inline CRLF(Generator* generator) : State(generator)
+        inline ResponseGenString(HTTPResponseGenerator* generator, std::string str) : ResponseGenState(generator), m_str(str)
         {
+            m_it = m_str.begin();
             m_EnteredAtLeastOnce = false;
 
             Enter = [this]()
             {
                 m_EnteredAtLeastOnce = true;
-                Workflow()->PushState(new_ref<Char>(GetGenerator(), 0x0A));//LF
-                Workflow()->PushState(new_ref<Char>(GetGenerator(), 0x0D));//CR
-            };
-
-            Resume = [this]()
-            {
-                if(m_EnteredAtLeastOnce)
-                {
-                    Workflow()->PopState();
-                }
-            };
-        }
-
-        virtual inline ~CRLF() = default;
-
-    private:
-        bool m_EnteredAtLeastOnce;
-    };
-
-    class String : public State
-    {
-    public:
-
-        inline String(Generator* generator, std::string str) : State(generator), m_str(str)
-        {
-            m_it = m_str.begin();
-            m_EnteredAtLeastOnce = false;
-
-            Enter = [this, str]()
-            {
-                m_EnteredAtLeastOnce = true;
                 if(m_it != m_str.end())
                 {
-                    Workflow()->PushState(new_ref<Char>(GetGenerator(), (byte)(*m_it)));
+                    Workflow()->PushState(new_ref<ResponseGenChar>(GetResponseGenerator(), (byte)(*m_it)));
                 }
                 else
                 {
@@ -135,10 +150,9 @@ namespace qor { namespace components { namespace protocols { namespace http { na
                     ++m_it;
                 }
             };
-
         }
 
-        virtual inline ~String() = default;
+        inline virtual ~ResponseGenString() = default;
 
     private:
 
@@ -147,222 +161,94 @@ namespace qor { namespace components { namespace protocols { namespace http { na
         bool m_EnteredAtLeastOnce;
     };
 
-    class ReasonPhrase : public State
+    class ResponseGenCRLF : public ResponseGenState
     {
     public:
 
-        inline ReasonPhrase(Generator* generator) : State(generator)
+        inline ResponseGenCRLF(HTTPResponseGenerator* generator) : ResponseGenState(generator)
         {
             m_EnteredAtLeastOnce = false;
 
             Enter = [this]()
             {
-                note("Entered Reason Phrase");
                 m_EnteredAtLeastOnce = true;
-                auto gen = GetGenerator();
-                auto response = gen->GetResponse();
-                std::string phrase = response->GetReasonPhrase();
-                if(phrase.empty())
-                {
-                    phrase = HTTPProtocol::GetReasonPhrase(response->GetStatus());
-                }
-                Workflow()->SetState(new_ref<String>(gen, phrase));
+                Workflow()->PushState(new_ref<ResponseGenChar>(GetResponseGenerator(), 0x0A));//LF
+                Workflow()->PushState(new_ref<ResponseGenChar>(GetResponseGenerator(), 0x0D));//CR
             };
 
             Resume = [this]()
             {
-                note("Resumed Reason Phrase");
-                if(m_EnteredAtLeastOnce == true)
+                if(m_EnteredAtLeastOnce)
                 {
                     Workflow()->PopState();
                 }
             };
+        };
 
-        }
-
-        virtual inline ~ReasonPhrase() = default;
+        inline virtual ~ResponseGenCRLF() = default;
 
     private:
-
         bool m_EnteredAtLeastOnce;
     };
 
-    class StatusCode : public State
+    //RFC 9110 section 5.2: field-line = field-name ":" OWS field-value OWS
+    //The generator emits one SP as the OWS after the colon and ends the line
+    //with CRLF as RFC 9112 requires.
+    class ResponseGenHeader : public ResponseGenState
     {
     public:
 
-        inline StatusCode(Generator* generator) : State(generator)
+        inline ResponseGenHeader(HTTPResponseGenerator* generator, const std::string& name, const std::string& value) : ResponseGenState(generator), m_name(name), m_value(value)
         {
             m_EnteredAtLeastOnce = false;
 
             Enter = [this]()
             {
-                note("Entered Status Code");
                 m_EnteredAtLeastOnce = true;
-                auto gen = GetGenerator();
-                auto response = gen->GetResponse();
-                unsigned int code = response->GetStatus();
-                std::string status = std::format("{0}", code);
-                Workflow()->SetState(new_ref<String>(gen, status));
+                auto gen = GetResponseGenerator();
+                Workflow()->PushState(new_ref<ResponseGenCRLF>(gen));
+                Workflow()->PushState(new_ref<ResponseGenString>(gen, m_value));
+                Workflow()->PushState(new_ref<ResponseGenChar>(gen, ' '));
+                Workflow()->PushState(new_ref<ResponseGenChar>(gen, ':'));
+                Workflow()->PushState(new_ref<ResponseGenString>(gen, m_name));
             };
 
             Resume = [this]()
             {
-                note("Resumed Status Code");
-                if(m_EnteredAtLeastOnce == true)
-                {
-                    Workflow()->PopState();
-                }
-            };
-
-        }
-
-        virtual inline ~StatusCode() = default;
-
-    private:
-
-        bool m_EnteredAtLeastOnce;
-    };
-
-    //HTTP-Version   = "HTTP" "/" 1*DIGIT "." 1*DIGIT
-    class Version : public State
-    {
-    public:
-
-        inline Version(Generator* generator) : State(generator)
-        {
-            m_EnteredAtLeastOnce = false;
-
-            Enter = [this]()
-            {
-                note("Entered Version");
-                m_EnteredAtLeastOnce = true;
-                auto gen = GetGenerator();
-                auto response = gen->GetResponse();
-                HTTPVersion version = response->GetVersion();
-
-                std::string major = std::format("{0}", version.major);
-                std::string minor = std::format("{0}", version.minor);
-
-                Workflow()->PushState(new_ref<String>(gen, minor));
-                Workflow()->PushState(new_ref<Char>(gen, '.'));
-                Workflow()->PushState(new_ref<String>(gen, major));
-                Workflow()->PushState(new_ref<String>(gen, "HTTP/"));
-            };
-
-            Resume = [this]()
-            {
-                note("Resumed Version");
-                if(m_EnteredAtLeastOnce == true)
-                {
-                    Workflow()->PopState();
-                }
-            };
-
-        }
-
-        virtual inline ~Version() = default;
-
-    private:
-
-        bool m_EnteredAtLeastOnce;
-    };
-
-    //Status-Line = HTTP-Version SP Status-Code SP Reason-Phrase CRLF
-    class StatusLine : public State
-    {
-    public:
-
-        inline StatusLine(Generator* generator) : State(generator)
-        {
-            m_EnteredAtLeastOnce = false;
-
-            Enter = [this]()
-            {
-                note("Entered Status Line");
-                m_EnteredAtLeastOnce = true;
-                Workflow()->PushState(new_ref<CRLF>(GetGenerator()));
-                Workflow()->PushState(new_ref<ReasonPhrase>(GetGenerator()));
-                Workflow()->PushState(new_ref<Char>(GetGenerator(), ' '));
-                Workflow()->PushState(new_ref<StatusCode>(GetGenerator()));
-                Workflow()->PushState(new_ref<Char>(GetGenerator(), ' '));
-                Workflow()->PushState(new_ref<Version>(GetGenerator()));
-            };
-
-            Resume = [this]()
-            {
-                note("Resumed Status Line");
-                if(m_EnteredAtLeastOnce == true)
-                {
-                    Workflow()->PopState();
-                }
-            };
-
-        }
-
-        virtual inline ~StatusLine() = default;
-
-    private:
-
-        bool m_EnteredAtLeastOnce;
-    };
-
-    class Header : public State
-    {
-    public:
-        inline Header(Generator* generator, std::pair<const std::string, std::string> header) : State(generator), m_key(header.first), m_value(header.second)
-        {
-            m_EnteredAtLeastOnce = false;
-
-            Enter = [this]()
-            {
-                note("Entered Header");
-                m_EnteredAtLeastOnce = true;
-                auto gen = GetGenerator();
-                Workflow()->PushState(new_ref<CRLF>(gen));
-                Workflow()->PushState(new_ref<String>(gen, m_value));
-                Workflow()->PushState(new_ref<Char>(gen, ':'));
-                Workflow()->PushState(new_ref<String>(gen, m_key));
-            };
-
-            Resume = [this]()
-            {
-                note("Resumed Header");
-                if(m_EnteredAtLeastOnce == true)
+                if(m_EnteredAtLeastOnce)
                 {
                     Workflow()->PopState();
                 }
             };
         }
 
-        virtual inline ~Header() = default;
+        virtual ~ResponseGenHeader() = default;
 
     private:
 
-        bool m_EnteredAtLeastOnce;
-        std::string m_key;
+        std::string m_name;
         std::string m_value;
+        bool m_EnteredAtLeastOnce;
     };
 
-    class Headers : public State
+    class ResponseGenGeneralHeaders : public ResponseGenState
     {
     public:
 
-        inline Headers(Generator* generator) : State(generator)
+        inline ResponseGenGeneralHeaders(HTTPResponseGenerator* generator) : ResponseGenState(generator)
         {
             m_EnteredAtLeastOnce = false;
 
             Enter = [this]()
             {
-                note("Entered Headers");
                 m_EnteredAtLeastOnce = true;
-                auto gen = GetGenerator();
-                auto response = gen->GetResponse();
-                for(auto header : response->GetHeaders())
+                auto respGen = GetResponseGenerator();
+                auto resp = respGen->GetResponse();
+                for(auto header : resp->GetHeaders())
                 {
-                    Workflow()->PushState(new_ref<Header>(gen, header));
+                    Workflow()->PushState(new_ref<ResponseGenHeader>(GetResponseGenerator(), header.first, header.second));
                 }
-                if(response->GetHeaders().size() == 0 )
+                if(resp->GetHeaders().size() == 0)
                 {
                     Workflow()->PopState();
                 }
@@ -370,89 +256,378 @@ namespace qor { namespace components { namespace protocols { namespace http { na
 
             Resume = [this]()
             {
-                note("Resumed Headers");
-                if(m_EnteredAtLeastOnce == true)
+                if(m_EnteredAtLeastOnce)
                 {
                     Workflow()->PopState();
                 }
             };
-
         }
 
-        virtual inline ~Headers() = default;
+        virtual ~ResponseGenGeneralHeaders() = default;
 
     private:
-
         bool m_EnteredAtLeastOnce;
     };
 
-    class Body : public State
+    //Headers the RFCs require that the caller may have left out: a Date for the
+    //status classes that must be dated, and a message length for any content.
+    //A trailer section is only legal under chunked coding, and 1xx, 204 and 304
+    //carry neither content nor trailers, so those classes get no framing here.
+    class ResponseGenRequiredHeaders : public ResponseGenState
     {
     public:
 
-        inline Body(Generator* generator) : State(generator)
+        inline ResponseGenRequiredHeaders(HTTPResponseGenerator* generator) : ResponseGenState(generator)
         {
-            m_EnteredAtLeastOnce = false;
-
             Enter = [this]()
             {
-                note("Entered Body");
-                m_EnteredAtLeastOnce = true;
-                auto gen = GetGenerator();
-                auto response = gen->GetResponse();
-                std::string body = response->GetBody();
-                Workflow()->SetState(new_ref<String>(gen, body));
-            };
+                auto respGen = GetResponseGenerator();
+                auto resp = respGen->GetResponse();
+                bool pushed = false;
+                bool chunked = resp->CanHaveBody() && (IsChunkedTransferEncoding(*resp) || resp->GetTrailers().size() > 0);
 
-            Resume = [this]()
-            {
-                note("Resumed Body");
-                if(m_EnteredAtLeastOnce == true)
+                if(chunked && !resp->HasHeader("Transfer-Encoding"))
+                {
+                    Workflow()->PushState(new_ref<ResponseGenHeader>(respGen, "Transfer-Encoding", "chunked"));
+                    pushed = true;
+                }
+                else if(!chunked && resp->CanHaveBody() && !resp->GetBody().empty() && !resp->HasHeader("Content-Length") && !resp->HasHeader("Transfer-Encoding"))
+                {
+                    Workflow()->PushState(new_ref<ResponseGenHeader>(respGen, "Content-Length", std::format("{}", resp->GetContentLength())));
+                    pushed = true;
+                }
+
+                if(RequiresDate(resp->GetStatus()) && !resp->HasHeader("Date"))
+                {
+                    Workflow()->PushState(new_ref<ResponseGenHeader>(respGen, "Date", IMFFixDate()));
+                    pushed = true;
+                }
+
+                if(!pushed)
                 {
                     Workflow()->PopState();
                 }
             };
 
-        }
-
-        virtual inline ~Body() = default;
-
-    private:
-
-        bool m_EnteredAtLeastOnce;
-    };
-
-    class qor_pp_module_interface(QOR_HTTP) GenerateResponse : public State
-    {
-    public:
-
-        inline GenerateResponse(Generator* generator) : State(generator)
-        {
-            Enter = [this]()
-            {
-                note("Entered Initial");
-                auto gen = GetGenerator();
-                Workflow()->PushState(new_ref<Body>(gen));
-                Workflow()->PushState(new_ref<CRLF>(gen));
-                Workflow()->PushState(new_ref<Headers>(gen));
-                Workflow()->PushState(new_ref<StatusLine>(gen));
-            };
-
             Resume = [this]()
             {
-                note("Resumed Initial");
                 Workflow()->PopState();
             };
         }
 
-        virtual ~GenerateResponse() = default;
+        virtual ~ResponseGenRequiredHeaders() = default;
     };
 
-//RFC 9110 section 6.1
-//http-response  = HTTP-version SP status-code SP [ reason-phrase ] CRLF
-//                 *( field-line CRLF )
-//                 CRLF
-//                 [ content ]
+    //header-section = *( field-line CRLF ) CRLF: the empty line closes it.
+    class ResponseGenHeaders : public ResponseGenState
+    {
+    public:
+
+        inline ResponseGenHeaders(HTTPResponseGenerator* generator) : ResponseGenState(generator)
+        {
+            m_EnteredAtLeastOnce = false;
+
+            Enter = [this]()
+            {
+                m_EnteredAtLeastOnce = true;
+                auto gen = GetResponseGenerator();
+                Workflow()->PushState(new_ref<ResponseGenCRLF>(gen));
+                Workflow()->PushState(new_ref<ResponseGenGeneralHeaders>(gen));
+                Workflow()->PushState(new_ref<ResponseGenRequiredHeaders>(gen));
+            };
+
+            Resume = [this]()
+            {
+                if(m_EnteredAtLeastOnce)
+                {
+                    Workflow()->PopState();
+                }
+            };
+        }
+
+        virtual ~ResponseGenHeaders() = default;
+
+    private:
+        bool m_EnteredAtLeastOnce;
+    };
+
+    //RFC 9110 section 5.2: field-line = field-name ":" OWS field-value OWS
+    class ResponseGenTrailer : public ResponseGenState
+    {
+    public:
+
+        inline ResponseGenTrailer(HTTPResponseGenerator* generator, const std::string& name, const std::string& value) : ResponseGenState(generator), m_name(name), m_value(value)
+        {
+            m_EnteredAtLeastOnce = false;
+
+            Enter = [this]()
+            {
+                m_EnteredAtLeastOnce = true;
+                auto gen = GetResponseGenerator();
+                Workflow()->PushState(new_ref<ResponseGenCRLF>(gen));
+                Workflow()->PushState(new_ref<ResponseGenString>(gen, m_value));
+                Workflow()->PushState(new_ref<ResponseGenChar>(gen, ' '));
+                Workflow()->PushState(new_ref<ResponseGenChar>(gen, ':'));
+                Workflow()->PushState(new_ref<ResponseGenString>(gen, m_name));
+            };
+
+            Resume = [this]()
+            {
+                if(m_EnteredAtLeastOnce)
+                {
+                    Workflow()->PopState();
+                }
+            };
+        }
+
+        virtual ~ResponseGenTrailer() = default;
+
+    private:
+
+        std::string m_name;
+        std::string m_value;
+        bool m_EnteredAtLeastOnce;
+    };
+
+    class ResponseGenGeneralTrailers : public ResponseGenState
+    {
+    public:
+
+        inline ResponseGenGeneralTrailers(HTTPResponseGenerator* generator) : ResponseGenState(generator)
+        {
+            m_EnteredAtLeastOnce = false;
+
+            Enter = [this]()
+            {
+                m_EnteredAtLeastOnce = true;
+                auto respGen = GetResponseGenerator();
+                auto resp = respGen->GetResponse();
+                for(auto trailer : resp->GetTrailers())
+                {
+                    Workflow()->PushState(new_ref<ResponseGenTrailer>(GetResponseGenerator(), trailer.first, trailer.second));
+                }
+                if(resp->GetTrailers().size() == 0)
+                {
+                    Workflow()->PopState();
+                }
+            };
+
+            Resume = [this]()
+            {
+                if(m_EnteredAtLeastOnce)
+                {
+                    Workflow()->PopState();
+                }
+            };
+        }
+
+        virtual ~ResponseGenGeneralTrailers() = default;
+
+    private:
+        bool m_EnteredAtLeastOnce;
+    };
+
+    //RFC 9112 section 7.1: under chunked coding the content is written as one
+    //chunk holding the whole message body, then the zero sized last chunk,
+    //then the trailer section and its closing empty line when trailers are
+    //present. Otherwise the body is written verbatim, its length already
+    //declared by Content-Length from ResponseGenRequiredHeaders. Responses that
+    //must not carry content write neither content nor a trailer section.
+    class ResponseGenBody : public ResponseGenState
+    {
+    public:
+
+        inline ResponseGenBody(HTTPResponseGenerator* generator) : ResponseGenState(generator)
+        {
+            m_EnteredAtLeastOnce = false;
+
+            Enter = [this]()
+            {
+                m_EnteredAtLeastOnce = true;
+                auto respGen = GetResponseGenerator();
+                auto resp = respGen->GetResponse();
+
+                if(!resp->CanHaveBody())
+                {
+                    Workflow()->PopState();
+                }
+                else if(IsChunkedTransferEncoding(*resp) || resp->GetTrailers().size() > 0)
+                {
+                    const std::string& body = resp->GetBody();
+                    Workflow()->PushState(new_ref<ResponseGenCRLF>(respGen));
+                    if(resp->GetTrailers().size() > 0)
+                    {
+                        Workflow()->PushState(new_ref<ResponseGenGeneralTrailers>(respGen));
+                    }
+                    Workflow()->PushState(new_ref<ResponseGenCRLF>(respGen));
+                    Workflow()->PushState(new_ref<ResponseGenString>(respGen, "0"));
+                    if(!body.empty())
+                    {
+                        Workflow()->PushState(new_ref<ResponseGenCRLF>(respGen));
+                        Workflow()->PushState(new_ref<ResponseGenString>(respGen, body));
+                        Workflow()->PushState(new_ref<ResponseGenCRLF>(respGen));
+                        Workflow()->PushState(new_ref<ResponseGenString>(respGen, std::format("{:x}", body.size())));
+                    }
+                }
+                else
+                {
+                    Workflow()->SetState(new_ref<ResponseGenString>(respGen, resp->GetBody()));
+                }
+            };
+
+            Resume = [this]()
+            {
+                if(m_EnteredAtLeastOnce)
+                {
+                    Workflow()->PopState();
+                }
+            };
+        }
+
+        virtual ~ResponseGenBody() = default;
+
+    private:
+
+        bool m_EnteredAtLeastOnce;
+    };
+
+    //RFC 9110 section 7.1: HTTP-version = "HTTP" "/" 1*DIGIT "." 1*DIGIT
+    class ResponseGenVersion : public ResponseGenState
+    {
+    public:
+
+        inline ResponseGenVersion(HTTPResponseGenerator* generator) : ResponseGenState(generator)
+        {
+            m_EnteredAtLeastOnce = false;
+
+            Enter = [this]()
+            {
+                m_EnteredAtLeastOnce = true;
+                auto respGen = GetResponseGenerator();
+                auto resp = respGen->GetResponse();
+                auto version = resp->GetVersion();
+                std::string major = std::format("{0}", version.major);
+                std::string minor = std::format("{0}", version.minor);
+
+                Workflow()->PushState(new_ref<ResponseGenString>(GetResponseGenerator(), minor));
+                Workflow()->PushState(new_ref<ResponseGenChar>(GetResponseGenerator(), '.'));
+                Workflow()->PushState(new_ref<ResponseGenString>(GetResponseGenerator(), major));
+                Workflow()->PushState(new_ref<ResponseGenChar>(GetResponseGenerator(), '/'));
+                Workflow()->PushState(new_ref<ResponseGenString>(GetResponseGenerator(), "HTTP"));
+            };
+
+            Resume = [this]()
+            {
+                if(m_EnteredAtLeastOnce)
+                {
+                    Workflow()->PopState();
+                }
+            };
+        }
+
+        inline virtual ~ResponseGenVersion() = default;
+
+    private:
+        bool m_EnteredAtLeastOnce;
+    };
+
+    class ResponseGenStatusCode : public ResponseGenState
+    {
+    public:
+
+        inline ResponseGenStatusCode(HTTPResponseGenerator* generator) : ResponseGenState(generator)
+        {
+            Enter = [this]()
+            {
+                auto respGen = GetResponseGenerator();
+                auto resp = respGen->GetResponse();
+                Workflow()->SetState(new_ref<ResponseGenString>(respGen, std::format("{0}", resp->GetStatus())));
+            };
+        }
+
+        inline virtual ~ResponseGenStatusCode() = default;
+    };
+
+    //RFC 9112 section 4.1: the reason phrase is optional and the SP before it
+    //may be omitted, so this state writes the SP with the phrase it emits. An
+    //empty phrase emits nothing at all.
+    class ResponseGenReasonPhrase : public ResponseGenState
+    {
+    public:
+
+        inline ResponseGenReasonPhrase(HTTPResponseGenerator* generator) : ResponseGenState(generator)
+        {
+            Enter = [this]()
+            {
+                auto respGen = GetResponseGenerator();
+                auto resp = respGen->GetResponse();
+                std::string phrase = resp->GetReasonPhrase();
+                if(phrase.empty())
+                {
+                    phrase = HTTPReasonPhrase(resp->GetStatus());
+                }
+                if(phrase.empty())
+                {
+                    Workflow()->PopState();
+                }
+                else
+                {
+                    Workflow()->SetState(new_ref<ResponseGenString>(respGen, " " + phrase));
+                }
+            };
+        }
+
+        inline virtual ~ResponseGenReasonPhrase() = default;
+    };
+
+    //RFC 9112 section 4.1: status-line = HTTP-version SP status-code [ SP reason-phrase ] CRLF
+    class ResponseGenStatusLine : public ResponseGenState
+    {
+    public:
+
+        inline ResponseGenStatusLine(HTTPResponseGenerator* generator) : ResponseGenState(generator)
+        {
+            Enter = [this]()
+            {
+                auto gen = GetResponseGenerator();
+                Workflow()->PushState(new_ref<ResponseGenCRLF>(gen));
+                Workflow()->PushState(new_ref<ResponseGenReasonPhrase>(gen));
+                Workflow()->PushState(new_ref<ResponseGenStatusCode>(gen));
+                Workflow()->PushState(new_ref<ResponseGenChar>(gen, ' '));
+                Workflow()->PushState(new_ref<ResponseGenVersion>(gen));
+            };
+
+            Resume = [this]()
+            {
+                Workflow()->PopState();
+            };
+        }
+
+        virtual ~ResponseGenStatusLine() = default;
+    };
+
+    class qor_pp_module_interface(QOR_HTTP) ResponseGenInitial : public ResponseGenState
+    {
+    public:
+
+        inline ResponseGenInitial(HTTPResponseGenerator* generator) : ResponseGenState(generator)
+        {
+            Enter = [this]()
+            {
+                auto gen = GetResponseGenerator();
+                Workflow()->PushState(new_ref<ResponseGenBody>(gen));
+                Workflow()->PushState(new_ref<ResponseGenHeaders>(gen));
+                Workflow()->PushState(new_ref<ResponseGenStatusLine>(gen));
+            };
+
+            Resume = [this]()
+            {
+                Workflow()->PopState();
+            };
+        }
+
+        inline virtual ~ResponseGenInitial() = default;
+    };
 
 }}}}}//qor::components::protocols::http::response
 

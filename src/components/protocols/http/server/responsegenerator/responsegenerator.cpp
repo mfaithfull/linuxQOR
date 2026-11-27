@@ -4,33 +4,41 @@
 
 #include "src/configuration/configuration.h"
 
-#include <stack>
-#include <iostream>
+#include <format>
+#include <string>
 
 #include "responsegenerator.h"
 #include "state.h"
+#include "src/qor/flyers/error/error.h"
+#include "src/qor/flyers/log/imperative.h"
 
 namespace qor { namespace components { namespace protocols { namespace http { namespace response {
 
-    Generator::Generator(ref_of<Context>::type context) : Workflow(), m_context(context)
+    HTTPResponseGenerator::HTTPResponseGenerator(ref_of<Context>::type context) : Workflow(), m_context(context)
     {
-        SetInitialState(new_ref<GenerateResponse>(this));
+        SetInitialState(new_ref<ResponseGenInitial>(this));
     }
 
-    int Generator::Run()
+    int HTTPResponseGenerator::Run()
     {
-        m_complete = false;
-        if(m_response.IsNull())
+        if(m_complete)
         {
-            serious("No response object set on HTTP response generator.");
-            return -1;
+            note("Response generator already complete. Nothing more to generate.");
+            return 0;
         }
         if(m_StateStack.empty())
         {
-            serious("No initial state set for Generator.");
+            serious("No initial state set for HTTPResponseGenerator.");
             return -1;
         }
-        try{
+        if(m_response.IsNull() || !m_response->IsStatusSet())
+        {
+            serious("HTTPResponseGenerator has no response with a valid status to generate.");
+            return -1;
+        }
+        m_complete = false;
+        try
+        {
             while(!IsComplete() && m_context->HasSpace())
             {
                 auto ref = CurrentState().operator->();
@@ -41,32 +49,31 @@ namespace qor { namespace components { namespace protocols { namespace http { na
             }
             if(IsComplete())
             {
-                note("HTTP response generation completed in the available buffer space.");
+                note("Response generator completed successfully within available buffer.");
             }
-            else if(!m_context->HasSpace())
+            if(!m_context->HasSpace())
             {
-                note("HTTP response generation ran out of buffer space. Continue after sending partial reponse.");
-            }
-            else
-            {
-                warning("HTTP response generator quit without reaching completion. Check output.");
+                note("Filled output buffer. Run generator again after flushing.");
             }
         }
         catch(const Serious& error)
         {
-            std::cerr << error.what().Content() << '\n';
+            m_result = -1;
+            log::imperative("HTTPResponseGenerator failed: {0}", error.what().Content());
         }
         catch(const std::exception& e)
         {
-            std::cerr << e.what() << '\n';
+            m_result = -1;
+            log::imperative("HTTPResponseGenerator failed: {0}", e.what());
         }
         catch(...)
         {
-            std::cerr << "HTTP Response Generator failed due to unhandled exception.\n";
+            m_result = -1;
+            log::imperative("HTTPResponseGenerator failed due to unhandled exception.");
         }
 
-        std::string noteString = std::format("Stack on exit has {0} states", m_StateStack.size());
-        note(noteString);
+        std::string stackNote = std::format("Stack on exit has {0} states.", m_StateStack.size());
+        note(stackNote);
         return m_result;
     }
 

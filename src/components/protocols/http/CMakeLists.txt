@@ -51,7 +51,7 @@ client/responseparser/reason_phrasetoken.cpp
 client/responseparser/status_linetoken.cpp
 client/responseparser/bodytoken.cpp
 client/responseparser/responsetoken.cpp
-#server/responsegenerator/responsegenerator.cpp
+server/responsegenerator/responsegenerator.cpp
 )
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")

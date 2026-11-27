@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/server/responsegenerator/responsegenerator.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSEGENERATOR
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSEGENERATOR
@@ -9,26 +10,25 @@
 #include "src/qor/memory/reference/newref.h"
 #include "src/framework/app/workflow/workflow.h"
 #include "../../response/response.h"
-#include "src/components/data/parser/context.h"
-#include "src/framework/data/pipeline/buffercontext.h"
+#include "context.h"
 
 namespace qor { namespace components { namespace protocols { namespace http { namespace response {
-    
-    class qor_pp_module_interface(QOR_HTTP) Generator : public Workflow
+
+    class qor_pp_module_interface(QOR_HTTP) HTTPResponseGenerator : public Workflow
     {
 
     public:
 
-        Generator(ref_of<pipeline::BufferContext<byte>>::type context);
-        virtual inline ~Generator() = default;
+        HTTPResponseGenerator(ref_of<Context>::type context);
+        virtual ~HTTPResponseGenerator() = default;
         virtual int Run();
 
-        inline data::AbstractDataContext* GetContext()
+        inline Context* GetContext()
         {
             return m_context;
         }
 
-        inline void SetContext(ref_of<data::AbstractDataContext>::type context)
+        inline void SetContext(ref_of<Context>::type context)
         {
             m_context = context;
         }
@@ -45,10 +45,10 @@ namespace qor { namespace components { namespace protocols { namespace http { na
 
     private:
 
-        ref_of<data::AbstractDataContext>::type m_context;
+        ref_of<Context>::type m_context;
         ref_of<HTTPResponse>::type m_response;
     };
 
 }}}}}//qor::components::protocols::http::response
 
-#endif // QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSEGENERATOR
+#endif//QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSEGENERATOR
