@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/parser/state.md
 
 #ifndef QOR_PP_H_DATA_PARSER_STATE
 #define QOR_PP_H_DATA_PARSER_STATE
@@ -39,6 +40,7 @@ namespace qor { namespace data {
         virtual void Emit();
         virtual void Fail();
 
+        void UnwindNodes();
         Fastflow* Workflow();
         uint64_t m_token{0};
         Parser* m_parser;        

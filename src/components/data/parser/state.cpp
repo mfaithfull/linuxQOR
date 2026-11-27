@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/parser/state.md
 
 #include "src/configuration/configuration.h"
 
@@ -92,6 +93,15 @@ namespace qor { namespace data { namespace parser {
     {        
         //Must undo anything done in Prepare
         //Failures are not final, just a dead end in the parse. Another later branch/option may succeed.
+    }
+
+    void ParserState::UnwindNodes()
+    {
+        auto node = GetParser()->PopNode();
+        while(node.IsNotNull() && node->GetToken() != m_token)
+        {
+            node = GetParser()->PopNode();
+        }
     }
     
 

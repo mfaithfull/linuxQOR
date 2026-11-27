@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/parser/states/anyoneofset.md
 
 #include "src/configuration/configuration.h"
 
@@ -25,7 +26,7 @@ namespace qor { namespace data { namespace parser {
                 Workflow()->PushStep((*m_it).AsRef<fastflow::Step>());
             } else {
                 Reset();
-                m_result.code = Result::FAILURE;                
+                m_result.code = Result::FAILURE;
                 Workflow()->PopStep();
             }
         };
@@ -36,8 +37,8 @@ namespace qor { namespace data { namespace parser {
             if (parserState->m_result.code == Result::MORE_DATA)
             {
                 Fail();
-                return;                        
-            }            
+                return;
+            }
             if(parserState->m_result.code == Result::SUCCESS)
             {
                 log::debug("Matched {0} of a set of {1} parser states.", m_index, m_set->size());
@@ -46,6 +47,8 @@ namespace qor { namespace data { namespace parser {
                 m_result.length = parserState->m_result.length;
                 m_result.code = Result::SUCCESS;
                 m_result.token = m_token;
+                m_it = m_set->begin();//reset the iterator incase we get reused
+                m_index = 0;
                 Workflow()->PopStep();
             }
             else
@@ -79,6 +82,7 @@ namespace qor { namespace data { namespace parser {
     AnyOneOfSet::~AnyOneOfSet()
     {
         delete m_set;//TODO: Use a ref so this isn't necessary
+        m_set = nullptr;
     }
 
 }}}//qor::data::parser

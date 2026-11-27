@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/parser/states/zeroormore.md
 
 #ifndef QOR_PP_H_DATA_PARSER_STATES_ZEROORMORE
 #define QOR_PP_H_DATA_PARSER_STATES_ZEROORMORE
@@ -71,11 +72,11 @@ namespace qor { namespace data { namespace parser {
             Leave = [this]()
                 {
                     m_result.token = m_token;
-                    if (m_result.code == Result::FAILURE)
-                    {
-                        Fail();
-                    }
                     m_result.code = Result::SUCCESS;
+                    if (m_result.token > static_cast<uint64_t>(eToken::Lexical))
+                    {
+                        Emit();
+                    }
                 };
 
         }
