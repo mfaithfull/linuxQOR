@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/uri/uri_authority_formtoken.md
 
 #include "src/configuration/configuration.h"
 
@@ -37,34 +38,48 @@ namespace qor { namespace components { namespace protocols { namespace http {
     void uri_authority_form::Emit()
     {
         log::debug("Emitting a uri_authority_form.");
+        std::string hostName;
+        unsigned portNumber = 0;
         auto node = GetParser()->PopNode();
         while(node.IsNotNull() && node->GetToken() != m_token)
         {
             uint64_t token = node->GetToken();
-            auto f = httpRequestTokenNames.find((httpRequestToken)token);
-            std::string tokenName;
-            if(f != httpRequestTokenNames.end())
+
+            if(token == static_cast<uint64_t>(httpRequestToken::host))
             {
-                tokenName = f->second;
+                auto hostNode = node.AsRef<HostNode>();
+                if(hostNode.IsNotNull())
+                {
+                    hostName = hostNode->GetObject()->m_host;
+                }
             }
-            
-            log::debug(tokenName);
+            else if(token == static_cast<uint64_t>(httpRequestToken::port))
+            {
+                auto portNode = node.AsRef<PortNode>();
+                if(portNode.IsNotNull())
+                {
+                    portNumber = portNode->GetObject()->m_port;
+                }
+            }
+
             node = GetParser()->PopNode();
         }
 
         if(node.IsNotNull())
         {
+            auto uriNode = node.AsRef<UriAuthorityFormNode>();
+            if(uriNode.IsNotNull())
+            {
+                uriNode->GetObject()->m_host = hostName;
+                uriNode->GetObject()->m_port = portNumber;
+            }
             GetParser()->PushNode(node);
         }                
     }
 
     void uri_authority_form::Fail()
     { 
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
     
 }}}}//qor::components::protocols::http

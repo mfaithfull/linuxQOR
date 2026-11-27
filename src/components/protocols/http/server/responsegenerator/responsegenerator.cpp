@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/server/responsegenerator/responsegenerator.md
 
 #include "src/configuration/configuration.h"
 
@@ -10,14 +11,14 @@
 #include "state.h"
 
 namespace qor { namespace components { namespace protocols { namespace http { namespace response {
-    
-    Generator::Generator(ref_of<data::parser::Context>::type context) : Workflow(), m_context(context)
+
+    Generator::Generator(ref_of<Context>::type context) : Workflow(), m_context(context)
     {
         SetInitialState(new_ref<GenerateResponse>(this));
     }
 
     int Generator::Run()
-    {   
+    {
         m_complete = false;
         if(m_response.IsNull())
         {
@@ -29,13 +30,13 @@ namespace qor { namespace components { namespace protocols { namespace http { na
             serious("No initial state set for Generator.");
             return -1;
         }
-        try{   
+        try{
             while(!IsComplete() && m_context->HasSpace())
             {
                 auto ref = CurrentState().operator->();
                 if(ref)
                 {
-                    ref->Enter();                
+                    ref->Enter();
                 }
             }
             if(IsComplete())
@@ -70,4 +71,3 @@ namespace qor { namespace components { namespace protocols { namespace http { na
     }
 
 }}}}}//qor::components::protocols::http::response
-

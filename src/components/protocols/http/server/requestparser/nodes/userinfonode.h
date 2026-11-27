@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/nodes/userinfonode.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_USERINFONODE
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_USERINFONODE
@@ -37,7 +38,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     class UserInfo
     {     
-    protected:
+    public:
         std::string m_info;
     };
 

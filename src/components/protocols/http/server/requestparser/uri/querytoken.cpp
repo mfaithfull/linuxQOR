@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/uri/querytoken.md
 
 #include "src/configuration/configuration.h"
 
@@ -91,11 +92,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     void query::Fail()
     {
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
 }}}}//qor::components::protocols::http

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/client/content.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUEST_CONTENT
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUEST_CONTENT

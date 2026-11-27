@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/server/requestparser/tokentoken.md
 
 #include "src/configuration/configuration.h"
 
@@ -41,11 +42,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     void token::Fail()
     {
-        ref_of<data::parser::Node>::type node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
 
@@ -102,11 +99,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     void method::Fail()
     {
-        ref_of<data::parser::Node>::type node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
     void field_name::Prepare()
@@ -159,11 +152,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     void field_name::Fail()
     {
-        ref_of<data::parser::Node>::type node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
     protocol_version::protocol_version(data::Parser* parser) : data::parser::OneOrMore(parser,
@@ -224,10 +213,6 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     void protocol_version::Fail()
     {
-        ref_of<data::parser::Node>::type node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 }}}}//qor::components::protocols::http

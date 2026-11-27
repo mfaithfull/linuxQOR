@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/nodes/targetnode.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_TARGETNODE
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_TARGETNODE
@@ -68,6 +69,10 @@ namespace qor { namespace components { namespace protocols { namespace http {
                     {
                         path += "/";
                         path += segment;
+                    }
+                    if(path.empty())
+                    {
+                        path = "/";
                     }
                     return path;
                 }

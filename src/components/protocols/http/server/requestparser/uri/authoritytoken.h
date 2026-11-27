@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/uri/authoritytoken.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_AUTHORITYTOKEN
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_AUTHORITYTOKEN
@@ -38,24 +39,16 @@
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
-    //authority     = [ userinfo "@" ] host [ ":" port ]
+    //authority     = host [ ":" port ]
     class qor_pp_module_interface(QOR_HTTP) authority : public data::parser::Sequence
     {
     public: authority(data::Parser* parser) :
                 data::parser::Sequence(parser,
+                    new_ref<host>(parser),
                     new_ref<data::parser::Optional>(parser,
                         new_ref<data::parser::Sequence>(parser,
-                            new_ref<userinfo>(parser),
-                            new_ref<data::parser::Specific<uint32_t>>(parser,'@')
-                        )
-                    ),
-                    new_ref<data::parser::Sequence>(parser,
-                        new_ref<host>(parser),
-                        new_ref<data::parser::Optional>(parser,
-                            new_ref<data::parser::Sequence>(parser,
-                                new_ref<data::parser::Specific<uint32_t>>(parser,':'),
-                                new_ref<port>(parser)
-                            )
+                            new_ref<data::parser::Specific<uint32_t>>(parser,':'),
+                            new_ref<port>(parser)
                         )
                     ),
                     static_cast<uint64_t>(httpRequestToken::authority)

@@ -1,25 +1,28 @@
-set(target QORTestHTTPRequestGen)
+set(target QORTestHTTPRequestParse)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 
-add_executable(${target} test_httprequestgen.cpp)
-
-target_compile_definitions(${target} PRIVATE CONSOLE 
-qor_pp_ver_major=${PROJECT_VERSION_MAJOR}
-qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
-qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
+#add_executable(QORTestHTTPRequestGen test_httprequestgen.cpp)
+add_executable(QORTestHTTPRequestParse test_httprequestparse.cpp)
 
 set(qor_libraries qor_module qor_compiler qor_host qor_arch qor_current qor_thread
 qor_injection qor_sync qor_text qor_issue qor_error qor_log qor_reporting qor_platform
-qor_application qor_role qor_pipeline qor_workflow qor_filesystem)
+qor_application qor_role qor_pipeline qor_workflow qor_parser qor_http qor_uri qor_filesystem)
+
+#foreach(target ${targets})
+
+target_compile_definitions(${target} PRIVATE CONSOLE
+qor_pp_ver_major=${PROJECT_VERSION_MAJOR}
+qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
+qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 
 if(CMAKE_SYSTEM_NAME MATCHES Linux)
 target_link_libraries(${target} ${qor_libraries} linqor_filesystem linqor_thread)
 endif()
 
 if(CMAKE_SYSTEM_NAME MATCHES Windows)
-target_link_libraries(${target} ${qor_libraries} winqor_api_kernel winqor_filesystem 
-winqor_thread winqor_common) 
+target_link_libraries(${target} ${qor_libraries} winqor_api_kernel winqor_filesystem
+winqor_thread winqor_common)
 endif()
 
 if (WIN32)
@@ -30,3 +33,5 @@ if (WIN32)
     COMMAND_EXPAND_LISTS
   )
 endif ()
+
+#endforeach()

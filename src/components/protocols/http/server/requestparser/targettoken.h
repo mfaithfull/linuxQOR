@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/targettoken.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_TARGETTOKEN
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_TARGETTOKEN
@@ -42,24 +43,120 @@ namespace qor { namespace components { namespace protocols { namespace http {
     / absolute-form
     / authority-form
     / asterisk-form*/
-    class qor_pp_module_interface(QOR_HTTP) target : public qor::data::parser::AnyOneOfSet
+    class qor_pp_module_interface(QOR_HTTP) target : public qor::data::parser::ParserState
     {
     public: target(qor::data::Parser* parser) :
-                qor::data::parser::AnyOneOfSet(parser,
-                new std::vector<ref_of<ParserState>::type>({{
-                    new_ref< uri_origin_form>(parser),
-                    new_ref< uri_absolute_form>(parser),
-                    new_ref< uri_authority_form>(parser),
-                    new_ref< uri_asterisk_form>(parser),
-                    }}),
-                    static_cast<uint64_t>(httpRequestToken::target)
-                )
-        {}
+                qor::data::parser::ParserState(parser, static_cast<uint64_t>(httpRequestToken::target)),
+                m_origin(new_ref< uri_origin_form>(parser)),
+                m_absolute(new_ref< uri_absolute_form>(parser)),
+                m_authority(new_ref< uri_authority_form>(parser)),
+                m_asterisk(new_ref< uri_asterisk_form>(parser))
+        {
+            Enter = [this]()
+            {
+                Prepare();
+                int choice = ChooseTarget();
+                if(choice < 0)
+                {
+                    if(GetParser()->IsFinal())
+                    {
+                        m_result.code = qor::data::parser::Result::FAILURE;
+                        Workflow()->PopStep();
+                    }
+                    else
+                    {
+                        m_result.code = qor::data::parser::Result::MORE_DATA;
+                    }
+                    return;
+                }
+
+                switch(choice)
+                {
+                    case 0:
+                        m_selected = m_origin;
+                    break;
+                    case 1:
+                        m_selected = m_absolute;
+                    break;
+                    case 2:
+                        m_selected = m_authority;
+                    break;
+                    case 3:
+                        m_selected = m_asterisk;
+                    break;
+                    default:
+                        m_result.code = qor::data::parser::Result::FAILURE;
+                        Workflow()->PopStep();
+                        return;
+                }
+
+                Workflow()->PushStep(m_selected.AsRef<fastflow::Step>());
+            };
+
+            Resume = [this]()
+            {
+                if(m_selected.IsNull())
+                {
+                    m_result.code = qor::data::parser::Result::FAILURE;
+                    Workflow()->PopStep();
+                    return;
+                }
+
+                if(m_selected->m_result.code == qor::data::parser::Result::SUCCESS)
+                {
+                    m_result.first = m_selected->m_result.first;
+                    m_result.m_position = m_selected->m_result.m_position;
+                    m_result.length = m_selected->m_result.length;
+                    m_result.code = qor::data::parser::Result::SUCCESS;
+                    m_result.token = m_token;
+                    Workflow()->PopStep();
+                }
+                else if(m_selected->m_result.code == qor::data::parser::Result::FAILURE)
+                {
+                    m_result.code = qor::data::parser::Result::FAILURE;
+                    m_result.length = 0;
+                    m_result.m_position = m_selected->m_result.m_position;
+                    Workflow()->PopStep();
+                }
+                else if(m_selected->m_result.code == qor::data::parser::Result::MORE_DATA)
+                {
+                    m_result.code = qor::data::parser::Result::MORE_DATA;
+                    if(GetParser()->IsFinal())
+                    {
+                        m_result.code = qor::data::parser::Result::FAILURE;
+                        Workflow()->PopStep();
+                    }
+                }
+                else
+                {
+                    m_result.code = m_selected->m_result.code;
+                    if(GetParser()->IsFinal())
+                    {
+                        m_result.code = qor::data::parser::Result::FAILURE;
+                        Workflow()->PopStep();
+                    }
+                }
+            };
+        }
 
         virtual ~target() = default;
+        virtual void Reset() override
+        {
+            qor::data::parser::ParserState::Reset();
+            m_selected = ref_of<qor::data::parser::ParserState>::type();
+        }
         virtual void Prepare();
         virtual void Emit();
         virtual void Fail();
+
+    private:
+        int ChooseTarget();
+
+        ref_of<qor::data::parser::ParserState>::type m_origin;
+        ref_of<qor::data::parser::ParserState>::type m_absolute;
+        ref_of<qor::data::parser::ParserState>::type m_authority;
+        ref_of<qor::data::parser::ParserState>::type m_asterisk;
+        ref_of<qor::data::parser::ParserState>::type m_selected;
     };
 
 }}}}//qor::components::protocols::http

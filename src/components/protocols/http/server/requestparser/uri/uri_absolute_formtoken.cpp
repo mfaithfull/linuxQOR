@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/uri/uri_absolute_formtoken.md
 
 #include "src/configuration/configuration.h"
 
@@ -37,34 +38,72 @@ namespace qor { namespace components { namespace protocols { namespace http {
     void uri_absolute_form::Emit()
     {
         log::debug("Emitting a uri_absolute_form.");
+        Scheme scheme;
+        Authority authority;
+        std::string path;
+        Query query;
         auto node = GetParser()->PopNode();
         while(node.IsNotNull() && node->GetToken() != m_token)
         {
             uint64_t token = node->GetToken();
-            auto f = httpRequestTokenNames.find((httpRequestToken)token);
-            std::string tokenName;
-            if(f != httpRequestTokenNames.end())
+
+            if(token == static_cast<uint64_t>(httpRequestToken::scheme))
             {
-                tokenName = f->second;
+                auto schemeNode = node.AsRef<SchemeNode>();
+                if(schemeNode.IsNotNull())
+                {
+                    scheme = schemeNode->GetObject()()();
+                }
             }
-            
-            log::debug(tokenName);
+            else if(token == static_cast<uint64_t>(httpRequestToken::authority))
+            {
+                auto authorityNode = node.AsRef<AuthorityNode>();
+                if(authorityNode.IsNotNull())
+                {
+                    authority = authorityNode->GetObject()()();
+                }
+            }
+            else if(token == static_cast<uint64_t>(httpRequestToken::path_abempty))
+            {
+                auto pathNode = node.AsRef<PathAbEmptyNode>();
+                if(pathNode.IsNotNull())
+                {
+                    for(const std::string& segment : pathNode->GetObject()->m_segments)
+                    {
+                        path += "/";
+                        path += segment;
+                    }
+                }
+            }
+            else if(token == static_cast<uint64_t>(httpRequestToken::query))
+            {
+                auto queryNode = node.AsRef<QueryNode>();
+                if(queryNode.IsNotNull())
+                {
+                    query = queryNode->GetObject()()();
+                }
+            }
+
             node = GetParser()->PopNode();
         }
 
         if(node.IsNotNull())
         {
+            auto uriNode = node.AsRef<UriAbsoluteFormNode>();
+            if(uriNode.IsNotNull())
+            {
+                uriNode->GetObject()->m_scheme = scheme;
+                uriNode->GetObject()->m_heirPart.m_authority = authority;
+                uriNode->GetObject()->m_heirPart.m_path = path;
+                uriNode->GetObject()->m_query = query;
+            }
             GetParser()->PushNode(node);
         }
     }
 
     void uri_absolute_form::Fail()
     {
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
 }}}}//qor::components::protocols::http

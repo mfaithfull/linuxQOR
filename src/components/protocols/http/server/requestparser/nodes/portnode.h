@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/nodes/portnode.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_PORTNODE
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_PORTNODE
@@ -35,8 +36,8 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     class Port
     {        
-    protected:
-        unsigned m_port;
+    public:
+        unsigned m_port = 0;
     };
 
     class PortNode : public data::parser::NodeAdapter<Port>

@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/hosttoken.md
 
 #include "src/configuration/configuration.h"
 
@@ -50,35 +51,38 @@ namespace qor { namespace components { namespace protocols { namespace http {
     void host::Emit()
     {
         log::debug("Emitting a host.");
+        std::string hostName;
         auto node = GetParser()->PopNode();
         while(node.IsNotNull() && node->GetToken() != m_token)
         {
             uint64_t token = node->GetToken();
-            auto f = httpRequestTokenNames.find((httpRequestToken)token);
-            std::string tokenName;
-            if(f != httpRequestTokenNames.end())
-            {
-                tokenName = f->second;
-            }
 
-            log::debug(tokenName);
+            if(token == static_cast<uint64_t>(httpRequestToken::reg_name))
+            {
+                auto regNameNode = node.AsRef<RegNameNode>();
+                if(regNameNode.IsNotNull())
+                {
+                    hostName = regNameNode->GetObject()->m_name;
+                }
+            }
 
             node = GetParser()->PopNode();
         }
 
         if(node.IsNotNull())
         {
+            auto hostNode = node.AsRef<HostNode>();
+            if(hostNode.IsNotNull())
+            {
+                hostNode->GetObject()->m_host = hostName;
+            }
             GetParser()->PushNode(node);
         }
     }
 
     void host::Fail()
     {
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
 }}}}//qor::components::protocols::http

@@ -1,23 +1,33 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/request/request.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUEST
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUEST
 
+#include <algorithm>
+#include <cstddef>
 #include <string>
-#include <vector>
-#include <chrono>
-
-#include <cstdint>
+#include <string_view>
 
 #include "params.h"
+#include "query.h"
 #include "../headers/headers.h"
-#include "progress.h"
-#include "content.h"
 #include "../version.h"
+#include "src/components/protocols/uri/uri.h"
+#include "src/components/protocols/uri/uribuilder.h"
 
 namespace qor { namespace components { namespace protocols { namespace http {
-    
+
+    //RFC 9110 section 7.1 request-target forms
+    enum class RequestTargetForm
+    {
+        OriginForm,
+        AbsoluteForm,
+        AuthorityForm,
+        AsteriskForm
+    };
+
     class qor_pp_module_interface(QOR_HTTP) HTTPRequest
     {
     public:
@@ -35,29 +45,60 @@ namespace qor { namespace components { namespace protocols { namespace http {
             return m_method;
         }
 
+        void SetURI(const URI& uri)
+        {
+            m_uri = uri;
+            m_targetForm = uri.IsAbsoluteUri() ? RequestTargetForm::AbsoluteForm : RequestTargetForm::OriginForm;
+        }
+
+        const URI& GetURI() const
+        {
+            return m_uri;
+        }
+
+        void SetTargetForm(RequestTargetForm form)
+        {
+            m_targetForm = form;
+        }
+
+        RequestTargetForm GetTargetForm() const
+        {
+            return m_targetForm;
+        }
+
+        std::string GetRequestTarget() const
+        {
+            switch(m_targetForm)
+            {
+            case RequestTargetForm::AsteriskForm:
+                return "*";
+            case RequestTargetForm::AuthorityForm:
+                return m_uri.GetAuthority();
+            case RequestTargetForm::AbsoluteForm:
+                return m_uri.GetComponents(URIComponents::HttpRequestUrl);
+            default:
+                return m_uri.GetComponents(URIComponents::PathAndQuery);
+            }
+        }
+
         void SetPath(const std::string& path)
         {
-            m_path = path;            
+            SetURI(RebuildURI(path, m_uri.GetQuery()));
         }
 
         const std::string& GetPath() const
         {
-            return m_path;
+            return m_uri.GetPath();
         }
 
-        std::string GetURI() const
+        void SetQuery(const std::string& query)
         {
-            return m_path;//TODO: URI object ?
+            SetURI(RebuildURI(m_uri.GetPath(), query));
         }
 
-        void SetParams(const Params& params)
+        const std::string& GetQuery() const
         {
-            m_params = params;
-        }
-
-        const Params& GetParams()
-        {
-            return m_params;
+            return m_uri.GetQuery();
         }
 
         void SetHeaders(const Headers& headers)
@@ -65,7 +106,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
             m_headers = headers;
         }
 
-        const Headers& GetHeaders()
+        const Headers& GetHeaders() const
         {
             return m_headers;
         }
@@ -75,7 +116,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
             m_trailers = trailers;
         }
 
-        const Headers& GetTrailers()
+        const Headers& GetTrailers() const
         {
             return m_trailers;
         }
@@ -85,7 +126,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
             m_body = body;
         }
 
-        const std::string& GetBody()
+        const std::string& GetBody() const
         {
             return m_body;
         }
@@ -96,29 +137,25 @@ namespace qor { namespace components { namespace protocols { namespace http {
             m_version.minor = minor;
         }
 
-        HTTPVersion GetVersion()
+        HTTPVersion GetVersion() const
         {
             return m_version;
-        }
-
-        void AddAcceptContentType(const std::string& acceptContentType)
-        {
-            m_acceptContentTypes.push_back(acceptContentType);
         }
 
         bool HasHeader(const std::string &key) const
         {
             return m_headers.find(key) != m_headers.end();
         }
-        
+
         bool HasTrailer(const std::string &key) const
         {
             return m_trailers.find(key) != m_trailers.end();
         }
 
-        bool HasParam(const std::string &key) const 
+        bool HasParam(const std::string &key) const
         {
-            return m_params.find(key) != m_params.end();
+            const Params params = ParseQuery();
+            return params.find(key) != params.end();
         }
 
         std::string GetHeaderValue(const std::string &key, const char* def = "", size_t id = 0) const
@@ -126,9 +163,9 @@ namespace qor { namespace components { namespace protocols { namespace http {
             auto rng = m_headers.equal_range(key);
             auto it = rng.first;
             std::advance(it, static_cast<int64_t>(id));
-            if (it != rng.second) 
-            { 
-                return it->second.c_str(); 
+            if (it != rng.second)
+            {
+                return it->second.c_str();
             }
             return def;
         }
@@ -138,21 +175,22 @@ namespace qor { namespace components { namespace protocols { namespace http {
             auto rng = m_trailers.equal_range(key);
             auto it = rng.first;
             std::advance(it, static_cast<int64_t>(id));
-            if (it != rng.second) 
-            { 
-                return it->second.c_str(); 
+            if (it != rng.second)
+            {
+                return it->second.c_str();
             }
             return def;
         }
 
-        std::string GetParamValue(const std::string &key, size_t id) const 
+        std::string GetParamValue(const std::string &key, size_t id = 0) const
         {
-            auto rng = m_params.equal_range(key);
+            const Params params = ParseQuery();
+            auto rng = params.equal_range(key);
             auto it = rng.first;
             std::advance(it, static_cast<int64_t>(id));
-            if (it != rng.second) 
-            { 
-                return it->second; 
+            if (it != rng.second)
+            {
+                return it->second;
             }
             return std::string();
         }
@@ -167,53 +205,63 @@ namespace qor { namespace components { namespace protocols { namespace http {
             m_trailers.emplace(key,value);
         }
 
-        size_t GetHeaderValueCount(const std::string &key) const 
+        size_t GetHeaderValueCount(const std::string &key) const
         {
             auto r = m_headers.equal_range(key);
             return static_cast<size_t>(std::distance(r.first, r.second));
         }
 
-        size_t GetTrailerValueCount(const std::string &key) const 
+        size_t GetTrailerValueCount(const std::string &key) const
         {
             auto r = m_trailers.equal_range(key);
             return static_cast<size_t>(std::distance(r.first, r.second));
         }
 
-        size_t GetParamValueCount(const std::string &key) const 
+        size_t GetParamValueCount(const std::string &key) const
         {
-            auto r = m_params.equal_range(key);
+            const Params params = ParseQuery();
+            auto r = params.equal_range(key);
             return static_cast<size_t>(std::distance(r.first, r.second));
         }
 
-        bool IsMultipartFormData() const 
+        bool IsMultipartFormData() const
         {
-            const auto &content_type = GetHeaderValue("Content-Type");
-            return !content_type.rfind("multipart/form-data", 0);
+            static constexpr std::string_view multipartFormData = "multipart/form-data";
+            const std::string contentType = GetHeaderValue("Content-Type");
+            return contentType.size() >= multipartFormData.size() &&
+                   case_ignore::equal(contentType.substr(0, multipartFormData.size()), std::string(multipartFormData));
         }
 
         static std::string AppendQueryParams(const std::string &path, const qor::components::protocols::http::Params &params);
         static std::string ParamsToQueryStr(const qor::components::protocols::http::Params &params);
-        static std::string EncodeQueryComponent(const std::string &component, bool space_as_plus = true);
 
     private:
-        
+
+        URI RebuildURI(const std::string& path, const std::string& query) const
+        {
+            URIBuilder builder;
+            if(!m_uri.GetScheme().empty())
+            {
+                builder.SetScheme(m_uri.GetScheme());
+            }
+            if(m_uri.HasAuthority())
+            {
+                builder.SetHost(m_uri.GetHost());
+                builder.SetPort(m_uri.GetPort());
+            }
+            builder.SetPath(path);
+            builder.SetQuery(query);
+            return builder.Build();
+        }
+
+        Params ParseQuery() const;
+
         std::string m_method;
-        //TODO: Add a proper URI object for the Request-URI
-        std::string m_path;
-        Params m_params;
+        URI m_uri;
+        RequestTargetForm m_targetForm = RequestTargetForm::OriginForm;
         Headers m_headers;
         Headers m_trailers;
         std::string m_body;
-        std::vector<std::string> m_acceptContentTypes;        
-        ContentReceiverWithProgress content_receiver;
-        DownloadProgress m_downloadProgress;
-        
-        UploadProgress m_uploadProgress;
-        size_t m_maxRedirectCount = 1;
-        size_t m_contentLength = 0;
-        ContentProvider m_contentProvider;
-        size_t m_authorizationCount = 0;
-        std::chrono::time_point<std::chrono::steady_clock> m_startTime = (std::chrono::steady_clock::time_point::min)();
         HTTPVersion m_version;
     };
 

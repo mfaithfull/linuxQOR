@@ -1,10 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/client/requestgenerator/state.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTGENERATOR_STATE
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTGENERATOR_STATE
 
-#include <iostream>
+#include <algorithm>
+#include <cctype>
+#include <format>
 #include <string>
 #include "src/platform/compiler/compiler.h"
 #include "src/qor/essentials/current/currentthread.h"
@@ -49,6 +52,45 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     };
 
+    //RFC 9112 section 6.1: a Transfer-Encoding of chunked replaces Content-Length
+    //as the message length and permits a trailer section.
+    inline bool IsChunkedTransferEncoding(const HTTPRequest& request)
+    {
+        auto range = request.GetHeaders().equal_range("Transfer-Encoding");
+        for(auto it = range.first; it != range.second; ++it)
+        {
+            std::string value = it->second;
+            std::transform(value.begin(), value.end(), value.begin(),
+                [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if(value.find("chunked") != std::string::npos)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    //RFC 9112 section 3.2: the Host field-value is the target URI authority
+    //component without userinfo, and without a port equal to the scheme default.
+    inline std::string HostFieldValue(const HTTPRequest& request)
+    {
+        const URI& uri = request.GetURI();
+        if(!uri.HasAuthority())
+        {
+            return std::string();
+        }
+        std::string host(uri.GetHost());
+        if(host.empty())
+        {
+            return std::string();
+        }
+        if(uri.GetPort() != -1 && !uri.IsDefaultPort())
+        {
+            host += std::format(":{}", uri.GetPort());
+        }
+        return host;
+    }
+
     class RequestGenChar : public RequestGenState
     {
     public:
@@ -60,7 +102,6 @@ namespace qor { namespace components { namespace protocols { namespace http {
             Enter = [this, character]()
             {
                 m_EnteredAtLeastOnce = true;
-                std::cout << (char)character;
                 GetContext()->PutOctet(character);
                 Workflow()->PopState();
             };
@@ -69,7 +110,6 @@ namespace qor { namespace components { namespace protocols { namespace http {
             {
                 if(m_EnteredAtLeastOnce)
                 {
-                    m_EnteredAtLeastOnce = false;
                     Workflow()->PopState();
                 }
             };
@@ -91,7 +131,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
             m_it = m_str.begin();
             m_EnteredAtLeastOnce = false;
 
-            Enter = [this, str]()
+            Enter = [this]()
             {
                 m_EnteredAtLeastOnce = true;
                 if(m_it != m_str.end())
@@ -152,128 +192,47 @@ namespace qor { namespace components { namespace protocols { namespace http {
         bool m_EnteredAtLeastOnce;
     };
 
-    class RequestGenTrailer : public RequestGenState
-    {
-    public:
-
-        inline RequestGenTrailer(HTTPRequestGenerator* generator, const std::pair<const std::string,std::string>& trailer) : RequestGenState(generator), m_trailer(trailer)
-        {
-            Enter = [this]()
-            {
-                //TODO: Proper Trailer objects with derivatives for general, request and entity trailers
-                Workflow()->PushState(new_ref<RequestGenString>(GetRequestGenerator(), m_trailer.second));
-                Workflow()->PushState(new_ref<RequestGenChar>(GetRequestGenerator(), ':'));
-                Workflow()->PushState(new_ref<RequestGenString>(GetRequestGenerator(), m_trailer.first));
-            };
-
-            Resume = [this]()
-            {
-                Workflow()->PopState();
-            };
-        }
-
-        virtual ~RequestGenTrailer() = default;
-
-    private:
-        std::pair<const std::string,std::string> m_trailer;
-    };
-
-    class RequestGenGeneralTrailers : public RequestGenState
-    {
-    public:
-
-        inline RequestGenGeneralTrailers(HTTPRequestGenerator* generator) : RequestGenState(generator)
-        {
-            Enter = [this]()
-            {
-                auto reqGen = GetRequestGenerator();
-                auto req = reqGen->GetRequest();
-                for(auto trailer : req->GetTrailers())
-                {
-                    Workflow()->PushState(new_ref<RequestGenTrailer>(GetRequestGenerator(), trailer));
-                }
-            };
-
-            Resume = [this]()
-            {
-                Workflow()->PopState();
-            };
-        }
-
-        virtual ~RequestGenGeneralTrailers() = default;
-    };
-
-    class RequestGenTrailers : public RequestGenState
-    {
-    public:
-
-        inline RequestGenTrailers(HTTPRequestGenerator* generator) : RequestGenState(generator)
-        {
-            Enter = [this]()
-            {
-                //TODO: separate lists of trailers for each sub type or filter them?
-                Workflow()->PushState(new_ref<RequestGenCRLF>(GetRequestGenerator()));
-                //Workflow()->PushState(new_ref<RequestGenEntityHeaders>)(GetRequestGenerator());
-                //Workflow()->PushState(new_ref<RequestGenRequestHeaders>)(GetRequestGenerator());
-                Workflow()->PushState(new_ref<RequestGenGeneralTrailers>(GetRequestGenerator()));
-            };
-
-            Resume = [this]()
-            {
-                Workflow()->PopState();
-            };
-        }
-
-        virtual ~RequestGenTrailers() = default;
-    };
-
-    class RequestGenBody : public RequestGenState
-    {
-    public:
-
-        inline RequestGenBody(HTTPRequestGenerator* generator) : RequestGenState(generator)
-        {
-            Enter = [this]()
-            {
-                //TODO: This is a whole other can of worms where Content Providers and secondary data pipelines come in
-                //Mime gets involved and multiple providers for things like separator headers and content length
-                //What goes here must also match the headers weve already written or it becomes unparsable
-                Workflow()->PushState(new_ref<RequestGenCRLF>(GetRequestGenerator()));
-            };
-
-            Resume = [this]()
-            {
-                Workflow()->PopState();
-            };
-        }
-
-        virtual ~RequestGenBody() = default;
-    };
-
+    //RFC 9110 section 5.2: field-line = field-name ":" OWS field-value OWS
+    //The generator emits one SP as the OWS after the colon and ends the line
+    //with CRLF as RFC 9112 requires.
     class RequestGenHeader : public RequestGenState
     {
     public:
 
-        inline RequestGenHeader(HTTPRequestGenerator* generator, const std::pair<const std::string,std::string>& header) : RequestGenState(generator), m_header(header)
+        inline RequestGenHeader(HTTPRequestGenerator* generator, const std::string& name, const std::string& value) : RequestGenState(generator), m_name(name), m_value(value)
         {
+            m_EnteredAtLeastOnce = false;
+
             Enter = [this]()
             {
-                //TODO: Proper Header objects with derivatives for general, request and entity headers
-                Workflow()->PushState(new_ref<RequestGenString>(GetRequestGenerator(), m_header.second));
-                Workflow()->PushState(new_ref<RequestGenChar>(GetRequestGenerator(), ':'));
-                Workflow()->PushState(new_ref<RequestGenString>(GetRequestGenerator(), m_header.first));
+                m_EnteredAtLeastOnce = true;
+                auto gen = GetRequestGenerator();
+                Workflow()->PushState(new_ref<RequestGenCRLF>(gen));
+                Workflow()->PushState(new_ref<RequestGenString>(gen, m_value));
+                Workflow()->PushState(new_ref<RequestGenChar>(gen, ' '));
+                Workflow()->PushState(new_ref<RequestGenChar>(gen, ':'));
+                Workflow()->PushState(new_ref<RequestGenString>(gen, m_name));
             };
 
+            //PopState resumes the new stack top, which may be a preceding
+            //sibling rather than one of this state's children: only pop once
+            //this state has actually run.
             Resume = [this]()
             {
-                Workflow()->PopState();
+                if(m_EnteredAtLeastOnce)
+                {
+                    Workflow()->PopState();
+                }
             };
         }
 
         virtual ~RequestGenHeader() = default;
 
     private:
-        std::pair<const std::string,std::string> m_header;
+
+        std::string m_name;
+        std::string m_value;
+        bool m_EnteredAtLeastOnce;
     };
 
     class RequestGenGeneralHeaders : public RequestGenState
@@ -282,15 +241,81 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
         inline RequestGenGeneralHeaders(HTTPRequestGenerator* generator) : RequestGenState(generator)
         {
+            m_EnteredAtLeastOnce = false;
+
             Enter = [this]()
             {
+                m_EnteredAtLeastOnce = true;
                 auto reqGen = GetRequestGenerator();
                 auto req = reqGen->GetRequest();
                 for(auto header : req->GetHeaders())
                 {
-                    Workflow()->PushState(new_ref<RequestGenHeader>(GetRequestGenerator(), header));
+                    Workflow()->PushState(new_ref<RequestGenHeader>(GetRequestGenerator(), header.first, header.second));
                 }
                 if(req->GetHeaders().size() == 0)
+                {
+                    Workflow()->PopState();
+                }
+            };
+
+            //PopState resumes the new stack top, which may be a preceding
+            //sibling rather than one of this state's children: only pop once
+            //this state has actually run.
+            Resume = [this]()
+            {
+                if(m_EnteredAtLeastOnce)
+                {
+                    Workflow()->PopState();
+                }
+            };
+        }
+
+        virtual ~RequestGenGeneralHeaders() = default;
+
+    private:
+        bool m_EnteredAtLeastOnce;
+    };
+
+    //Headers the RFCs require that the caller may have left out: Host for
+    //HTTP/1.1 and up, and a message length for any body. A trailer section is
+    //only legal under chunked transfer coding, so trailers present here force
+    //the chunked framing that RequestGenBody writes.
+    class RequestGenRequiredHeaders : public RequestGenState
+    {
+    public:
+
+        inline RequestGenRequiredHeaders(HTTPRequestGenerator* generator) : RequestGenState(generator)
+        {
+            Enter = [this]()
+            {
+                auto reqGen = GetRequestGenerator();
+                auto req = reqGen->GetRequest();
+                bool pushed = false;
+                bool chunked = IsChunkedTransferEncoding(*req) || req->GetTrailers().size() > 0;
+                HTTPVersion version = req->GetVersion();
+
+                if(chunked && !req->HasHeader("Transfer-Encoding"))
+                {
+                    Workflow()->PushState(new_ref<RequestGenHeader>(reqGen, "Transfer-Encoding", "chunked"));
+                    pushed = true;
+                }
+                else if(!chunked && !req->GetBody().empty() && !req->HasHeader("Content-Length") && !req->HasHeader("Transfer-Encoding"))
+                {
+                    Workflow()->PushState(new_ref<RequestGenHeader>(reqGen, "Content-Length", std::format("{}", req->GetBody().size())));
+                    pushed = true;
+                }
+
+                if((version.major > 1 || (version.major == 1 && version.minor >= 1)) && !req->HasHeader("Host"))
+                {
+                    std::string host = HostFieldValue(*req);
+                    if(!host.empty())
+                    {
+                        Workflow()->PushState(new_ref<RequestGenHeader>(reqGen, "Host", host));
+                        pushed = true;
+                    }
+                }
+
+                if(!pushed)
                 {
                     Workflow()->PopState();
                 }
@@ -302,9 +327,10 @@ namespace qor { namespace components { namespace protocols { namespace http {
             };
         }
 
-        virtual ~RequestGenGeneralHeaders() = default;
+        virtual ~RequestGenRequiredHeaders() = default;
     };
 
+    //header-section = *( field-line CRLF ) CRLF: the empty line closes it.
     class RequestGenHeaders : public RequestGenState
     {
     public:
@@ -316,11 +342,10 @@ namespace qor { namespace components { namespace protocols { namespace http {
             Enter = [this]()
             {
                 m_EnteredAtLeastOnce = true;
-                //TODO: separate lists of headers for each sub type or filter them?
-                Workflow()->PushState(new_ref<RequestGenCRLF>(GetRequestGenerator()));
-                //Workflow()->PushState(new_ref<RequestGenEntityHeaders>)(GetRequestGenerator());
-                //Workflow()->PushState(new_ref<RequestGenRequestHeaders>)(GetRequestGenerator());
-                Workflow()->PushState(new_ref<RequestGenGeneralHeaders>(GetRequestGenerator()));
+                auto gen = GetRequestGenerator();
+                Workflow()->PushState(new_ref<RequestGenCRLF>(gen));
+                Workflow()->PushState(new_ref<RequestGenGeneralHeaders>(gen));
+                Workflow()->PushState(new_ref<RequestGenRequiredHeaders>(gen));
             };
 
             Resume = [this]()
@@ -338,6 +363,148 @@ namespace qor { namespace components { namespace protocols { namespace http {
         bool m_EnteredAtLeastOnce;
     };
 
+    //RFC 9110 section 5.2: field-line = field-name ":" OWS field-value OWS
+    class RequestGenTrailer : public RequestGenState
+    {
+    public:
+
+        inline RequestGenTrailer(HTTPRequestGenerator* generator, const std::string& name, const std::string& value) : RequestGenState(generator), m_name(name), m_value(value)
+        {
+            m_EnteredAtLeastOnce = false;
+
+            Enter = [this]()
+            {
+                m_EnteredAtLeastOnce = true;
+                auto gen = GetRequestGenerator();
+                Workflow()->PushState(new_ref<RequestGenCRLF>(gen));
+                Workflow()->PushState(new_ref<RequestGenString>(gen, m_value));
+                Workflow()->PushState(new_ref<RequestGenChar>(gen, ' '));
+                Workflow()->PushState(new_ref<RequestGenChar>(gen, ':'));
+                Workflow()->PushState(new_ref<RequestGenString>(gen, m_name));
+            };
+
+            //PopState resumes the new stack top, which may be a preceding
+            //sibling rather than one of this state's children: only pop once
+            //this state has actually run.
+            Resume = [this]()
+            {
+                if(m_EnteredAtLeastOnce)
+                {
+                    Workflow()->PopState();
+                }
+            };
+        }
+
+        virtual ~RequestGenTrailer() = default;
+
+    private:
+
+        std::string m_name;
+        std::string m_value;
+        bool m_EnteredAtLeastOnce;
+    };
+
+    class RequestGenGeneralTrailers : public RequestGenState
+    {
+    public:
+
+        inline RequestGenGeneralTrailers(HTTPRequestGenerator* generator) : RequestGenState(generator)
+        {
+            m_EnteredAtLeastOnce = false;
+
+            Enter = [this]()
+            {
+                m_EnteredAtLeastOnce = true;
+                auto reqGen = GetRequestGenerator();
+                auto req = reqGen->GetRequest();
+                for(auto trailer : req->GetTrailers())
+                {
+                    Workflow()->PushState(new_ref<RequestGenTrailer>(GetRequestGenerator(), trailer.first, trailer.second));
+                }
+                if(req->GetTrailers().size() == 0)
+                {
+                    Workflow()->PopState();
+                }
+            };
+
+            //PopState resumes the new stack top, which may be a preceding
+            //sibling rather than one of this state's children: only pop once
+            //this state has actually run.
+            Resume = [this]()
+            {
+                if(m_EnteredAtLeastOnce)
+                {
+                    Workflow()->PopState();
+                }
+            };
+        }
+
+        virtual ~RequestGenGeneralTrailers() = default;
+
+    private:
+        bool m_EnteredAtLeastOnce;
+    };
+
+    //RFC 9112 section 7.1: under chunked coding the body is written as one
+    //chunk holding the whole message body, then the zero sized last chunk,
+    //then the trailer section and its closing empty line when trailers are
+    //present. Otherwise the body is written verbatim, its length already
+    //declared by Content-Length from RequestGenRequiredHeaders.
+    class RequestGenBody : public RequestGenState
+    {
+    public:
+
+        inline RequestGenBody(HTTPRequestGenerator* generator) : RequestGenState(generator)
+        {
+            m_EnteredAtLeastOnce = false;
+
+            Enter = [this]()
+            {
+                m_EnteredAtLeastOnce = true;
+                auto reqGen = GetRequestGenerator();
+                auto req = reqGen->GetRequest();
+
+                if(IsChunkedTransferEncoding(*req) || req->GetTrailers().size() > 0)
+                {
+                    const std::string& body = req->GetBody();
+                    Workflow()->PushState(new_ref<RequestGenCRLF>(reqGen));
+                    if(req->GetTrailers().size() > 0)
+                    {
+                        Workflow()->PushState(new_ref<RequestGenGeneralTrailers>(reqGen));
+                    }
+                    Workflow()->PushState(new_ref<RequestGenCRLF>(reqGen));
+                    Workflow()->PushState(new_ref<RequestGenString>(reqGen, "0"));
+                    if(!body.empty())
+                    {
+                        Workflow()->PushState(new_ref<RequestGenCRLF>(reqGen));
+                        Workflow()->PushState(new_ref<RequestGenString>(reqGen, body));
+                        Workflow()->PushState(new_ref<RequestGenCRLF>(reqGen));
+                        Workflow()->PushState(new_ref<RequestGenString>(reqGen, std::format("{:x}", body.size())));
+                    }
+                }
+                else
+                {
+                    Workflow()->SetState(new_ref<RequestGenString>(reqGen, req->GetBody()));
+                }
+            };
+
+            Resume = [this]()
+            {
+                if(m_EnteredAtLeastOnce)
+                {
+                    Workflow()->PopState();
+                }
+            };
+        }
+
+        virtual ~RequestGenBody() = default;
+
+    private:
+
+        bool m_EnteredAtLeastOnce;
+    };
+
+    //RFC 9110 section 7.1: HTTP-version = "HTTP" "/" 1*DIGIT "." 1*DIGIT
     class RequestGenVersion : public RequestGenState
     {
     public:
@@ -377,23 +544,23 @@ namespace qor { namespace components { namespace protocols { namespace http {
         bool m_EnteredAtLeastOnce;
     };
 
-    class RequestGenURI : public RequestGenState
+    //RFC 9110 section 7.1: the request-target is one of the four forms the
+    //HTTPRequest selects; GetRequestTarget renders the selected one.
+    class RequestGenRequestTarget : public RequestGenState
     {
     public:
 
-        inline RequestGenURI(HTTPRequestGenerator* generator) : RequestGenState(generator)
+        inline RequestGenRequestTarget(HTTPRequestGenerator* generator) : RequestGenState(generator)
         {
             Enter = [this]()
             {
                 auto reqGen = GetRequestGenerator();
                 auto req = reqGen->GetRequest();
-                Workflow()->SetState(new_ref<RequestGenChar>(GetRequestGenerator(), '/'));
-                //Workflow()->SetState(new_ref<RequestGenString>(reqGen, req->GetURI()));
-                //"http:" "//" host [ ":" port ] [ abs_path [ "?" query ]]
+                Workflow()->SetState(new_ref<RequestGenString>(reqGen, req->GetRequestTarget()));
             };
         }
 
-        inline virtual ~RequestGenURI() = default;
+        inline virtual ~RequestGenRequestTarget() = default;
     };
 
     class RequestGenMethod : public RequestGenState
@@ -413,6 +580,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
         inline virtual ~RequestGenMethod() = default;
     };
 
+    //RFC 9112 section 3: request-line = method SP request-target SP HTTP-version CRLF
     class RequestGenLine : public RequestGenState
     {
     public:
@@ -424,7 +592,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
                 Workflow()->PushState(new_ref<RequestGenCRLF>(GetRequestGenerator()));
                 Workflow()->PushState(new_ref<RequestGenVersion>(GetRequestGenerator()));
                 Workflow()->PushState(new_ref<RequestGenChar>(GetRequestGenerator(), ' '));
-                Workflow()->PushState(new_ref<RequestGenURI>(GetRequestGenerator()));
+                Workflow()->PushState(new_ref<RequestGenRequestTarget>(GetRequestGenerator()));
                 Workflow()->PushState(new_ref<RequestGenChar>(GetRequestGenerator(), ' '));
                 Workflow()->PushState(new_ref<RequestGenMethod>(GetRequestGenerator()));
             };
@@ -446,10 +614,10 @@ namespace qor { namespace components { namespace protocols { namespace http {
         {
             Enter = [this]()
             {
-                Workflow()->PushState(new_ref<RequestGenTrailers>(GetRequestGenerator()));
-                Workflow()->PushState(new_ref<RequestGenBody>(GetRequestGenerator()));
-                Workflow()->PushState(new_ref<RequestGenHeaders>(GetRequestGenerator()));
-                Workflow()->PushState(new_ref<RequestGenLine>(GetRequestGenerator()));
+                auto gen = GetRequestGenerator();
+                Workflow()->PushState(new_ref<RequestGenBody>(gen));
+                Workflow()->PushState(new_ref<RequestGenHeaders>(gen));
+                Workflow()->PushState(new_ref<RequestGenLine>(gen));
             };
 
             Resume = [this]()
@@ -461,91 +629,13 @@ namespace qor { namespace components { namespace protocols { namespace http {
         inline virtual ~RequestGenInitial() = default;
     };
 
-
-    //RequestLine
-        //Method
-            //String
-        //SP
-            //Char
-        //Request-URI
-            //String
-        //SP
-            //Char
-        //HTTP-Version
-            //String &| Char
-        //CRLF
-            //Char
-    //Headers
-        //* Header
-            //(General-Header | Request-Header | Entity-Header) CRLF
-            //General-Header
-                //Cache-Control |
-                //Connection |
-                //Date |
-                //Pragma |
-                //Trailer |
-                //Transfer-Encoding |
-                //Upgrade |
-                //Via |
-                //Warning |
-            //Request-Header
-                //Accept |
-                //Accept-Charset |
-                //Accept-Encoding |
-                //Accept-Language |
-                //Authorization |
-                //Expect |
-                //From |
-                //Host |
-                //If-Match |
-                //If-Modified-Since |
-                //If-None-Match |
-                //If-Range |
-                //If-Unmodified-Since |
-                //Max-Forwards
-                //Proxy-Authorization |
-                //Range
-                //Referer
-                //TE
-                //User-Agent
-            //entity-header
-                //Allow |
-                //Content-Encoding |
-                //Content-Language |
-                //Content-Length |
-                //Content-Location |
-                //Content-MD5 |
-                //Content-Range |
-                //Content-Type |
-                //Expires |
-                //Last-Modified |
-                //extension-header |
-                    //message-header
-                        //field-name ":" [ field-value ]
-                        //field-name     = token
-                        //field-value    = *( field-content | LWS )
-                        //field-content  = <the OCTETs making up the field-value and consisting of either *TEXT or combinations of token, separators, and quoted-string>
-        //CRLF
-    //Body
-    //Trailers (basically the same logic as headers)
-
-    /*Accept         = "Accept" ":"
-                        #( media-range [ accept-params ] )
-
-       media-range    = ( "* / *"           #Without spaces
-                        | ( type "/" "*" )
-                        | ( type "/" subtype )
-                        ) *( ";" parameter )
-       accept-params  = ";" "q" "=" qvalue *( accept-extension )
-       accept-extension = ";" token [ "=" ( token | quoted-string ) ]
-    */
+    //http-request    = request-line *( header-field CRLF ) CRLF [ message-body ]
+    //request-line    = method SP request-target SP HTTP-version CRLF
+    //request-target  = origin-form / absolute-form / authority-form / asterisk-form
+    //header-field    = field-name ":" OWS field-value OWS CRLF
+    //message-body    = *( chunk-size CRLF chunk-data CRLF ) last-chunk [ trailer-section ] CRLF
+    //                  / body-octets when the length is Content-Length
+    //trailer-section = *( field-name ":" OWS field-value OWS CRLF )
 }}}}//qor::components::protocols::http
-
-/*
-namespace qor {
-    qor_pp_declare_source_of(components::protocols::http::RequestGenLine, components::threadmemory::SmallObjectSource)
-    qor_pp_declare_source_of(typename ref_of<components::protocols::http::RequestGenLine>::type, components::threadmemory::SmallObjectSource)
-}//qor
-*/
 
 #endif//QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTGENERATOR_STATE

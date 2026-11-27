@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/server/requestparser/protocol/protocoltoken.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_REQUEST_PROTOCOLTOKEN
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_REQUEST_PROTOCOLTOKEN
@@ -8,6 +9,7 @@
 #include "src/components/data/parser/states/rfc5234.h"
 #include "src/components/data/parser/states/oneormore.h"
 #include "src/components/data/parser/states/optional.h"
+#include "src/components/data/parser/states/specific.h"
 #include "src/components/data/parser/nodes/char.h"
 #include "../tokendefs.h"
 #include "../tokentoken.h"

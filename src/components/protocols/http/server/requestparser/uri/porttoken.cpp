@@ -21,10 +21,15 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/uri/porttoken.md
 
 #include "src/configuration/configuration.h"
 
+#include <string>
+#include <vector>
+
 #include "src/components/data/parser/parser.h"
+#include "src/components/data/parser/nodes/digit.h"
 #include "porttoken.h"
 
 namespace qor { namespace components { namespace protocols { namespace http {
@@ -38,34 +43,42 @@ namespace qor { namespace components { namespace protocols { namespace http {
     void port::Emit()
     {
         log::debug("Emitting a port.");
+        std::vector<char> portChars;
         auto node = GetParser()->PopNode();
         while(node.IsNotNull() && node->GetToken() != m_token)
         {
             uint64_t token = node->GetToken();
-            auto f = httpRequestTokenNames.find((httpRequestToken)token);
-            std::string tokenName;
-            if(f != httpRequestTokenNames.end())
+
+            if(token == static_cast<uint64_t>(data::parser::eToken::Digit))
             {
-                tokenName = f->second;
+                auto digitNode = node.AsRef<data::parser::DigitNode>();
+                if(digitNode.IsNotNull())
+                {
+                    portChars.push_back(static_cast<char>(digitNode->GetValue() + '0'));
+                }
             }
 
-            log::debug(tokenName);
             node = GetParser()->PopNode();
         }
 
         if(node.IsNotNull())
         {
+            auto portNode = node.AsRef<PortNode>();
+            if(portNode.IsNotNull())
+            {
+                std::string portStr(portChars.rbegin(), portChars.rend());
+                if(!portStr.empty())
+                {
+                    portNode->GetObject()->m_port = static_cast<unsigned>(std::stoul(portStr));
+                }
+            }
             GetParser()->PushNode(node);
         }
     }
 
     void port::Fail()
     {
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
 }}}}//qor::components::protocols::http

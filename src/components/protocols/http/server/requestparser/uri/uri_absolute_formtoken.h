@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/uri/uri_absolute_formtoken.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_URI_ABSOLUTE_FORMTOKEN
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_URI_ABSOLUTE_FORMTOKEN
@@ -32,12 +33,13 @@
 #include "../tokendefs.h"
 #include "../nodes/uri_absolute_formnode.h"
 #include "schemetoken.h"
-#include "heir_parttoken.h"
+#include "authoritytoken.h"
+#include "path_abemptytoken.h"
 #include "querytoken.h"
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
-    //scheme ":" hier-part [ "?" query ]
+    //scheme ":" "//" authority path-abempty [ "?" query ]
     class qor_pp_module_interface(QOR_HTTP) uri_absolute_form : public qor::data::parser::Sequence
     {
     public: uri_absolute_form(qor::data::Parser* parser) :
@@ -46,11 +48,20 @@ namespace qor { namespace components { namespace protocols { namespace http {
                     new_ref<qor::data::parser::Sequence>(parser,
                         new_ref<qor::data::parser::Specific<uint32_t>>(parser, ':'),
                         new_ref<qor::data::parser::Sequence>(parser,
-                            new_ref<heir_part>(parser),
-                            new_ref<qor::data::parser::Optional>(parser,
+                            new_ref<qor::data::parser::Specific<uint32_t>>(parser, '/'),
+                            new_ref<qor::data::parser::Sequence>(parser,
+                                new_ref<qor::data::parser::Specific<uint32_t>>(parser, '/'),
                                 new_ref<qor::data::parser::Sequence>(parser,
-                                    new_ref<qor::data::parser::Specific<uint32_t>>(parser, '?'),
-                                    new_ref<query>(parser)
+                                    new_ref<authority>(parser),
+                                    new_ref<qor::data::parser::Sequence>(parser,
+                                        new_ref<path_abempty>(parser),
+                                        new_ref<qor::data::parser::Optional>(parser,
+                                            new_ref<qor::data::parser::Sequence>(parser,
+                                                new_ref<qor::data::parser::Specific<uint32_t>>(parser, '?'),
+                                                new_ref<query>(parser)
+                                            )
+                                        )
+                                    )
                                 )
                             )
                         )

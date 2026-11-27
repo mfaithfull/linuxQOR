@@ -21,8 +21,12 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/uri/heir_parttoken.md
 
 #include "src/configuration/configuration.h"
+
+#include <string>
+#include <vector>
 
 #include "heir_parttoken.h"
 
@@ -37,35 +41,80 @@ namespace qor { namespace components { namespace protocols { namespace http {
     void heir_part::Emit()
     {
         log::debug("Emitting a heir_part.");        
+        Authority authority;
+        std::string path;
         auto node = GetParser()->PopNode();
         while(node.IsNotNull() && node->GetToken() != m_token)
         {
             uint64_t token = node->GetToken();
-            auto f = httpRequestTokenNames.find((httpRequestToken)token);
-            std::string tokenName;
-            if(f != httpRequestTokenNames.end())
+
+            if(token == static_cast<uint64_t>(httpRequestToken::authority))
             {
-                tokenName = f->second;
+                auto authorityNode = node.AsRef<AuthorityNode>();
+                if(authorityNode.IsNotNull())
+                {
+                    authority = authorityNode->GetObject()()();
+                }
             }
-            
-            log::debug(tokenName);
+            else if(token == static_cast<uint64_t>(httpRequestToken::path_abempty))
+            {
+                auto pathNode = node.AsRef<PathAbEmptyNode>();
+                if(pathNode.IsNotNull())
+                {
+                    for(const std::string& segment : pathNode->GetObject()->m_segments)
+                    {
+                        path += "/";
+                        path += segment;
+                    }
+                }
+            }
+            else if(token == static_cast<uint64_t>(httpRequestToken::uri_absolute_path))
+            {
+                auto pathNode = node.AsRef<UriAbsolutePathNode>();
+                if(pathNode.IsNotNull())
+                {
+                    for(const std::string& segment : pathNode->GetObject()->m_segments)
+                    {
+                        path += "/";
+                        path += segment;
+                    }
+                }
+            }
+            else if(token == static_cast<uint64_t>(httpRequestToken::path_rootless))
+            {
+                auto pathNode = node.AsRef<PathRootlessNode>();
+                if(pathNode.IsNotNull())
+                {
+                    const auto& segments = pathNode->GetObject()->m_segments;
+                    for(size_t i = 0; i < segments.size(); ++i)
+                    {
+                        if(i != 0)
+                        {
+                            path += "/";
+                        }
+                        path += segments[i];
+                    }
+                }
+            }
 
             node = GetParser()->PopNode();
         }
 
         if(node.IsNotNull())
         {
+            auto heirPartNode = node.AsRef<HeirPartNode>();
+            if(heirPartNode.IsNotNull())
+            {
+                heirPartNode->GetObject()->m_authority = authority;
+                heirPartNode->GetObject()->m_path = path;
+            }
             GetParser()->PushNode(node);
         }
     }
 
     void heir_part::Fail()
     {
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
 }}}}//qor::components::protocols::http

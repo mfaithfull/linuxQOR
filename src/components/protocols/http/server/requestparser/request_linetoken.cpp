@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/server/requestparser/request_linetoken.md
 
 #include "src/configuration/configuration.h"
 #include "request_linetoken.h"
@@ -11,14 +12,14 @@ namespace qor { namespace components { namespace protocols { namespace http {
                 data::parser::Sequence( parser,
                     new_ref<method>(parser),
                     new_ref<data::parser::Sequence>( parser,
-                        new_ref<data::parser::SP>(parser),
+                        new_ref<data::parser::SP<uint32_t>>(parser),
                         new_ref<data::parser::Sequence>( parser,
                             new_ref<target>(parser),
                             new_ref<data::parser::Sequence>( parser,
-                                new_ref<data::parser::SP>(parser),
+                                new_ref<data::parser::SP<uint32_t>>(parser),
                                 new_ref<data::parser::Sequence>(parser,
                                     new_ref<protocol>(parser),
-                                    new_ref<data::parser::CRLF>(parser)
+                                    new_ref<data::parser::CRLF<uint32_t>>(parser)
                                 )
                             )
                         )
@@ -100,11 +101,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     void request_line::Fail()
     {
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
 }}}}//qor::components::protocols::http

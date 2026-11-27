@@ -1,15 +1,19 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/request/query.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUEST_QUERY
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUEST_QUERY
 
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <map>
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
-    inline std::string EncodeQueryComponent(const std::string &component, bool space_as_plus) 
+    inline std::string EncodeQueryComponent(const std::string &component, bool space_as_plus = true) 
     {
         std::string result;
         result.reserve(component.size() * 3);

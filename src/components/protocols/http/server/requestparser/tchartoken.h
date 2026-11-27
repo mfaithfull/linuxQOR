@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/tchartoken.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_TCHARTOKEN
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_TCHARTOKEN
@@ -113,7 +114,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
                         break;
                         case static_cast<uint64_t>(data::parser::eToken::Digit):
                             digitNode = node.AsRef<data::parser::DigitNode>();
-                            c = digitNode->GetValue();
+                            c = static_cast<char>(digitNode->GetValue() + '0');
                         break;
                     }
                 }

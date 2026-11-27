@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/server/requestparser/requesttoken.md
 
 #include "src/configuration/configuration.h"
 #include "nodes/requestnode.h"
@@ -19,7 +20,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
                     new_ref<qor::data::parser::ZeroOrMore>( parser,
                         new_ref<field_line>(parser)
                     ),
-                    new_ref<qor::data::parser::CRLF>(parser)
+                    new_ref<qor::data::parser::CRLF<uint32_t>>(parser)
                 ),
                 static_cast<uint64_t>(httpRequestToken::request))
     { }
@@ -38,8 +39,8 @@ namespace qor { namespace components { namespace protocols { namespace http {
         std::string method;
         std::string protocolVersion;
         Target uri;
-        Params params;
         Headers m_headers;
+        std::vector<std::pair<std::string, std::vector<std::string>>> headerFields;
 
         auto node = GetParser()->PopNode();
         while(node.IsNotNull() && node->GetToken() != m_token)
@@ -61,11 +62,8 @@ namespace qor { namespace components { namespace protocols { namespace http {
                 auto fieldlineNode = node.AsRef<FieldLineNode>();
                 if(fieldlineNode.IsNotNull())
                 {
-                    auto key = fieldlineNode->GetObject()->m_fieldName;
-                    for(std::string fieldValue : fieldlineNode->GetObject()->m_fieldValues)
-                    {
-                        m_headers.emplace(key, fieldValue);
-                    }
+                    headerFields.emplace_back(fieldlineNode->GetObject()->m_fieldName,
+                        fieldlineNode->GetObject()->m_fieldValues);
                 }
             }
             else if(token == static_cast<uint64_t>(data::parser::eToken::CarriageReturnLineFeed))
@@ -85,11 +83,88 @@ namespace qor { namespace components { namespace protocols { namespace http {
             auto requestNode = node.AsRef<RequestNode>();
             if(requestNode.IsNotNull())
             {
-                requestNode->GetObject()->SetMethod(method);
-                requestNode->GetObject()->SetVersion(1,1);//TODO:
-                requestNode->GetObject()->SetPath(uri.GetPath());
-                requestNode->GetObject()->SetParams(params);
-                requestNode->GetObject()->SetHeaders(m_headers);
+                auto httpRequest = requestNode->GetObject();
+
+                httpRequest->SetMethod(method);
+
+                unsigned major = 1;
+                unsigned minor = 1;
+                size_t dot = protocolVersion.find('.');
+                if(dot != std::string::npos)
+                {
+                    std::string majorStr = protocolVersion.substr(0, dot);
+                    std::string minorStr = protocolVersion.substr(dot + 1);
+                    if(!majorStr.empty())
+                    {
+                        major = static_cast<unsigned>(std::stoul(majorStr));
+                    }
+                    if(!minorStr.empty())
+                    {
+                        minor = static_cast<unsigned>(std::stoul(minorStr));
+                    }
+                }
+                httpRequest->SetVersion(major, minor);
+
+                URIBuilder builder;
+                RequestTargetForm targetForm = RequestTargetForm::OriginForm;
+                switch(uri.m_form)
+                {
+                    case form_absolute:
+                    {
+                        const UriAbsoluteForm& abs = uri.m_absoluteURI;
+                        if(!abs.m_scheme.m_scheme.empty())
+                        {
+                            builder.SetScheme(abs.m_scheme.m_scheme);
+                        }
+                        if(!abs.m_heirPart.m_authority.m_host.m_host.empty())
+                        {
+                            builder.SetHost(abs.m_heirPart.m_authority.m_host.m_host);
+                        }
+                        if(abs.m_heirPart.m_authority.m_port.m_port != 0)
+                        {
+                            builder.SetPort(static_cast<int>(abs.m_heirPart.m_authority.m_port.m_port));
+                        }
+                        builder.SetPath(abs.m_heirPart.m_path);
+                        builder.SetQuery(abs.m_query.m_query);
+                        targetForm = RequestTargetForm::AbsoluteForm;
+                    }
+                    break;
+                    case form_authority:
+                    {
+                        const UriAuthorityForm& auth = uri.m_authorityURI;
+                        builder.SetHost(auth.m_host);
+                        if(auth.m_port != 0)
+                        {
+                            builder.SetPort(static_cast<int>(auth.m_port));
+                        }
+                        targetForm = RequestTargetForm::AuthorityForm;
+                    }
+                    break;
+                    case form_asterisk:
+                    {
+                        targetForm = RequestTargetForm::AsteriskForm;
+                    }
+                    break;
+                    default:
+                    {
+                        builder.SetPath(uri.GetPath());
+                        builder.SetQuery(uri.m_originURI.m_query.m_query);
+                        targetForm = RequestTargetForm::OriginForm;
+                    }
+                    break;
+                }
+
+                for(auto it = headerFields.rbegin(); it != headerFields.rend(); ++it)
+                {
+                    for(const std::string& fieldValue : it->second)
+                    {
+                        m_headers.emplace(it->first, fieldValue);
+                    }
+                }
+
+                httpRequest->SetURI(builder.Build());
+                httpRequest->SetTargetForm(targetForm);
+                httpRequest->SetHeaders(m_headers);
             }
             GetParser()->PushNode(node);
             log::debug("Parsed an HTTP request.");
@@ -98,11 +173,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     void request::Fail()
     {
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
 }}}}//qor::components::protocols::http

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/client/requestgenerator/requestgenerator.md
 
 #include "src/configuration/configuration.h"
 

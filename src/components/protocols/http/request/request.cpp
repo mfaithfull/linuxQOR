@@ -1,107 +1,73 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/request/request.md
 
 #include "src/configuration/configuration.h"
-#include <regex>
-#include <unordered_set>
+#include <cstddef>
+#include <string_view>
 #include "request.h"
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
     HTTPRequest::HTTPRequest()
+    : m_uri(URIBuilder().Build())
     {
         m_version.major = 1;
         m_version.minor = 1;
     }
 
-    std::string HTTPRequest::AppendQueryParams(const std::string &path, const qor::components::protocols::http::Params &params) 
+    Params HTTPRequest::ParseQuery() const
     {
-        std::string path_with_query = path;
-        thread_local const std::regex re("[^?]+\\?.*");
-        auto delm = std::regex_match(path, re) ? '&' : '?';
-        path_with_query += delm + qor::components::protocols::http::HTTPRequest::ParamsToQueryStr(params);
-        return path_with_query;
+        Params params;
+        const std::string& query = m_uri.GetQuery();
+        std::size_t pos = 0;
+        while(pos <= query.size())
+        {
+            std::size_t amp = query.find('&', pos);
+            std::string_view pair = query.substr(pos, amp == std::string::npos ? std::string::npos : amp - pos);
+            if(!pair.empty())
+            {
+                std::size_t eq = pair.find('=');
+                if(eq != std::string_view::npos)
+                {
+                    params.emplace(DecodeQueryComponent(std::string(pair.substr(0, eq))),
+                                   DecodeQueryComponent(std::string(pair.substr(eq + 1))));
+                }
+                else
+                {
+                    params.emplace(DecodeQueryComponent(std::string(pair)), std::string());
+                }
+            }
+            if(amp == std::string::npos)
+            {
+                break;
+            }
+            pos = amp + 1;
+        }
+        return params;
+    }
+
+    std::string HTTPRequest::AppendQueryParams(const std::string &path, const qor::components::protocols::http::Params &params)
+    {
+        if(params.empty())
+        {
+            return path;
+        }
+        const char delimiter = path.find('?') != std::string::npos ? '&' : '?';
+        return path + delimiter + ParamsToQueryStr(params);
     }
 
     std::string HTTPRequest::ParamsToQueryStr(const qor::components::protocols::http::Params &params)
     {
         std::string query;
 
-        for (auto it = params.begin(); it != params.end(); ++it) 
+        for (auto it = params.begin(); it != params.end(); ++it)
         {
             if (it != params.begin()) { query += "&"; }
-            query += qor::components::protocols::http::HTTPRequest::EncodeQueryComponent(it->first);
+            query += EncodeQueryComponent(it->first);
             query += "=";
-            query += qor::components::protocols::http::HTTPRequest::EncodeQueryComponent(it->second);
+            query += EncodeQueryComponent(it->second);
         }
         return query;
-    }
-
-    std::string HTTPRequest::EncodeQueryComponent(const std::string &component, bool space_as_plus) 
-    {
-        std::string result;
-        result.reserve(component.size() * 3);
-
-        for (size_t i = 0; i < component.size(); i++) 
-        {
-            auto c = static_cast<unsigned char>(component[i]);
-
-            // Unreserved characters per RFC 3986
-            if (std::isalnum(c) || c == '-' || c == '.' || c == '_' || c == '~') 
-            {
-                result += static_cast<char>(c);
-            }
-            // Space handling
-            else if (c == ' ') 
-            {
-                if (space_as_plus) 
-                {
-                    result += '+';
-                } 
-                else {
-                    result += "%20";
-                }
-            }
-            // Plus sign handling
-            else if (c == '+') 
-            {
-                if (space_as_plus) 
-                {
-                    result += "%2B";
-                } 
-                else 
-                {
-                    result += static_cast<char>(c);
-                }
-            }
-            // Query-safe sub-delimiters (excluding & and = which are query delimiters)
-            else if (c == '!' || c == '$' || c == '\'' || c == '(' || c == ')' || c == '*' || c == ',' || c == ';') 
-            {
-                result += static_cast<char>(c);
-            }
-            // Colon and @ are allowed in query
-            else if (c == ':' || c == '@') 
-            {
-                result += static_cast<char>(c);
-            }
-            // Forward slash is allowed in query values
-            else if (c == '/') 
-            {
-                result += static_cast<char>(c);
-            }
-            // Question mark is allowed in query values (after first ?)
-            else if (c == '?') 
-            {
-                result += static_cast<char>(c);
-            } 
-            else 
-            {
-                result += '%';
-                char hex[3];
-                snprintf(hex, sizeof(hex), "%02X", c);
-                result.append(hex, 2);
-            }
-        }
-        return result;
     }
 }}}} //qor::components::protocols::http

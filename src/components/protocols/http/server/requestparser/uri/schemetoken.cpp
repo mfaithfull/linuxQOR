@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/uri/schemetoken.md
 
 #include "src/configuration/configuration.h"
 
@@ -38,34 +39,48 @@ namespace qor { namespace components { namespace protocols { namespace http {
     void scheme::Emit()
     {
         log::debug("Emitting a scheme.");
+        std::vector<char> schemeChars;
         auto node = GetParser()->PopNode();
         while(node.IsNotNull() && node->GetToken() != m_token)
         {
             uint64_t token = node->GetToken();
-            auto f = httpRequestTokenNames.find((httpRequestToken)token);
-            std::string tokenName;
-            if(f != httpRequestTokenNames.end())
+
+            if(token == static_cast<uint64_t>(data::parser::eToken::Alpha) ||
+               token == static_cast<uint64_t>(data::parser::eToken::Char))
             {
-                tokenName = f->second;
+                auto charNode = node.AsRef<data::parser::CharNode>();
+                if(charNode.IsNotNull())
+                {
+                    schemeChars.push_back(charNode->GetValue());
+                }
             }
-            
-            log::debug(tokenName);
+            else if(token == static_cast<uint64_t>(data::parser::eToken::Digit))
+            {
+                auto digitNode = node.AsRef<data::parser::DigitNode>();
+                if(digitNode.IsNotNull())
+                {
+                    schemeChars.push_back(static_cast<char>(digitNode->GetValue() + '0'));
+                }
+            }
+
             node = GetParser()->PopNode();
         }
 
         if(node.IsNotNull())
         {
+            auto schemeNode = node.AsRef<SchemeNode>();
+            if(schemeNode.IsNotNull())
+            {
+                std::string schemeName(schemeChars.rbegin(), schemeChars.rend());
+                schemeNode->GetObject()->m_scheme = schemeName;
+            }
             GetParser()->PushNode(node);
         }
     }
 
     void scheme::Fail()
     {
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
     
 }}}}//qor::components::protocols::http

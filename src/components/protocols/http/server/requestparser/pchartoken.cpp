@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/pchartoken.md
 
 #include "src/configuration/configuration.h"
 
@@ -37,7 +38,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
     void pchar::Emit()
     {
         //log::debug("Emitting a pchar.");        
-        char c = '\0';
+        char c = static_cast<char>(m_result.first);
         auto node = GetParser()->PopNode();
         if(node.IsNotNull() && node->GetToken() != m_token)
         {
@@ -67,7 +68,11 @@ namespace qor { namespace components { namespace protocols { namespace http {
             }
             else if(token == static_cast<uint64_t>(httpRequestToken::sub_delims))
             {
-                c = 's';
+                auto subDelimsNode = node.AsRef<Sub_DelimsNode>();
+                if(subDelimsNode.IsNotNull())
+                {
+                    c = subDelimsNode->GetObject()->m_char;
+                }
             }
             else
             {
@@ -86,11 +91,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     void pchar::Fail()
     {
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
 }}}}//qor::components::protocols::http

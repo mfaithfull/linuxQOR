@@ -21,12 +21,100 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/targettoken.md
 
 #include "src/configuration/configuration.h"
+
+#include <cstddef>
 
 #include "targettoken.h"
 
 namespace qor { namespace components { namespace protocols { namespace http {
+
+    namespace {
+
+        bool IsAlpha(uint32_t c)
+        {
+            return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+        }
+
+        bool IsDigit(uint32_t c)
+        {
+            return c >= '0' && c <= '9';
+        }
+
+        bool IsSchemeChar(uint32_t c)
+        {
+            return IsAlpha(c) || IsDigit(c) || c == '+' || c == '-' || c == '.';
+        }
+
+        bool LooksLikeAbsoluteForm(const uint32_t* data, size_t count)
+        {
+            if(count < 4)
+            {
+                return false;
+            }
+
+            if(!IsAlpha(data[0]))
+            {
+                return false;
+            }
+
+            size_t i = 1;
+            while(i < count && IsSchemeChar(data[i]))
+            {
+                ++i;
+            }
+
+            if(i >= count || data[i] != ':')
+            {
+                return false;
+            }
+
+            return (i + 2) < count && data[i + 1] == '/' && data[i + 2] == '/';
+        }
+
+    }
+
+    int target::ChooseTarget()
+    {
+        auto context = static_cast<qor::pipeline::BufferContext<uint32_t>*>(GetContext());
+        uint32_t* data = nullptr;
+        size_t count = 64;
+
+        if(!context->GetItems(data, count))
+        {
+            return -1;
+        }
+
+        int choice = 2;
+        if(count > 0)
+        {
+            if(data[0] == '*')
+            {
+                choice = 3;
+            }
+            else if(data[0] == '/')
+            {
+                choice = 0;
+            }
+            else if(IsAlpha(data[0]) && count < 4)
+            {
+                choice = -1;
+            }
+            else if(LooksLikeAbsoluteForm(data, count))
+            {
+                choice = 1;
+            }
+            else
+            {
+                choice = 2;
+            }
+        }
+
+        context->ConsumeItems(0);
+        return choice;
+    }
 
     void target::Prepare()
     {
@@ -120,11 +208,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     void target::Fail()
     {
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
 }}}}//qor::components::protocols::http

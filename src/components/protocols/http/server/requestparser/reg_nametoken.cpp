@@ -21,11 +21,13 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/reg_nametoken.md
 
 #include "src/configuration/configuration.h"
 
 #include "src/components/data/parser/parser.h"
 #include "reg_nametoken.h"
+#include "nodes/unreservednode.h"
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
@@ -38,34 +40,39 @@ namespace qor { namespace components { namespace protocols { namespace http {
     void reg_name::Emit()
     {
         log::debug("Emitting a reg name.");        
+        std::vector<char> nameChars;
         auto node = GetParser()->PopNode();
         while(node.IsNotNull() && node->GetToken() != m_token)
         {
             uint64_t token = node->GetToken();
-            auto f = httpRequestTokenNames.find((httpRequestToken)token);
-            std::string tokenName;
-            if(f != httpRequestTokenNames.end())
+
+            if(token == static_cast<uint64_t>(httpRequestToken::unreserved))
             {
-                tokenName = f->second;
+                auto unreservedNode = node.AsRef<UnreservedNode>();
+                if(unreservedNode.IsNotNull())
+                {
+                    nameChars.push_back(unreservedNode->GetObject()->m_char);
+                }
             }
-            
-            log::debug(tokenName);
+
             node = GetParser()->PopNode();
         }
 
         if(node.IsNotNull())
         {
+            auto regNameNode = node.AsRef<RegNameNode>();
+            if(regNameNode.IsNotNull())
+            {
+                std::string name(nameChars.rbegin(), nameChars.rend());
+                regNameNode->GetObject()->m_name = name;
+            }
             GetParser()->PushNode(node);
         }
     }
 
     void reg_name::Fail()
     {
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
 }}}}//qor::components::protocols::http

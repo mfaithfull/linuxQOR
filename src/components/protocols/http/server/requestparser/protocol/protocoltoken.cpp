@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/protocol/protocoltoken.md
 
 #include "src/configuration/configuration.h"
 #include <string>
@@ -34,7 +35,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
             new_ref<protocol_name>(parser),
             new_ref<qor::data::parser::Optional>( parser,
                 new_ref<qor::data::parser::Sequence>( parser,
-                    new_ref<data::parser::Specific>(parser, '/'),
+                    new_ref<qor::data::parser::Specific<uint32_t>>(parser, '/'),
                     new_ref<protocol_version>(parser)
                     )
                 ),
@@ -104,11 +105,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     void protocol::Fail()
     {
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
 }}}}//qor::components::protocols::http

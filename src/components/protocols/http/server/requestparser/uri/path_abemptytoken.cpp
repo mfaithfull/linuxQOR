@@ -21,8 +21,13 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/uri/path_abemptytoken.md
 
 #include "src/configuration/configuration.h"
+
+#include <algorithm>
+#include <string>
+#include <vector>
 
 #include "path_abemptytoken.h"
 
@@ -37,34 +42,39 @@ namespace qor { namespace components { namespace protocols { namespace http {
     void path_abempty::Emit()
     {
         log::debug("Emitting a path_abempty.");
+        std::vector<std::string> segments;
         auto node = GetParser()->PopNode();
         while(node.IsNotNull() && node->GetToken() != m_token)
         {
             uint64_t token = node->GetToken();
-            auto f = httpRequestTokenNames.find((httpRequestToken)token);
-            std::string tokenName;
-            if(f != httpRequestTokenNames.end())
+
+            if(token == static_cast<uint64_t>(httpRequestToken::segment))
             {
-                tokenName = f->second;
+                auto segmentNode = node.AsRef<SegmentNode>();
+                if(segmentNode.IsNotNull())
+                {
+                    segments.push_back(segmentNode->GetObject()->m_segment);
+                }
             }
-            
-            log::debug(tokenName);
+
             node = GetParser()->PopNode();
         }
 
         if(node.IsNotNull())
         {
+            auto pathNode = node.AsRef<PathAbEmptyNode>();
+            if(pathNode.IsNotNull())
+            {
+                std::reverse(segments.begin(), segments.end());
+                pathNode->GetObject()->m_segments = segments;
+            }
             GetParser()->PushNode(node);
         }
     }
 
     void path_abempty::Fail()
     {
-        auto node = GetParser()->PopNode();
-        if(node.IsNotNull() && node->GetToken() != m_token)
-        {
-            GetParser()->PushNode(node);
-        }
+        UnwindNodes();
     }
 
 }}}}//qor::components::protocols::http

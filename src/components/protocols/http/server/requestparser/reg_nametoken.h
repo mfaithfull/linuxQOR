@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/components/protocols/http/server/requestparser/reg_nametoken.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_REG_NAMETOKEN
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTPARSER_REG_NAMETOKEN
@@ -38,10 +39,10 @@
 namespace qor { namespace components { namespace protocols { namespace http {
 
     //reg-name      = *( unreserved / pct-encoded / sub-delims )
-    class qor_pp_module_interface(QOR_HTTP) reg_name : public data::parser::ZeroOrMore
+    class qor_pp_module_interface(QOR_HTTP) reg_name : public data::parser::OneOrMore
     {
     public: reg_name(data::Parser* parser) :
-                data::parser::ZeroOrMore(parser,
+                data::parser::OneOrMore(parser,
                     new_ref<data::parser::AnyOneOfSet>(parser,
                         new std::vector<ref_of<ParserState>::type>({{
                             new_ref<unreserved>(parser),
