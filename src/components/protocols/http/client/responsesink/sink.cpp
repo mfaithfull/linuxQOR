@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/client/responsesink/sink.md
 
 #include "src/configuration/configuration.h"
 #include "sink.h"
@@ -10,7 +11,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     HTTPSink::HTTPSink() : m_context(new_ref<pipeline::BufferContext<uint32_t>>(nullptr))
     {
-        m_parser.SetInitialStep(new_ref<response::Initial>(&m_parser));
+        m_parser.SetInitialStep(new_ref<response>(&m_parser));
     }
 
     ref_of<HTTPResponse>::type HTTPSink::GetResponse()
@@ -81,7 +82,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
         m_parser.Parse();
         if(m_parser.IsComplete())
         {
-            auto responseNode = m_parser.PopNode().template AsRef<response::ResponseNode>();
+            auto responseNode = m_parser.PopNode().template AsRef<ResponseNode>();
             m_response = responseNode->GetObject();
         }
         return m_context->GetPosition();

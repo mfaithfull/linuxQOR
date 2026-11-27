@@ -1,47 +1,32 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/client/responseparser/responsetoken.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSETOKEN
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSETOKEN
 
 #include "src/components/data/parser/state.h"
 #include "src/components/data/parser/states/rfc5234.h"
-#include "tokendefs.h"
 #include "src/components/data/parser/states/oneormore.h"
 #include "src/components/data/parser/nodes/char.h"
-#include "request_linetoken.h"
-#include "field_linetoken.h"
+#include "tokendefs.h"
+#include "status_linetoken.h"
+#include "../../server/requestparser/field/field_linetoken.h"
 
-namespace qor { namespace components { namespace protocols { namespace http { namespace response {
+namespace qor { namespace components { namespace protocols { namespace http {
 
-    class qor_pp_module_interface(QOR_HTTP) Initial : public qor::data::parser::Sequence
+    //response = status-line *( field-line CRLF ) CRLF
+    class qor_pp_module_interface(QOR_HTTP) response : public data::parser::Sequence
     {
-    public: initial(qor::data::Parser* parser) :
-                qor::data::parser::Sequence( parser,
-                    new_ref<status_line>(parser),
-                    new_ref<qor::data::parser::Sequence>( parser,
-                        new_ref<qor::data::parser::ZeroOrMore>( parser,
-                            new_ref<field_line>(parser)
-                        ),
-                        new_ref<qor::data::parser::CRLF>(parser)
-                    ),
-                    static_cast<uint64_t>(httpResponseToken::response))
-            {}
-
-        virtual ~initial() = default;
-
+    public:
+        response(data::Parser* parser);
+        virtual ~response();
         virtual void Prepare();
         virtual void Emit();
-        virtual void Fail()
-        {
-            auto node = GetParser()->PopNode();
-            if(node.IsNotNull() && node->GetToken() != m_token)
-            {
-                GetParser()->PushNode(node);
-            }
-        }
+        virtual void Fail();
+
     };
-    
-}}}}}//qor::components::protocols::http::response
+
+}}}}//qor::components::protocols::http
 
 #endif//QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSETOKEN

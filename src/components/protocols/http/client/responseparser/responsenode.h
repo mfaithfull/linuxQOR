@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/client/responseparser/responsenode.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSENODE
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSENODE
@@ -8,10 +9,10 @@
 #include "src/qor/essentials/current/currentthread.h"
 #include "src/qor/memory/reference/newref.h"
 #include "src/components/data/parser/parser.h"
-#include "responseparser.h"
+#include "tokendefs.h"
 #include "../../response/response.h"
 
-namespace qor { namespace components { namespace protocols { namespace http { namespace response {
+namespace qor { namespace components { namespace protocols { namespace http {
 
     class ResponseNode : public data::parser::NodeAdapter<HTTPResponse>
     {
@@ -29,6 +30,6 @@ namespace qor { namespace components { namespace protocols { namespace http { na
 
     };
 
-}}}}}//qor::components::protocols::http::response
+}}}}//qor::components::protocols::http
 
 #endif//QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSENODE

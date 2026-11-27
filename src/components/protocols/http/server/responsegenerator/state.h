@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/server/responsegenerator/state.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSEGENERATOR_STATE
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSEGENERATOR_STATE
@@ -160,8 +161,11 @@ namespace qor { namespace components { namespace protocols { namespace http { na
                 m_EnteredAtLeastOnce = true;
                 auto gen = GetGenerator();
                 auto response = gen->GetResponse();
-                unsigned int code = response->GetStatus();
-                std::string phrase = HTTPProtocol::GetReasonPhrase(code);
+                std::string phrase = response->GetReasonPhrase();
+                if(phrase.empty())
+                {
+                    phrase = HTTPProtocol::GetReasonPhrase(response->GetStatus());
+                }
                 Workflow()->SetState(new_ref<String>(gen, phrase));
             };
 
@@ -444,14 +448,11 @@ namespace qor { namespace components { namespace protocols { namespace http { na
         virtual ~GenerateResponse() = default;
     };
 
-/*
-Response      = Status-Line
-                       *(( general-header
-                        | response-header
-                        | entity-header ) CRLF)
-                       CRLF
-                       [ message-body ]
-*/
+//RFC 9110 section 6.1
+//http-response  = HTTP-version SP status-code SP [ reason-phrase ] CRLF
+//                 *( field-line CRLF )
+//                 CRLF
+//                 [ content ]
 
 }}}}}//qor::components::protocols::http::response
 
