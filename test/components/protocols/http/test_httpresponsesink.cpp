@@ -150,6 +150,50 @@ qor_pp_test_suite_case(HTTPResponseSinkSuite, nullResponseOnTruncatedStream)
     qor_pp_assert_that(response.IsNull()).isTrue();
 }
 
+qor_pp_test_suite_case(HTTPResponseSinkSuite, resetReArmsForSecondResponse)
+{
+    pipeline::PODBuffer<byte> pipe(8192);
+    HTTPSink sink;
+    sink.SetBuffer(&pipe);
+
+    TestSource sourceA("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi");
+    sourceA.SetBuffer(&pipe);
+    sourceA.SetSink(&sink);
+    sink.SetSource(&sourceA);
+
+    for(int guard = 0; guard < 1000 && !sink.IsComplete(); ++guard)
+    {
+        size_t unitsWritten = 0;
+        sink.Write(unitsWritten, 64);
+    }
+    qor_pp_assert_that(sink.IsComplete()).isTrue();
+    auto first = sink.GetResponse();
+    qor_pp_assert_that(first.IsNotNull()).isTrue();
+    if(first.IsNull()) return;
+    qor_pp_assert_that(first->GetStatus() == 200).isTrue();
+    qor_pp_assert_that(first->GetBody() == "hi").isTrue();
+
+    sink.Reset();
+    qor_pp_assert_that(!sink.IsComplete()).isTrue();
+
+    TestSource sourceB("HTTP/1.1 201 Created\r\nContent-Length: 0\r\n\r\n");
+    sourceB.SetBuffer(&pipe);
+    sourceB.SetSink(&sink);
+    sink.SetSource(&sourceB);
+
+    for(int guard = 0; guard < 1000 && !sink.IsComplete(); ++guard)
+    {
+        size_t unitsWritten = 0;
+        sink.Write(unitsWritten, 64);
+    }
+    qor_pp_assert_that(sink.IsComplete()).isTrue();
+    auto second = sink.GetResponse();
+    qor_pp_assert_that(second.IsNotNull()).isTrue();
+    if(second.IsNull()) return;
+    qor_pp_assert_that(second->GetStatus() == 201).isTrue();
+    qor_pp_assert_that(second->GetBody().empty()).isTrue();
+}
+
 int main(int argc, const char** argv, char** env)
 {
 	return AppBuilder().Build<Application>("Test HTTP Response Sink")(qor_unlocked).SetRole<app::Role>().

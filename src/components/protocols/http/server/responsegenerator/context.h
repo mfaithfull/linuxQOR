@@ -10,7 +10,7 @@
 #include "src/qor/memory/reference/newref.h"
 #include "src/framework/data/pipeline/pipeline.h"
 
-namespace qor { namespace components { namespace protocols { namespace http { namespace response {
+namespace qor { namespace components { namespace protocols { namespace http { namespace responsegenerator {
 
     class qor_pp_module_interface(QOR_HTTP) Context
     {
@@ -57,6 +57,6 @@ namespace qor { namespace components { namespace protocols { namespace http { na
 
     };
 
-}}}}}//qor::components::protocols::http::response
+}}}}}//qor::components::protocols::http::responsegenerator
 
 #endif //QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSEGENERATORCONTEXT

@@ -1,6 +1,6 @@
 # responsegenerator/context
 
-`qor::components::protocols::http::response::Context` is the output space an
+`qor::components::protocols::http::responsegenerator::Context` is the output space an
 `HTTPResponseGenerator` writes into: a caller-owned byte buffer plus a write
 position.
 

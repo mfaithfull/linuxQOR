@@ -47,8 +47,8 @@ public:
 static std::string GenerateResponse(const ref_of<HTTPResponse>::type& resp, size_t bufferSize)
 {
     std::string output;
-    auto context = new_ref<response::Context>();
-    auto generator = new_ref<response::HTTPResponseGenerator>(context);
+    auto context = new_ref<responsegenerator::Context>();
+    auto generator = new_ref<responsegenerator::HTTPResponseGenerator>(context);
     generator->SetResponse(resp);
     std::vector<byte> buffer(bufferSize);
     do
@@ -277,8 +277,8 @@ qor_pp_test_suite_case(HTTPResponseGenSuite, refusesResponseWithoutStatus)
 {
     ResolveSerious seriousHandler;
     auto resp = new_ref<HTTPResponse>();
-    auto context = new_ref<response::Context>();
-    auto generator = new_ref<response::HTTPResponseGenerator>(context);
+    auto context = new_ref<responsegenerator::Context>();
+    auto generator = new_ref<responsegenerator::HTTPResponseGenerator>(context);
     generator->SetResponse(resp);
     std::vector<byte> buffer(4096);
     context->SetSpace(buffer.data(), buffer.size());

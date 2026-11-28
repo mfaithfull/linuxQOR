@@ -49,6 +49,7 @@ namespace qor{ namespace io{ namespace network { namespace components{
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual int32_t GetSockName(qor::io::network::Address& Address);
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual int32_t GetSockOpt(int32_t iLevel, int32_t iOptName, char* pOptVal, int32_t* pOptLen);
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual int32_t SetSockOpt(int32_t iLevel, int32_t iOptName, const char* pOptVal, int32_t iOptLen);
+        qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual bool SetRecvTimeout(time_t readTimeoutSec, time_t readTimeoutuSec);
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual int32_t Receive(char* buf, int32_t len, int32_t flags);
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual task<int32_t> AsyncReceive(const async::Interface& ioContext, char* pBuffer, int32_t iLen);
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual int32_t ReceiveFrom(char* Buffer, int32_t iLen, int32_t iFlags, qor::io::network::Address& From);

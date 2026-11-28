@@ -27,6 +27,9 @@ namespace qor { namespace components { namespace protocols { namespace http {
         virtual pipeline::FlowState Write(size_t& unitsWritten, size_t unitsToWrite = 1) override;
         ref_of<HTTPResponse>::type GetResponse();
         bool IsComplete() const;
+        bool IsInError();
+        //Re-arm for the next response on a kept-alive connection (D65).
+        void Reset();
 
     protected:
 
@@ -35,12 +38,16 @@ namespace qor { namespace components { namespace protocols { namespace http {
     private:
 
         void ExtractResponse();
+        //Derive the response's persistence from the parsed version and
+        //Connection header so the facade can act on response->KeepAlive().
+        void ApplyKeepAlive();
 
         pipeline::PODBuffer<uint32_t> m_codeBuffer;
         data::parser::CodePointContext m_context;
         data::Parser m_parser;
         ref_of<HTTPResponse>::type m_response;
         bool m_parseDone{false};
+        bool m_haveResponse{false};
     };
 
 }}}}//qor::components::protocols::http

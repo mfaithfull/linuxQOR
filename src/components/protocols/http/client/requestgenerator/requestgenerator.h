@@ -43,6 +43,10 @@ namespace qor { namespace components { namespace protocols { namespace http {
             m_request = request;
         }
 
+        //Re-arm the state machine for a fresh request on a reused generator
+        //a kept-alive connection sends several requests through one source.
+        void Reset();
+
     private:
 
         ref_of<Context>::type m_context;

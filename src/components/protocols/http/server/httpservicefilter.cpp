@@ -181,7 +181,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
         byte* space = m_sinkBuffer.WriteRequest(writeCount);
         if(space != nullptr && writeCount > 0)
         {
-            response::HTTPResponseGenerator responseGenerator(new_ref<response::Context>(space, writeCount));
+            responsegenerator::HTTPResponseGenerator responseGenerator(new_ref<responsegenerator::Context>(space, writeCount));
             responseGenerator.SetResponse(response);
             responseGenerator.Run();
             size_t written = responseGenerator.GetContext()->GetPosition();

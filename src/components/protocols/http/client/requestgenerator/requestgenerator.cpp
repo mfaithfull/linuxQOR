@@ -19,6 +19,17 @@ namespace qor { namespace components { namespace protocols { namespace http {
         SetInitialState(new_ref<RequestGenInitial>(this));
     }
 
+    void HTTPRequestGenerator::Reset()
+    {
+        m_complete = false;
+        m_result = 0;
+        m_StateStack = std::stack< ref_of<workflow::State>::type >();
+        if(m_initialState.IsNotNull())
+        {
+            m_StateStack.push(m_initialState.Clone());
+        }
+    }
+
     int HTTPRequestGenerator::Run()
     {
         if(m_complete)

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/io/pipeline/connectors/socketconnector/socketconnector.md
 
 #include "src/configuration/configuration.h"
 
@@ -230,6 +231,11 @@ namespace qor{ namespace io { namespace network{ namespace components{
     int32_t SocketConnector::SetSockOpt(int32_t iLevel, int32_t iOptName, const char* pOptVal, int32_t iOptLen)
     {
         return m_Socket->SetSockOpt(iLevel, iOptName, pOptVal, iOptLen);
+    }
+
+    bool SocketConnector::SetRecvTimeout(time_t readTimeoutSec, time_t readTimeoutuSec)
+    {
+        return !m_Socket.IsNull() && m_Socket->SetRecvTimeout(readTimeoutSec, readTimeoutuSec);
     }
 
     int32_t SocketConnector::Receive(char* buf, int32_t len, int32_t flags)

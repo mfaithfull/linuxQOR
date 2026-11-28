@@ -26,6 +26,10 @@ into an octet stream written into the generator `Context`'s output space.
   the stream resumes exactly where it stopped. Once the message is complete,
   `Run` is idempotent: a further call reports completion and returns 0
   without re-running the (now empty) state stack.
+- `Reset` re-arms the generator for a fresh request: it clears the complete
+  flag and result, discards the state stack and re-pushes a clone of the
+  initial state. `HTTPSource::SetRequest` calls it so one source can frame
+  successive requests on a kept-alive connection.
 - The generator assumes the `HTTPRequest` it is given outlives the run and
   that its method, target and field values are already valid tokens for the
   grammar; it does not validate them.

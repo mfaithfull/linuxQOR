@@ -12,7 +12,7 @@
 #include "src/qor/flyers/error/error.h"
 #include "src/qor/flyers/log/imperative.h"
 
-namespace qor { namespace components { namespace protocols { namespace http { namespace response {
+namespace qor { namespace components { namespace protocols { namespace http { namespace responsegenerator {
 
     HTTPResponseGenerator::HTTPResponseGenerator(ref_of<Context>::type context) : Workflow(), m_context(context)
     {
@@ -77,4 +77,4 @@ namespace qor { namespace components { namespace protocols { namespace http { na
         return m_result;
     }
 
-}}}}}//qor::components::protocols::http::response
+}}}}}//qor::components::protocols::http::responsegenerator

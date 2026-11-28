@@ -215,20 +215,16 @@ namespace qor{ namespace io{ namespace network{ namespace win{
 
     bool Socket::SetRecvTimeout(time_t readTimeoutSec, time_t readTimeoutuSec)
     {
-        timeval timeout;
-        timeout.tv_sec = static_cast<long>(readTimeoutSec);
-        timeout.tv_usec = static_cast<decltype(timeout.tv_usec)>(readTimeoutuSec);
-
-        return SetSockOpt(SOL_SOCKET, SO_RCVTIMEO, (const char*)&timeout, sizeof(timeout)) == 0;
+        //Windows SO_RCVTIMEO/SO_SNDTIMEO take a DWORD of milliseconds, not
+        //the BSD timeval the Linux twin passes.
+        DWORD timeoutMs = static_cast<DWORD>(readTimeoutSec * 1000 + readTimeoutuSec / 1000);
+        return SetSockOpt(SOL_SOCKET, SO_RCVTIMEO, (const char*)&timeoutMs, sizeof(timeoutMs)) == 0;
     }
 
     bool Socket::SetSendTimeout(time_t writeTimeoutSec, time_t writeTimeoutuSec)
     {
-        timeval timeout;
-        timeout.tv_sec = static_cast<long>(writeTimeoutSec);
-        timeout.tv_usec = static_cast<decltype(timeout.tv_usec)>(writeTimeoutuSec);
-
-        return SetSockOpt(SOL_SOCKET, SO_SNDTIMEO, (const char*)&timeout, sizeof(timeout)) == 0;
+        DWORD timeoutMs = static_cast<DWORD>(writeTimeoutSec * 1000 + writeTimeoutuSec / 1000);
+        return SetSockOpt(SOL_SOCKET, SO_SNDTIMEO, (const char*)&timeoutMs, sizeof(timeoutMs)) == 0;
     }
 
     bool Socket::SetTCPNoDelay(bool nodelay)

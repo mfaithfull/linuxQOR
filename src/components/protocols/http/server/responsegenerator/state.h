@@ -18,7 +18,7 @@
 #include "context.h"
 #include "responsegenerator.h"
 
-namespace qor { namespace components { namespace protocols { namespace http { namespace response {
+namespace qor { namespace components { namespace protocols { namespace http { namespace responsegenerator {
 
     class qor_pp_module_interface(QOR_HTTP) ResponseGenState : public qor::workflow::State
     {
@@ -649,6 +649,6 @@ namespace qor { namespace components { namespace protocols { namespace http { na
         inline virtual ~ResponseGenInitial() = default;
     };
 
-}}}}}//qor::components::protocols::http::response
+}}}}}//qor::components::protocols::http::responsegenerator
 
 #endif//QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSEGENERATOR_STATE

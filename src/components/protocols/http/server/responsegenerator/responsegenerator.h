@@ -12,7 +12,7 @@
 #include "../../response/response.h"
 #include "context.h"
 
-namespace qor { namespace components { namespace protocols { namespace http { namespace response {
+namespace qor { namespace components { namespace protocols { namespace http { namespace responsegenerator {
 
     class qor_pp_module_interface(QOR_HTTP) HTTPResponseGenerator : public Workflow
     {
@@ -49,6 +49,6 @@ namespace qor { namespace components { namespace protocols { namespace http { na
         ref_of<HTTPResponse>::type m_response;
     };
 
-}}}}}//qor::components::protocols::http::response
+}}}}}//qor::components::protocols::http::responsegenerator
 
 #endif//QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_RESPONSEGENERATOR
