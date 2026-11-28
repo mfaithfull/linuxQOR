@@ -30,7 +30,7 @@ server/requestparser/protocol/protocoltoken.cpp
 server/requestparser/uri/querytoken.cpp
 server/requestparser/reg_nametoken.cpp
 server/requestparser/request_linetoken.cpp
-server/requestparser/bodytoken.cpp
+server/requestparser/request_bodytoken.cpp
 server/requestparser/requesttoken.cpp
 server/requestparser/uri/schemetoken.cpp
 server/requestparser/uri/segment_nztoken.cpp

@@ -21,7 +21,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
     class qor_pp_module_interface(QOR_HTTP) requestbody : public data::parser::ParserState
     {
     public:
-        requestbody(data::Parser* parser);
+        requestbody(qor::data::Parser* parser);
         virtual ~requestbody();
         virtual void Prepare();
         virtual void Emit();

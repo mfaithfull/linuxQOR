@@ -1,6 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
-// doc: docs/src/components/protocols/http/server/requestparser/bodytoken.md
+// doc: docs/src/components/protocols/http/server/requestparser/request_bodytoken.md
 
 #include "src/configuration/configuration.h"
 #include "src/components/data/parser/parser.h"
@@ -19,7 +19,7 @@ using namespace qor::data::parser;
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
-    requestbody::requestbody(data::Parser* parser) : ParserState(parser, static_cast<uint64_t>(httpRequestToken::body))
+    requestbody::requestbody(qor::data::Parser* parser) : ParserState(parser, static_cast<uint64_t>(httpRequestToken::body))
     {
         Enter = [this]()
         {
