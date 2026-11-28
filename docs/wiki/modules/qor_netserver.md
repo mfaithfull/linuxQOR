@@ -4,30 +4,33 @@ PageType: module
 Title: "qor_netserver"
 Target: qor_netserver
 Status: current
-LastVerified: 2026-11-27
+LastVerified: 2026-11-28
 Claims: 16
-Summary: "The group's only configured lib with a green judge: a three-state bind/listen/accept Workflow that posts each accepted client to a ThreadPool running its own three-state session pipeline, matching its unusually long purposes row almost claim for claim - behind a link line of 14 libraries the graph shows as 2, and behind two NDEBUG guards that hold since c9efd9c434, making their bookkeeping Debug-only."
+Summary: "The group's only configured lib with a build judge: a three-state bind/listen/accept Workflow posts each accepted client to a ThreadPool running a three-state session pipeline with idle timeout, keep-alive policy, and a request limit - behind a link line of 14 libraries the graph shows as 2, and behind two NDEBUG guards that hold since c9efd9c434, making their bookkeeping Debug-only."
 Sources:
   - hook-c9efd9c434-qor_netserver
   - hook-f189974cf6-qor_netserver
+  - hook-65e93f9749-qor_netserver
 Anchors:
   - { kind: in-tree, path: src/components/io/network/server, symbol: qor_netserver, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/io/network/server/CMakeLists.txt, symbol: qor_netserver, verified: 2026-11-19 }
   - { kind: in-tree, path: src/components/io/network/server/CMakeLists.txt, anchor: commit:c9efd9c434fafe19034ed0741d1670865adc0791, verified: 2026-11-19 }
   - { kind: in-tree, path: src/components/io/network/server/CMakeLists.txt, anchor: commit:f189974cf6ccb4a829466cff7c1f9791ffa99591, verified: 2026-11-27 }
   - { kind: in-tree, path: src/components/io/network/server/netserver.h, symbol: NetworkServer, verified: 2026-11-18 }
-  - { kind: in-tree, path: src/components/io/network/server/netsession.h, symbol: NetworkSession, verified: 2026-11-27 }
-  - { kind: in-tree, path: src/components/io/network/server/sessionpipeline.h, symbol: SessionPipeline, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/components/io/network/server/netsession.h, symbol: NetworkSession, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/components/io/network/server/sessionpipeline.h, symbol: SessionPipeline, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/components/io/network/server/sessionpipeline.h, symbol: KeepAlive, verified: 2026-11-28 }
   - { kind: in-tree, path: examples/intermediate/server/CMakeLists.txt, symbol: qor_netserver, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/components/io/network/server/CMakeLists.txt, anchor: commit:65e93f974915d54547becd3c9eb539a71f9a9b64, verified: 2026-11-28 }
 Judges:
   - cmake --build cmakebuild --target qor_netserver --parallel 8
 ---
 
 # qor_netserver
 
-The configured sibling of the clients ghosts: both `TUs` compile fresh on 27
-Nov 2026 (exit 0, 4 warnings) into a 1,239,552-byte dll stamped 21:07, newer
-than every folder file (newest, `netsession.h`, 27 Nov 2026).
+The configured sibling of the clients ghosts: the judge command is
+`cmake --build cmakebuild --target qor_netserver --parallel 8`, and the folder
+is 6 files, 402 physical lines.
 `FEATURES.md:67` carries it "Stable - Network Server Module, Plug in a
 protocol to use it." and `docs/agent/purposes.md:84` makes the group's longest
 claim: "production-ready: Thread Pool + Async IO + Workflows,
@@ -71,22 +74,27 @@ protocol-agnostic, per-connection logging; serves Echo Protocol on a port".
   `defaultLogHandler.WriteToStandardOutput()` (`:126`); the same file's comment carries "porotocol
   transfered" (`:111`).
 - The per-client session is header-only: `NetworkSession : public Workflow`
-  with `connected`/`running`/`disconnect` states (`netsession.h:23,82-84`),
-  all wiring in the constructor's lambdas - `connected` grabs its own async
-  session and a `SessionPipeline` (`:39-40`), `running` pumps once and
-  falls to `disconnect` when `!unitsPumped || IsFailure(flowState)`
-  (`:47-52`), `disconnect` shuts the socket `ShutdownReadWrite` and
-  completes (`:63-64`); the class is instantiated and run in the pool task
-  (`netserver.cpp:137`), its result marked maybe_unused.
+   with `connected`/`running`/`disconnect` states (`netsession.h:24,29-31`),
+   all wiring in the constructor's lambdas - `connected` grabs its own async
+   session, sets the socket receive timeout to `idleReadTimeoutSeconds`, and
+   creates a `SessionPipeline` (`:40-44`); `running` pumps one exchange with
+   `PumpSome`, disconnects on zero progress or failure, otherwise counts the
+   handled request and disconnects when `!m_pipeline->KeepAlive()` or
+   `m_requestsHandled >= maxRequestsPerConnection` (`:48-69`); `disconnect`
+   shuts the socket `ShutdownReadWrite` and completes (`:71-78`). The policy
+   constants are 100 requests and 30 idle seconds (`:95-96`), and the class is
+   instantiated and run in the pool task (`netserver.cpp:137`), its result
+   marked maybe_unused.
 - Every session exits as success: `disconnect->Enter` calls
   `SetComplete(EXIT_SUCCESS)` unconditionally (`netsession.h:64`) - a
   connection that failed mid-pump completes the session workflow with 0.
-- `SessionPipeline` (`sessionpipeline.h:17`) is a push-mode pipeline
-  (`:28`) whose one protocol filter object serves as both write buffer
-  (source side, `:32`) and read buffer (sink side, `:36`), source and sink
-  cross-wired (`:39-40`), over a member `SocketConnector` whose `Connect()`
-  carries the honest comment "In practice this is noop as we are passed an
-  already connected socket" (`:42-43`).
+- `SessionPipeline` (`sessionpipeline.h:18`) is a push-mode pipeline
+   (`:29`) whose one protocol filter object serves as both write buffer
+   (source side, `:33`) and read buffer (sink side, `:37`), source and sink
+   cross-wired (`:40-41`), over a member `SocketConnector` whose `Connect()`
+   carries the honest comment "In practice this is noop as we are passed an
+   already connected socket" (`:43-44`); `KeepAlive()` forwards the protocol
+   filter's persistence decision to the session (`:52-57`).
 - The pool-thread identity dance is debug bookkeeping: `ServeClient` renames
   the worker to the client fd, and `NetworkSession`'s destructor renames it
   back to "pool" before it is returned (`netsession.h:75`) - thread naming
@@ -104,10 +112,10 @@ protocol-agnostic, per-connection logging; serves Echo Protocol on a port".
 - All six files carry the 2-line SPDX BSL-1.0 header ("2008 - Present") -
   unlike the clients folders next door; the 15-line bootstrap names "Querysoft
   Open Runtime: Network Server Module" (`qor_netserver.cpp:12`).
-- Folder: 6 files, 376 physical lines - declared TUs 155 (bootstrap 15 +
-  `netserver.cpp` 140), header-only classes 206 (`netserver.h` 47,
-  `netsession.h` 95, `sessionpipeline.h` 64), the latter two included by
-  `netserver.cpp` and named by no other TU.
+- Folder: 6 files, 402 physical lines - declared TUs 155 (bootstrap 15 +
+   `netserver.cpp` 140), header-only classes 232 (`netserver.h` 47,
+   `netsession.h` 113, `sessionpipeline.h` 72), the latter two included by
+   `netserver.cpp` and named by no other TU.
 
 ## Failure modes
 

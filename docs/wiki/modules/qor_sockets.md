@@ -4,16 +4,20 @@ PageType: module
 Title: "qor_sockets"
 Target: qor_sockets
 Status: current
-LastVerified: 2026-11-17
-Claims: 9
-Summary: "Socket subsystem over registered OS twins; four of ten .cpp built, CreateSocket answers null, and the linker-pull hook it declares is defined only by those twins."
+LastVerified: 2026-11-28
+Claims: 10
+Summary: "Socket subsystem over registered OS twins; four of ten .cpp built, CreateSocket answers null, SetRecvTimeout is a portable stub, and the linker-pull hook it declares is defined only by those twins."
 Anchors:
   - { kind: in-tree, path: src/framework/io/network, symbol: qor_sockets, verified: 2026-11-17 }
   - { kind: in-tree, path: src/framework/io/network/CMakeLists.txt, symbol: qor_sockets, verified: 2026-11-17 }
   - { kind: in-tree, path: src/framework/io/network/sockets.cpp, symbol: Sockets, verified: 2026-11-17 }
   - { kind: in-tree, path: src/framework/io/network/sockets.h, symbol: ImplementsSockets, verified: 2026-11-17 }
-  - { kind: in-tree, path: src/framework/io/network/socket.h, symbol: Socket, verified: 2026-11-17 }
+  - { kind: in-tree, path: src/framework/io/network/socket.h, symbol: Socket, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/framework/io/network/socket.h, symbol: SetRecvTimeout, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/framework/io/network/CMakeLists.txt, anchor: commit:65e93f974915d54547becd3c9eb539a71f9a9b64, verified: 2026-11-28 }
   - { kind: in-tree, path: src/platform/os/windows/io/network/winqor_sockets.cpp, symbol: regSockets, verified: 2026-11-17 }
+Sources:
+  - hook-65e93f9749-qor_sockets
 Judges:
   - cmake --build cmakebuild --target qor_sockets --parallel 8
 ---
@@ -52,6 +56,10 @@ Judges:
   and `src/framework/io/async/interface.h:12`) - defined empty under MSVC
   (`src/configuration/configuration.h:43`) - so under the judge's own compiler its export direction
   rests entirely on the 31 per-member markers.
+- `Socket` now declares a receive-timeout seam: `SetRecvTimeout(time_t, time_t)`
+   (`socket.h:59-61`) is virtual and the portable base returns false
+   (`socket.cpp:203-207`), leaving the timed read to the OS twin that can make a
+   timeout look like a closed socket.
 - QORTest is its only test consumer (`platform/test_network.cpp` in `test/CMakeLists.txt:69`), and a
   provider twin is always linked with it - `linqor_sockets` (L94) on Linux, `winqor_sockets` (L106) on
   Windows. Line 51 stores `qor::ImplementsSockets()` in a global `bool requiresSockets` that is never

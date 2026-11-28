@@ -4,9 +4,9 @@ PageType: module
 Title: "qor_pipeline"
 Target: qor_pipeline
 Status: current
-LastVerified: 2026-11-24
-Claims: 13
-Summary: "Sink/Source data pipeline whose Pipeline is itself a Filter; widest gate-token surface in the tree and an Element copy path that reads an uninitialised pointer."
+LastVerified: 2026-11-28
+Claims: 14
+Summary: "Sink/Source data pipeline whose Pipeline is itself a Filter; widest gate-token surface in the tree, an InlineFilter keep-alive hook, and an Element copy path that reads an uninitialised pointer."
 Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline, symbol: qor_pipeline, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, symbol: qor_pipeline, verified: 2026-11-16 }
@@ -26,12 +26,15 @@ Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline/pipeline.cpp, symbol: Pipeline::PumpAll, verified: 2026-11-21 }
   - { kind: in-tree, path: src/framework/data/pipeline/flow.h, symbol: FlowState, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/data/pipeline/filter.h, symbol: Filter, verified: 2026-11-19 }
+  - { kind: in-tree, path: src/framework/data/pipeline/inlinefilter.h, symbol: KeepAlive, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:65e93f974915d54547becd3c9eb539a71f9a9b64, verified: 2026-11-28 }
 Sources:
   - hook-b9c723de0c-qor_pipeline
   - hook-5fbd42562c-qor_pipeline
   - hook-07a6485b94-qor_pipeline
   - hook-fe85cade0b-qor_pipeline
   - hook-e16928a6d2-qor_pipeline
+  - hook-65e93f9749-qor_pipeline
 Judges:
   - cmake --build cmakebuild --target qor_pipeline --parallel 8
 ---
@@ -76,10 +79,13 @@ sink.cpp filter.cpp pipeline.cpp plug.cpp iosink.cpp copyfilter.cpp` - at versio
   itself is copy-deleted (`Pipeline( const Pipeline& src ) = delete`,
   `src/framework/data/pipeline/pipeline.h`) while the `Element` below it is not - see Failure modes.
 - `InlineFilter` (a `Buffer` pair that behaves as one buffer, `src/framework/data/pipeline/inlinefilter.h`)
-  treats all three buffers as one state: the `Reset(size_t)` override calls `Buffer::Reset` and
-  then `m_sourceBuffer.Reset` and `m_sinkBuffer.Reset` (`inlinefilter.h:97-102`, added at
-  `commit:07a6485b94`), and the `SetEOS` override below it sets the flag on the base and both
-  members (`:104-109`).
+   treats all three buffers as one state: the `Reset(size_t)` override calls `Buffer::Reset` and
+   then `m_sourceBuffer.Reset` and `m_sinkBuffer.Reset` (`inlinefilter.h:98-103`, added at
+   `commit:07a6485b94`), and the `SetEOS` override below it sets the flag on the base and both
+   members (`:105-110`).
+- `InlineFilter` carries the connection policy hook: `KeepAlive()` (`inlinefilter.h:112-118`)
+   defaults to true for protocols with no connection semantics, and a protocol filter overrides it
+   when the last handled request decides whether the socket stays open.
 - The buffer can now be read without draining it. `Buffer::UnreadCount` and `Buffer::GetItems`
   (`src/framework/data/pipeline/buffer.cpp:147-162`, declared `buffer.h:41-46`) clamp the
   requested count by the unread total and open the read reservation through `ReadRequest`;
