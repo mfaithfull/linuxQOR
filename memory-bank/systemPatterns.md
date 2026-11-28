@@ -50,6 +50,10 @@ A pipeline element is usually its own shared library. A filter derives from `qor
 - `Reset()` must clear recognition state and re-arm the filter.
 - Internal pass-through helpers stay file-local in the module `.cpp` unless they must cross the module boundary.
 
+## Connector decorator pattern
+
+`SecureSocketConnector` (in `qor_socketconnector`) decorates `SocketConnector` by replacing the connector's `m_Socket` with a `SecureSocket` wrapper: the base connector's ISocket forwarding then carries TLS transparently, so `SocketSource`/`SocketSink` and protocol filters only ever see plaintext. The handshake runs during connect/accept (async mode when an io session/context is attached, blocking otherwise - a `SecureSocket` fixes its BIO mode at first use and must not mix them), and `Shutdown` relies on `SecureSocket::Shutdown` to send `close_notify` before the raw shutdown. Contract: `docs/src/components/io/pipeline/connectors/socketconnector/securesocketconnector.md`.
+
 ## Parser/generator symmetry
 
 - Reading: `ParserSink` wraps `Parser : Fastflow`; parser states are `fastflow::Step`; `Prepare()` pushes a `NodeAdapter<T>`, `Emit()` fills an empty model.
