@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/io/network/server/netserver.md
 
 #include "src/configuration/configuration.h"
 
@@ -108,7 +109,7 @@ namespace qor{ namespace io{ namespace network{ namespace components{
         SetInitialState(bind);
     }
 
-    //Serve a client on a pool thread. The only state is the client socket and porotocol references transfered from main server thread
+    //Serve a client on a pool thread. The only state is the client socket and protocol references transfered from main server thread
     void NetworkServer::ServeClient(qor::Ref<qor::io::network::Socket> ClientSocket, ref_of<pipeline::Protocol>::type protocol)
     {
 #ifndef NDEBUG
