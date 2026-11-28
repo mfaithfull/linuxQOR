@@ -9,7 +9,7 @@
 #include "src/platform/platform.h"
 #include "sdk/app.h"
 
-#include "src/components/protocols/http/filter.h"
+#include "src/components/protocols/http/server/httpservicefilter.h"
 
 #include <cstring>
 #include <string>

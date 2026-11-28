@@ -6,7 +6,7 @@
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_PROTOCOL
 
 #include "src/framework/data/pipeline/protocol.h"
-#include "filter.h"
+#include "server/httpservicefilter.h"
 #include "scheme.h"
 
 namespace qor { namespace components { namespace protocols { namespace http {

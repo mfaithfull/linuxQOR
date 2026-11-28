@@ -3,7 +3,7 @@ set(target qor_http)
 add_library(${target} SHARED
 qor_http.cpp
 protocol.cpp
-filter.cpp
+server/httpservicefilter.cpp
 client/requestsource/source.cpp
 client/responsesink/sink.cpp
 client/requestgenerator/requestgenerator.cpp
