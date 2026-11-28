@@ -10,3 +10,4 @@
 add_subdirectory(flow)
 add_subdirectory(osspecific)
 add_subdirectory(resourced)
+add_subdirectory(curlike)

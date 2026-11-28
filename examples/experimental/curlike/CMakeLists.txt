@@ -1,6 +1,6 @@
 set(target curlike)
 
-add_executable(${target} main.cpp workflow.cpp httpclient.cpp)
+add_executable(${target} main.cpp workflow.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
@@ -13,7 +13,7 @@ qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 set(qor_libraries qor_module qor_host qor_compiler 
 qor_platform qor_application qor_thread qor_role qor_workflow qor_pipeline qor_error qor_sockets
 qor_console qor_socketconnector qor_stdinsource qor_stdoutsink qor_parser qor_log
-qor_logaggregator qor_loghandler qor_http qor_netclient qor_fileconnector qor_base64encodefilter qor_base64decodefilter)
+qor_logaggregator qor_loghandler qor_http qor_httpclient qor_netclient qor_fileconnector qor_base64encodefilter qor_base64decodefilter)
 
 if(CMAKE_SYSTEM_NAME MATCHES Linux)
 target_link_libraries(${target} ${qor_libraries}

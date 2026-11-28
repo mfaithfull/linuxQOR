@@ -26,7 +26,7 @@
 #define QOR_PP_H_EXAMPLES_CURLIKE_WORKFLOW
 
 #include "src/framework/app/workflow/workflow.h"
-#include "httpclient.h"
+#include "src/components/io/network/clients/http/httpclient.h"
 #include "src/components/io/pipeline/sources/stdinsource/stdinsource.h"
 #include "src/components/io/pipeline/sinks/stdoutsink/stdoutsink.h"
 
@@ -43,7 +43,7 @@ private:
     qor::workflow::State::ref send;
     qor::workflow::State::ref receive;    
 
-    HTTPClient m_client;
+    qor::io::network::clients::HTTPClient m_client;
 
 };
 
