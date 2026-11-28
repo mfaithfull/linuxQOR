@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/io/network/client/netclient.md
 
 #include "src/configuration/configuration.h"
 #include "netclient.h"
@@ -72,6 +73,11 @@ namespace qor{ namespace io{ namespace network{ namespace components {
     {
         qor_pp_ofcontext;
         m_socketClientConnector.Disconnect();
+    }
+
+    bool NetworkClient::SetRecvTimeout(time_t readTimeoutSec, time_t readTimeoutuSec)
+    {
+        return m_socketClientConnector.SetRecvTimeout(readTimeoutSec, readTimeoutuSec);
     }
 
 }}}}//qor::io::network::components

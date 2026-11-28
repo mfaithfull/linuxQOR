@@ -84,6 +84,9 @@ namespace qor{ namespace io{ namespace network { namespace components {
         bool Connect(   const std::string &host, int port, const std::string &ip = "", network::sockets::eAddressFamily address_family = network::sockets::eAddressFamily::AF_INet, network::addrinfo_flags socket_flags = 0, bool tcp_nodelay = false, bool ipv6_v6only = false, time_t timeout_sec = 0);
         bool Connect();
         void Disconnect();
+        //Bound how long a blocking read in the response pipeline may wait;
+        //a timed-out read ends the pump like a closed socket.
+        bool SetRecvTimeout(time_t readTimeoutSec, time_t readTimeoutuSec);
 
     protected:
 
