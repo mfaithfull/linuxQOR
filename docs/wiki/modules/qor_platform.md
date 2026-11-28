@@ -4,14 +4,17 @@ PageType: module
 Title: "qor_platform"
 Target: qor_platform
 Status: current
-LastVerified: 2026-11-16
+LastVerified: 2026-11-28
 Claims: 5
 Summary: "Umbrella of arch+os+compiler; the base the rest of QOR stands on."
 Anchors:
   - { kind: in-tree, path: src/platform, symbol: qor_platform, verified: 2026-11-16 }
-  - { kind: in-tree, path: src/platform/CMakeLists.txt, symbol: qor_platform, verified: 2026-11-16 }
+  - { kind: in-tree, path: src/platform/CMakeLists.txt, symbol: qor_platform, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:e337763298f67b6be92c3694bd9349e4068cbb4d, verified: 2026-11-28 }
   - { kind: in-tree, path: src/platform/platform.cpp, symbol: ThePlatform, verified: 2026-11-16 }
   - { kind: in-tree, path: src/platform/isubsystem.h, symbol: ISubsystem, verified: 2026-11-16 }
+Sources:
+  - hook-e337763298-qor_platform
 Judges:
   - cmake --build cmakebuild --target qor_platform --parallel 8
 ---
@@ -36,10 +39,10 @@ the compiled library actually is: a registry of OS subsystems.
 
 ## Failure modes
 
-- It is the widest platform dependency in the tree: 68 `CMakeLists.txt` files name it in a link line,
+- It is the widest platform dependency in the tree: 70 `CMakeLists.txt` files name it in a link line,
   from `qor_application` (`src/framework/app/application/CMakeLists.txt`) to
   `qor_socketconnector` (`src/components/io/pipeline/connectors/socketconnector/CMakeLists.txt`), and
-  `ThePlatform()` has 70 matches in the sources, `qor::app::Application` among its callers
+  `ThePlatform()` has 73 matches in the sources, `qor::app::Application` among its callers
   (`src/framework/app/application/application.h`). Changing its header rebuilds the framework.
 - The `QOR_PLATFORM` private definition gates nothing. `qor_pp_module_interface( _X )` expands to
   `qor_pp_if(qor_pp_is_empty(_X), qor_pp_import, qor_pp_export)`

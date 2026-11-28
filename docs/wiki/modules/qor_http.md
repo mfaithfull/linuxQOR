@@ -5,8 +5,8 @@ Title: "qor_http"
 Target: qor_http
 Status: current
 LastVerified: 2026-11-28
-Claims: 28
-Summary: "The largest leaf: 52 TUs are listed by the configured CMake target. HTTPSink feeds its parser, HTTPRequest holds a real URI (qor_uri), the request grammar parses bodies, the filter loops over pipelined requests and carries keep-alive policy, and the built-in server still answers every GET with Hello, World! - and the duplicate http_old declaration resolved by D5: built once, declared twice."
+Claims: 29
+Summary: "The largest leaf: 52 TUs are listed by the configured CMake target. HTTPSink feeds its parser, HTTPRequest holds a real URI (qor_uri), the request grammar parses bodies, the filter loops over pipelined requests and carries keep-alive policy, the protocol instance carries an HttpScheme so the built-in server's /redirect answers scheme-correct, and the duplicate http_old declaration resolved by D5: built once, declared twice."
 Anchors:
   - { kind: in-tree, path: src/components/protocols/http, symbol: qor_http, verified: 2026-11-27 }
   - { kind: in-tree, path: src/components/protocols/http/CMakeLists.txt, symbol: qor_http, verified: 2026-11-28 }
@@ -28,11 +28,14 @@ Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline/sink.h, symbol: Sink, verified: 2026-11-20 }
   - { kind: in-tree, path: src/framework/data/pipeline/buffercontext.h, symbol: BufferContext, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/protocols/http/client/responseparser/responsetoken.cpp, symbol: response::Prepare, verified: 2026-11-27 }
+  - { kind: in-tree, path: src/components/protocols/http/CMakeLists.txt, anchor: commit:e1822f09171874b9215f62ff06ef933be6958fe9, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/components/protocols/http/scheme.h, symbol: HttpScheme, verified: 2026-11-28 }
 Sources:
   - hook-43d00ab961-qor_http
   - hook-247a9694e7-qor_http
   - hook-65e93f9749-qor_http
   - hook-ab3bd52670-qor_http
+  - hook-e1822f0917-qor_http
 Judges:
   - cmake --build cmakebuild --target qor_http --parallel 8
 ---
@@ -41,7 +44,7 @@ Judges:
 
 Configured at `protocols/CMakeLists.txt:4`; the judge command is
 `cmake --build cmakebuild --target qor_http --parallel 8`. The largest folder of the six
-leaves: 162 files, 13,116 physical lines, 52 `.cpp` and 107 `.h`.
+leaves: 163 files, 13,173 physical lines, 52 `.cpp` and 108 `.h`.
 `repo_map.md:113`, `deps.dot:134`, `purposes.md:93` and `FEATURES.md:96` index
 it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
 
@@ -66,23 +69,30 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
    `client/responseparser/versiontoken.cpp` (`:49`) through
    `responsetoken.cpp` (`:54`).
 - The two directions are now split: `GetNewRequestFilter` returns
-  `new_ref<HTTPFilter>(GetRequestBufferSize())` (`protocol.cpp:22-25`) while
+  `new_ref<HTTPFilter>(m_scheme, GetRequestBufferSize())` (`protocol.cpp:27-30`) while
   `GetNewResponseFilter` returns a plain pass-through
-  `pipeline::InlineFilter<byte>(GetResponseBufferSize())` (`:27-32`) - the
+  `pipeline::InlineFilter<byte>(GetResponseBufferSize())` (`:32-37`) - the
   server transforms nothing on the outgoing direction.
-- Buffer sizes are hard numbers: `HTTPFilter(size_t itemCount = 16384)`
-  (`filter.h:24`) and both protocol factories return 16384
-  (`protocol.cpp:34-42`); `GetRequestBufferSize`/`GetResponseBufferSize`
+- The protocol instance carries a scheme: `HTTPProtocol(HttpScheme scheme)` stores
+  `m_scheme` (`protocol.cpp:13`) and `GetScheme()` returns it (`:17-20`); `HttpScheme` is a
+  two-value enum `Http`/`Https` (`scheme.h:13-17`) whose comment is explicit that it "carries no
+  framing meaning" (`:10-12`) - it only lets the filter build scheme-correct `Location` headers
+  and label request logs for the endpoint it is attached to.
+- Buffer sizes are hard numbers: `HTTPFilter(HttpScheme scheme = HttpScheme::Http, size_t
+  itemCount = 16384)` (`filter.h:25`) and both protocol factories return 16384
+  (`protocol.cpp:39-47`); `GetRequestBufferSize`/`GetResponseBufferSize`
   exist nowhere in `src/framework/data/pipeline` - http-local additions to
   the base Protocol, like echo's `GetMaxEchoSize`.
 - The built-in server is a demo hard-coded in the filter: `GET` gets
    200 + `text/plain` + "Hello, World!", every other method 405 +
-   "Method Not Allowed" (`filter.cpp:146-157`), under
-   `//TODO: Replace with per path handler dispatch` (`:145`).
+   "Method Not Allowed" (`filter.cpp:168-171`, `:175-177`), under
+   `//TODO: Replace with per path handler dispatch` (`:148`); the one
+   extra path is `GET /redirect`, which answers 301 with a scheme-correct
+   `Location` built from the `Host` header (`:151-165`).
 - Dead path rewrite: `if(Request->GetPath() == "/") Request->SetPath
-   ("/index.html")` (`filter.cpp:140-143`) - nothing on the response path
+   ("/index.html")` (`filter.cpp:141-144`) - nothing on the response path
    reads the path afterwards.
-- `GetReasonPhrase` delegates to `HTTPReasonPhrase` (`protocol.cpp:44-47`);
+- `GetReasonPhrase` delegates to `HTTPReasonPhrase` (`protocol.cpp:49-52`);
   the 59-case switch lives in `reasonphrase.h:16-75` and the shipped typos
   are fixed - "Non-Authoritative Information" (`:22`), "HTTP Version Not
   Supported" (`:70`); default returns an empty string (`:76`).
@@ -121,19 +131,19 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
   FlowState virtual (`sink.h:27`) - the lagging `Write(byte*, size_t)`
   overload is gone.
 - Parser contexts are typed `uint32_t`, not `byte`: the grammar matches
-   code points, so both sink and filter widen the byte stream before
-   parsing (`sink.cpp:50-56`, `filter.cpp:85-116`, comment `:83-84`).
+    code points, so both sink and filter widen the byte stream before
+    parsing (`sink.cpp:50-56`, `filter.cpp:86-117`, comment `:84-85`).
 - The filter drains a whole buffer of requests: `WriteAcknowledge` feeds the
-   source buffer into a `uint32_t` code buffer (`filter.cpp:34-38`, `:85-116`),
-   loops while `Parse()` or `DrainParse()` completes a request (`:46-57`),
-   handles each `RequestNode` (`:59-63`), resets and re-arms the parser
-   (`:65-67`), stops when the code context is empty (`:69-72`), and reports
-   `itemCount = m_sinkBuffer.UnreadCount()` (`:78`) so the pipeline pushes the
+   source buffer into a `uint32_t` code buffer (`filter.cpp:35-39`, `:86-117`),
+   loops while `Parse()` or `DrainParse()` completes a request (`:47-58`),
+   handles each `RequestNode` (`:60-64`), resets and re-arms the parser
+   (`:66-68`), stops when the code context is empty (`:70-73`), and reports
+   `itemCount = m_sinkBuffer.UnreadCount()` (`:79`) so the pipeline pushes the
    response size, not the request size it read.
 - The filter carries the connection policy: `HTTPFilter::KeepAlive()` returns
-   `m_keepAlive` (`filter.h:31-34`, `:44`); `HandleRequest` decides it from the
-   request version and `Connection` header (`filter.cpp:122-135`), puts it on
-   the response (`:138`), and the response generator emits `Connection`
+   `m_keepAlive` (`filter.h:32-35`, `:45`); `HandleRequest` decides it from the
+   request version and `Connection` header (`filter.cpp:127-136`), puts it on
+   the response (`:139`), and the response generator emits `Connection`
    accordingly (`server/responsegenerator/state.h:311-321`).
 - The request grammar parses bodies: `requestbody` frames a body by
    `Content-Length` or chunked `Transfer-Encoding`
@@ -149,16 +159,19 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
    ending `qor_parser qor_uri`) while `repo_map.md:113` and `deps.dot:134`
   both show five - `qor_parser` and `qor_uri` missing; `add_module.md:42`
   documents a six-lib core.
-- Consumers, counted: `examples/advanced/httpserver/CMakeLists.txt:20`
-  links `qor_http qor_parser` and runs `NetworkServer(5080,
-  HTTPProtocol)` (`httpserverapp.cpp:81`); `examples/intermediate/server/
+- Consumers, counted: `examples/advanced/httpserver/CMakeLists.txt:14-17`
+  links `qor_netserver qor_http qor_parser qor_generator qor_uri` and
+  `main.cpp:43-44` runs two `NetworkServer`s - 5080 with plain
+  `HTTPProtocol()`, 5443 with `HTTPProtocol(HttpScheme::Https)` and a
+  `TlsConfig` (`:39-41`) - driven together by `DualServerWorkflow`
+  (`:46-47`); `examples/intermediate/server/
   CMakeLists.txt:16` links `qor_http qor_parser qor_uri`;
   `examples/experimental/curlike/CMakeLists.txt:16` holds
   `HTTPSource m_source; HTTPSink m_sink;` members (`httpclient.h:183-184`);
   `examples/experimental/requestread/CMakeLists.txt:15` links it;
   `qor_httpclient` links it (`clients/http/CMakeLists.txt:13`, edge at
   `deps.dot:122`); `test/operational/CMakeLists.txt:33` links it.
-- The test situation, read to the boundary: `test/CMakeLists.txt:133`
+- The test situation, read to the boundary: `test/CMakeLists.txt:144`
   adds the http test dir and five executables - `QORTestHTTPRequestGen`,
   `QORTestHTTPRequestParse`, `QORTestHTTPResponseGen`,
   `QORTestHTTPResponseParse`, `QORTestHTTPResponseSink`
@@ -171,14 +184,15 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
 
 - A parse failure answers nothing: if the request grammar never completes,
    `WriteAcknowledge` breaks before `HandleRequest` and `itemCount` lands on
-   `m_sinkBuffer.UnreadCount()` - zero (`filter.cpp:46-57`, `:78`) - so the
+   `m_sinkBuffer.UnreadCount()` - zero (`filter.cpp:47-58`, `:79`) - so the
    connection gets no response at all; the old `//TODO: return a Bad
    Request Response` comment is gone along with the path it annotated.
 - The filter answers every connection from one template: a successful
-   GET always produces the same "Hello, World!" body (`filter.cpp:146-151`) -
-   no path, host or body from the request reaches the response, and the
-   TODO at `:145` marks the missing per-path dispatch.
-- The dead path rewrite (`filter.cpp:140-143`) rewrites `/` to
+   GET always produces the same "Hello, World!" body (`filter.cpp:168-171`) -
+   no path, host or body from the request reaches the response except the
+   one hard-coded `/redirect` branch (`:151-165`), and the
+   TODO at `:148` marks the missing per-path dispatch.
+- The dead path rewrite (`filter.cpp:141-144`) rewrites `/` to
   `/index.html` on a request object the demo response never consults.
 
 ## See also

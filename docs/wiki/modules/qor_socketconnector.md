@@ -5,8 +5,8 @@ Title: "qor_socketconnector"
 Target: qor_socketconnector
 Status: current
 LastVerified: 2026-11-28
-Claims: 22
-Summary: "The one connector with real consumers: judge-green dll, used by netclient, netserver and ten examples; the Connector doubles as Plug and ISocket, can adopt an accepted socket, and exposes its async session to SocketSource, but the connect path tries only the first resolved address, silently discards nodelay/v6only/timeout, and the deprecated SocketReader/SocketWriter halves still stub out byte-order conversion."
+Claims: 23
+Summary: "The one connector with real consumers: judge-green dll, used by netclient, netserver and ten examples; the Connector doubles as Plug and ISocket, can adopt an accepted socket, exposes its async session to SocketSource, and a SecureSocketConnector decorator swaps in a handshaked SecureSocket so the pumps only ever see plaintext - but the connect path tries only the first resolved address, silently discards nodelay/v6only/timeout, and the deprecated SocketReader/SocketWriter halves still stub out byte-order conversion."
 Anchors:
   - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector, symbol: qor_socketconnector, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/CMakeLists.txt, symbol: qor_socketconnector, verified: 2026-11-18 }
@@ -18,9 +18,13 @@ Anchors:
   - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/socketwriter.h, symbol: SocketWriter, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/io/pipeline/connectors/CMakeLists.txt, symbol: add_subdirectory, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/CMakeLists.txt, anchor: commit:65e93f974915d54547becd3c9eb539a71f9a9b64, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/CMakeLists.txt, anchor: commit:e1822f09171874b9215f62ff06ef933be6958fe9, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/securesocketconnector.h, symbol: SecureSocketConnector, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/securesocketconnector.cpp, symbol: SecureAndHandshake, verified: 2026-11-28 }
 Sources:
   - hook-618630c394-qor_socketconnector
   - hook-65e93f9749-qor_socketconnector
+  - hook-e1822f0917-qor_socketconnector
 Judges:
   - cmake --build cmakebuild --target qor_socketconnector --parallel 8
 ---
@@ -29,7 +33,7 @@ Judges:
 
 The connector family's workhorse: configured at `connectors/CMakeLists.txt:1`,
 with the build judge `cmake --build cmakebuild --target qor_socketconnector --parallel 8`,
-and the only sibling with consumers - 16
+and the only sibling with consumers - 15
 `qor_socketconnector` lines across 13 CMakeLists: ten example directories,
 plus `qor_netclient` (`src/components/io/network/client/CMakeLists.txt:15`),
 `qor_netserver` (`src/components/io/network/server/CMakeLists.txt:15`) and
@@ -50,7 +54,18 @@ the never-configured ghost `qor_socketclient` (its `CMakeLists.txt:14`).
 - The connector now hands its async session to the source: `GetSession()` returns
    `m_Session` (`socketconnector.h:36`), and `SocketSource::ReadBytesAsync` awaits
    `m_Connector->AsyncReceive(*m_Connector->GetSession(), ...)`
-   (`socketsource.h:21`, `socketsource.cpp:35-43`).
+   (`socketsource.h:21`, `socketsource.cpp:53`).
+- A decorator makes the connector TLS: `SecureSocketConnector : public SocketConnector`
+   (`securesocketconnector.h:16`) is documented as replacing "the connector's socket with a
+   SecureSocket, so the pipeline Sink and Source only ever see plaintext" (`:14-15`);
+   `Connect()` runs the base TCP connect then `SecureAndHandshake()`
+   (`securesocketconnector.cpp:77-84`), which replaces `m_Socket` with the `SecureSocket`
+   and handshakes in the mode the pipeline will use - `sync_wait(HandshakeAsync)` when a
+   session is attached, blocking `Handshake()` if not (`:32-53`, mode choice `:44-46`,
+   comment `:30-31`); accepted sockets are wrapped in the server role whatever the
+   connector was configured with, and a failed accept-side handshake shuts the client and
+   returns a null ref (`:55-75`); `Shutdown` forwards to the `SecureSocket`, which sends
+   close_notify before the raw shutdown (`:102-107`).
 - `AttemptConnections` loops over the `getaddrinfo` results but `return
   m_connected` sits inside the loop body (`socketconnector.cpp:101-114`), so
   only the first resolved address is ever tried; the loop shape promises
@@ -108,9 +123,14 @@ the never-configured ghost `qor_socketclient` (its `CMakeLists.txt:14`).
 - The pumps gate on the connector: `ReadBytes`/`WriteBytes` test
    `m_Connector && m_Connector->IsConnected()` and otherwise raise the flyer
    `continuable("Attempting to read from disconnected socket.")`
-   (`socketsource.cpp:20-27`) / write to a disconnected socket
-   (`socketsink.cpp:19-26`); the source maps a -1 receive to 0
-   (`socketsource.cpp:28-31`).
+   (`socketsource.cpp:21-28`) / write to a disconnected socket
+   (`socketsink.cpp:21-28`); the source maps a -1 receive to 0
+   (`socketsource.cpp:29-32`); both pumps then split TLS failures from ordinary
+   socket errors - `IsTlsErrorCode(result)` reports `serious` and returns 0, a plain
+   negative a `continuable` (`socketsource.cpp:36-45`, `socketsink.cpp:32-41`,
+   comment `socketsource.cpp:33-35`) - because a `SecureSocket` reports failures in
+   their own positive code space; `ReadBytesAsync` awaits `AsyncReceive` and applies
+   the same split (`socketsource.cpp:49-68`).
 - Link line vs graph: eight libraries (`CMakeLists.txt:14-15`: `qor_module
   qor_thread qor_signals qor_pipeline qor_platform qor_sockets
   qor_asyncioservice qor_error`) against two in `deps.dot:128` and
@@ -118,11 +138,11 @@ the never-configured ghost `qor_socketclient` (its `CMakeLists.txt:14`).
   finds no use of `qor_signals` or `qor::thread` at all - the only
   near-miss is the `currentthread.h` include at `socketconnector.h:7`,
   which belongs to `qor_current`, also absent from the link line.
-- Folder: 13 files, 823 physical lines - six declared TUs (`CMakeLists.txt:
-    3-4`: bootstrap 15, `socketconnector.cpp` 309, `socketsink.cpp` 30,
-    `socketwriter.cpp` 73, `socketreader.cpp` 53, `socketsource.cpp` 45 =
-    525 lines), five headers (89+90+39+26+31 = 275), `purpose.md` 8,
-    `CMakeLists.txt` 15.
+- Folder: 15 files, 1,033 physical lines - seven declared TUs (`CMakeLists.txt:
+    3-4`: bootstrap 15, `socketconnector.cpp` 309, `securesocketconnector.cpp` 121,
+    `socketsink.cpp` 45, `socketwriter.cpp` 73, `socketreader.cpp` 53,
+    `socketsource.cpp` 70 = 686 lines), six headers (89+90+39+26+31+49 = 324),
+    `purpose.md` 8, `CMakeLists.txt` 15.
 - Judge evidence: the judge command is `cmake --build cmakebuild --target
     qor_socketconnector --parallel 8`; it names no artifact file, so the
     instrument cannot date it from a build output. The folder read above is the

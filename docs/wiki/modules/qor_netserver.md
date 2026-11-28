@@ -5,13 +5,14 @@ Title: "qor_netserver"
 Target: qor_netserver
 Status: current
 LastVerified: 2026-11-28
-Claims: 16
-Summary: "The group's only configured lib with a build judge: a three-state bind/listen/accept Workflow posts each accepted client to a ThreadPool running a three-state session pipeline with idle timeout, keep-alive policy, and a request limit - behind a link line of 14 libraries the graph shows as 2, and behind two NDEBUG guards that hold since c9efd9c434, making their bookkeeping Debug-only."
+Claims: 17
+Summary: "The group's only configured lib with a build judge: a three-state bind/listen/accept Workflow posts each accepted client to a ThreadPool running a three-state session pipeline with idle timeout, keep-alive policy, and a request limit - optionally wrapping every accepted socket in a SecureSocket and handshaking before the session sees it - behind a link line of 14 libraries the graph shows as 2, and behind two NDEBUG guards that hold since c9efd9c434, making their bookkeeping Debug-only."
 Sources:
   - hook-c9efd9c434-qor_netserver
   - hook-f189974cf6-qor_netserver
   - hook-65e93f9749-qor_netserver
   - hook-faeb7dc6e7-qor_netserver
+  - hook-e1822f0917-qor_netserver
 Anchors:
   - { kind: in-tree, path: src/components/io/network/server, symbol: qor_netserver, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/io/network/server/CMakeLists.txt, symbol: qor_netserver, verified: 2026-11-28 }
@@ -24,6 +25,7 @@ Anchors:
   - { kind: in-tree, path: examples/intermediate/server/CMakeLists.txt, symbol: qor_netserver, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/io/network/server/CMakeLists.txt, anchor: commit:65e93f974915d54547becd3c9eb539a71f9a9b64, verified: 2026-11-28 }
   - { kind: in-tree, path: src/components/io/network/server/CMakeLists.txt, anchor: commit:faeb7dc6e72de0d098505cdc838d7783f040e8e8, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/components/io/network/server/CMakeLists.txt, anchor: commit:e1822f09171874b9215f62ff06ef933be6958fe9, verified: 2026-11-28 }
 Judges:
   - cmake --build cmakebuild --target qor_netserver --parallel 8
 ---
@@ -32,32 +34,41 @@ Judges:
 
 The configured sibling of the clients ghosts: the judge command is
 `cmake --build cmakebuild --target qor_netserver --parallel 8`, and the folder
-is 6 files, 403 physical lines.
+is 6 files, 454 physical lines.
 `FEATURES.md:67` carries it "Stable - Network Server Module, Plug in a
 protocol to use it." and `docs/agent/purposes.md:84` makes the group's longest
 claim: "production-ready: Thread Pool + Async IO + Workflows,
 protocol-agnostic, per-connection logging; serves Echo Protocol on a port".
 
 - The server itself is a workflow: `NetworkServer : public Workflow`
-  (`netserver.h:20`) with exactly three states - `bind`, `listen`, `accept`
-  (`:31-33`) - created in the constructor (`netserver.cpp:24-26`) with
-  `SetInitialState(bind)` (`:109`); each state's `Enter` lambda does one
-  socket step and moves on (`:31-107`).
+  (`netserver.h:23`) with exactly three states - `bind`, `listen`, `accept`
+  (`:41-43`) - created in the constructor (`netserver.cpp:35-37`) with
+  `SetInitialState(bind)` (`:147`); each state's `Enter` lambda does one
+  socket step and moves on (`:43-145`).
 - The subsystems are fetched at bind time, not held at construction: the
-   platform `Sockets` subsystem (`netserver.cpp:35`), then the
+   platform `Sockets` subsystem (`netserver.cpp:47`), then the
    `thread::ThreadPool` and `async::Service` session from the Application
-   role's features (`:37-39`); the listening socket is created with the
-   protocol's own address family, framing and type (`:42-45`) - that is what
+   role's features (`:49-51`); the listening socket is created with the
+   protocol's own address family, framing and type (`:54-57`) - that is what
   "plug in a protocol" means concretely.
 - Every accepted client is handed to the pool: `accept` calls
-  `Accept` once, then `m_threadPool->PostTask` wraps
-   `ServeClient(ClientSocket, protocol)` (`netserver.cpp:99-104`) - the
+  `Accept` once (`netserver.cpp:101`), then `m_threadPool->PostTask` wraps
+   `ServeClient(ClientSocket, protocol)` (`:136-141`) - the
   purposes row's "Thread Pool" is real.
+- TLS is an optional constructor argument, not a separate server: the
+  `TlsConfig` overload (`netserver.h:29-32`) stores an `optional<TlsConfig>`
+  (`:55`), and when it is set `accept` wraps each accepted socket in a
+  `SecureSocket(ClientSocket, *m_tlsConfig, Role::Server)` and runs
+  `Handshake()` before the session sees it (`netserver.cpp:110-131`) - the
+  comment says the session pipeline drives the socket synchronously, so the
+  handshake must use the sync socket-BIO path (`:110-113`); a failed
+  handshake shuts the client `ShutdownReadWrite` and skips the session
+  (`:120-125`), and success logs the negotiated ALPN (`:128`).
 - Per-connection logging is real too: `ServeClient` builds a fresh
   `DefaultErrorHandler` + `DefaultLogHandler(Debug)` per session and
   forwards its signal to the `LogAggregatorService` receiver over a
-   `QueuedConnection` (`netserver.cpp:124-135`); the aggregator lookup is
-   null-checked (`:130`).
+   `QueuedConnection` (`netserver.cpp:162-172`); the aggregator lookup is
+   null-checked (`:168`).
 - "Serves Echo Protocol" is the configured example: `examples/intermediate/
   server/main.cpp:37` runs `NetworkServer(12345, EchoProtocol)` - but the
   example's link line (`CMakeLists.txt:13-16`) no longer names `qor_echo`,
@@ -70,11 +81,11 @@ protocol-agnostic, per-connection logging; serves Echo Protocol on a port".
   qor_socketconnector qor_workflow qor_role qor_application`) while
   `deps.dot:124` and `repo_map.md:103` list only `qor_module qor_host` -
   12 edges invisible to the graph.
-- The two guards read `#ifndef NDEBUG` (`netserver.cpp:115,126`, `commit:c9efd9c434`), so they
+- The two guards read `#ifndef NDEBUG` (`netserver.cpp:153,164`, `commit:c9efd9c434`), so they
    hold in Debug - the judged configuration included - and release builds carry neither the
-   per-session thread rename to "Client {fd}" (`:117`) nor
-   `defaultLogHandler.WriteToStandardOutput()` (`:127`); the comment over `ServeClient` reads
-   "protocol references transfered" (`:112`, `commit:faeb7dc6e7`).
+   per-session thread rename to "Client {fd}" (`:155`) nor
+   `defaultLogHandler.WriteToStandardOutput()` (`:165`); the comment over `ServeClient` reads
+   "protocol references transfered" (`:150`, `commit:faeb7dc6e7`).
 - The per-client session is header-only: `NetworkSession : public Workflow`
    with `connected`/`running`/`disconnect` states (`netsession.h:24,29-31`),
    all wiring in the constructor's lambdas - `connected` grabs its own async
@@ -85,7 +96,7 @@ protocol-agnostic, per-connection logging; serves Echo Protocol on a port".
    `m_requestsHandled >= maxRequestsPerConnection` (`:48-69`); `disconnect`
    shuts the socket `ShutdownReadWrite` and completes (`:71-78`). The policy
    constants are 100 requests and 30 idle seconds (`:95-96`), and the class is
-    instantiated and run in the pool task (`netserver.cpp:138`), its result
+    instantiated and run in the pool task (`netserver.cpp:176`), its result
     marked maybe_unused.
 - Every session exits as success: `disconnect->Enter` calls
   `SetComplete(EXIT_SUCCESS)` unconditionally (`netsession.h:64`) - a
@@ -102,22 +113,22 @@ protocol-agnostic, per-connection logging; serves Echo Protocol on a port".
   back to "pool" before it is returned (`netsession.h:75`) - thread naming
   standing in for session tracking.
 - The compiler already flags the address plumbing: the judge's run prints
-   four warnings, `netserver.cpp(49,65)` C4244 assigning
-   `eAddressFamily` to `sa_family` (unsigned short), `(50,35)` C4244
-   narrowing `m_port` (unsigned) through `SetPort` (unsigned short), and two
-   C4996 `strerror` deprecations (`:54,72`).
+   four warnings, C4244 assigning `eAddressFamily` to `sa_family` (unsigned
+   short) at `netserver.cpp:61`, C4244 narrowing `m_port` (unsigned) through
+   `SetPort` (unsigned short) at `:62`, and two C4996 `strerror`
+   deprecations (`:66,84`).
 - `accept` has no re-arm and no quit path in one pass: after posting the
   task the handler returns without `SetState` or `SetComplete`
-   (`netserver.cpp:83-107`), and the code's own TODOs say why it is unfinished
-   - "Accept needs to be interruptable" (`:88`), "Quit if Accept was
-   cancelled" (`:106`) - with the listen backlog hardcoded to 2 (`:68`).
-- All six files carry the 2-line SPDX BSL-1.0 header ("2008 - Present"), and three of them
+   (`netserver.cpp:95-145`), and the code's own TODOs say why it is unfinished
+   - "Accept needs to be interruptable" (`:100`), "Quit if Accept was
+   cancelled" (`:144`) - with the listen backlog hardcoded to 2 (`:80`).
+- All six files carry the 2-line SPDX BSL-1.0 header ("2008 - Present"), and four of them
    carry the `// doc:` marker line that points the source at its page - `netserver.cpp`,
-   `netsession.h`, `sessionpipeline.h` (`:3` in each) - unlike the clients folders next door;
+   `netserver.h`, `netsession.h`, `sessionpipeline.h` (`:3` in each) - unlike the clients folders next door;
    the 15-line bootstrap names "Querysoft
    Open Runtime: Network Server Module" (`qor_netserver.cpp:12`).
-- Folder: 6 files, 403 physical lines - declared TUs 156 (bootstrap 15 +
-   `netserver.cpp` 141), header-only classes 232 (`netserver.h` 47,
+- Folder: 6 files, 454 physical lines - declared TUs 194 (bootstrap 15 +
+   `netserver.cpp` 179), header-only classes 245 (`netserver.h` 60,
    `netsession.h` 113, `sessionpipeline.h` 72), the latter two included by
    `netserver.cpp` and named by no other TU.
 
@@ -125,9 +136,9 @@ protocol-agnostic, per-connection logging; serves Echo Protocol on a port".
 
 - Port and family are narrowed at the one place that matters: the enum-to-
    `sa_family` and unsigned-to-unsigned-short conversions the judge prints
-   (`netserver.cpp:49-50`) mean a port above 65535 binds silently wrong, and
+   (`netserver.cpp:61-62`) mean a port above 65535 binds silently wrong, and
    neither `Bind` nor `Listen` failure can be seen by a caller - the
-   workflow just `SetComplete(EXIT_FAILURE)`s (`:55,74`).
+   workflow just `SetComplete(EXIT_FAILURE)`s (`:67,86`).
 
 ## See also
 
