@@ -5,11 +5,11 @@ Title: "qor_http"
 Target: qor_http
 Status: current
 LastVerified: 2026-11-28
-Claims: 27
+Claims: 28
 Summary: "The largest leaf: 52 TUs are listed by the configured CMake target. HTTPSink feeds its parser, HTTPRequest holds a real URI (qor_uri), the request grammar parses bodies, the filter loops over pipelined requests and carries keep-alive policy, and the built-in server still answers every GET with Hello, World! - and the duplicate http_old declaration resolved by D5: built once, declared twice."
 Anchors:
   - { kind: in-tree, path: src/components/protocols/http, symbol: qor_http, verified: 2026-11-27 }
-  - { kind: in-tree, path: src/components/protocols/http/CMakeLists.txt, symbol: qor_http, verified: 2026-11-27 }
+  - { kind: in-tree, path: src/components/protocols/http/CMakeLists.txt, symbol: qor_http, verified: 2026-11-28 }
   - { kind: in-tree, path: src/components/protocols/http/CMakeLists.txt, anchor: commit:43d00ab961bacfe2e52c544473096516ed4b570c, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/protocols/http/CMakeLists.txt, anchor: commit:247a9694e79a025bff31ff97116b6ca507562f4c, verified: 2026-11-27 }
   - { kind: in-tree, path: src/components/protocols/CMakeLists.txt, symbol: http, verified: 2026-11-20 }
@@ -21,6 +21,7 @@ Anchors:
   - { kind: in-tree, path: src/components/protocols/http/server/requestparser/nodes/bodynode.h, symbol: RequestBodyNode, verified: 2026-11-28 }
   - { kind: in-tree, path: src/components/protocols/http/server/responsegenerator/state.h, symbol: ResponseGenHeader, verified: 2026-11-28 }
   - { kind: in-tree, path: src/components/protocols/http/CMakeLists.txt, anchor: commit:65e93f974915d54547becd3c9eb539a71f9a9b64, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/components/protocols/http/CMakeLists.txt, anchor: commit:ab3bd52670ff96a12d0bf7b0ec27ddc15db6467e, verified: 2026-11-28 }
   - { kind: in-tree, path: src/components/protocols/http/client/responsesink/sink.cpp, symbol: HTTPSink::HTTPSink, verified: 2026-11-27 }
   - { kind: in-tree, path: src/components/protocols/http/client/responsesink/sink.h, symbol: HTTPSink, verified: 2026-11-27 }
   - { kind: in-tree, path: src/framework/data/pipeline/flow.h, symbol: FlowState, verified: 2026-11-20 }
@@ -31,6 +32,7 @@ Sources:
   - hook-43d00ab961-qor_http
   - hook-247a9694e7-qor_http
   - hook-65e93f9749-qor_http
+  - hook-ab3bd52670-qor_http
 Judges:
   - cmake --build cmakebuild --target qor_http --parallel 8
 ---
@@ -54,6 +56,10 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
 - Of 52 `.cpp` files the build compiles all 52 (`CMakeLists.txt:4-55`): the
    request grammar includes `server/requestparser/request_bodytoken.cpp` (`:33`), and
    `protocol.cpp` and `filter.cpp` sit on the source list (`:5-6`).
+- One object name per TU: the source list holds `client/responseparser/bodytoken.cpp`
+   (`CMakeLists.txt:53`) beside `server/requestparser/request_bodytoken.cpp` (`:33`) - the
+   `request_` prefix is what keeps the request and response body parsers from compiling to
+   one object name (`CMakeLists.txt`, `commit:ab3bd52670`).
 - The grammar TUs are all on the source list: the request side runs from
    `server/requestparser/requestparser.cpp` (`CMakeLists.txt:13`) through
    `userinfotoken.cpp` (`:48`), and the response side runs from
