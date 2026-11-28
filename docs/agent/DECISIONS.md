@@ -124,6 +124,21 @@ Decisions:
     File: ./decisions/D60.md
   - D61: Connector integration design - TLS lives at the SocketConnector/NetworkServer socket-ownership boundary (SocketConnector owns/wraps SecureSocket and handshakes; NetworkServer supplies TlsConfig and accepts SecureSocket; SessionPipeline/SocketSource/SocketSink stay unchanged) - POLICY (28 Nov 2026), S5
     File: ./decisions/D61.md
-
+  - D62: HTTPClient facade module home - qor_httpclient at src/components/io/network/clients/http/, linking qor_http + qor_netclient - POLICY (28 Nov 2026)
+    File: ./decisions/D62.md
+  - D63: HTTPClient API is .NET-style and synchronous only - base-URL ctor, methods return Result; async is a later axis - POLICY (28 Nov 2026)
+    File: ./decisions/D63.md
+  - D64: HTTPClient connection policy - one connection per instance, keep-alive default for 1.1, reconnect-once on a server-closed socket - POLICY (28 Nov 2026)
+    File: ./decisions/D64.md
+  - D65: HTTPSink gains a public Reset() that re-arms the parser so one sink reads successive responses - POLICY (28 Nov 2026)
+    File: ./decisions/D65.md
+  - D66: The dead cpp-httplib port at clients/http is deleted when qor_httpclient lands; its client.h signature set is the verb/overload checklist - POLICY (28 Nov 2026)
+    File: ./decisions/D66.md
+  - D67: First-pass overload surface is minimal: generic Send + per-verb path/headers/body+contentType/params; form-data/content-providers/progress deferred - POLICY (28 Nov 2026)
+    File: ./decisions/D67.md
+  - D68: HTTPClient reserves an https seam now (scheme parsed, https rejected with UnsupportedScheme, SecureSocketConnector named as the injection point) but TLS stays deferred - POLICY (28 Nov 2026)
+    File: ./decisions/D68.md
+  - D69: New code keeps one substantial class per file (header + its .cpp) so future reads stay small - RULE (28 Nov 2026)
+    File: ./decisions/D69.md
 
 ---
