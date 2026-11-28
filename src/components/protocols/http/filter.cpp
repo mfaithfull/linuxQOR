@@ -19,11 +19,12 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     //Server side protocol filter
 
-    HTTPFilter::HTTPFilter(size_t itemCount) :
+    HTTPFilter::HTTPFilter(HttpScheme scheme, size_t itemCount) :
         qor::pipeline::InlineFilter<qor::byte>(itemCount),
         m_codeBuffer(itemCount),
         m_codeContext(&m_codeBuffer),
-        m_requestParser(&m_codeContext)
+        m_requestParser(&m_codeContext),
+        m_scheme(scheme)
     {
         ref_of<request>::type requestState = new_ref<request>(&m_requestParser);
         m_requestParser.SetInitialStep(requestState);
@@ -142,12 +143,32 @@ namespace qor { namespace components { namespace protocols { namespace http {
             Request->SetPath("/index.html");
         }
 
+        const char* schemeName = (m_scheme == HttpScheme::Https) ? "https" : "http";
+
         //TODO: Replace with per path handler dispatch
         if(Request->GetMethod() == "GET")
         {
-            response->SetStatus(200);
-            response->AddHeader("Content-Type", "text/plain");
-            response->SetBody("Hello, World!");
+            if(Request->GetPath() == "/redirect")
+            {
+                //Scheme-aware Location: the target is built from the scheme
+                //this endpoint serves, so the same handler on the plain and
+                //TLS endpoints points the client at the matching one.
+                std::string host = Request->GetHeaderValue("Host");
+                if(host.empty())
+                {
+                    host = "localhost";
+                }
+                response->SetStatus(301);
+                response->AddHeader("Location", std::string(schemeName) + "://" + host + "/index.html");
+                response->AddHeader("Content-Type", "text/plain");
+                response->SetBody("Redirecting");
+            }
+            else
+            {
+                response->SetStatus(200);
+                response->AddHeader("Content-Type", "text/plain");
+                response->SetBody("Hello, World!");
+            }
         }
         else
         {
@@ -166,6 +187,8 @@ namespace qor { namespace components { namespace protocols { namespace http {
             size_t written = responseGenerator.GetContext()->GetPosition();
             m_sinkBuffer.WriteAcknowledge(written);
         }
+
+        qor::log::inform("{0} request: {1} {2} -> {3}", schemeName, Request->GetMethod(), Request->GetRequestTarget(), response->GetStatus());
     }
 
 }}}}//qor::components::protocols::http

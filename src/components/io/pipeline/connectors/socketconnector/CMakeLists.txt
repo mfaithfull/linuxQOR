@@ -1,7 +1,7 @@
 set(target qor_socketconnector)
 
-add_library(${target} SHARED qor_socketconnector.cpp socketconnector.cpp socketsink.cpp
-socketwriter.cpp socketreader.cpp socketsource.cpp)
+add_library(${target} SHARED qor_socketconnector.cpp socketconnector.cpp securesocketconnector.cpp
+socketsink.cpp socketwriter.cpp socketreader.cpp socketsource.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")

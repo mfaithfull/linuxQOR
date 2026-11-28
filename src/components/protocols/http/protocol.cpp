@@ -10,9 +10,14 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     //Server side request and response protocol pipeline
 
-    HTTPProtocol::HTTPProtocol() : qor::pipeline::Protocol(){ }
+    HTTPProtocol::HTTPProtocol(HttpScheme scheme) : qor::pipeline::Protocol(), m_scheme(scheme){ }
 
     HTTPProtocol::~HTTPProtocol() = default;
+
+    HttpScheme HTTPProtocol::GetScheme() const
+    {
+        return m_scheme;
+    }
 
     io::network::sockets::eAddressFamily HTTPProtocol::GetAddressFamily() const
     {
@@ -21,7 +26,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     ref_of<pipeline::InlineFilter<byte>>::type HTTPProtocol::GetNewRequestFilter() const
     {
-        return new_ref<HTTPFilter>(GetRequestBufferSize());
+        return new_ref<HTTPFilter>(m_scheme, GetRequestBufferSize());
     }
 
     ref_of<pipeline::InlineFilter<byte>>::type HTTPProtocol::GetNewResponseFilter() const

@@ -6,6 +6,7 @@
 #include "securesocket.h"
 #include "src/framework/parallel/task/syncwait.h"
 #include "src/qor/flyers/error/error.h"
+#include "src/qor/flyers/log/informative.h"
 #include <openssl/ssl.h>
 #include <openssl/err.h>
 #include <openssl/x509.h>
@@ -13,10 +14,6 @@
 #include <vector>
 
 namespace qor{ namespace io { namespace network{
-
-    //TLS failures are reported in their own code space so callers can tell a
-    //TLS error apart from a socket error (T2).
-    static constexpr int32_t TLS_ERROR_BASE = 0x54000000;
 
     struct SecureSocket::Impl
     {
@@ -389,7 +386,7 @@ namespace qor{ namespace io { namespace network{
         {
             ERR_error_string_n(queued, detail, sizeof(detail));
         }
-        serious("SecureSocket TLS error {0}: {1}", tlsError, detail);
+        log::inform("SecureSocket TLS error {0}: {1}", tlsError, detail);
     }
 
     void SecureSocket::RecordAlpn()
@@ -456,6 +453,14 @@ namespace qor{ namespace io { namespace network{
             int tlsError = SSL_get_error(m_impl->m_ssl, result);
             if (tlsError == SSL_ERROR_WANT_READ)
             {
+                //A WANT_READ can arrive with ciphertext still queued in the
+                //write BIO (TLS 1.3 sends its flight before needing input),
+                //so flush before blocking on the transport or the peer stalls.
+                if (BIO_pending(m_impl->m_netOut) > 0 && !co_await FlushCiphertext(ioContext))
+                {
+                    RecordTlsError(SSL_ERROR_SYSCALL);
+                    co_return m_lastTlsError;
+                }
                 int n = co_await m_innerSocket->AsyncReceive(ioContext, m_netBuf.data(), static_cast<int>(m_netBuf.size()));
                 if (n <= 0)
                 {
@@ -587,6 +592,11 @@ namespace qor{ namespace io { namespace network{
             }
             if (tlsError == SSL_ERROR_WANT_READ)
             {
+                if (BIO_pending(m_impl->m_netOut) > 0 && !co_await FlushCiphertext(ioContext))
+                {
+                    RecordTlsError(SSL_ERROR_SYSCALL);
+                    co_return m_lastTlsError;
+                }
                 int n = co_await m_innerSocket->AsyncReceive(ioContext, m_netBuf.data(), static_cast<int>(m_netBuf.size()));
                 if (n <= 0)
                 {

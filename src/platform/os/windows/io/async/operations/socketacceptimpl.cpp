@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/io/async/operations/socketacceptimpl.md
 
 #include "src/configuration/configuration.h"
 
@@ -40,6 +41,10 @@ namespace qor { namespace io { namespace async { namespace win {
 		if (!ok)
 		{
 			int errorCode = WS2::WSAGetLastError();
+			if (errorCode == 0)
+			{
+				errorCode = WSAEINVAL;
+			}
 			if (errorCode != ERROR_IO_PENDING)
 			{
 				operation.m_errorCode = static_cast<DWORD>(errorCode);

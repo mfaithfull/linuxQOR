@@ -13,6 +13,7 @@
 #include "netserver.h"
 #include "netsession.h"
 #include "src/components/io/pipeline/connectors/socketconnector/socketconnector.h"
+#include "src/framework/io/network/securesocket.h"
 #include "src/components/qor/logaggregator/logaggregator.h"
 
 using namespace qor;
@@ -21,10 +22,21 @@ using namespace qor::pipeline;
 namespace qor{ namespace io{ namespace network{ namespace components{
 
     NetworkServer::NetworkServer(unsigned port, ref_of<Protocol>::type protocol) :
+        NetworkServer(port, protocol, std::optional<TlsConfig>())
+    {
+    }
+
+    NetworkServer::NetworkServer(unsigned port, ref_of<Protocol>::type protocol, const TlsConfig& tlsConfig) :
+        NetworkServer(port, protocol, std::optional<TlsConfig>(tlsConfig))
+    {
+    }
+
+    NetworkServer::NetworkServer(unsigned port, ref_of<Protocol>::type protocol, std::optional<TlsConfig> tlsConfig) :
         bind(new_ref<workflow::State>(this)),
         listen(new_ref<workflow::State>(this)),
         accept(new_ref<workflow::State>(this)),
-        m_port(port)
+        m_port(port),
+        m_tlsConfig(std::move(tlsConfig))
     {
         qor_pp_ofcontext;
 
@@ -95,13 +107,39 @@ namespace qor{ namespace io{ namespace network{ namespace components{
             {
                 log::debug("Accepted client connection: {0}:{1}", ClientSocket->m_fd, ClientAddress.GetIPV4Address() );
 
-                //Handle the connected client in it's own task on a pool thread
-                m_threadPool->PostTask(
-                    [ClientSocket, protocol]()
+                //A TLS server wraps the accepted socket and completes the
+                //handshake before the session sees it. The session pipeline
+                //drives the socket synchronously, so the handshake must use
+                //the sync socket-BIO path that fixes the connection's BIO mode.
+                ref_of<Socket>::type sessionSocket = ClientSocket;
+                bool serveClient = true;
+                if(m_tlsConfig.has_value())
+                {
+                    auto secureSocket = new_ref<SecureSocket>(ClientSocket, *m_tlsConfig, Role::Server);
+                    int32_t tlsResult = secureSocket->Handshake();
+                    if(tlsResult != 0)
                     {
-                        NetworkServer::ServeClient(ClientSocket, protocol);
+                        log::inform("TLS handshake failed for client socket {0}: {1}", ClientSocket->m_fd, tlsResult);
+                        ClientSocket->Shutdown(sockets::eShutdown::ShutdownReadWrite);
+                        serveClient = false;
                     }
-                );
+                    else
+                    {
+                        log::debug("TLS established with client {0}: ALPN {1}", ClientSocket->m_fd, secureSocket->GetNegotiatedProtocol());
+                        sessionSocket = secureSocket.AsRef<Socket>();
+                    }
+                }
+
+                if(serveClient)
+                {
+                    //Handle the connected client in it's own task on a pool thread
+                    m_threadPool->PostTask(
+                        [sessionSocket, protocol]()
+                        {
+                            NetworkServer::ServeClient(sessionSocket, protocol);
+                        }
+                    );
+                }
             }
             //TODO: Quit if Accept was cancelled.
         };

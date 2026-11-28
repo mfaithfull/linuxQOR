@@ -7,6 +7,7 @@
 
 #include "src/framework/data/pipeline/protocol.h"
 #include "filter.h"
+#include "scheme.h"
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
@@ -15,14 +16,19 @@ namespace qor { namespace components { namespace protocols { namespace http {
     {
     public:
 
-        qor_pp_module_interface(QOR_HTTP) HTTPProtocol();
+        qor_pp_module_interface(QOR_HTTP) HTTPProtocol(HttpScheme scheme = HttpScheme::Http);
         qor_pp_module_interface(QOR_HTTP) virtual ~HTTPProtocol();
+        qor_pp_module_interface(QOR_HTTP) HttpScheme GetScheme() const;
         qor_pp_module_interface(QOR_HTTP) virtual io::network::sockets::eAddressFamily GetAddressFamily() const override;
         qor_pp_module_interface(QOR_HTTP) virtual ref_of<qor::pipeline::InlineFilter<byte>>::type GetNewRequestFilter() const override;
         qor_pp_module_interface(QOR_HTTP) virtual ref_of<qor::pipeline::InlineFilter<byte>>::type GetNewResponseFilter() const override;
         qor_pp_module_interface(QOR_HTTP) virtual size_t GetRequestBufferSize() const;
         qor_pp_module_interface(QOR_HTTP) virtual size_t GetResponseBufferSize() const;
         qor_pp_module_interface(QOR_HTTP) static std::string GetReasonPhrase(unsigned int statusCode);
+
+    private:
+
+        HttpScheme m_scheme;
     };
 }}}}
 

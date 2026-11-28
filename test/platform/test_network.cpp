@@ -42,6 +42,12 @@
 #include "src/framework/io/network/sockets.h"
 #include "src/framework/io/network/address.h"
 #include "src/framework/io/network/securesocket.h"
+#include "src/framework/parallel/task/syncwait.h"
+#include <algorithm>
+#include <condition_variable>
+#include <deque>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 
@@ -50,6 +56,145 @@ using namespace qor::test;
 using namespace qor::io;
 using namespace qor::io::network;
 using namespace qor::io::network::sockets;
+
+namespace {
+
+    //A byte pipe between two in-memory sockets: what one AsyncSends the other
+    //AsyncReceives. Operations complete inline (blocking on the queue), so a
+    //SecureSocket's memory-BIO path can be driven with no network and no io
+    //context. One TLS endpoint per thread.
+    struct MemoryPipe
+    {
+        std::mutex m_mutex;
+        std::condition_variable m_cv;
+        std::deque<char> m_data;
+        bool m_closed = false;
+    };
+
+    class MemorySocket : public Socket
+    {
+    public:
+
+        MemorySocket(std::shared_ptr<MemoryPipe> inbound, std::shared_ptr<MemoryPipe> outbound)
+            : m_inbound(inbound), m_outbound(outbound)
+        {
+        }
+
+        static std::pair<ref_of<MemorySocket>::type, ref_of<MemorySocket>::type> CreatePair()
+        {
+            auto toFirst = std::make_shared<MemoryPipe>();
+            auto toSecond = std::make_shared<MemoryPipe>();
+            auto first = new_ref<MemorySocket>(toSecond, toFirst);
+            auto second = new_ref<MemorySocket>(toFirst, toSecond);
+            return std::make_pair(first, second);
+        }
+
+        int32_t Receive(char* buf, int32_t len, int32_t /*flags*/) override
+        {
+            std::unique_lock<std::mutex> lock(m_inbound->m_mutex);
+            m_inbound->m_cv.wait(lock, [this]{ return !m_inbound->m_data.empty() || m_inbound->m_closed; });
+            if(m_inbound->m_data.empty())
+            {
+                return 0;
+            }
+            int32_t count = std::min(len, static_cast<int32_t>(m_inbound->m_data.size()));
+            for(int32_t i = 0; i < count; ++i)
+            {
+                buf[i] = m_inbound->m_data.front();
+                m_inbound->m_data.pop_front();
+            }
+            return count;
+        }
+
+        int32_t Send(const char* buf, int32_t len) override
+        {
+            {
+                std::lock_guard<std::mutex> lock(m_outbound->m_mutex);
+                if(m_outbound->m_closed)
+                {
+                    return -1;
+                }
+                m_outbound->m_data.insert(m_outbound->m_data.end(), buf, buf + len);
+            }
+            m_outbound->m_cv.notify_all();
+            return len;
+        }
+
+        task<int32_t> AsyncReceive(const async::Interface& /*ioContext*/, char* pBuffer, int32_t iLen) override
+        {
+            co_return Receive(pBuffer, iLen, 0);
+        }
+
+        task<int32_t> AsyncSend(const async::Interface& /*ioContext*/, const char* pBuffer, int32_t iLen) override
+        {
+            co_return Send(pBuffer, iLen);
+        }
+
+        int32_t Shutdown(sockets::eShutdown /*how*/) override
+        {
+            {
+                std::lock_guard<std::mutex> lockIn(m_inbound->m_mutex);
+                m_inbound->m_closed = true;
+            }
+            {
+                std::lock_guard<std::mutex> lockOut(m_outbound->m_mutex);
+                m_outbound->m_closed = true;
+            }
+            m_inbound->m_cv.notify_all();
+            m_outbound->m_cv.notify_all();
+            return 0;
+        }
+
+        task<int32_t> AsyncShutdown(const async::Interface& /*ioContext*/, sockets::eShutdown how) override
+        {
+            co_return Shutdown(how);
+        }
+
+        bool IsAlive() override
+        {
+            std::lock_guard<std::mutex> lock(m_inbound->m_mutex);
+            return !m_inbound->m_closed;
+        }
+
+        std::size_t ID(void) override
+        {
+            return reinterpret_cast<std::size_t>(this);
+        }
+
+        bool SetNonBlocking(bool /*nonBlocking*/) override
+        {
+            return true;
+        }
+
+        bool SetRecvTimeout(time_t /*readTimeoutSec*/, time_t /*readTimeoutuSec*/) override
+        {
+            return true;
+        }
+
+    private:
+
+        std::shared_ptr<MemoryPipe> m_inbound;
+        std::shared_ptr<MemoryPipe> m_outbound;
+    };
+
+    //The memory socket ignores its io context; this satisfies the parameter
+    //without pulling an io service into the test.
+    class NullIoInterface : public async::Interface
+    {
+    public:
+
+        task<int> Bind(io::Descriptor*, const io::network::Address&) const override { co_return 0; }
+        task<int> Listen(io::Descriptor*, int) const override { co_return 0; }
+        task<int> Accept(io::Descriptor*, const io::network::Address&, io::network::Socket*) const override { co_return 0; }
+        task<int> Read(io::Descriptor*, byte*, size_t, long) const override { co_return 0; }
+        task<int> Write(io::Descriptor*, const byte*, const size_t, const long) const override { co_return 0; }
+        task<int> Send(io::Descriptor*, const byte*, const size_t, const int) const override { co_return 0; }
+        task<int> Recv(io::Descriptor*, byte*, size_t) const override { co_return 0; }
+        task<int> Shutdown(io::Descriptor*, int) const override { co_return 0; }
+        bool Enroll(io::Descriptor&) const override { return false; }
+    };
+
+}//anonymous namespace
 
 struct NetworkTestSuite{};
 bool requiresSockets = qor::ImplementsSockets();
@@ -223,4 +368,87 @@ qor_pp_test_suite_case(NetworkTestSuite, canPerformTlsHandshake)
     qor_pp_assert_that(serverNegotiated).isEqualTo(std::string("http/1.1"));
 
     subsystem->Shutdown();
+}
+
+//The TLS transform over an in-memory socket pair: handshake, ALPN and a
+//plaintext echo all run through the memory-BIO path with no network and no
+//io context, proving the SecureSocket decorator is self-contained.
+qor_pp_test_suite_case(NetworkTestSuite, canPerformTlsHandshakeOverMemorySockets)
+{
+    TlsConfig serverConfig;
+    serverConfig.m_certificateChain = std::string(QOR_TEST_TLS_DIR) + "/server.crt";
+    serverConfig.m_privateKey = std::string(QOR_TEST_TLS_DIR) + "/server.key";
+
+    TlsConfig clientConfig;
+    clientConfig.m_verifyMode = VerifyMode::None;
+
+    auto socketPair = MemorySocket::CreatePair();
+
+    auto server = new_ref<SecureSocket>(socketPair.first.AsRef<Socket>(), serverConfig, Role::Server);
+    auto client = new_ref<SecureSocket>(socketPair.second.AsRef<Socket>(), clientConfig, Role::Client);
+    qor_pp_assert_that( &(server()()) ).isNotNull();
+    qor_pp_assert_that( &(client()()) ).isNotNull();
+
+    NullIoInterface io;
+
+    std::string serverError;
+    std::string serverReceived;
+    std::string serverNegotiated;
+
+    std::thread serverThread([&]
+    {
+        try
+        {
+            if(sync_wait(server->HandshakeAsync(io)) == 0)
+            {
+                char buffer[64];
+                int32_t count = sync_wait(server->AsyncReceive(io, buffer, sizeof(buffer)));
+                if(count > 0)
+                {
+                    serverReceived.assign(buffer, static_cast<size_t>(count));
+                    sync_wait(server->AsyncSend(io, serverReceived.data(), count));
+                }
+                serverNegotiated = server->GetNegotiatedProtocol();
+                sync_wait(server->AsyncShutdown(io, eShutdown::ShutdownReadWrite));
+            }
+        }
+        catch(const qor::test::failure& f)
+        {
+            serverError = f.what();
+        }
+        catch(...)
+        {
+            serverError = "unknown server exception";
+        }
+    });
+
+    std::string clientError;
+    try
+    {
+        qor_pp_assert_that(sync_wait(client->HandshakeAsync(io))).isEqualTo(0);
+        qor_pp_assert_that(client->IsHandshaked()).isTrue();
+
+        const char message[] = "ping";
+        qor_pp_assert_that(sync_wait(client->AsyncSend(io, message, sizeof(message) - 1))).isEqualTo(static_cast<int32_t>(sizeof(message) - 1));
+
+        char buffer[64];
+        int32_t count = sync_wait(client->AsyncReceive(io, buffer, sizeof(buffer)));
+        qor_pp_assert_that(count).isEqualTo(static_cast<int32_t>(sizeof(message) - 1));
+        qor_pp_assert_that(std::string(buffer, static_cast<size_t>(count))).isEqualTo(std::string(message));
+        qor_pp_assert_that(client->GetNegotiatedProtocol()).isEqualTo(std::string("http/1.1"));
+    }
+    catch(const qor::test::failure& f)
+    {
+        clientError = f.what();
+    }
+    catch(...)
+    {
+        clientError = "unknown client exception";
+    }
+
+    serverThread.join();
+    qor_pp_assert_that(clientError).isEqualTo(std::string());
+    qor_pp_assert_that(serverError).isEqualTo(std::string());
+    qor_pp_assert_that(serverReceived).isEqualTo(std::string("ping"));
+    qor_pp_assert_that(serverNegotiated).isEqualTo(std::string("http/1.1"));
 }

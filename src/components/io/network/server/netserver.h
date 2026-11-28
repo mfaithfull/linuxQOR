@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/io/network/server/netserver.md
 
 #ifndef QOR_PP_H_COMPONENTS_NETWORK_SERVER
 #define QOR_PP_H_COMPONENTS_NETWORK_SERVER
@@ -14,6 +15,8 @@
 #include "src/qor/flyers/error/error.h"
 #include "src/framework/parallel/thread/threadpool.h"
 #include "src/framework/data/pipeline/protocol.h"
+#include "src/framework/io/network/tlsconfig.h"
+#include <optional>
 
 namespace qor{ namespace io{ namespace network{ namespace components {
 
@@ -23,7 +26,14 @@ namespace qor{ namespace io{ namespace network{ namespace components {
 
         qor_pp_module_interface(QOR_NETSERVER) NetworkServer(unsigned port, ref_of<pipeline::Protocol>::type protocol);
 
+        //When a TlsConfig is supplied, each accepted client socket is wrapped
+        //in a SecureSocket and handshaked before it is handed to a session,
+        //so the session pipeline sees plaintext over a TLS connection.
+        qor_pp_module_interface(QOR_NETSERVER) NetworkServer(unsigned port, ref_of<pipeline::Protocol>::type protocol, const TlsConfig& tlsConfig);
+
     private:
+
+        NetworkServer(unsigned port, ref_of<pipeline::Protocol>::type protocol, std::optional<TlsConfig> tlsConfig);
 
         static void ServeClient(qor::Ref<qor::io::network::Socket> ClientSocket, ref_of<pipeline::Protocol>::type protocol);
 
@@ -40,6 +50,9 @@ namespace qor{ namespace io{ namespace network{ namespace components {
         //Port and socket for the server to listen on
         unsigned m_port;
         ref_of<network::Socket>::type m_serverSocket;
+
+        //Empty for a plain server; set to serve TLS on every accepted socket.
+        std::optional<TlsConfig> m_tlsConfig;
     };
 
 }}}}//qor::io::network::components

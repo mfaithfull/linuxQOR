@@ -8,6 +8,7 @@
 #include "src/framework/data/pipeline/inlinefilter.h"
 #include "src/framework/data/pipeline/podbuffer.h"
 #include "src/framework/data/pipeline/buffercontext.h"
+#include "scheme.h"
 #include "server/requestparser/nodes/requestnode.h"
 #include "server/requestparser/requesttoken.h"
 #include "request/request.h"
@@ -21,7 +22,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
     {
     public:
 
-        qor_pp_module_interface(QOR_HTTP) HTTPFilter(size_t itemCount = 16384);
+        qor_pp_module_interface(QOR_HTTP) HTTPFilter(HttpScheme scheme = HttpScheme::Http, size_t itemCount = 16384);
         qor_pp_module_interface(QOR_HTTP) virtual ~HTTPFilter();
         qor_pp_module_interface(QOR_HTTP) virtual size_t WriteAcknowledge(size_t& itemCount) override;
 
@@ -42,6 +43,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
         pipeline::BufferContext<uint32_t> m_codeContext;
         data::Parser m_requestParser;
         bool m_keepAlive{true};
+        HttpScheme m_scheme;
     };
 
 }}}}//qor::components::protocols::http

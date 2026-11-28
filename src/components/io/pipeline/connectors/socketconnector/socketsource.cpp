@@ -6,6 +6,7 @@
 
 #include "socketsource.h"
 #include "src/framework/data/pipeline/sink.h"
+#include "src/framework/io/network/securesocket.h"
 #include "src/qor/flyers/error/error.h"
 
 namespace qor{ namespace io{ namespace network{ namespace components{ 
@@ -29,6 +30,19 @@ namespace qor{ namespace io{ namespace network{ namespace components{
         {
             return 0;
         }
+        //A SecureSocket reports TLS failures in their own positive code space;
+        //they must not be mistaken for a byte count, and they are reported
+        //apart from ordinary socket I/O errors.
+        if(IsTlsErrorCode(result))
+        {
+            serious("TLS read error {0} on socket {1}.", result, m_Connector->ID());
+            return 0;
+        }
+        if(result < 0)
+        {
+            continuable("Socket read error {0} on socket {1}.", result, m_Connector->ID());
+            return 0;
+        }
         return result;
     }
 
@@ -36,7 +50,18 @@ namespace qor{ namespace io{ namespace network{ namespace components{
     {
         if(m_Connector && m_Connector->IsConnected())
         {
-            co_return co_await m_Connector->AsyncReceive(*m_Connector->GetSession(), (char*)space, (int32_t)bytesToRead);
+            int32_t result = co_await m_Connector->AsyncReceive(*m_Connector->GetSession(), (char*)space, (int32_t)bytesToRead);
+            if(IsTlsErrorCode(result))
+            {
+                serious("TLS async read error {0} on socket {1}.", result, m_Connector->ID());
+                co_return 0;
+            }
+            if(result < 0)
+            {
+                continuable("Socket async read error {0} on socket {1}.", result, m_Connector->ID());
+                co_return 0;
+            }
+            co_return result;
         }
         continuable("Attempting to async read from disconnected socket.");
         co_return 0;

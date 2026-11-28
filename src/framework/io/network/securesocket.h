@@ -13,6 +13,17 @@
 
 namespace qor{ namespace io { namespace network{
 
+    //TLS failures are reported in their own code space so callers can tell a
+    //TLS error apart from a socket error. Codes are TLS_ERROR_BASE | the
+    //OpenSSL SSL_get_error value, so they are positive and distinguishable
+    //from the negative socket error codes.
+    constexpr int32_t TLS_ERROR_BASE = 0x54000000;
+
+    inline bool IsTlsErrorCode(int32_t code)
+    {
+        return (code & 0xFF000000) == TLS_ERROR_BASE;
+    }
+
     //Decorator over a platform Socket that routes plaintext I/O through TLS.
     //One portable OpenSSL implementation serves both platforms. The wrapper
     //is never enrolled with an io context: only the inner socket is, and the
