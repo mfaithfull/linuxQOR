@@ -7,8 +7,9 @@ add_executable(QORTestHTTPRequestParse test_httprequestparse.cpp)
 add_executable(QORTestHTTPResponseGen test_httpresponsegen.cpp)
 add_executable(QORTestHTTPResponseParse test_httpresponseparse.cpp)
 add_executable(QORTestHTTPResponseSink test_httpresponsesink.cpp)
+add_executable(QORTestHTTPFilter test_httpfilter.cpp)
 
-set(test_targets QORTestHTTPRequestGen QORTestHTTPRequestParse QORTestHTTPResponseGen QORTestHTTPResponseParse QORTestHTTPResponseSink)
+set(test_targets QORTestHTTPRequestGen QORTestHTTPRequestParse QORTestHTTPResponseGen QORTestHTTPResponseParse QORTestHTTPResponseSink QORTestHTTPFilter)
 
 set(qor_libraries qor_module qor_compiler qor_host qor_arch qor_current qor_thread
 qor_injection qor_sync qor_text qor_issue qor_error qor_log qor_reporting qor_platform

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/http/server/requestparser/requesttoken.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTTOKEN
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_HTTP_REQUESTTOKEN
@@ -11,6 +12,7 @@
 #include "src/components/data/parser/nodes/char.h"
 #include "request_linetoken.h"
 #include "field/field_linetoken.h"
+#include "bodytoken.h"
 
 namespace qor { namespace components { namespace protocols { namespace http {
 

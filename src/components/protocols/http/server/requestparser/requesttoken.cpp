@@ -17,10 +17,13 @@ namespace qor { namespace components { namespace protocols { namespace http {
             qor::data::parser::Sequence( parser,
                 new_ref<request_line>(parser),
                 new_ref<qor::data::parser::Sequence>( parser,
-                    new_ref<qor::data::parser::ZeroOrMore>( parser,
-                        new_ref<field_line>(parser)
+                    new_ref<qor::data::parser::Sequence>( parser,
+                        new_ref<qor::data::parser::ZeroOrMore>( parser,
+                            new_ref<field_line>(parser)
+                        ),
+                        new_ref<qor::data::parser::CRLF<uint32_t>>(parser)
                     ),
-                    new_ref<qor::data::parser::CRLF<uint32_t>>(parser)
+                    new_ref<requestbody>(parser)
                 ),
                 static_cast<uint64_t>(httpRequestToken::request))
     { }
@@ -40,6 +43,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
         std::string protocolVersion;
         Target uri;
         Headers m_headers;
+        std::string bodyText;
         std::vector<std::pair<std::string, std::vector<std::string>>> headerFields;
 
         auto node = GetParser()->PopNode();
@@ -69,6 +73,14 @@ namespace qor { namespace components { namespace protocols { namespace http {
             else if(token == static_cast<uint64_t>(data::parser::eToken::CarriageReturnLineFeed))
             {
                 log::debug("Reached the end of the header.");
+            }
+            else if(token == static_cast<uint64_t>(httpRequestToken::body))
+            {
+                auto bodyNode = node.AsRef<RequestBodyNode>();
+                if(bodyNode.IsNotNull())
+                {
+                    bodyText = bodyNode->GetObject()->m_body;
+                }
             }
             else
             {
@@ -165,6 +177,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
                 httpRequest->SetURI(builder.Build());
                 httpRequest->SetTargetForm(targetForm);
                 httpRequest->SetHeaders(m_headers);
+                httpRequest->SetBody(bodyText);
             }
             GetParser()->PushNode(node);
             log::debug("Parsed an HTTP request.");

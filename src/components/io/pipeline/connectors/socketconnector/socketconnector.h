@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/io/pipeline/connectors/socketconnector/socketconnector.md
 
 #ifndef QOR_PP_H_COMPONENTS_PIPELINE_CONNECTIONS_SOCKET
 #define QOR_PP_H_COMPONENTS_PIPELINE_CONNECTIONS_SOCKET
@@ -32,6 +33,7 @@ namespace qor{ namespace io{ namespace network { namespace components{
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) void SetRemoteAddress(qor::io::network::Address& address);
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) bool ConnectToAddress(const std::string &host, int port, const std::string &ip, qor::io::network::sockets::eAddressFamily address_family, qor::io::network::addrinfo_flags socket_flags, bool tcp_nodelay, bool ipv6_v6only, time_t timeout_sec = 0 );
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) bool SetNonBlocking(bool nonBlocking);
+        qor_pp_module_interface(QOR_SOCKETCONNECTOR) ref_of<async::Context::Session>::type GetSession() const { return m_Session; }
 
         //ISocket implementation over owned socket instance
 

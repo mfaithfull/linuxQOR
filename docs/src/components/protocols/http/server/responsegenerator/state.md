@@ -28,8 +28,8 @@ trailer-section = *( field-name ":" OWS field-value OWS CRLF )
   phrase so an empty phrase leaves no trailing SP.
 - `ResponseGenHeaders` writes the header section closed by an empty line.
   `ResponseGenRequiredHeaders` emits the framing fields the response left
-  implicit (Date, Content-Length or Transfer-Encoding) before
-  `ResponseGenGeneralHeaders` emits the caller's own fields.
+  implicit (Date, Content-Length or Transfer-Encoding, and the Connection
+  field) before `ResponseGenGeneralHeaders` emits the caller's own fields.
 - `ResponseGenHeader` and `ResponseGenTrailer` each write one
   `field-name ":" SP field-value CRLF` line.
 - `ResponseGenBody` writes the content. For responses that must not carry
@@ -64,6 +64,10 @@ trailer-section = *( field-name ":" OWS field-value OWS CRLF )
 - Trailers present without `Transfer-Encoding` force chunked framing rather
   than dropping the trailers, because silently losing them would make the
   stream lie about the message.
+- The `Connection` field follows RFC 9112 section 9.6.1.1 defaults: `close`
+  whenever `HTTPResponse::KeepAlive()` is false, `keep-alive` only for a
+  persistent HTTP/1.0 response, and omitted for a persistent HTTP/1.1 one.
+  A caller-supplied `Connection` field is never overwritten.
 - The reason phrase and its preceding SP are emitted as one unit so an
   unknown status code with no default phrase produces a status-line with no
   trailing SP, which RFC 9112 section 4.1 permits.

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/parser/parser.md
 
 #ifndef QOR_PP_H_DATA_PARSER_PARSER
 #define QOR_PP_H_DATA_PARSER_PARSER
@@ -30,6 +31,7 @@ namespace qor { namespace data {
         ref_of<parser::Node>::type& TopNode();
         int Parse();
         int FinalParse();
+        int DrainParse();
         void Reset();
         bool IsFinal();
         bool IsInError();
@@ -40,7 +42,7 @@ namespace qor { namespace data {
 
         void Drain();
         void InnerParse();
-        int SafeParse();
+        int SafeParse(bool drainOnly = false);
 
         void DumpTokenStack();
 

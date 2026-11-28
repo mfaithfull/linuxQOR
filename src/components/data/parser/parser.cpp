@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/parser/parser.md
 
 #include "src/configuration/configuration.h"
 
@@ -132,7 +133,7 @@ namespace qor { namespace data {
 #endif
     }
 
-    int Parser::SafeParse()
+    int Parser::SafeParse(bool drainOnly)
     {
         qor_pp_ofcontext;
 
@@ -145,7 +146,7 @@ namespace qor { namespace data {
         {
             log::debug("Stacks on entry have {0} states, {1} nodes", m_StepStack.size(), m_nodes.size());
             //DumpTokenStack();
-            m_final ? Drain() : InnerParse();
+            (drainOnly || m_final) ? Drain() : InnerParse();
         }
         catch(const Serious& error)
         {
@@ -200,6 +201,24 @@ namespace qor { namespace data {
         //log::debug("Final parse complete.");
         //log::debug("Stack has {0} states, {1} nodes", m_StepStack.size(), m_nodes.size());
         return result;
+    }
+
+    //Completes states that need no further input - a request whose body is
+    //forbidden by its framing fields, for instance - without marking the
+    //parse final, so a live stream can finish one document while still
+    //expecting more data. States that are waiting for octets stay parked.
+    int Parser::DrainParse()
+    {
+        if(m_inError)
+        {
+            continuable("Parse error. Parser cannot continue.");
+            return -1;
+        }
+        if(m_StepStack.empty())
+        {
+            return m_result;
+        }
+        return SafeParse(true);
     }
 
     //Discards all per-document parse state so the Parser can be reused for a

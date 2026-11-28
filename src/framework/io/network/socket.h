@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/network/socket.md
 
 #ifndef QOR_PP_H_PLATFORM_NETWORK_SOCKET
 #define QOR_PP_H_PLATFORM_NETWORK_SOCKET
@@ -9,6 +10,7 @@
 #include "src/qor/memory/reference/newref.h"
 #include "src/qor/memory/factory/factory.h"
 #include "src/qor/memory/factory/externalfactory.h"
+#include <ctime>
 #include "address.h"
 #include "socketdefs.h"
 #include "src/framework/io/async/types.h"
@@ -54,6 +56,9 @@ namespace qor{ namespace io { namespace network{
         qor_pp_module_interface(QOR_SOCKETS) virtual int32_t GetLastError(void);
         qor_pp_module_interface(QOR_SOCKETS) virtual bool SetNonBlocking(bool nonBlocking);
         qor_pp_module_interface(QOR_SOCKETS) virtual bool IsAlive();
+        //Bound how long a blocking Receive may wait for octets; a platform
+        //that supports it makes a timed-out read return like a closed one.
+        qor_pp_module_interface(QOR_SOCKETS) virtual bool SetRecvTimeout(time_t readTimeoutSec, time_t readTimeoutuSec);
     };
 
     }}//io::network

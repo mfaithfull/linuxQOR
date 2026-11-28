@@ -271,7 +271,8 @@ namespace qor { namespace components { namespace protocols { namespace http { na
     };
 
     //Headers the RFCs require that the caller may have left out: a Date for the
-    //status classes that must be dated, and a message length for any content.
+    //status classes that must be dated, a message length for any content, and
+    //the Connection field that announces the server's persistence decision.
     //A trailer section is only legal under chunked coding, and 1xx, 204 and 304
     //carry neither content nor trailers, so those classes get no framing here.
     class ResponseGenRequiredHeaders : public ResponseGenState
@@ -302,6 +303,24 @@ namespace qor { namespace components { namespace protocols { namespace http { na
                 {
                     Workflow()->PushState(new_ref<ResponseGenHeader>(respGen, "Date", IMFFixDate()));
                     pushed = true;
+                }
+
+                //RFC 9112 section 9.6.1.1: close is announced whenever the
+                //server will close, persistence is announced only to a 1.0
+                //client (1.1 persists by default), and a caller-supplied
+                //Connection field is left alone.
+                if(!resp->HasHeader("Connection"))
+                {
+                    if(!resp->KeepAlive())
+                    {
+                        Workflow()->PushState(new_ref<ResponseGenHeader>(respGen, "Connection", "close"));
+                        pushed = true;
+                    }
+                    else if(resp->GetVersion().major == 1 && resp->GetVersion().minor == 0)
+                    {
+                        Workflow()->PushState(new_ref<ResponseGenHeader>(respGen, "Connection", "keep-alive"));
+                        pushed = true;
+                    }
                 }
 
                 if(!pushed)

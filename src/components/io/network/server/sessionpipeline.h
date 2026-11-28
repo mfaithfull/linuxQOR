@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/io/network/server/sessionpipeline.md
 
 #ifndef QOR_PP_H_COMPONENTS_NETWORK_SESSION_PIPELINE
 #define QOR_PP_H_COMPONENTS_NETWORK_SESSION_PIPELINE
@@ -46,6 +47,13 @@ namespace qor{ namespace io{ namespace network{ namespace components {
         virtual ~SessionPipeline()
         {
             m_socketSessionConnector.Disconnect();
+        }
+
+        //Whether the protocol filter wants the socket kept open for another
+        //exchange after the last request it handled.
+        bool KeepAlive() const
+        {
+            return m_filter->KeepAlive();
         }
 
     private:

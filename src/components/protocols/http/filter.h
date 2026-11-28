@@ -25,6 +25,14 @@ namespace qor { namespace components { namespace protocols { namespace http {
         qor_pp_module_interface(QOR_HTTP) virtual ~HTTPFilter();
         qor_pp_module_interface(QOR_HTTP) virtual size_t WriteAcknowledge(size_t& itemCount) override;
 
+        //Whether the connection should stay open after the last handled
+        //request, per RFC 9112 section 9.6.1.1. True until a request asks
+        //to close.
+        qor_pp_module_interface(QOR_HTTP) virtual bool KeepAlive() const override
+        {
+            return m_keepAlive;
+        }
+
     private:
 
         void HandleRequest(ref_of<HTTPRequest>::type Request);
@@ -33,6 +41,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
         pipeline::PODBuffer<uint32_t> m_codeBuffer;
         pipeline::BufferContext<uint32_t> m_codeContext;
         data::Parser m_requestParser;
+        bool m_keepAlive{true};
     };
 
 }}}}//qor::components::protocols::http

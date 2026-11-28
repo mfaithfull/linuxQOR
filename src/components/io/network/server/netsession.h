@@ -16,6 +16,7 @@
 #include "src/qor/flyers/error/error.h"
 #include "src/framework/parallel/thread/threadpool.h"
 #include "src/framework/data/pipeline/pipeline.h"
+#include <ctime>
 #include "sessionpipeline.h"
 
 namespace qor{ namespace io{ namespace network { namespace components {
@@ -37,6 +38,9 @@ namespace qor{ namespace io{ namespace network { namespace components {
                 qor_pp_ofcontext;
                 log::debug("Servicing a connected client {0}", m_socket->m_fd);
                 m_ioSession = AppBuilder().TheApplication()(qor_shared).GetRole(qor_shared)->GetFeature<async::Service>()(qor_shared).GetSession();
+                //An idle connection must not pin a pool thread forever: a read
+                //that times out ends the session like a zero-byte read.
+                m_socket->SetRecvTimeout(idleReadTimeoutSeconds, 0);
                 m_pipeline = new_ref<SessionPipeline>(m_socket, m_ioSession, protocol);
                 SetState(running);
             };
@@ -53,6 +57,14 @@ namespace qor{ namespace io{ namespace network { namespace components {
                 else
                 {
                     log::debug("Responded to client {0} with {1} bytes.", m_socket->m_fd, unitsPumped);
+                    ++m_requestsHandled;
+                    //The protocol filter has decided persistence for the last
+                    //request it handled; the response is already flushed, so
+                    //closing here is safe. Recycle the session at the limit.
+                    if(!m_pipeline->KeepAlive() || m_requestsHandled >= maxRequestsPerConnection)
+                    {
+                        SetState(disconnect);
+                    }
                 }
             };
 
@@ -78,6 +90,11 @@ namespace qor{ namespace io{ namespace network { namespace components {
 
     private:
 
+        //Connection policy limits for a session on the thread-per-connection
+        //model: recycle rather than let a connection live forever.
+        static constexpr size_t maxRequestsPerConnection = 100;
+        static constexpr time_t idleReadTimeoutSeconds = 30;
+
         //The 3 states of a per-client session
         ref_of<workflow::State>::type connected;
         ref_of<workflow::State>::type running;
@@ -87,6 +104,7 @@ namespace qor{ namespace io{ namespace network { namespace components {
         ref_of<network::Socket>::type m_socket;
         ref_of<async::Context::Session>::type m_ioSession;
         ref_of<SessionPipeline>::type m_pipeline;
+        size_t m_requestsHandled{0};
 
     };
 

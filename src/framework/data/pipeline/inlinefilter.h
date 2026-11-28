@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/pipeline/inlinefilter.md
 
 #ifndef QOR_PP_H_PIPELINE_INLINEFILTER
 #define QOR_PP_H_PIPELINE_INLINEFILTER
@@ -106,6 +107,14 @@ namespace qor{ namespace pipeline{
             Buffer::SetEOS(EoS);
             m_sourceBuffer.SetEOS(EoS);
             m_sinkBuffer.SetEOS(EoS);
+        }
+
+        //Connection policy hook: whether the protocol behind this filter wants
+        //the underlying connection kept for another exchange. Protocols with
+        //no connection semantics leave it true.
+        virtual bool KeepAlive() const
+        {
+            return true;
         }
 
     protected:

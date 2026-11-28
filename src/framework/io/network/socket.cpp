@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/network/socket.md
 
 #include "src/configuration/configuration.h"
 #include "src/framework/parallel/thread/thread.h"
@@ -196,6 +197,12 @@ namespace qor{ namespace io { namespace network{
 
     bool Socket::IsAlive()
     {
+        return false;
+    }
+
+    bool Socket::SetRecvTimeout(time_t /*readTimeoutSec*/, time_t /*readTimeoutuSec*/)
+    {
+        //Provide an override implementation specific to your platform
         return false;
     }
 

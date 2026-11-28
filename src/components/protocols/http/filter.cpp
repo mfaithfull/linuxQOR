@@ -8,6 +8,8 @@
 #include "src/qor/flyers/error/error.h"
 #include "src/qor/flyers/log/informative.h"
 
+#include <cctype>
+
 using namespace qor;
 using namespace qor::components;
 using namespace qor::data::parser;
@@ -35,18 +37,39 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
         FeedParser();
 
-        m_requestParser.FinalParse();
-
-        if(m_requestParser.IsComplete())
+        //Handle every complete request sitting in the code buffer, not just
+        //the first: one TCP segment can carry request N's body plus request
+        //N+1's headers, and the parser must not wait for another Receive to
+        //see it. FinalParse is never used here - a live connection has no
+        //end of stream - so a body still waiting for octets stays parked
+        //until the next call feeds it.
+        for(;;)
         {
+            m_requestParser.Parse();
+
+            if(!m_requestParser.IsComplete())
+            {
+                m_requestParser.DrainParse();
+                if(!m_requestParser.IsComplete())
+                {
+                    break;
+                }
+            }
+
             auto requestNode = m_requestParser.PopNode().template AsRef<RequestNode>();
             if(requestNode.IsNotNull())
             {
                 HandleRequest(requestNode->GetObject());
             }
 
+            m_requestParser.Reset();
             ref_of<request>::type requestState = new_ref<request>(&m_requestParser);
             m_requestParser.SetInitialStep(requestState);
+
+            if(!m_codeContext.HasData())
+            {
+                break;
+            }
         }
 
         //The InlineFilter contract reports through itemCount how many units the
@@ -95,6 +118,24 @@ namespace qor { namespace components { namespace protocols { namespace http {
     void HTTPFilter::HandleRequest(ref_of<HTTPRequest>::type Request)
     {
         ref_of<HTTPResponse>::type response = new_ref<HTTPResponse>();
+
+        //RFC 9112 section 9.6.1.1: 1.1 persists unless either side says
+        //close; 1.0 persists only if the client asks. The decision rides on
+        //the response so the generator emits the Connection field, and on
+        //the filter so the session can act on it.
+        HTTPVersion version = Request->GetVersion();
+        bool persistentByDefault = (version.major > 1) || (version.major == 1 && version.minor >= 1);
+        std::string connection = Request->GetHeaderValue("Connection");
+        for(char& c : connection)
+        {
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        }
+        bool wantsClose = connection.find("close") != std::string::npos;
+        bool wantsKeepAlive = connection.find("keep-alive") != std::string::npos;
+        m_keepAlive = persistentByDefault ? !wantsClose : wantsKeepAlive;
+
+        response->SetVersion(version);
+        response->SetKeepAlive(m_keepAlive);
 
         if(Request->GetPath() == "/")
         {

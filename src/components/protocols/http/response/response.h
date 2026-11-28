@@ -193,6 +193,20 @@ namespace qor { namespace components { namespace protocols { namespace http {
             return CanHaveBody() ? m_body.size() : 0;
         }
 
+        //Whether the server will keep this connection open for another request
+        //after this response. The filter decides it per request from the
+        //version and Connection header; the response generator reads it to
+        //emit the Connection field per RFC 9112 section 9.6.1.1.
+        void SetKeepAlive(bool keepAlive)
+        {
+            m_keepAlive = keepAlive;
+        }
+
+        bool KeepAlive() const
+        {
+            return m_keepAlive;
+        }
+
     private:
 
         std::string m_rawResponse;
@@ -203,6 +217,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
         unsigned int m_statusCode;
         std::string m_reasonPhrase;
         std::string m_body;
+        bool m_keepAlive{true};
 
     };
 

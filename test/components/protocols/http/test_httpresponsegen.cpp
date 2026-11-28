@@ -92,7 +92,9 @@ qor_pp_test_suite_case(HTTPResponseGenSuite, generatesHTTP10StatusLine)
 
     std::string out = GenerateResponse(resp);
 
-    qor_pp_assert_that(out == "HTTP/1.0 200 OK\r\nContent-Length: 13\r\nDate: Tue, 15 Nov 1994 08:12:31 GMT\r\n\r\nHello, World!").isTrue();
+    //A persistent 1.0 response must announce keep-alive: RFC 9112 section
+    //9.6.1.1 makes closing the 1.0 default.
+    qor_pp_assert_that(out == "HTTP/1.0 200 OK\r\nConnection: keep-alive\r\nContent-Length: 13\r\nDate: Tue, 15 Nov 1994 08:12:31 GMT\r\n\r\nHello, World!").isTrue();
 }
 
 qor_pp_test_suite_case(HTTPResponseGenSuite, usesCustomReasonPhrase)
@@ -283,6 +285,46 @@ qor_pp_test_suite_case(HTTPResponseGenSuite, refusesResponseWithoutStatus)
 
     qor_pp_assert_that(generator->Run() == -1).isTrue();
     qor_pp_assert_that(generator->IsComplete() == false).isTrue();
+}
+
+qor_pp_test_suite_case(HTTPResponseGenSuite, announcesConnectionCloseWhenNotKeepAlive)
+{
+    auto resp = new_ref<HTTPResponse>();
+    resp->SetStatus(200);
+    SetFixedDate(resp);
+    resp->SetBody("Hello, World!");
+    resp->SetKeepAlive(false);
+
+    std::string out = GenerateResponse(resp);
+
+    qor_pp_assert_that(out.find("Connection: close") != std::string::npos).isTrue();
+}
+
+qor_pp_test_suite_case(HTTPResponseGenSuite, omitsConnectionForPersistentHTTP11)
+{
+    auto resp = new_ref<HTTPResponse>();
+    resp->SetStatus(200);
+    SetFixedDate(resp);
+    resp->SetBody("Hello, World!");
+
+    std::string out = GenerateResponse(resp);
+
+    qor_pp_assert_that(out.find("Connection:") == std::string::npos).isTrue();
+}
+
+qor_pp_test_suite_case(HTTPResponseGenSuite, keepsCallerConnectionHeader)
+{
+    auto resp = new_ref<HTTPResponse>();
+    resp->SetStatus(200);
+    SetFixedDate(resp);
+    resp->SetBody("Hello, World!");
+    resp->SetKeepAlive(false);
+    resp->AddHeader("Connection", "keep-alive");
+
+    std::string out = GenerateResponse(resp);
+
+    qor_pp_assert_that(out.find("Connection: keep-alive") != std::string::npos).isTrue();
+    qor_pp_assert_that(out.find("Connection: close") == std::string::npos).isTrue();
 }
 
 int main(int argc, const char** argv, char** env)
