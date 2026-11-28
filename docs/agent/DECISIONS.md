@@ -114,6 +114,16 @@ Decisions:
     File: ./decisions/D55.md
   - D56: Wiki schema - pages whose claim is not falsifiable against a build carry a single-line sentinel judge (`Judges: none - <reason>`), not an invented command - settles the **20** command-less `DecisionPages` entries (D1-D8, D10, D11, D17, D33, D35, D36, D41-D45, D47, measured by `tmp/_tmp_dp_probe.ps1`: 55 of 55 commit anchors green) and the `Concept pages` judges-block in one act; command-bearing pages keep real commands; concept pages use `PageType: concept` (the prose `Type: wiki-concept` would print a stray); no instrument edits, no freshness special case - sentinel pages stay `undated` by design; falsification of a sentinel decision page is its commit anchor - GOVERNANCE, 0 wiki files and 0 instruments touched, 18 Nov 2026
     File: ./decisions/D56.md
+  - D57: TlsConfig is a copyable plain-data value object (cert/key PEM path-or-inline, ALPN default http/1.1, min TLS 1.2, VerifyMode None/Peer), constructor-injected by the socket's creator; no OpenSSL type crosses a published header - POLICY (28 Nov 2026), C1/S4
+    File: ./decisions/D57.md
+  - D58: SecureSocket is a portable decorator over ref_of<Socket> (one OpenSSL implementation for both platforms), never enrolled with an io context - only the inner socket is; publishes Handshake/HandshakeAsync/IsHandshaked/GetNegotiatedProtocol; base Socket::Accept(ioContext, addr) made virtual; accepted sockets built through the type registry (default ctor exists only for the registry's no-arg Construct); per-socket SSL_CTX from the config copy - POLICY (28 Nov 2026), C2/C3/S1/S3
+    File: ./decisions/D58.md
+  - D59: SecureSocket BIO strategy - socket BIO (BIO_NOCLOSE) for the sync path, memory-BIO pair driven by inner AsyncReceive/AsyncSend for the async path, mode fixed at first use (no mixing sync and async on one socket); TLS failures report as 0x54000000 | SSL_get_error so TLS and socket errors stay distinguishable; close_notify on Shutdown and destruction - POLICY (28 Nov 2026), T1/T2
+    File: ./decisions/D59.md
+  - D60: OpenSSL 3.x wired ANGLE-style - Windows resolves the DLL package under 3rdparty/openssl/openssl-x64 (vcpkg x64-windows layout, per-config DEBUG/RELEASE hints pre-seeded so Debug links the /MDd-matching debug OpenSSL and imported targets carry the DLLs) through one QorOpenSSL INTERFACE target; Linux uses system libssl-dev under the same target name - POLICY (28 Nov 2026), S2
+    File: ./decisions/D60.md
+  - D61: Connector integration design - TLS lives at the SocketConnector/NetworkServer socket-ownership boundary (SocketConnector owns/wraps SecureSocket and handshakes; NetworkServer supplies TlsConfig and accepts SecureSocket; SessionPipeline/SocketSource/SocketSink stay unchanged) - POLICY (28 Nov 2026), S5
+    File: ./decisions/D61.md
 
 
 ---

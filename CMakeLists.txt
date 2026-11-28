@@ -50,6 +50,76 @@ if(WIN32)
     target_link_libraries(OpenGLES3 INTERFACE ${EGL_LIBRARY} ${OPENGLES3_LIBRARY})
 endif()
 
+# OpenSSL 3.x backs the SecureSocket TLS layer. Mirror the ANGLE shape: locate the
+# headers and libssl/libcrypto and wrap them in one INTERFACE target (QorOpenSSL)
+# that any subdirectory links by name. Windows prefers a DLL package under
+# 3rdparty/openssl/openssl-x64 (or Program Files) resolved through the built-in
+# FindOpenSSL, so the imported OpenSSL::SSL/OpenSSL::Crypto targets carry the
+# runtime DLLs through the existing $<TARGET_RUNTIME_DLLS> POST_BUILD copies (W3);
+# fall back to explicit find_path/find_library when FindOpenSSL can't resolve them.
+# Linux uses the system OpenSSL (libssl-dev).
+if(WIN32)
+    set(_openssl_root "${CMAKE_SOURCE_DIR}/3rdparty/openssl/openssl-x64")
+    if(EXISTS "${_openssl_root}")
+        set(OPENSSL_ROOT_DIR "${_openssl_root}")
+        # vcpkg-style layout: release libs in lib/, debug libs in debug/lib/.
+        # Pre-seed the per-configuration hints so Debug builds link the debug
+        # OpenSSL (matching /MDd) and imported targets carry the right DLLs.
+        if(EXISTS "${_openssl_root}/debug/lib")
+            set(OPENSSL_SSL_LIBRARY_DEBUG "${_openssl_root}/debug/lib/libssl.lib")
+            set(OPENSSL_SSL_LIBRARY_RELEASE "${_openssl_root}/lib/libssl.lib")
+            set(OPENSSL_CRYPTO_LIBRARY_DEBUG "${_openssl_root}/debug/lib/libcrypto.lib")
+            set(OPENSSL_CRYPTO_LIBRARY_RELEASE "${_openssl_root}/lib/libcrypto.lib")
+        endif()
+    endif()
+
+    find_package(OpenSSL QUIET)
+
+    if(OPENSSL_FOUND)
+        add_library(QorOpenSSL INTERFACE)
+        target_link_libraries(QorOpenSSL INTERFACE OpenSSL::SSL OpenSSL::Crypto)
+        set(QOR_OPENSSL_LINK "imported-targets")
+        message(STATUS "OpenSSL found via FindOpenSSL (imported targets): ${OPENSSL_INCLUDE_DIR}")
+    else()
+        find_path(OPENSSL_INCLUDE_DIR
+                  NAMES openssl/ssl.h
+                  PATHS ${_openssl_root}/include
+                        "C:/Program Files/OpenSSL/include"
+                        "C:/Program Files/OpenSSL-Win64/include"
+                        "C:/Program Files/OpenSSL-Win32/include")
+
+        find_library(OPENSSL_SSL_LIBRARY
+                     NAMES libssl ssl
+                     PATHS ${_openssl_root}/lib
+                           "C:/Program Files/OpenSSL/lib"
+                           "C:/Program Files/OpenSSL-Win64/lib"
+                           "C:/Program Files/OpenSSL-Win32/lib")
+
+        find_library(OPENSSL_CRYPTO_LIBRARY
+                     NAMES libcrypto crypto
+                     PATHS ${_openssl_root}/lib
+                           "C:/Program Files/OpenSSL/lib"
+                           "C:/Program Files/OpenSSL-Win64/lib"
+                           "C:/Program Files/OpenSSL-Win32/lib")
+
+        if(NOT (OPENSSL_INCLUDE_DIR AND OPENSSL_SSL_LIBRARY AND OPENSSL_CRYPTO_LIBRARY))
+            message(FATAL_ERROR "OpenSSL 3.x not found. Install an OpenSSL x64 build under 3rdparty/openssl/openssl-x64 (include/, lib/, bin/) or point CMake at it, e.g. -DOPENSSL_ROOT_DIR=C:/OpenSSL-Win64")
+        endif()
+
+        add_library(QorOpenSSL INTERFACE)
+        target_include_directories(QorOpenSSL INTERFACE ${OPENSSL_INCLUDE_DIR})
+        target_link_libraries(QorOpenSSL INTERFACE ${OPENSSL_SSL_LIBRARY} ${OPENSSL_CRYPTO_LIBRARY})
+        set(QOR_OPENSSL_LINK "raw-libraries")
+        message(STATUS "OpenSSL found via find_path/find_library (raw libraries): ${OPENSSL_SSL_LIBRARY}; ${OPENSSL_CRYPTO_LIBRARY}")
+    endif()
+else()
+    find_package(OpenSSL REQUIRED)
+    add_library(QorOpenSSL INTERFACE)
+    target_link_libraries(QorOpenSSL INTERFACE OpenSSL::SSL OpenSSL::Crypto)
+    set(QOR_OPENSSL_LINK "imported-targets")
+    message(STATUS "OpenSSL found via system FindOpenSSL (imported targets): ${OPENSSL_INCLUDE_DIR}")
+endif()
+
 if(MSVC)
     add_link_options(
         $<$<CONFIG:RelWithDebInfo>:/INCREMENTAL:NO>

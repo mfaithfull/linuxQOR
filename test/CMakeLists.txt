@@ -82,7 +82,8 @@ include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 target_compile_definitions(QORTest PRIVATE CONSOLE
 qor_pp_ver_major=${PROJECT_VERSION_MAJOR}
 qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
-qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
+qor_pp_ver_patch=${PROJECT_VERSION_PATCH}
+QOR_TEST_TLS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/tls")
 
 if(CMAKE_SYSTEM_NAME MATCHES Linux)
 target_link_libraries(QORTest qor_compiler qor_host
@@ -113,6 +114,16 @@ if (WIN32)
             $<TARGET_RUNTIME_DLLS:QORTest> $<TARGET_FILE_DIR:QORTest>
     COMMAND_EXPAND_LISTS
   )
+  if(EXISTS "${CMAKE_SOURCE_DIR}/3rdparty/openssl/openssl-x64")
+    add_custom_command(
+      TARGET QORTest POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+              $<IF:$<CONFIG:Debug>,${CMAKE_SOURCE_DIR}/3rdparty/openssl/openssl-x64/debug/bin/libssl-3-x64.dll,${CMAKE_SOURCE_DIR}/3rdparty/openssl/openssl-x64/bin/libssl-3-x64.dll>
+              $<IF:$<CONFIG:Debug>,${CMAKE_SOURCE_DIR}/3rdparty/openssl/openssl-x64/debug/bin/libcrypto-3-x64.dll,${CMAKE_SOURCE_DIR}/3rdparty/openssl/openssl-x64/bin/libcrypto-3-x64.dll>
+              $<TARGET_FILE_DIR:QORTest>
+      COMMAND_EXPAND_LISTS
+    )
+  endif()
 endif ()
 
 add_subdirectory(operational)

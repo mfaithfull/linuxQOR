@@ -12,4 +12,4 @@ qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
 qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 
 target_link_libraries(${target} qor_sockets qor_module qor_host qor_sync qor_thread qor_platform
-winqor_asyncioservice winqor_api_winsock2)
+winqor_asyncioservice winqor_api_winsock2 winqor_sharedbootstrap)

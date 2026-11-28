@@ -38,8 +38,12 @@
 #include "src/qor/essentials/objectcontext/anyobject.h"
 #include "src/qor/essentials/current/currentthread.h"
 #include "src/qor/memory/reference/newref.h"
+#include "src/qor/flyers/error/error.h"
 #include "src/framework/io/network/sockets.h"
 #include "src/framework/io/network/address.h"
+#include "src/framework/io/network/securesocket.h"
+#include <string>
+#include <thread>
 
 using namespace qor;
 using namespace qor::test;
@@ -93,3 +97,130 @@ qor_pp_test_suite_case(NetworkTestSuite, canConnectSocket)
     subsystem->Shutdown();
 }
 */
+
+//Loopback proof that SecureSocket drives a real TLS 1.2/1.3 handshake over a
+//platform socket: server and client meet on 127.0.0.1, exchange an echo
+//through the TLS layer, and agree on the negotiated ALPN protocol.
+qor_pp_test_suite_case(NetworkTestSuite, canPerformTlsHandshake)
+{
+    auto subsystem = new_ref<Sockets>();
+    subsystem->Setup();
+
+    TlsConfig serverConfig;
+    serverConfig.m_certificateChain = std::string(QOR_TEST_TLS_DIR) + "/server.crt";
+    serverConfig.m_privateKey = std::string(QOR_TEST_TLS_DIR) + "/server.key";
+
+    auto innerListener = subsystem->CreateSocket(eAddressFamily::AF_INet, eType::Sock_Stream, eProtocol::IPProto_TCP, ref_of<qor::io::async::Context::Session>::type());
+    qor_pp_assert_that( &(innerListener()()) ).isNotNull();
+
+    Role serverRole = Role::Server;
+    auto listener = new_ref<SecureSocket>(innerListener, serverConfig, serverRole);
+    qor_pp_assert_that( &(listener()()) ).isNotNull();
+
+    Address address;
+    address.sa_family = eAddressFamily::AF_INet;
+    address.SetIPV4Address(127, 0, 0, 1);
+    address.sa.IPAddress.sin_port = ::htons(static_cast<uint16_t>(18443));
+
+    qor_pp_assert_that(listener->Bind(address)).isEqualTo(0);
+    qor_pp_assert_that(listener->Listen(4)).isEqualTo(0);
+
+    bool serverHandshaked = false;
+    std::string serverReceived;
+    std::string serverNegotiated;
+    std::string serverError;
+
+    std::thread serverThread([&]
+    {
+        try
+        {
+            Address peer;
+            auto connection = listener->Accept(peer);
+            if (!connection.IsNull())
+            {
+                ref_of<SecureSocket>::type secure = connection;
+                if (!secure.IsNull())
+                {
+                    if (secure->Handshake() == 0)
+                    {
+                        serverHandshaked = true;
+                        char buffer[64];
+                        int32_t count = secure->Receive(buffer, sizeof(buffer), 0);
+                        if (count > 0)
+                        {
+                            serverReceived.assign(buffer, static_cast<size_t>(count));
+                            secure->Send(serverReceived.data(), count);
+                        }
+                        serverNegotiated = secure->GetNegotiatedProtocol();
+                        secure->Shutdown(eShutdown::ShutdownReadWrite);
+                    }
+                }
+            }
+        }
+        catch (const qor::test::failure& f)
+        {
+            serverError = f.what();
+        }
+        catch (const qor::ErrorBase& e)
+        {
+            serverError = e.what().Content();
+        }
+        catch (const std::exception& ex)
+        {
+            serverError = ex.what();
+        }
+        catch (...)
+        {
+            serverError = "unknown server exception";
+        }
+    });
+
+    TlsConfig clientConfig;
+    clientConfig.m_verifyMode = VerifyMode::None;
+
+    auto innerClient = subsystem->CreateSocket(eAddressFamily::AF_INet, eType::Sock_Stream, eProtocol::IPProto_TCP, ref_of<qor::io::async::Context::Session>::type());
+    Role clientRole = Role::Client;
+    auto client = new_ref<SecureSocket>(innerClient, clientConfig, clientRole);
+
+    std::string clientError;
+    try
+    {
+        qor_pp_assert_that(client->Connect(address)).isEqualTo(0);
+        qor_pp_assert_that(client->Handshake()).isEqualTo(0);
+        qor_pp_assert_that(client->IsHandshaked()).isTrue();
+
+        const char message[] = "ping";
+        qor_pp_assert_that(client->Send(message, sizeof(message) - 1)).isEqualTo(static_cast<int32_t>(sizeof(message) - 1));
+
+        char buffer[64];
+        int32_t count = client->Receive(buffer, sizeof(buffer), 0);
+        qor_pp_assert_that(count).isEqualTo(static_cast<int32_t>(sizeof(message) - 1));
+        qor_pp_assert_that(std::string(buffer, static_cast<size_t>(count))).isEqualTo(std::string(message));
+        qor_pp_assert_that(client->GetNegotiatedProtocol()).isEqualTo(std::string("http/1.1"));
+    }
+    catch (const qor::test::failure& f)
+    {
+        clientError = f.what();
+    }
+    catch (const qor::ErrorBase& e)
+    {
+        clientError = e.what().Content();
+    }
+    catch (const std::exception& ex)
+    {
+        clientError = ex.what();
+    }
+    catch (...)
+    {
+        clientError = "unknown client exception";
+    }
+
+    serverThread.join();
+    qor_pp_assert_that(clientError).isEqualTo(std::string());
+    qor_pp_assert_that(serverError).isEqualTo(std::string());
+    qor_pp_assert_that(serverHandshaked).isTrue();
+    qor_pp_assert_that(serverReceived).isEqualTo(std::string("ping"));
+    qor_pp_assert_that(serverNegotiated).isEqualTo(std::string("http/1.1"));
+
+    subsystem->Shutdown();
+}
