@@ -32,4 +32,7 @@ index:
   - UseWhen: "collapse a parser state's Enter/Resume lambda wiring boilerplate into one helper call, add the helper include and the // doc: line, over a named list of .cpp files"
     Scope: "any .cpp whose ctor repeats the Enter/Resume = [this](){ Run(); }; pattern; rewrites the named files in place (used by the yaml states tree, not tied to it)"
     File: "tools/ctor-wire/tool.md"
+  - UseWhen: "get one fresh GUID, as a string and as a C++ GUID initializer, for type registration"
+    Scope: "external (guidgenerator.com API); reports to stdout, writes nothing"
+    File: "tools/new-guid/tool.md"
 ---
