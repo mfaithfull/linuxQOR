@@ -4,8 +4,8 @@ PageType: module
 Title: "qor_socketconnector"
 Target: qor_socketconnector
 Status: current
-LastVerified: 2026-11-28
-Claims: 23
+LastVerified: 2026-11-29
+Claims: 24
 Summary: "The one connector with real consumers: judge-green dll, used by netclient, netserver and ten examples; the Connector doubles as Plug and ISocket, can adopt an accepted socket, exposes its async session to SocketSource, and a SecureSocketConnector decorator swaps in a handshaked SecureSocket so the pumps only ever see plaintext - but the connect path tries only the first resolved address, silently discards nodelay/v6only/timeout, and the deprecated SocketReader/SocketWriter halves still stub out byte-order conversion."
 Anchors:
   - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector, symbol: qor_socketconnector, verified: 2026-11-18 }
@@ -21,10 +21,13 @@ Anchors:
   - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/CMakeLists.txt, anchor: commit:e1822f09171874b9215f62ff06ef933be6958fe9, verified: 2026-11-28 }
   - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/securesocketconnector.h, symbol: SecureSocketConnector, verified: 2026-11-28 }
   - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/securesocketconnector.cpp, symbol: SecureAndHandshake, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/CMakeLists.txt, anchor: commit:0e75ca3be4581b043661ee4d42eb3d11cdd06f87, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/components/io/pipeline/connectors/socketconnector/socketconnector.cpp, symbol: SocketConnector::SetRecvTimeout, verified: 2026-11-29 }
 Sources:
   - hook-618630c394-qor_socketconnector
   - hook-65e93f9749-qor_socketconnector
   - hook-e1822f0917-qor_socketconnector
+  - hook-0e75ca3be4-qor_socketconnector
 Judges:
   - cmake --build cmakebuild --target qor_socketconnector --parallel 8
 ---
@@ -48,9 +51,16 @@ the never-configured ghost `qor_socketclient` (its `CMakeLists.txt:14`).
    `Receive`/`Send`/`Shutdown`... `socketconnector.h:40-63`) over an owned
    `m_Socket` (`:75`).
 - The second constructor adopts an already-connected socket and session and
-  sets `m_connected = true` directly (`socketconnector.cpp:30-38`) - the
+  sets `m_connected = true` directly (`socketconnector.cpp:31-39`) - the
   server-side path: `netserver`'s header-only session pipeline holds one per
   accepted connection (`src/components/io/network/server/sessionpipeline.h:11-13`).
+- The ISocket surface is a thin forwarder, and it grew two members in
+  `commit:0e75ca3be4`: `AcceptAsync(ioContext, Address, Socket, CancellationToken&&)`
+  forwards the cancellation token straight to the socket
+  (`socketconnector.cpp:206-209`), and `SetRecvTimeout(readTimeoutSec,
+  readTimeoutuSec)` returns `!m_Socket.IsNull() && m_Socket->SetRecvTimeout(...)`
+  (`:236-239`) - the receive-timeout hook `qor_netclient`'s `SetRecvTimeout`
+  lands on.
 - The connector now hands its async session to the source: `GetSession()` returns
    `m_Session` (`socketconnector.h:36`), and `SocketSource::ReadBytesAsync` awaits
    `m_Connector->AsyncReceive(*m_Connector->GetSession(), ...)`
@@ -67,19 +77,19 @@ the never-configured ghost `qor_socketclient` (its `CMakeLists.txt:14`).
    returns a null ref (`:55-75`); `Shutdown` forwards to the `SecureSocket`, which sends
    close_notify before the raw shutdown (`:102-107`).
 - `AttemptConnections` loops over the `getaddrinfo` results but `return
-  m_connected` sits inside the loop body (`socketconnector.cpp:101-114`), so
-  only the first resolved address is ever tried; the loop shape promises
-  fall-through it does not have.
+   m_connected` sits inside the loop body (`socketconnector.cpp:102-115`), so
+   only the first resolved address is ever tried; the loop shape promises
+   fall-through it does not have.
 - The address copy is a hardcoded `memcpy(..., 30/*address.address.byte_size*/)`
-  (`socketconnector.cpp:107`) - the real size commented out.
+   (`socketconnector.cpp:108`) - the real size commented out.
 - `Configure` stores `tcp_nodelay`, `ipv6_v6only` and `timeout_sec`
-  (`socketconnector.cpp:124-126`) but `ConnectToAddress` declares all three
-  as commented-out parameters - `bool /*tcp_nodelay*/, bool /*ipv6_v6only*/,
-  time_t /*timeout_sec*/` (`:129`) - and the `GetAddressInfo` call passes a
-  commented `/*timeout_sec*/` (`:144`): the options are kept in members and
-  never applied to any socket.
+   (`socketconnector.cpp:125-127`) but `ConnectToAddress` declares all three
+   as commented-out parameters - `bool /*tcp_nodelay*/, bool /*ipv6_v6only*/,
+   time_t /*timeout_sec*/` (`:130`) - and the `GetAddressInfo` call passes a
+   commented `/*timeout_sec*/` (`:145`): the options are kept in members and
+   never applied to any socket.
 - `ConnectToAddress` returns false outright for `AF_Unix` with
-  `//TODO: ConnectUnixSocketToAddress()` (`socketconnector.cpp:131-134`) -
+   `//TODO: ConnectUnixSocketToAddress()` (`socketconnector.cpp:132-134`) -
   unix sockets are the pipeconnector's unimplemented job too.
 - `SetupHintsForGetAddressInfo` prefers a literal IP over the host name
   (`socketconnector.cpp:82-88`: `AF_Unspecified` + `DontUseHostNameResolution`),
@@ -138,11 +148,11 @@ the never-configured ghost `qor_socketclient` (its `CMakeLists.txt:14`).
   finds no use of `qor_signals` or `qor::thread` at all - the only
   near-miss is the `currentthread.h` include at `socketconnector.h:7`,
   which belongs to `qor_current`, also absent from the link line.
-- Folder: 15 files, 1,033 physical lines - seven declared TUs (`CMakeLists.txt:
-    3-4`: bootstrap 15, `socketconnector.cpp` 309, `securesocketconnector.cpp` 121,
-    `socketsink.cpp` 45, `socketwriter.cpp` 73, `socketreader.cpp` 53,
-    `socketsource.cpp` 70 = 686 lines), six headers (89+90+39+26+31+49 = 324),
-    `purpose.md` 8, `CMakeLists.txt` 15.
+- Folder: 15 files, 1,040 physical lines - seven declared TUs (`CMakeLists.txt:
+     3-4`: bootstrap 15, `socketconnector.cpp` 315, `securesocketconnector.cpp` 121,
+     `socketsink.cpp` 45, `socketwriter.cpp` 73, `socketreader.cpp` 53,
+     `socketsource.cpp` 70 = 692 lines), six headers (90+90+39+26+31+49 = 325),
+     `purpose.md` 8, `CMakeLists.txt` 15.
 - Judge evidence: the judge command is `cmake --build cmakebuild --target
     qor_socketconnector --parallel 8`; it names no artifact file, so the
     instrument cannot date it from a build output. The folder read above is the
@@ -152,13 +162,13 @@ the never-configured ghost `qor_socketclient` (its `CMakeLists.txt:14`).
 
 - A dual-stack host whose first `getaddrinfo` result is unreachable fails
   the connect even though a working address was returned: the loop returns
-  after one attempt (`socketconnector.cpp:111`), and nothing in the result
+  after one attempt (`socketconnector.cpp:112`), and nothing in the result
   vector is tried - the failure looks like "host down" when it is
   "first A/AAAA record down".
 - Latent socket misbehaviour from silently-dropped options: `Configure(host,
   port, ip, fam, flags, true /*nodelay*/, ..., 5 /*timeout*/)` compiles,
-  stores, connects - and applies none of the three (`socketconnector.cpp:
-  124-126` vs the commented parameters at `:129`); latency and hang
+   stores, connects - and applies none of the three (`socketconnector.cpp:
+   125-127` vs the commented parameters at `:130`); latency and hang
   symptoms will be blamed on the network, not the connector.
 - The deprecated `SocketWriter<T>` path corrupts payloads without complaining:
   host-order bytes are written despite the network-order intent

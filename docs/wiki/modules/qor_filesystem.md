@@ -4,8 +4,8 @@ PageType: module
 Title: "qor_filesystem"
 Target: qor_filesystem
 Status: current
-LastVerified: 2026-11-17
-Claims: 9
+LastVerified: 2026-11-29
+Claims: 10
 Summary: "std::filesystem facade over an injected platform pimpl; its path properties are process-wide statics that a Windows build fills with POSIX defaults."
 Anchors:
   - { kind: in-tree, path: src/framework/io/filesystem, symbol: qor_filesystem, verified: 2026-11-17 }
@@ -14,6 +14,9 @@ Anchors:
   - { kind: in-tree, path: src/framework/io/filesystem/filesystem.cpp, symbol: RootIndicator, verified: 2026-11-17 }
   - { kind: in-tree, path: src/framework/io/filesystem/path.h, symbol: Path, verified: 2026-11-17 }
   - { kind: in-tree, path: test/platform/test_filesystem.cpp, symbol: canGetRootFolder, verified: 2026-11-17 }
+  - { kind: in-tree, path: src/framework/io/filesystem/CMakeLists.txt, anchor: commit:35e2dfe157ca7cd53ca42789b334254d4b5bdaeb, verified: 2026-11-29 }
+Sources:
+  - hook-35e2dfe157-qor_filesystem
 Judges:
   - cmake --build cmakebuild --target qor_filesystem --parallel 8
 ---
@@ -55,7 +58,13 @@ stat.cpp file/file.cpp file/filereader.cpp file/filewriter.cpp pipe/pipe.cpp` - 
   elides the member-function name that would otherwise hide the type. The tests exercise it bare:
   `Folder rootFolder(m_fileSystem->GetRoot().Path());` runs in both suites
   (`test/platform/test_filesystem.cpp:62`, `test/filesystem/smoke.cpp:65`), and the case is named
-  `canGetRootFolder`.
+   `canGetRootFolder`.
+- The reader's coercion warnings are now compile-time-eliminated: since
+  `commit:35e2dfe157` every `Read` overload in `file/filereader.cpp` wraps its
+  `warning("coersing ... looses data on this platform")` in an
+  `if constexpr(sizeof(...) > sizeof(...))` guard - the `short` overload at
+  `:234`, the `int` one at `:254`, through the `double` check at `:328` - so on a
+  platform where the widths match the warning call is not emitted at all.
 
 ## Failure modes
 
@@ -85,8 +94,8 @@ stat.cpp file/file.cpp file/filereader.cpp file/filewriter.cpp pipe/pipe.cpp` - 
   the async sibling of this design at least `fatal`s (`src/framework/io/async/initiator.cpp`).
 - `docs/agent/repo_map.md:62` describes this target's dependencies as `(portable/os libs only)` - the
   one such parenthetical among the 26 framework rows - and it is false on its face two leaves on:
-  `qor_sockets`' link line is `set(portable_libraries qor_module qor_host qor_current qor_sync
-  qor_platform qor_issue qor_interception qor_asyncioservice)`
+   `qor_sockets`' link line is `set(portable_libraries qor_module qor_host qor_current qor_sync
+   qor_platform qor_issue qor_interception qor_asyncioservice qor_task)`
   (`src/framework/io/network/CMakeLists.txt:14-15`), naming `qor_host` and a framework lib. The
   index's only claim-style cell in the slice is the wrong one.
 

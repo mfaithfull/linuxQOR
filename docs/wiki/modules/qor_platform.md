@@ -4,17 +4,19 @@ PageType: module
 Title: "qor_platform"
 Target: qor_platform
 Status: current
-LastVerified: 2026-11-28
-Claims: 5
+LastVerified: 2026-11-29
+Claims: 6
 Summary: "Umbrella of arch+os+compiler; the base the rest of QOR stands on."
 Anchors:
   - { kind: in-tree, path: src/platform, symbol: qor_platform, verified: 2026-11-16 }
   - { kind: in-tree, path: src/platform/CMakeLists.txt, symbol: qor_platform, verified: 2026-11-28 }
   - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:e337763298f67b6be92c3694bd9349e4068cbb4d, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:0e75ca3be4581b043661ee4d42eb3d11cdd06f87, verified: 2026-11-28 }
   - { kind: in-tree, path: src/platform/platform.cpp, symbol: ThePlatform, verified: 2026-11-16 }
   - { kind: in-tree, path: src/platform/isubsystem.h, symbol: ISubsystem, verified: 2026-11-16 }
 Sources:
   - hook-e337763298-qor_platform
+  - hook-0e75ca3be4-qor_platform
 Judges:
   - cmake --build cmakebuild --target qor_platform --parallel 8
 ---
@@ -34,8 +36,13 @@ the compiled library actually is: a registry of OS subsystems.
 - The "umbrella" is the directory, not the dependency: `src/platform/CMakeLists.txt` ends with
   `add_subdirectory(compiler)`, `(architecture)`, `(os)` - 73 target declarations sit under it, 70 of
   them under `os/` - but the library links only `qor_module qor_host qor_sync qor_thread`
-  (`src/platform/CMakeLists.txt`). It links neither `qor_arch` nor `qor_compiler`, the other two
-  libs in its own directory.
+   (`src/platform/CMakeLists.txt`). It links neither `qor_arch` nor `qor_compiler`, the other two
+   libs in its own directory.
+- The umbrella's `os/` subtree is where per-OS socket code lives, so a hook on a leaf under it is
+  filed against `qor_platform`: `commit:0e75ca3be4` changed
+  `src/platform/os/windows/io/network/socket.cpp` (the `winqor_sockets` leaf), moving its
+  `SetRecvTimeout`/`SetSendTimeout` to `DWORD` millisecond values - a change to a sibling target,
+  not to the registry this library compiles.
 
 ## Failure modes
 

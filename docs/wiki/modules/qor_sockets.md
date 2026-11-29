@@ -4,8 +4,8 @@ PageType: module
 Title: "qor_sockets"
 Target: qor_sockets
 Status: current
-LastVerified: 2026-11-28
-Claims: 11
+LastVerified: 2026-11-29
+Claims: 12
 Summary: "Socket subsystem over registered OS twins; five of eleven .cpp built, CreateSocket answers null, SetRecvTimeout is a portable stub, the linker-pull hook it declares is defined only by those twins, and the portable half now carries an OpenSSL SecureSocket decorator."
 Anchors:
   - { kind: in-tree, path: src/framework/io/network, symbol: qor_sockets, verified: 2026-11-17 }
@@ -20,9 +20,11 @@ Anchors:
   - { kind: in-tree, path: src/framework/io/network/securesocket.cpp, symbol: SecureSocket, verified: 2026-11-28 }
   - { kind: in-tree, path: src/framework/io/network/tlsconfig.h, symbol: TlsConfig, verified: 2026-11-28 }
   - { kind: in-tree, path: src/platform/os/windows/io/network/winqor_sockets.cpp, symbol: regSockets, verified: 2026-11-17 }
+  - { kind: in-tree, path: src/framework/io/network/CMakeLists.txt, anchor: commit:35e2dfe157ca7cd53ca42789b334254d4b5bdaeb, verified: 2026-11-29 }
 Sources:
   - hook-65e93f9749-qor_sockets
   - hook-e337763298-qor_sockets
+  - hook-35e2dfe157-qor_sockets
 Judges:
   - cmake --build cmakebuild --target qor_sockets --parallel 8
 ---
@@ -36,8 +38,8 @@ Judges:
 
 - 21 of the 281 `CMakeLists.txt` under `src`, `test` and `examples` name it. Its `docs/agent/repo_map.md`
   row (L62) is the only dependency row in that index written as prose - `-> (portable/os libs only)` -
-  instead of target names; the names are `qor_module qor_host qor_current qor_sync qor_platform
-  qor_issue qor_interception qor_asyncioservice` plus `QorOpenSSL` on every platform and
+   instead of target names; the names are `qor_module qor_host qor_current qor_sync qor_platform
+   qor_issue qor_interception qor_asyncioservice qor_task` plus `QorOpenSSL` on every platform and
   `ws2_32 winqor_sharedbootstrap` in the Windows branch
   (`src/framework/io/network/CMakeLists.txt:14-25`).
 - It is one leg of the same three-way split as [[qor_dynamiclibrary]]: `winqor_sockets`
@@ -74,8 +76,14 @@ Judges:
   stay behind a pimpl (`securesocket.h:74-77`), and the BIO mode is fixed by first use - sync and
   async I/O must not mix on one connection (`securesocket.h:79-83`). `TlsConfig` is plain data, PEM
   inline or by path (`tlsconfig.h:34-56`); the bootstrap registers the class for `new_ref` with
-  params (`qor_sockets.cpp:21-23`), and the async `Accept` overload went virtual so the decorator can
-  override it (`socket.h:50`).
+   params (`qor_sockets.cpp:21-23`), and the async `Accept` overload went virtual so the decorator can
+   override it (`socket.h:37`).
+- Accept is cancellable since `commit:35e2dfe157`: `AcceptAsync` takes a
+   `CancellationToken&&` (`isocket.h:35`, `socket.h:38`), the portable async `Accept`
+   overload `sync_wait`s `AcceptAsync` with the caller's token (`socket.cpp:34-43`),
+   and `SecureSocket` overrides the async `Accept` and forwards the token to the
+   inner socket before wrapping (`securesocket.h:48`, `securesocket.cpp:721-738`);
+   the link line gained `qor_task` in the same commit (`CMakeLists.txt:14-15`).
 - QORTest is its only test consumer (`platform/test_network.cpp` in `test/CMakeLists.txt:69`), and a
   provider twin is always linked with it - `linqor_sockets` (L95) on Linux, `winqor_sockets` (L107) on
   Windows. Line 200 stores `qor::ImplementsSockets()` in a global `bool requiresSockets` that is never

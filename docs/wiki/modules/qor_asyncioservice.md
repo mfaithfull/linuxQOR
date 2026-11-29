@@ -4,8 +4,8 @@ PageType: module
 Title: "qor_asyncioservice"
 Target: qor_asyncioservice
 Status: current
-LastVerified: 2026-11-27
-Claims: 9
+LastVerified: 2026-11-29
+Claims: 10
 Summary: "Async IO service, the portable half of an IOCP/io_uring split; its exported ImplementsAsyncIOService() has no definition, and Service never initialises its context count."
 Anchors:
   - { kind: in-tree, path: src/framework/io/async, symbol: qor_asyncioservice, verified: 2026-11-16 }
@@ -15,8 +15,11 @@ Anchors:
   - { kind: in-tree, path: src/framework/io/async/context.h, symbol: Context, verified: 2026-11-27 }
   - { kind: in-tree, path: src/framework/io/async/service.cpp, symbol: GetSession, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/io/async/eventprocessor.h, symbol: Run, verified: 2026-11-16 }
+  - { kind: in-tree, path: src/framework/io/async/CMakeLists.txt, anchor: commit:35e2dfe157ca7cd53ca42789b334254d4b5bdaeb, verified: 2026-11-29 }
+  - { kind: in-tree, path: src/framework/io/async/interface.h, symbol: Accept, verified: 2026-11-29 }
 Sources:
   - hook-f189974cf6-qor_asyncioservice
+  - hook-35e2dfe157-qor_asyncioservice
 Judges:
   - cmake --build cmakebuild --target qor_asyncioservice --parallel 8
 ---
@@ -60,9 +63,14 @@ copied token for token by `docs/agent/repo_map.md:58` and placed at layer 8 of i
   (`context.h:126`), whose comment reads "Provides synchronisaed access to a shared IO Context"
   (sic, `context.h:125`), holding a `Mutex` member of the Context as friend and wrapping all nine
   verbs as `Lock lock(m_sharedContext.m_access); return m_sharedContext.X(...);`
-  (`context.h:134-186`). `Session::Send` now takes `const byte*, const size_t, const int`
-  (`context.h:164`) and fills the pure virtual's vtable slot (`interface.h:29`) - the `byte*`/`size_t`/
-  `int` overload that sat in that slot without overriding it was fixed in `commit:f189974cf6`.
+   (`context.h:134-186`). `Session::Send` now takes `const byte*, const size_t, const int`
+   (`context.h:164`) and fills the pure virtual's vtable slot (`interface.h:29`) - the `byte*`/`size_t`/
+   `int` overload that sat in that slot without overriding it was fixed in `commit:f189974cf6`.
+- `Accept` is cancellation-aware end to end since `commit:35e2dfe157`: the pure virtual takes a
+   `CancellationToken&&` (`interface.h:28`), `Context::Accept` forwards it to the initiator
+   (`context.h:80-82`), `Session::Accept` locks then forwards it (`context.h:146-149`), and the base
+   `Initiator::Accept` declares the token (`initiator.h:34`) with an empty-base stub
+   (`initiator.cpp:33`) - the token the server's accept loop passes to break a blocked accept.
 
 ## Failure modes
 
@@ -83,10 +91,12 @@ copied token for token by `docs/agent/repo_map.md:58` and placed at layer 8 of i
 - With no platform registration the base classes do not fail fast, they fail spinning. The base
   `Initiator::RequiresBackgroundProcessor()` returns `true` (`initiator.cpp:16`), so a `Context` whose
   `new_ref<Initiator>()` fell through to the base also news a base `EventProcessor`, and `Inflate()`
-  posts its `Run()` to the thread pool, where it issues `fatal(Error_empty_base_called)` and reaches
-  `while(!m_StopRequested) {}` - a busy spin on a pool thread renamed "IO Thread"
-  (`eventprocessor.h:30-38`, `context.h:51-55`). The same class holds `bool m_freeRun{false};` with 1
-  hit tree-wide, never read, never written (`eventprocessor.h:47`).
+   posts its `Run()` to the thread pool, where it issues `fatal(Error_empty_base_called)` and reaches
+   `while(!m_StopRequested) {}` - a busy spin on a pool thread renamed "IO Thread"
+   (`eventprocessor.h:31-39`, `context.h:51-55`). The stop flag is now `std::atomic<bool>
+   m_StopRequested{false}` (`eventprocessor.h:49`), so `Stop()`/`Reset()` (`:41-42`) write it visibly to
+   the spinning thread; the same class still holds `bool m_freeRun{false};` with 1 hit tree-wide, never
+   read, never written (`eventprocessor.h:48`).
 - The index orders these two targets backwards. `qor_sockets` links `qor_asyncioservice`
   (`src/framework/io/network/CMakeLists.txt:15`), while this target reaches into `qor_sockets`'
   headers - `src/framework/io/network/address.h` at `service.h:16`, `isocket.h` at `context.h:20` -

@@ -4,8 +4,8 @@ PageType: module
 Title: "qor_netclient"
 Target: qor_netclient
 Status: current
-LastVerified: 2026-11-27
-Claims: 12
+LastVerified: 2026-11-29
+Claims: 13
 Summary: "The Stable plug-in-protocol client: a 97-line header wrapping two push-mode pipelines over a SocketConnector, the group's most under-indexed lib (13 libraries linked, 5 in the graph), exercised only by two intermediate examples - and whose protocol member is checked at connect and then used by nothing."
 Anchors:
   - { kind: in-tree, path: src/components/io/network/client, symbol: qor_netclient, verified: 2026-11-18 }
@@ -13,10 +13,13 @@ Anchors:
   - { kind: in-tree, path: src/components/io/network/client/CMakeLists.txt, anchor: commit:f189974cf6ccb4a829466cff7c1f9791ffa99591, verified: 2026-11-27 }
   - { kind: in-tree, path: src/components/io/network/client/netclient.h, symbol: NetworkClient, verified: 2026-11-27 }
   - { kind: in-tree, path: src/components/io/network/client/netclient.cpp, symbol: NetworkClient::Connect, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/components/io/network/client/netclient.cpp, symbol: NetworkClient::SetRecvTimeout, verified: 2026-11-29 }
+  - { kind: in-tree, path: src/components/io/network/client/CMakeLists.txt, anchor: commit:3df871eef0b2efa3b43e038ef250839cca01583f, verified: 2026-11-28 }
   - { kind: in-tree, path: src/components/io/network/client/qor_netclient.cpp, symbol: ThisModule, verified: 2026-11-18 }
   - { kind: in-tree, path: examples/intermediate/client/CMakeLists.txt, symbol: qor_netclient, verified: 2026-11-18 }
 Sources:
   - hook-f189974cf6-qor_netclient
+  - hook-3df871eef0-qor_netclient
 Judges:
   - cmake --build cmakebuild --target qor_netclient --parallel 8
 ---
@@ -24,9 +27,9 @@ Judges:
 # qor_netclient
 
 Configured under `src/components/io/network`; the folder is the group's smallest -
-4 files, 204 lines: 15-line `CMakeLists.txt` (with the conventional nested
-`project(QOR VERSION 0.5.0 ...)` line, one of 62 such in `src/`), 97-line
-`netclient.h`, 77-line `netclient.cpp`, 15-line bootstrap. `FEATURES.md:66` carries it
+4 files, 213 lines: 15-line `CMakeLists.txt` (with the conventional nested
+`project(QOR VERSION 0.5.0 ...)` line, one of 62 such in `src/`), 100-line
+`netclient.h`, 83-line `netclient.cpp`, 15-line bootstrap. `FEATURES.md:66` carries it
 "Stable - Network Client Module, Plug in a protocol to use it." and
 `docs/agent/purposes.md:81` points at the intermediate server/client examples.
 
@@ -54,8 +57,13 @@ Configured under `src/components/io/network`; the folder is the group's smallest
   push flow) (`netclient.cpp:22-31`) and `SetSource` builds the request side (caller's
   source into the connector's sink) (`:33-43`), with the sink edge additionally set
   element-to-element at `:41`; the connector itself is a member,
-  `SocketConnector m_socketClientConnector` (`netclient.h:90`), an eight-argument
-  `Configure` passthrough away from host/port/timeout (`netclient.cpp:45-48`).
+   `SocketConnector m_socketClientConnector` (`netclient.h:90`), an eight-argument
+   `Configure` passthrough away from host/port/timeout (`netclient.cpp:45-48`).
+- A receive timeout is a connector passthrough: `SetRecvTimeout(readTimeoutSec,
+   readTimeoutuSec)` (`netclient.h:89`) just returns
+   `m_socketClientConnector.SetRecvTimeout(...)` (`netclient.cpp:78-80`) - the
+   class adds no timeout state of its own, it forwards to the socket layer
+   (added by `commit:3df871eef0`).
 - The protocol is bookkeeping: `m_protocol` is stored (`netclient.cpp:13,19`), checked
   at `Connect()` against null with a `serious` flyer (`:60-63`), and then never handed
   to any pipeline, connector or buffer in the TU - "plug in a protocol" (FEATURES.md:66)
