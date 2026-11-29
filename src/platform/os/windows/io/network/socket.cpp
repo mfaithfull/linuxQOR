@@ -4,10 +4,11 @@
 
 #include "src/configuration/configuration.h"
 
+#include <climits>
+
 #include "src/framework/parallel/thread/thread.h"
 #include "socket.h"
 #include "src/platform/os/windows/io/async/asyncioservice.h"
-
 #include "src/platform/os/windows/api_layer/winsock2/ws2.h"
 
 using namespace qor::win::api;
@@ -16,7 +17,7 @@ namespace qor{ namespace io{ namespace network{ namespace win{
 
     Socket::Socket()
     {
-        m_socket = network::Socket::Invalid_Socket;
+        m_socket = ULLONG_MAX;
     }
 
     Socket::Socket(int sock)
@@ -54,9 +55,9 @@ namespace qor{ namespace io{ namespace network{ namespace win{
         return sync_wait(ioContext.Listen(this, backlog));
     }
 
-    task<int32_t> Socket::AcceptAsync(const qor::io::async::Interface& ioContext, network::Address& Address, network::Socket* Socket)
+    task<int32_t> Socket::AcceptAsync(const qor::io::async::Interface& ioContext, network::Address& Address, network::Socket* Socket, CancellationToken&& ct)
     {
-        return ioContext.Accept(this, Address, Socket);
+        return ioContext.Accept(this, Address, Socket, std::forward<CancellationToken>(ct));
     }
 
     int32_t Socket::Bind(const network::Address& Address)

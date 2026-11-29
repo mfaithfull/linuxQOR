@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/linux/io/network/socket.md
 
 #include "src/configuration/configuration.h"
 #include "src/framework/parallel/thread/thread.h"
@@ -54,9 +55,9 @@ namespace qor{ namespace io{ namespace network{ namespace lin{
         return sync_wait(ioContext.Listen(this, backlog));
     }
 
-    task<int32_t> Socket::AcceptAsync(const qor::io::async::Interface& ioContext, network::Address& Address, network::Socket* Socket)
+    task<int32_t> Socket::AcceptAsync(const qor::io::async::Interface& ioContext, network::Address& Address, network::Socket* Socket, CancellationToken&& ct)
     {
-        return ioContext.Accept(this, Address, Socket);
+        return ioContext.Accept(this, Address, Socket, std::forward<CancellationToken>(ct));
     }
 
     int32_t Socket::Bind(const network::Address& Address)

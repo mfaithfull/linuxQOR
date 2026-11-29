@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/io/async/operations/acceptop.md
 
 #ifndef QOR_PP_H_OS_WINDOWS_FRAMEWORK_ASYNCIOSERVICE_IOCP_ACCEPTOP
 #define QOR_PP_H_OS_WINDOWS_FRAMEWORK_ASYNCIOSERVICE_IOCP_ACCEPTOP
@@ -78,7 +79,7 @@ namespace qor { namespace io { namespace async { namespace win {
 
 		bool try_start() noexcept { return m_impl.try_start(*this); }
 		void cancel() noexcept { m_impl.cancel(*this); }
-		int get_result() { m_impl.get_result(*this); }
+		int get_result() { return m_impl.get_result(*this); }
 
 		SocketAcceptOperationImpl m_impl;
 

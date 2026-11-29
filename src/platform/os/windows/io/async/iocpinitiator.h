@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/io/async/iocpinitiator.md
 
 #ifndef QOR_PP_H_OS_WINDOWS_FRAMEWORK_ASYNCIOSERVICE_IOCPINITIATOR
 #define QOR_PP_H_OS_WINDOWS_FRAMEWORK_ASYNCIOSERVICE_IOCPINITIATOR
@@ -87,9 +88,9 @@ namespace qor { namespace io { namespace async { namespace win {
             };
         }
 
-        inline virtual qor::io::async::IOTask Accept(io::Descriptor * ioDescriptor, const io::network::Address & Address, io::network::Socket * new_socket) override
+        inline virtual qor::io::async::IOTask Accept(io::Descriptor * ioDescriptor, const io::network::Address & Address, io::network::Socket * new_socket, CancellationToken&& ct) override
         {
-            int status = co_await SocketAcceptOperation(ioDescriptor, new_socket);
+            int status = co_await SocketAcceptOperationCancellable(ioDescriptor, new_socket, std::forward<CancellationToken>(ct));
 
             co_return qor::io::async::Result{
                 .status_code = status,

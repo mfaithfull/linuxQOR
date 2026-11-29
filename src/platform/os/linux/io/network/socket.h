@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/linux/io/network/socket.md
 
 #ifndef QOR_PP_H_PLATFORM_NETWORK_LINUX_SOCKET
 #define QOR_PP_H_PLATFORM_NETWORK_LINUX_SOCKET
@@ -28,7 +29,7 @@ namespace qor{ namespace io{ namespace network{ namespace lin{
         virtual int32_t Listen(int32_t iBacklog);
         virtual int32_t Listen(const qor::io::async::Interface& ioContext, int32_t iBacklog);
         virtual ref_of<network::Socket>::type Accept(io::network::Address& Address);
-        virtual task<int32_t> AcceptAsync(const qor::io::async::Interface& ioContext, network::Address& Address, network::Socket* Socket);
+        virtual task<int32_t> AcceptAsync(const qor::io::async::Interface& ioContext, network::Address& Address, network::Socket* Socket, CancellationToken&& ct);
         virtual int32_t Connect(const network::Address& Address);
         virtual int32_t GetPeerName(network::Address& Address);
         virtual int32_t GetSockName(network::Address& Address);

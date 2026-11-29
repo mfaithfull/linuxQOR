@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/linux/io/async/iouringservice/iouringinitiator.md
 
 #ifndef QOR_PP_H_OS_LINUX_FRAMEWORK_ASYNCIOSERVICE_EVENTWAITER
 #define QOR_PP_H_OS_LINUX_FRAMEWORK_ASYNCIOSERVICE_EVENTWAITER
@@ -108,7 +109,7 @@ namespace qor{ namespace io{ namespace async{ namespace lin{
             };
         }
 
-        virtual qor::io::async::IOTask Accept(io::Descriptor* ioDescriptor, const io::network::Address& /*Address*/, io::network::Socket* new_socket)
+        virtual qor::io::async::IOTask Accept(io::Descriptor* ioDescriptor, const io::network::Address& /*Address*/, io::network::Socket* new_socket, CancellationToken&& ct) override
         {
             sockaddr addr;
             socklen_t len = 0;
