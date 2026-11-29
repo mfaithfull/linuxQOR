@@ -718,7 +718,7 @@ namespace qor{ namespace io { namespace network{
         return new_ref<SecureSocket>(innerSocket, config, role).AsRef<Socket>();
     }
 
-    ref_of<Socket>::type SecureSocket::Accept(const async::Interface& ioContext, Address& Address)
+    ref_of<Socket>::type SecureSocket::Accept(const async::Interface& ioContext, Address& Address, CancellationToken ct)
     {
         //The inner socket's base Accept creates the client socket and enrolls
         //it with the io context; we only wrap it in the TLS layer.
@@ -727,7 +727,7 @@ namespace qor{ namespace io { namespace network{
             ref_of<Socket>::type nullref;
             return nullref;
         }
-        ref_of<Socket>::type innerSocket = m_innerSocket->Accept(ioContext, Address);
+        ref_of<Socket>::type innerSocket = m_innerSocket->Accept(ioContext, Address, ct);
         if (innerSocket.IsNull())
         {
             return innerSocket;

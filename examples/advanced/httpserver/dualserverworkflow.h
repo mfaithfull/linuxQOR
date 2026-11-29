@@ -30,7 +30,7 @@ namespace qor{ namespace examples { namespace httpserver {
             {
                 qor_pp_ofcontext;
 
-                m_httpThread = std::thread([this]
+                m_httpThread = std::jthread([this]
                 {
                     qor_pp_fcontext;
                     DefaultErrorHandler errorHandler;
@@ -38,9 +38,10 @@ namespace qor{ namespace examples { namespace httpserver {
                     logHandler.WriteToStandardOutput();
                     m_httpServer->Run();
                 });
-                m_httpThread.detach();
 
                 SetComplete(m_httpsServer->Run());
+                m_httpServer->Stop();
+                m_httpThread.join();
             };
 
             SetInitialState(running);
@@ -51,7 +52,7 @@ namespace qor{ namespace examples { namespace httpserver {
         ref_of<workflow::State>::type running;
         ref_of<io::network::components::NetworkServer>::type m_httpServer;
         ref_of<io::network::components::NetworkServer>::type m_httpsServer;
-        std::thread m_httpThread;
+        std::jthread m_httpThread;
     };
 
 }}}//qor::examples::httpserver

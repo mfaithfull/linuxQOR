@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/async/initiator.md
 
 #include "src/configuration/configuration.h"
 
@@ -29,7 +30,7 @@ namespace qor { namespace io{ namespace async{
         co_return Result{ .status_code = -1, .ioObject = nullptr};
     }
 
-    IOTask Initiator::Accept(io::Descriptor* /*ioDescriptor*/, const io::network::Address& /*Address*/, io::network::Socket* /*Socket*/)
+    IOTask Initiator::Accept(io::Descriptor* /*ioDescriptor*/, const io::network::Address& /*Address*/, io::network::Socket* /*Socket*/, CancellationToken&& /*cancellationToken*/)
     {
         qor_pp_ofcontext;
         fatal(Error_empty_base_called);

@@ -203,9 +203,9 @@ namespace qor{ namespace io { namespace network{ namespace components{
         return m_Socket->Accept(ioContext, Address);
     }
 
-    task<int32_t> SocketConnector::AcceptAsync(const async::Interface& ioContext, qor::io::network::Address& Address, qor::io::network::Socket* Socket)
+    task<int32_t> SocketConnector::AcceptAsync(const async::Interface& ioContext, qor::io::network::Address& Address, qor::io::network::Socket* Socket, qor::CancellationToken&& ct)
     {
-        return m_Socket->AcceptAsync(ioContext, Address, Socket);
+        return m_Socket->AcceptAsync(ioContext, Address, Socket, std::forward<qor::CancellationToken>(ct));
     }
 
     int32_t SocketConnector::Connect(const qor::io::network::Address& Address)

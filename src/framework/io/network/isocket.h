@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/network/isocket.md
 
 #ifndef QOR_PP_H_PLATFORM_NETWORK_ISOCKET
 #define QOR_PP_H_PLATFORM_NETWORK_ISOCKET
@@ -31,7 +32,7 @@ namespace qor{ namespace io { namespace network{
         virtual int32_t Listen(int32_t iBacklog) = 0;
         virtual int32_t Listen(const async::Interface& ioContext, int32_t iBacklog) = 0;
         virtual ref_of<Socket>::type Accept(Address& Address) = 0;
-        virtual task<int32_t> AcceptAsync(const async::Interface& ioContext, Address& Address, Socket* Socket) = 0;
+        virtual task<int32_t> AcceptAsync(const async::Interface& ioContext, Address& Address, Socket* Socket, CancellationToken&& ct) = 0;
         virtual int32_t Connect(const Address& Address) = 0;
         virtual int32_t GetPeerName(Address& Address) = 0;
         virtual int32_t GetSockName(Address& Address) = 0;

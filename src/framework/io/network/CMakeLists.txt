@@ -12,7 +12,7 @@ qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
 qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 
 set(portable_libraries qor_module qor_host qor_current qor_sync qor_platform qor_issue qor_interception
-qor_asyncioservice)
+qor_asyncioservice qor_task)
 
 if(CMAKE_SYSTEM_NAME MATCHES Linux)
     set(os_libraries)

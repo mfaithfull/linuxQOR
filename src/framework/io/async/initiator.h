@@ -1,10 +1,12 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/async/initiator.md
 
 #ifndef QOR_PP_H_FRAMEWORK_ASYNCIOINITIATOR
 #define QOR_PP_H_FRAMEWORK_ASYNCIOINITIATOR
 
 #include "types.h"
+#include "src/framework/parallel/task/cancellation/cancellationtoken.h"
 #include "src/framework/io/iodescriptor.h"
 #include "src/framework/io/network/address.h"
 #include "eventprocessor.h"
@@ -29,7 +31,7 @@ namespace qor { namespace io{ namespace async{
         virtual bool RequiresBackgroundProcessor();
         virtual IOTask Bind(io::Descriptor* ioDescriptor, const io::network::Address& Address);
         virtual IOTask Listen(io::Descriptor* ioDescriptor, int backlog);
-        virtual IOTask Accept(io::Descriptor* ioDescriptor, const io::network::Address& Address, io::network::Socket* Socket);
+        virtual IOTask Accept(io::Descriptor* ioDescriptor, const io::network::Address& Address, io::network::Socket* Socket, CancellationToken&& ct);
         virtual IOTask Read(io::Descriptor* ioDescriptor, byte* buffer, size_t len, long offset);
         virtual IOTask Write(io::Descriptor* ioDescriptor, const byte* buffer, const size_t len, const long offset);
         virtual IOTask Send(io::Descriptor* ioDescriptor, const byte* buffer, const size_t len, const int flags);

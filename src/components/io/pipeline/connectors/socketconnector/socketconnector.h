@@ -43,7 +43,7 @@ namespace qor{ namespace io{ namespace network { namespace components{
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual int32_t Listen(const async::Interface& ioContext, int32_t iBacklog);
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual ref_of<qor::io::network::Socket>::type Accept(qor::io::network::Address& Address);
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) ref_of<qor::io::network::Socket>::type Accept(const async::Interface& ioContext, qor::io::network::Address& Address);
-        qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual task<int32_t> AcceptAsync(const async::Interface& ioContext, qor::io::network::Address& Address, qor::io::network::Socket* Socket);
+        qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual task<int32_t> AcceptAsync(const async::Interface& ioContext, qor::io::network::Address& Address, qor::io::network::Socket* Socket, qor::CancellationToken&& ct);
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual int32_t Connect(const qor::io::network::Address& Address);
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual int32_t GetPeerName(qor::io::network::Address& Address);
         qor_pp_module_interface(QOR_SOCKETCONNECTOR) virtual int32_t GetSockName(qor::io::network::Address& Address);

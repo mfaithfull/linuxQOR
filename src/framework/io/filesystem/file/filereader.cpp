@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/filesystem/file/filereader.md
 
 #include "src/configuration/configuration.h"
 
@@ -28,7 +29,7 @@ namespace qor{ namespace io{
     {
         std::string line;
         char c = '\0';
-        while( c != 0xA && m_file->Read((byte*)&c,1))//Redo this to use ReadChar 
+        while( c != 0xA && m_file->Read((byte*)&c,1))//Redo this to use ReadChar
         {
             if( c != 0xD )
             {
@@ -60,17 +61,17 @@ namespace qor{ namespace io{
     }
 
     //right now these jst naievely flip the byte order
-    //we may need them to handle word ordering for different types. 
+    //we may need them to handle word ordering for different types.
 
     int16_t FileReader::ReadInt16() const
     {
         int16_t s = 0;
         if(m_endian == arch::host || (m_endian == qor::arch::endian))
-        {            
-            m_file->Read((byte*)&s, 2);            
+        {
+            m_file->Read((byte*)&s, 2);
         }
         else
-        {            
+        {
             m_file->Read(((byte*)&s) + 1, 1);
             m_file->Read((byte*)&s, 1);
         }
@@ -81,11 +82,11 @@ namespace qor{ namespace io{
     {
         uint16_t s = 0;
         if(m_endian == arch::host || (m_endian == qor::arch::endian))
-        {            
-            m_file->Read((byte*)&s, 2);            
+        {
+            m_file->Read((byte*)&s, 2);
         }
         else
-        {            
+        {
             m_file->Read(((byte*)&s) + 1, 1);
             m_file->Read((byte*)&s, 1);
         }
@@ -96,11 +97,11 @@ namespace qor{ namespace io{
     {
         int32_t i = 0;
         if(m_endian == arch::host || (m_endian == qor::arch::endian))
-        {            
+        {
             m_file->Read((byte*)&i, 4);
         }
         else
-        {   
+        {
             byte data[4];
             m_file->Read(data, 4);
             byte* p = reinterpret_cast<byte*>(&i);
@@ -116,11 +117,11 @@ namespace qor{ namespace io{
     {
         uint32_t i = 0;
         if(m_endian == arch::host || (m_endian == qor::arch::endian))
-        {            
+        {
             m_file->Read((byte*)&i, 4);
         }
         else
-        {   
+        {
             byte data[4];
             m_file->Read(data,4);
             byte* p = reinterpret_cast<byte*>(&i);
@@ -131,16 +132,16 @@ namespace qor{ namespace io{
         }
         return i;
     }
-    
+
     int64_t FileReader::ReadInt64() const
     {
         int64_t i = 0;
         if(m_endian == arch::host || (m_endian == qor::arch::endian))
-        {            
+        {
             m_file->Read((byte*)&i, 8);
         }
         else
-        {   
+        {
             byte data[8];
             m_file->Read(data, 8);
             byte* p = reinterpret_cast<byte*>(&i);
@@ -156,11 +157,11 @@ namespace qor{ namespace io{
     {
         uint64_t i = 0;
         if(m_endian == arch::host || (m_endian == qor::arch::endian))
-        {            
+        {
             m_file->Read((byte*)&i, 8);
         }
         else
-        {   
+        {
             byte data[8];
             m_file->Read(data, 8);
             byte* p = reinterpret_cast<byte*>(&i);
@@ -171,7 +172,7 @@ namespace qor{ namespace io{
         }
         return i;
     }
-    
+
     float FileReader::ReadFloat() const
     {
         float f = 0.0f;
@@ -250,7 +251,7 @@ namespace qor{ namespace io{
 
     void FileReader::Read(int& i) const
     {
-        if(sizeof(int32_t) > sizeof(int))
+        if constexpr(sizeof(int32_t) > sizeof(int))
         {
             warning("coersing int32_t to int looses data on this platform");
         }

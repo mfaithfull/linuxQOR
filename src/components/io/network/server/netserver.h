@@ -14,6 +14,7 @@
 #include "src/qor/flyers/log/debug.h"
 #include "src/qor/flyers/error/error.h"
 #include "src/framework/parallel/thread/threadpool.h"
+#include "src/framework/parallel/task/cancellation/cancellationsource.h"
 #include "src/framework/data/pipeline/protocol.h"
 #include "src/framework/io/network/tlsconfig.h"
 #include <optional>
@@ -30,6 +31,7 @@ namespace qor{ namespace io{ namespace network{ namespace components {
         //in a SecureSocket and handshaked before it is handed to a session,
         //so the session pipeline sees plaintext over a TLS connection.
         qor_pp_module_interface(QOR_NETSERVER) NetworkServer(unsigned port, ref_of<pipeline::Protocol>::type protocol, const TlsConfig& tlsConfig);
+        qor_pp_module_interface(QOR_NETSERVER) void Stop();
 
     private:
 
@@ -53,6 +55,8 @@ namespace qor{ namespace io{ namespace network{ namespace components {
 
         //Empty for a plain server; set to serve TLS on every accepted socket.
         std::optional<TlsConfig> m_tlsConfig;
+
+        CancellationSource m_acceptCancel;
     };
 
 }}}}//qor::io::network::components

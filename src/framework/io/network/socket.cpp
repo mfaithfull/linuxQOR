@@ -22,7 +22,7 @@ namespace qor{ namespace io { namespace network{
 
     Socket::~Socket() = default;
 
-    task<int32_t> Socket::AcceptAsync(const async::Interface& /*ioContext*/, Address& /*ClientAddress*/, Socket* /*Socket*/)
+    task<int32_t> Socket::AcceptAsync(const async::Interface& /*ioContext*/, Address& /*ClientAddress*/, Socket* /*Socket*/, CancellationToken&& /*ct*/)
     {
         //Provide an override implementation specific to your platform
          return []()->task<int32_t>
@@ -31,14 +31,14 @@ namespace qor{ namespace io { namespace network{
         }();
     }
 
-    ref_of<Socket>::type Socket::Accept(const async::Interface& ioContext, Address& ClientAddress)
+    ref_of<Socket>::type Socket::Accept(const async::Interface& ioContext, Address& ClientAddress, CancellationToken ct)
     {
         ref_of<network::Socket>::type clientSocket = new_ref<network::Socket>(
             network::sockets::eAddressFamily::AF_INet,
             network::sockets::eType::Sock_Stream,
             network::sockets::eProtocol::IPProto_IP);
 
-        [[maybe_unused]]auto result = sync_wait(AcceptAsync(ioContext, ClientAddress, clientSocket));
+        [[maybe_unused]]auto result = sync_wait(AcceptAsync(ioContext, ClientAddress, clientSocket, std::forward<CancellationToken>(ct)));
         ioContext.Enroll(*clientSocket);
         return clientSocket;
     }

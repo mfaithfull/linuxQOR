@@ -77,9 +77,9 @@ namespace qor { namespace io{ namespace async{
             co_return ioResult.status_code;
         }
 
-        virtual inline task<int> Accept(io::Descriptor* ioDescriptor, const io::network::Address& Address, io::network::Socket* Socket) const
+        virtual inline task<int> Accept(io::Descriptor* ioDescriptor, const io::network::Address& Address, io::network::Socket* Socket, CancellationToken&& ct) const
         {
-            auto ioResult = co_await m_initiator->Accept(ioDescriptor, Address, Socket);
+            auto ioResult = co_await m_initiator->Accept(ioDescriptor, Address, Socket, std::forward<CancellationToken>(ct));
             co_return ioResult.status_code;
         }
 
@@ -143,10 +143,10 @@ namespace qor { namespace io{ namespace async{
                 return m_sharedContext.Listen(ioDescriptor, backlog);
             }
 
-            virtual inline task<int> Accept(io::Descriptor* ioDescriptor, const io::network::Address& Address, io::network::Socket* Socket) const
+            virtual inline task<int> Accept(io::Descriptor* ioDescriptor, const io::network::Address& Address, io::network::Socket* Socket, CancellationToken&& ct) const
             {
                 Lock lock(m_sharedContext.m_access);
-                return m_sharedContext.Accept(ioDescriptor, Address, Socket);
+                return m_sharedContext.Accept(ioDescriptor, Address, Socket, std::forward<CancellationToken>(ct));
             }
 
             virtual inline task<int> Read(io::Descriptor* ioDescriptor, byte* buffer, size_t len, long offset) const

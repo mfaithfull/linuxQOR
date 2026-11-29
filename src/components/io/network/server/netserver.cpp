@@ -58,8 +58,8 @@ namespace qor{ namespace io{ namespace network{ namespace components{
 
             //Bind Server socket
             Address serverAddress;
-            serverAddress.sa_family = protocol->GetAddressFamily();
-            serverAddress.SetPort(m_port);
+            serverAddress.sa_family = static_cast<unsigned short>(protocol->GetAddressFamily());
+            serverAddress.SetPort(static_cast<unsigned short>(m_port));
             auto result = m_serverSocket->Bind(serverAddress);
             if( result < 0 )
             {
@@ -97,8 +97,12 @@ namespace qor{ namespace io{ namespace network{ namespace components{
             qor_pp_ofcontext;
             Address ClientAddress;
 
-            //TODO: Accept needs to be interruptable
-            auto ClientSocket = m_serverSocket->Accept(m_ioSession, ClientAddress); //Accept connections
+            auto ClientSocket = m_serverSocket->Accept(m_ioSession, ClientAddress, m_acceptCancel.token()); //Accept connections
+            if(m_acceptCancel.is_cancellation_requested())
+            {
+                SetComplete(EXIT_SUCCESS);
+                return;
+            }
             if(!ClientSocket->IsAlive())
             {
                 serious("Failed to accept client connection. Socket {0} failed isAlive check.", ClientSocket->m_fd );
@@ -141,10 +145,14 @@ namespace qor{ namespace io{ namespace network{ namespace components{
                     );
                 }
             }
-            //TODO: Quit if Accept was cancelled.
         };
 
         SetInitialState(bind);
+    }
+
+    void NetworkServer::Stop()
+    {
+        m_acceptCancel.request_cancellation();
     }
 
     //Serve a client on a pool thread. The only state is the client socket and protocol references transfered from main server thread

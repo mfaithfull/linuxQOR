@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/async/eventprocessor.md
 
 #ifndef QOR_PP_H_FRAMEWORK_ASYNCIOSERVICE_ASYNCIOEVENTPROCESSOR
 #define QOR_PP_H_FRAMEWORK_ASYNCIOSERVICE_ASYNCIOEVENTPROCESSOR
@@ -45,7 +46,7 @@ namespace qor { namespace io{ namespace async{
 
         virtual int Event(){ return 0; };
         bool m_freeRun{false};
-        bool m_StopRequested{false};
+        std::atomic<bool> m_StopRequested{false};
     };
 
     }}//io::async
