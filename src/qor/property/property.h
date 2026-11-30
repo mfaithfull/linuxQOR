@@ -55,11 +55,6 @@ namespace qor {
 			return m_name;
 		}
 
-		void SetValue(const PropertyValue & value)
-		{
-			m_value = value;
-		}
-
 		PropertyValue Value() const
 		{
 			return m_value;
@@ -113,9 +108,9 @@ namespace qor {
 			return m_value.GetProperty();
 		}
 
-		//The single setter path (review301126.md 3.5): Set(x) replaces the
-		//whole value, accepting a scalar, a Property, a PropertyVector, a
-		//PropertyMap or another PropertyValue
+		//The single setter path: Set(x) replaces the whole value, accepting a
+		//scalar, a Property, a PropertyVector, a PropertyMap or another
+		//PropertyValue
 		template< class T >
 		void Set(T && t)
 		{

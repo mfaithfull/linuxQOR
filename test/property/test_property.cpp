@@ -126,12 +126,6 @@ qor_pp_test_suite_case(PropertyTestSuite, canSetAndReadAScalarValue)
     qor_pp_assert_that(membership.CheckValueType<std::string>()).isFalse();
     qor_pp_assert_that(membership.Get<unsigned long>()).isEqualTo(122004ul);
     qor_pp_assert_that(membership.GetName()).isEqualTo("MembershipNumber");
-
-    //The legacy SetValue(PropertyValue().Set(x)) path stays equivalent
-    Property legacy(PropertyName("Legacy"));
-    legacy.SetValue(PropertyValue().Set(std::string("John Smith")));
-
-    qor_pp_assert_that(legacy.Value().Get<std::string>()).isEqualTo("John Smith");
 }
 
 qor_pp_test_suite_case(PropertyTestSuite, mismatchedGetThrows)
