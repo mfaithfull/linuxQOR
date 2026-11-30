@@ -49,7 +49,7 @@ Add `test_testserver.{h,cpp}` and `test_httpclient_integration.cpp` to `QORTestH
 
 ## Acceptance gate for the whole tree
 
-`cmake --build build --target QORTestHTTPClient`; run it. Stop condition: `[OK](n/n) exit=0` with the integration cases green — this is the tree's acceptance gate; on pass the root plan is terminal and `## Handoff` points at `/implement` starting at `PromotePrototype`.
+`cmake --build cmakebuild --target QORTestHTTPClient`; run it. Stop condition: `[OK](n/n) exit=0` with the integration cases green — this is the tree's acceptance gate; on pass the root plan is terminal and `## Handoff` points at `/implement` starting at `PromotePrototype`.
 
 ## Resolution (28 Nov 2026)
 

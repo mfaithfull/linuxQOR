@@ -49,4 +49,4 @@ Extend `test_httpclient.cpp`: the loopback listener fixture accepts, reads the r
 
 ## Build and run gate for timeouts
 
-`cmake --build build --target qor_httpclient QORTestHTTPClient`; run the test. Stop condition: `[OK](n/n) exit=0`.
+`cmake --build cmakebuild --target qor_httpclient QORTestHTTPClient`; run the test. Stop condition: `[OK](n/n) exit=0`.

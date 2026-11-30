@@ -74,6 +74,6 @@ Done 28 Nov 2026: prototype copies deleted; `workflow.h` includes the module hea
 
 ## Build gate for qor_httpclient and curlike
 
-`cmake -S . -B build` then `cmake --build build --target qor_httpclient curlike`. Stop condition: both targets build with 0 errors; `qor_httpclient.dll` + import lib exist; no LNK1104 (export gotcha §4 satisfied by the `qor_pp_module_interface` class).
+`cmake -S . -B cmakebuild` then `cmake --build cmakebuild --target qor_httpclient curlike`. Stop condition: both targets build with 0 errors; `qor_httpclient.dll` + import lib exist; no LNK1104 (export gotcha §4 satisfied by the `qor_pp_module_interface` class).
 
 Done 28 Nov 2026: gate PASSED — `qor_httpclient.dll` + `qor_httpclient.lib` (import lib, no LNK1104) and `curlike.exe` build with 0 errors. Integration fix required: the facade TU needs both `sink.h` (client) and `protocol.h` (which pulls the server filter), and qor_http's public headers collided — the responseparser token **class** `http::response` (`responsetoken.h:20`) blocked the responsegenerator **namespace** `http::response` (`context.h:13`, C2757). Fixed by renaming the namespace to `http::responsegenerator` (matches its folder; the snake_case token classes keep their convention): `responsegenerator/{context.h,state.h,responsegenerator.h,responsegenerator.cpp}`, consumer `httpservicefilter.cpp:184`, test `test_httpresponsegen.cpp`, doc `docs/src/.../responsegenerator/context.md`. All six `QORTestHTTP*` targets rebuilt and pass as regression.

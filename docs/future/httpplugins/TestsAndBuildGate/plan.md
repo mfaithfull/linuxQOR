@@ -3,7 +3,7 @@ Type: Plan
 Title: "Tests and build gate"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Full build of the touched targets
     Status: Atomic

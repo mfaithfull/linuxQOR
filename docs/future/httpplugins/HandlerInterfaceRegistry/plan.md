@@ -3,7 +3,7 @@ Type: Plan
 Title: "Handler interface and registry"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Add the IHTTPHandler interface
     Status: Atomic

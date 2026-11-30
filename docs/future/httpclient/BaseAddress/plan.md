@@ -82,6 +82,6 @@ Done 28 Nov 2026: deviation — no separate `test_main.cpp`; `main()` lives in `
 
 ## Build and run gate for the test target
 
-`cmake --build build --target QORTestHTTPClient` then run the exe. Stop condition: `[OK](n/n) exit=0`.
+`cmake --build cmakebuild --target QORTestHTTPClient` then run the exe. Stop condition: `[OK](n/n) exit=0`.
 
 Done 28 Nov 2026: `[OK](11/11) exit=0`; `qor_httpclient.dll` and `curlike.exe` also rebuilt clean.

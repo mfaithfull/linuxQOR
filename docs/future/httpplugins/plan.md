@@ -3,7 +3,7 @@ Type: Plan
 Title: "HTTP handler plugins: path/verb registration and a static content handler"
 Parent:
 Level: 0
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Handler interface and registry
     Status: Refined

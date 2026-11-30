@@ -3,7 +3,7 @@ Type: Plan
 Title: "Filter dispatch"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Replace the hardcoded dispatch block
     Status: Atomic

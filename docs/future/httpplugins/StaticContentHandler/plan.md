@@ -3,7 +3,7 @@ Type: Plan
 Title: "Static content handler"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 2
 Items:
   - Title: Implement StaticContentHandler
     Status: Atomic

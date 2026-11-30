@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wire the httpserver example"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Register handlers on the protocols in main
     Status: Atomic

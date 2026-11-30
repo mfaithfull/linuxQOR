@@ -63,4 +63,4 @@ Extend `test_httpclient.cpp`: for each verb, point the facade at the fixture, as
 
 ## Build and run gate for the verb tests
 
-`cmake --build build --target QORTestHTTPClient` then run. Stop condition: `[OK](n/n) exit=0`.
+`cmake --build cmakebuild --target QORTestHTTPClient` then run. Stop condition: `[OK](n/n) exit=0`.

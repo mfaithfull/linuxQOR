@@ -63,7 +63,7 @@ Extend `test_httpclient.cpp`: connect to a closed port → `ConnectionRefused`; 
 
 ## Build and run gate for the Result model
 
-`cmake --build build --target qor_httpclient curlike QORTestHTTPClient`; run the test. Stop condition: `[OK](n/n) exit=0`.
+`cmake --build cmakebuild --target qor_httpclient curlike QORTestHTTPClient`; run the test. Stop condition: `[OK](n/n) exit=0`.
 
 ## Done
 
