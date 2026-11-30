@@ -10,6 +10,8 @@
 #include "src/qor/memory/reference/newref.h"
 #include "src/framework/data/pipeline/pipeline.h"
 
+#include <cstring>
+
 namespace qor { namespace components { namespace protocols { namespace http { namespace responsegenerator {
 
     class qor_pp_module_interface(QOR_HTTP) Context
@@ -47,6 +49,26 @@ namespace qor { namespace components { namespace protocols { namespace http { na
         inline bool HasSpace()
         {
             return m_size - m_position > 0;
+        }
+
+        inline size_t GetFreeSpace() const
+        {
+            return m_size - m_position;
+        }
+
+        //Copies up to GetFreeSpace() bytes into the window and advances the
+        //write position. Returns the number of bytes copied. Used by the
+        //body-source state to stream a file through the window (D76).
+        inline size_t WriteSpace(const byte* data, size_t count)
+        {
+            size_t free = m_size - m_position;
+            size_t written = count < free ? count : free;
+            if(written > 0)
+            {
+                std::memcpy(m_space + m_position, data, written);
+                m_position += written;
+            }
+            return written;
         }
 
     private:

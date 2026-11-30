@@ -13,7 +13,9 @@
 
 #include "../headers/headers.h"
 #include "../version.h"
+#include "bodysource.h"
 #include "src/qor/flyers/error/error.h"
+#include "src/qor/memory/reference/reference.h"
 
 namespace qor { namespace components { namespace protocols { namespace http {
 
@@ -188,9 +190,32 @@ namespace qor { namespace components { namespace protocols { namespace http {
             return m_body;
         }
 
+        //A body that lives outside the response object (D76). The generator
+        //streams it through the sink window instead of emitting m_body. Set
+        //this instead of SetBody when the body is too large for the filter
+        //buffer.
+        void SetBodySource(ref_of<HTTPBodySource>::type bodySource)
+        {
+            m_bodySource = bodySource;
+        }
+
+        ref_of<HTTPBodySource>::type GetBodySource() const
+        {
+            return m_bodySource;
+        }
+
+        bool HasBodySource() const
+        {
+            return m_bodySource.IsNotNull();
+        }
+
         size_t GetContentLength() const
         {
-            return CanHaveBody() ? m_body.size() : 0;
+            if(!CanHaveBody())
+            {
+                return 0;
+            }
+            return HasBodySource() ? m_bodySource->GetSize() : m_body.size();
         }
 
         //Whether the server will keep this connection open for another request
@@ -217,6 +242,7 @@ namespace qor { namespace components { namespace protocols { namespace http {
         unsigned int m_statusCode;
         std::string m_reasonPhrase;
         std::string m_body;
+        ref_of<HTTPBodySource>::type m_bodySource;
         bool m_keepAlive{true};
 
     };

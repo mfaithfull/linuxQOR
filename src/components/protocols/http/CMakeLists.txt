@@ -4,10 +4,12 @@ add_library(${target} SHARED
 qor_http.cpp
 protocol.cpp
 server/httpservicefilter.cpp
+server/handler/handlerregistry.cpp
 client/requestsource/source.cpp
 client/responsesink/sink.cpp
 client/requestgenerator/requestgenerator.cpp
 request/request.cpp
+response/bodysource.cpp
 client/requestgenerator/context.cpp
 client/requestgenerator/state.cpp
 server/requestparser/requestparser.cpp

@@ -19,7 +19,8 @@
 ## Build system and verification
 
 - CMake minimum 3.10.0; CMake 4+ recommended. Top-level project is `QOR VERSION 0.5.0`.
-- Active configured tree is `cmakebuild`. Regenerate after any `CMakeLists.txt` change; the generated Visual Studio project files otherwise become stale and can cause `LNK2019` unresolved externals.
+- The only CMake build tree is `cmakebuild` (D78). `build/` holds generated IDE project files for other environments and must never be configured or built with CMake - two CMake trees drift, and a stale one fails with `LNK2019` for functions that exist in the `CMakeLists.txt`, invisibly.
+- Regenerate after any `CMakeLists.txt` change; the generated Visual Studio project files otherwise become stale and can cause `LNK2019` unresolved externals (the VS generator's auto-regeneration does not reliably fire).
 - Use `cmake -B cmakebuild -S . -DCMAKE_BUILD_TYPE=Debug` to regenerate; do not pass a `-G` unless the cached generator needs changing.
 - Build one target per command. Two simultaneous builds in one command can race on generated artifacts.
 - Run test executables from their own build directory because tests address `test/data` with relative paths calibrated to the executable location.

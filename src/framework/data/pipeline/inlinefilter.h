@@ -117,6 +117,23 @@ namespace qor{ namespace pipeline{
             return true;
         }
 
+        //Streaming hook: whether the filter still has output to produce that
+        //is not yet in its sink buffer. A filter that streams a response
+        //larger than its buffer sets this while its generator is mid-stream.
+        virtual bool HasPendingOutput() const
+        {
+            return false;
+        }
+
+        //Produce the next chunk of pending output into the sink buffer and
+        //return the number of units placed. The session calls this to drain
+        //a filter that reported HasPendingOutput without reading again from
+        //the source. Default produces nothing.
+        virtual size_t ProducePendingOutput()
+        {
+            return 0;
+        }
+
     protected:
 
         virtual void Filter(pod_t* space, pod_t* data, size_t& itemCount, size_t& writeCount)

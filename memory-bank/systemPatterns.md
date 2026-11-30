@@ -50,6 +50,17 @@ A pipeline element is usually its own shared library. A filter derives from `qor
 - `Reset()` must clear recognition state and re-arm the filter.
 - Internal pass-through helpers stay file-local in the module `.cpp` unless they must cross the module boundary.
 
+## HTTP handler registration seam (qor_http / qor_httphandlers)
+
+Landed 30 Nov 2026 (`docs/future/httpplugins/`, decisions D70-D77 in `docs/agent/DECISIONS.md`):
+
+- `IHTTPHandler` (`src/components/protocols/http/server/handler/handler.h`) is the plugin contract: `Handle(request, response)` fills status/headers/body on the filter's response; keep-alive, version echo, logging and generation stay in the filter.
+- `HTTPProtocol` owns a shared `HTTPHandlerRegistry` (`server/handler/handlerregistry.{h,cpp}`); `AddHandler(path, verbs, handler)` / `SetFallbackHandler` are construction-time setup, complete before the first accept, read-only on the hot path. `GetNewRequestFilter` hands the registry to every per-connection `HTTPFilter`.
+- Dispatch in `HTTPFilter::HandleRequest`: exact path match, else longest-prefix mount at a `/` boundary; verb miss -> 405 + `Allow`; no match -> fallback handler or 404. A null registry (nothing registered) keeps the original hardcoded demo behavior, so existing tests and protocols are unaffected.
+- Large bodies: `HTTPBodySource` (path + declared size, `response/bodysource.{h,cpp}`) set via `HTTPResponse::SetBodySource`; the response generator's `ResponseGenBodySource` state streams the file through the sink window in budget-sized chunks (budget = protocol request buffer size, `SetRequestBufferSize`), and the filter persists the unfinished generator across pumps (`HasPendingOutput`/`ProducePendingOutput`); the server session (`netsession.h`) pumps until output is drained.
+- Plugins live in `qor_httphandlers` (`src/components/httphandlers/`), which links `qor_http`; the dependency never runs the other way. `StaticContentHandler` is the exemplar (mount prefix + filesystem root, `%xx` decode, traversal rejection, directory -> `index.html`, MIME by extension).
+- MSVC export rule for new cross-DLL classes: the class marker must be `qor_pp_module_interface(QOR_<MODULE>)`, not the `_gcc` variant - the `_gcc` form expands to nothing on MSVC and produces LNK2019 for anything used across the DLL boundary.
+
 ## Connector decorator pattern
 
 `SecureSocketConnector` (in `qor_socketconnector`) decorates `SocketConnector` by replacing the connector's `m_Socket` with a `SecureSocket` wrapper: the base connector's ISocket forwarding then carries TLS transparently, so `SocketSource`/`SocketSink` and protocol filters only ever see plaintext. The handshake runs during connect/accept (async mode when an io session/context is attached, blocking otherwise - a `SecureSocket` fixes its BIO mode at first use and must not mix them), and `Shutdown` relies on `SecureSocket::Shutdown` to send `close_notify` before the raw shutdown. Contract: `docs/src/components/io/pipeline/connectors/socketconnector/securesocketconnector.md`.

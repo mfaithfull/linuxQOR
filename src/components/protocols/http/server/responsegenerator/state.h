@@ -9,7 +9,9 @@
 #include <cctype>
 #include <chrono>
 #include <format>
+#include <fstream>
 #include <string>
+#include <vector>
 #include "src/platform/compiler/compiler.h"
 #include "src/qor/essentials/current/currentthread.h"
 #include "src/qor/memory/reference/newref.h"
@@ -17,6 +19,7 @@
 #include "../../reasonphrase.h"
 #include "context.h"
 #include "responsegenerator.h"
+#include "../../response/bodysource.h"
 
 namespace qor { namespace components { namespace protocols { namespace http { namespace responsegenerator {
 
@@ -293,7 +296,7 @@ namespace qor { namespace components { namespace protocols { namespace http { na
                     Workflow()->PushState(new_ref<ResponseGenHeader>(respGen, "Transfer-Encoding", "chunked"));
                     pushed = true;
                 }
-                else if(!chunked && resp->CanHaveBody() && !resp->GetBody().empty() && !resp->HasHeader("Content-Length") && !resp->HasHeader("Transfer-Encoding"))
+                else if(!chunked && resp->CanHaveBody() && (!resp->GetBody().empty() || resp->HasBodySource()) && !resp->HasHeader("Content-Length") && !resp->HasHeader("Transfer-Encoding"))
                 {
                     Workflow()->PushState(new_ref<ResponseGenHeader>(respGen, "Content-Length", std::format("{}", resp->GetContentLength())));
                     pushed = true;
@@ -447,12 +450,67 @@ namespace qor { namespace components { namespace protocols { namespace http { na
         bool m_EnteredAtLeastOnce;
     };
 
+    //D76: a body that lives in a file is streamed through the context window
+    //in window-sized chunks instead of being held in the response. The state
+    //stays on the stack while bytes remain, so the generator's Run loop
+    //refills the window across pumps. The declared size must match the file;
+    //a short read ends the body early, leaving Content-Length overstated.
+    class ResponseGenBodySource : public ResponseGenState
+    {
+    public:
+
+        inline ResponseGenBodySource(HTTPResponseGenerator* generator, ref_of<HTTPBodySource>::type source) : ResponseGenState(generator), m_source(source), m_remaining(source->GetSize())
+        {
+            m_file.open(source->GetPath(), std::ios::in | std::ios::binary);
+
+            Enter = [this]()
+            {
+                if(!m_file.is_open() || m_remaining == 0)
+                {
+                    Workflow()->PopState();
+                    return;
+                }
+                size_t want = m_remaining < GetContext()->GetFreeSpace() ? m_remaining : GetContext()->GetFreeSpace();
+                m_buffer.resize(want);
+                m_file.read(reinterpret_cast<char*>(m_buffer.data()), static_cast<std::streamsize>(want));
+                std::streamsize got = m_file.gcount();
+                if(got <= 0)
+                {
+                    Workflow()->PopState();
+                    return;
+                }
+                GetContext()->WriteSpace(m_buffer.data(), static_cast<size_t>(got));
+                m_remaining -= static_cast<size_t>(got);
+                if(m_remaining == 0 || !m_file)
+                {
+                    Workflow()->PopState();
+                }
+            };
+
+            Resume = [this]()
+            {
+                Workflow()->PopState();
+            };
+        }
+
+        virtual ~ResponseGenBodySource() = default;
+
+    private:
+
+        ref_of<HTTPBodySource>::type m_source;
+        std::ifstream m_file;
+        std::vector<byte> m_buffer;
+        size_t m_remaining;
+    };
+
     //RFC 9112 section 7.1: under chunked coding the content is written as one
     //chunk holding the whole message body, then the zero sized last chunk,
     //then the trailer section and its closing empty line when trailers are
     //present. Otherwise the body is written verbatim, its length already
     //declared by Content-Length from ResponseGenRequiredHeaders. Responses that
-    //must not carry content write neither content nor a trailer section.
+    //must not carry content write neither content nor a trailer section. A
+    //body source (D76) streams from its file instead of the string body, and
+    //is not chunked: chunked framing still emits the string body.
     class ResponseGenBody : public ResponseGenState
     {
     public:
@@ -488,6 +546,10 @@ namespace qor { namespace components { namespace protocols { namespace http { na
                         Workflow()->PushState(new_ref<ResponseGenCRLF>(respGen));
                         Workflow()->PushState(new_ref<ResponseGenString>(respGen, std::format("{:x}", body.size())));
                     }
+                }
+                else if(resp->HasBodySource())
+                {
+                    Workflow()->SetState(new_ref<ResponseGenBodySource>(respGen, resp->GetBodySource()));
                 }
                 else
                 {

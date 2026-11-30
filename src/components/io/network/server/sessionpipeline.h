@@ -56,6 +56,38 @@ namespace qor{ namespace io{ namespace network{ namespace components {
             return m_filter->KeepAlive();
         }
 
+        //Whether the protocol filter still has response output to produce
+        //that has not reached the socket (D77).
+        bool HasPendingOutput() const
+        {
+            return m_filter->HasPendingOutput() || m_filter->ReadCapacity() > 0;
+        }
+
+        //Drain a streaming response before reading again from the client:
+        //a body larger than the filter buffer spans several pumps, and a
+        //normal pump would block on the socket instead of flushing it.
+        virtual pipeline::FlowState PumpSome(size_t& unitsPumped) override
+        {
+            if(HasPendingOutput())
+            {
+                if(m_filter->HasPendingOutput())
+                {
+                    m_filter->ProducePendingOutput();
+                }
+                size_t toWrite = m_filter->ReadCapacity();
+                if(toWrite == 0)
+                {
+                    unitsPumped = 0;
+                    return pipeline::FlowState::Ok;
+                }
+                size_t unitsWritten = toWrite;
+                pipeline::FlowState flowState = m_socketSink.Write(unitsWritten, toWrite);
+                unitsPumped = unitsWritten;
+                return flowState;
+            }
+            return pipeline::Pipeline::PumpSome(unitsPumped);
+        }
+
     private:
 
         ref_of<pipeline::InlineFilter<byte>>::type m_filter;

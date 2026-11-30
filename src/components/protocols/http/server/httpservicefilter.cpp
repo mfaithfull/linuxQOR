@@ -9,6 +9,8 @@
 #include "src/qor/flyers/log/informative.h"
 
 #include <cctype>
+#include <set>
+#include <string>
 
 using namespace qor;
 using namespace qor::components;
@@ -19,12 +21,13 @@ namespace qor { namespace components { namespace protocols { namespace http {
 
     //Server side protocol filter
 
-    HTTPFilter::HTTPFilter(HttpScheme scheme, size_t itemCount) :
+    HTTPFilter::HTTPFilter(HttpScheme scheme, size_t itemCount, ref_of<HTTPHandlerRegistry>::type handlers) :
         qor::pipeline::InlineFilter<qor::byte>(itemCount),
         m_codeBuffer(itemCount),
         m_codeContext(&m_codeBuffer),
         m_requestParser(&m_codeContext),
-        m_scheme(scheme)
+        m_scheme(scheme),
+        m_handlers(handlers)
     {
         ref_of<request>::type requestState = new_ref<request>(&m_requestParser);
         m_requestParser.SetInitialStep(requestState);
@@ -46,6 +49,13 @@ namespace qor { namespace components { namespace protocols { namespace http {
         //until the next call feeds it.
         for(;;)
         {
+            //A response still streaming must reach the socket before the
+            //next request is handled: its bytes own the sink buffer.
+            if(m_generator.IsNotNull())
+            {
+                break;
+            }
+
             m_requestParser.Parse();
 
             if(!m_requestParser.IsComplete())
@@ -138,57 +148,146 @@ namespace qor { namespace components { namespace protocols { namespace http {
         response->SetVersion(version);
         response->SetKeepAlive(m_keepAlive);
 
-        if(Request->GetPath() == "/")
-        {
-            Request->SetPath("/index.html");
-        }
-
         const char* schemeName = (m_scheme == HttpScheme::Https) ? "https" : "http";
 
-        //TODO: Replace with per path handler dispatch
-        if(Request->GetMethod() == "GET")
+        if(m_handlers.IsNull())
         {
-            if(Request->GetPath() == "/redirect")
+            //The null registry keeps the original hardcoded dispatch for
+            //constructions that register nothing (tests, other protocols).
+            if(Request->GetPath() == "/")
             {
-                //Scheme-aware Location: the target is built from the scheme
-                //this endpoint serves, so the same handler on the plain and
-                //TLS endpoints points the client at the matching one.
-                std::string host = Request->GetHeaderValue("Host");
-                if(host.empty())
+                Request->SetPath("/index.html");
+            }
+
+            if(Request->GetMethod() == "GET")
+            {
+                if(Request->GetPath() == "/redirect")
                 {
-                    host = "localhost";
+                    //Scheme-aware Location: the target is built from the scheme
+                    //this endpoint serves, so the same handler on the plain and
+                    //TLS endpoints points the client at the matching one.
+                    std::string host = Request->GetHeaderValue("Host");
+                    if(host.empty())
+                    {
+                        host = "localhost";
+                    }
+                    response->SetStatus(301);
+                    response->AddHeader("Location", std::string(schemeName) + "://" + host + "/index.html");
+                    response->AddHeader("Content-Type", "text/plain");
+                    response->SetBody("Redirecting");
                 }
-                response->SetStatus(301);
-                response->AddHeader("Location", std::string(schemeName) + "://" + host + "/index.html");
-                response->AddHeader("Content-Type", "text/plain");
-                response->SetBody("Redirecting");
+                else
+                {
+                    response->SetStatus(200);
+                    response->AddHeader("Content-Type", "text/plain");
+                    response->SetBody("Hello, World!");
+                }
             }
             else
             {
-                response->SetStatus(200);
+                response->SetStatus(405);
                 response->AddHeader("Content-Type", "text/plain");
-                response->SetBody("Hello, World!");
+                response->SetBody("Method Not Allowed");
             }
         }
         else
         {
-            response->SetStatus(405);
-            response->AddHeader("Content-Type", "text/plain");
-            response->SetBody("Method Not Allowed");
+            ref_of<IHTTPHandler>::type handler;
+            std::set<std::string> verbs;
+            auto match = m_handlers->Lookup(Request->GetPath(), Request->GetMethod(), handler, verbs);
+            if(match == HTTPHandlerRegistry::Match::Handler)
+            {
+                handler->Handle(Request, response);
+            }
+            else if(match == HTTPHandlerRegistry::Match::VerbMiss)
+            {
+                //RFC 9110 section 15.5.6: the Allow header lists the verbs
+                //the matched mount does accept.
+                std::string allow;
+                for(const std::string& verb : verbs)
+                {
+                    if(!allow.empty())
+                    {
+                        allow += ", ";
+                    }
+                    allow += verb;
+                }
+                response->SetStatus(405);
+                response->AddHeader("Allow", allow);
+                response->AddHeader("Content-Type", "text/plain");
+                response->SetBody("Method Not Allowed");
+            }
+            else
+            {
+                auto fallback = m_handlers->GetFallbackHandler();
+                if(fallback.IsNotNull())
+                {
+                    fallback->Handle(Request, response);
+                }
+                else
+                {
+                    response->SetStatus(404);
+                    response->AddHeader("Content-Type", "text/plain");
+                    response->SetBody("Not Found");
+                }
+            }
         }
 
+        GenerateResponse(response);
+
+        qor::log::inform("{0} request: {1} {2} -> {3}", schemeName, Request->GetMethod(), Request->GetRequestTarget(), response->GetStatus());
+    }
+
+    //Generate the response into the sink buffer. When it does not fit in one
+    //window the generator is kept so ProducePendingOutput can continue it
+    //after the session has flushed what was produced (D76/D77).
+    void HTTPFilter::GenerateResponse(ref_of<HTTPResponse>::type response)
+    {
         size_t writeCount = m_sinkBuffer.WriteCapacity();
         byte* space = m_sinkBuffer.WriteRequest(writeCount);
         if(space != nullptr && writeCount > 0)
         {
-            responsegenerator::HTTPResponseGenerator responseGenerator(new_ref<responsegenerator::Context>(space, writeCount));
-            responseGenerator.SetResponse(response);
-            responseGenerator.Run();
-            size_t written = responseGenerator.GetContext()->GetPosition();
+            m_genContext = new_ref<responsegenerator::Context>(space, writeCount);
+            m_generator = new_ref<responsegenerator::HTTPResponseGenerator>(m_genContext);
+            m_generator->SetResponse(response);
+            m_generator->Run();
+            size_t written = m_genContext->GetPosition();
             m_sinkBuffer.WriteAcknowledge(written);
+            if(m_generator->IsComplete())
+            {
+                m_generator = ref_of<responsegenerator::HTTPResponseGenerator>::type();
+                m_genContext = ref_of<responsegenerator::Context>::type();
+            }
         }
+    }
 
-        qor::log::inform("{0} request: {1} {2} -> {3}", schemeName, Request->GetMethod(), Request->GetRequestTarget(), response->GetStatus());
+    bool HTTPFilter::HasPendingOutput() const
+    {
+        return m_generator.IsNotNull();
+    }
+
+    size_t HTTPFilter::ProducePendingOutput()
+    {
+        if(m_generator.IsNull())
+        {
+            return 0;
+        }
+        size_t writeCount = m_sinkBuffer.WriteCapacity();
+        byte* space = m_sinkBuffer.WriteRequest(writeCount);
+        if(space == nullptr || writeCount == 0)
+        {
+            return 0;
+        }
+        m_genContext->SetSpace(space, writeCount);
+        m_generator->Run();
+        size_t written = m_genContext->GetPosition();
+        m_sinkBuffer.WriteAcknowledge(written);
+        if(m_generator->IsComplete())
+        {
+            m_generator = ref_of<responsegenerator::HTTPResponseGenerator>::type();
+            m_genContext = ref_of<responsegenerator::Context>::type();
+        }
+        return written;
     }
 
 }}}}//qor::components::protocols::http

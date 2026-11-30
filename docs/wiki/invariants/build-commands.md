@@ -3,9 +3,9 @@ Type: WikiPage
 PageType: invariant
 Title: "build-commands"
 Status: current
-LastVerified: 2026-11-18
-Claims: 5
-Summary: "One QOR lib is the unit of verification and only the touched lib rebuilds - stated with build/-j4, run with cmakebuild/--parallel 8; the rule's own text is stale against the tree it governs."
+LastVerified: 2026-11-30
+Claims: 4
+Summary: "One QOR lib is the unit of verification and only the touched lib rebuilds - the rule text now names cmakebuild and --parallel 8, matching how the tree runs; the earlier build/-j4 drift was corrected 30 Nov 2026 (D78)."
 Anchors:
   - { kind: in-tree, path: docs/agent/verification.md, symbol: incremental, verified: 2026-11-18 }
 Judges:
@@ -20,14 +20,12 @@ touched lib**, and one entry per verification run is recorded newest-first. If i
 run silently covers less (or more) than the increment it names, and the Results log entries stop
 corresponding to any reproducible build.
 
-- As written the rule names `cmake -S . -B build` and `--build build --target qor_<NAME> -- -j4`.
-  As the tree runs it the configured directory is `cmakebuild` and every module page judges with
-  `cmake --build cmakebuild --target qor_<NAME> --parallel 8` - the file's own Results entries
-  quote `cmakebuild` (e.g. the 26 Oct api_shell entry names `tmp/build_shell2.log` and
-  `cmakebuild/src/...`). The rule text governs a directory the repo no longer builds.
-- The fork is what the page exists to carry: an instrument that executed the rule text would build a
-  `build/` tree the wiki's 91 pages do not judge, and `wiki-census coverage` would go red for
-  reasons no command in the rule produced.
+- The rule text names `cmake -S . -B cmakebuild` and `--build cmakebuild --target qor_<NAME>`,
+  matching the configured directory the tree actually builds and the directory every module page
+  judges with (`cmake --build cmakebuild --target qor_<NAME> --parallel 8`). The earlier text named
+  `build`, a directory the wiki's pages never judged; the drift was closed 30 Nov 2026 by D78, which
+  fixes `cmakebuild` as the only CMake build tree and reserves `build/` for generated IDE project
+  files. Historical Results entries that quote `build` stay as written - they record what was run.
 - The judge run 18 Nov 2026: `cmake --build cmakebuild --target qor_signals --parallel 8` exit 0,
   `qor_signals.dll` relinked - the incremental rule holds today against a core lib with five
   framework dependencies rebuilt ahead of it.

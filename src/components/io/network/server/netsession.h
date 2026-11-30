@@ -58,10 +58,26 @@ namespace qor{ namespace io{ namespace network { namespace components {
                 {
                     log::debug("Responded to client {0} with {1} bytes.", m_socket->m_fd, unitsPumped);
                     ++m_requestsHandled;
+                    //Flush a response the filter is still streaming before
+                    //waiting on the next request: a body larger than the
+                    //filter buffer spans several pumps (D77).
+                    while(m_pipeline->HasPendingOutput())
+                    {
+                        size_t drained = 0;
+                        flowState = m_pipeline->PumpSome(drained);
+                        if(!drained || pipeline::IsFailure(flowState))
+                        {
+                            break;
+                        }
+                    }
+                    if(pipeline::IsFailure(flowState))
+                    {
+                        SetState(disconnect);
+                    }
                     //The protocol filter has decided persistence for the last
                     //request it handled; the response is already flushed, so
                     //closing here is safe. Recycle the session at the limit.
-                    if(!m_pipeline->KeepAlive() || m_requestsHandled >= maxRequestsPerConnection)
+                    else if(!m_pipeline->KeepAlive() || m_requestsHandled >= maxRequestsPerConnection)
                     {
                         SetState(disconnect);
                     }
