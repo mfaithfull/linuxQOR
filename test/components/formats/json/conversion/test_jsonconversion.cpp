@@ -459,7 +459,7 @@ namespace qor {
 
         auto property = value.ToProperty();
 
-        qor_pp_assert_that(property->GetType() == PVT_Null).isTrue();
+        qor_pp_assert_that(property->GetType() == PVT::Null).isTrue();
     }
 
     qor_pp_test_case(jsonConversionToPropertyTrueBecomesBoolProperty)
@@ -470,7 +470,7 @@ namespace qor {
 
         auto property = value.ToProperty();
 
-        qor_pp_assert_that(property->GetType() == PVT_Value).isTrue();
+        qor_pp_assert_that(property->GetType() == PVT::Value).isTrue();
         qor_pp_assert_that(property->CheckValueType<bool>() && property->Get<bool>()).isTrue();
     }
 
@@ -482,7 +482,7 @@ namespace qor {
 
         auto property = value.ToProperty();
 
-        qor_pp_assert_that(property->GetType() == PVT_Value).isTrue();
+        qor_pp_assert_that(property->GetType() == PVT::Value).isTrue();
         qor_pp_assert_that(property->CheckValueType<bool>() && !property->Get<bool>()).isTrue();
     }
 
@@ -625,7 +625,7 @@ namespace qor {
         auto property = value.ToProperty();
 
         qor_pp_assert_that(continuables.count >= 1).isTrue();
-        qor_pp_assert_that(property->GetType() == PVT_Null).isTrue();
+        qor_pp_assert_that(property->GetType() == PVT::Null).isTrue();
     }
 
     qor_pp_test_case(jsonConversionToPropertyNullArrayElementRaisesWarning)
@@ -649,7 +649,7 @@ namespace qor {
         PropertyVector elements = property->GetVector();
         qor_pp_assert_that(elements.size() == 2).isTrue();
         qor_pp_assert_that(elements[0].CheckValueType<double>()).isTrue();
-        qor_pp_assert_that(elements[1].GetType() == PVT_Null).isTrue();
+        qor_pp_assert_that(elements[1].GetType() == PVT::Null).isTrue();
     }
 
     qor_pp_test_case(jsonConversionToPropertyNullObjectMemberRaisesWarning)
@@ -667,7 +667,7 @@ namespace qor {
         qor_pp_assert_that(property->IsMap()).isTrue();
         PropertyMap entries = property->GetMap();
         qor_pp_assert_that(entries.size() == 1).isTrue();
-        qor_pp_assert_that(entries.begin()->second.GetType() == PVT_Null).isTrue();
+        qor_pp_assert_that(entries.begin()->second.GetType() == PVT::Null).isTrue();
     }
 
     qor_pp_test_case(jsonConversionToPropertyDuplicateMemberNamesRaisesWarning)
@@ -725,7 +725,7 @@ namespace qor {
         PropertyVector elements = property->GetVector();
         qor_pp_assert_that(elements.size() == 2).isTrue();
         qor_pp_assert_that(elements[0].CheckValueType<double>()).isTrue();
-        qor_pp_assert_that(elements[1].GetType() == PVT_Null).isTrue();
+        qor_pp_assert_that(elements[1].GetType() == PVT::Null).isTrue();
     }
 
     qor_pp_test_case(jsonConversionToPropertyTooDeepRaisesWarning)

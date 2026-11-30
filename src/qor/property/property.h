@@ -88,12 +88,12 @@ namespace qor {
 			return m_value.Get<T>();
 		}
 
-		PropertyVector GetVector() const
+		const PropertyVector & GetVector() const
 		{
 			return m_value.GetVector();
 		}
 
-		PropertyMap GetMap() const
+		const PropertyMap & GetMap() const
 		{
 			return m_value.GetMap();
 		}
@@ -161,7 +161,7 @@ namespace qor {
 			}
 			if (property.IsVector())
 			{
-				//Hoisted out of the callback: one lookup copy, not one per field
+				//Hoisted out of the callback: one lookup, not one per field
 				FillFromFields(result, property.GetVector(), depth + 1);
 			}
 			else if (property.IsMap())
@@ -294,12 +294,12 @@ namespace qor {
 
 	inline PropertyValue::~PropertyValue() = default;
 
-	inline PropertyVector PropertyValue::GetVector() const
+	inline const PropertyVector & PropertyValue::GetVector() const
 	{
 		return *std::get< std::unique_ptr< PropertyVector, PropertyTreeDeleter > >(m_variant);
 	}
 
-	inline PropertyMap PropertyValue::GetMap() const
+	inline const PropertyMap & PropertyValue::GetMap() const
 	{
 		return *std::get< std::unique_ptr< PropertyMap, PropertyTreeDeleter > >(m_variant);
 	}

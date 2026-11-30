@@ -110,19 +110,19 @@ namespace {
 
         switch (property.GetType())
         {
-        case PVT_Null:
+        case PVT::Null:
         {
             return true;
         }
-        case PVT_Value:
+        case PVT::Value:
         {
             return property.CheckValueType<bool>()
                 || property.CheckValueType<double>()
                 || property.CheckValueType<std::string>();
         }
-        case PVT_Vector:
+        case PVT::Vector:
         {
-            const PropertyVector elements = property.GetVector();
+            const PropertyVector& elements = property.GetVector();
             for (const qor::Property& element : elements)
             {
                 if (!CanProperty(element, depth + 1))
@@ -132,9 +132,9 @@ namespace {
             }
             return true;
         }
-        case PVT_Map:
+        case PVT::Map:
         {
-            const PropertyMap entries = property.GetMap();
+            const PropertyMap& entries = property.GetMap();
             for (const auto& entry : entries)
             {
                 if (!CanProperty(entry.second, depth + 1))
@@ -144,7 +144,7 @@ namespace {
             }
             return true;
         }
-        case PVT_Property:
+        case PVT::Property:
         {
             const qor::Property* nested = property.GetProperty();
             return nested != nullptr && CanProperty(*nested, depth + 1);
@@ -164,13 +164,13 @@ namespace {
     {
         switch (property.GetType())
         {
-        case PVT_Value:
+        case PVT::Value:
         {
             return !(property.CheckValueType<bool>()
                 || property.CheckValueType<double>()
                 || property.CheckValueType<std::string>());
         }
-        case PVT_Property:
+        case PVT::Property:
         {
             return property.GetProperty() == nullptr;
         }
@@ -198,12 +198,12 @@ namespace {
 
         switch (property.GetType())
         {
-        case PVT_Null:
+        case PVT::Null:
         {
             value->SetValue(polymorphic<ValueModel>(_Null()));
             break;
         }
-        case PVT_Value:
+        case PVT::Value:
         {
             if (property.CheckValueType<bool>())
             {
@@ -235,7 +235,7 @@ namespace {
             }
             break;
         }
-        case PVT_Vector:
+        case PVT::Vector:
         {
             Array array;
             for (const qor::Property& element : property.GetVector())
@@ -245,7 +245,7 @@ namespace {
             value->SetValue(polymorphic<ValueModel>(array));
             break;
         }
-        case PVT_Map:
+        case PVT::Map:
         {
             Object object;
             for (const auto& entry : property.GetMap())
@@ -259,7 +259,7 @@ namespace {
             value->SetValue(polymorphic<ValueModel>(object));
             break;
         }
-        case PVT_Property:
+        case PVT::Property:
         {
             const qor::Property* nested = property.GetProperty();
             if (nested == nullptr)

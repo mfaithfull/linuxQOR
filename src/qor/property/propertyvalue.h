@@ -24,13 +24,13 @@ namespace qor {
 	typedef std::unordered_map< PropertyName, Property > PropertyMap;
 	typedef std::vector< Property > PropertyVector;
 
-	enum qor_pp_module_interface(QOR_PROPERTY) PVT
+	enum class qor_pp_module_interface(QOR_PROPERTY) PVT
 	{
-		PVT_Value = 0,
-		PVT_Property,
-		PVT_Vector,
-		PVT_Map,
-		PVT_Null
+		Value = 0,
+		Property,
+		Vector,
+		Map,
+		Null
 	};
 
 	//Destroys the recursive alternatives of PropertyValue::ValueVariant.
@@ -85,15 +85,15 @@ namespace qor {
 			switch (m_variant.index())
 			{
 			case ValueIndex:
-				return PVT_Value;
+				return PVT::Value;
 			case PropertyIndex:
-				return PVT_Property;
+				return PVT::Property;
 			case VectorIndex:
-				return PVT_Vector;
+				return PVT::Vector;
 			case MapIndex:
-				return PVT_Map;
+				return PVT::Map;
 			default:
-				return PVT_Null;
+				return PVT::Null;
 			}
 		}
 
@@ -117,10 +117,11 @@ namespace qor {
 		T Get() const;
 
 		//Defined inline in property.h, after Property is complete.
-		//GetVector/GetMap throw std::bad_variant_access when this holds no
-		//vector/map; GetProperty returns the nested Property or nullptr.
-		PropertyVector GetVector() const;
-		PropertyMap GetMap() const;
+		//GetVector/GetMap return the held container by reference and throw
+		//std::bad_variant_access when this holds no vector/map; GetProperty
+		//returns the nested Property or nullptr.
+		const PropertyVector & GetVector() const;
+		const PropertyMap & GetMap() const;
 		Property* GetProperty();
 		const Property* GetProperty() const;
 

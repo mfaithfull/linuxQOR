@@ -106,13 +106,13 @@ qor_pp_test_suite_case(PropertyTestSuite, defaultValueIsNull)
     qor_pp_assert_that(value.IsVector()).isFalse();
     qor_pp_assert_that(value.IsMap()).isFalse();
     qor_pp_assert_that(value.IsProperty()).isFalse();
-    qor_pp_assert_that(value.GetType() == PVT_Null).isTrue();
+    qor_pp_assert_that(value.GetType() == PVT::Null).isTrue();
 
     Property empty(PropertyName("Empty"));
     empty.SetNull();
 
     qor_pp_assert_that(empty.IsNull()).isTrue();
-    qor_pp_assert_that(empty.GetType() == PVT_Null).isTrue();
+    qor_pp_assert_that(empty.GetType() == PVT::Null).isTrue();
 }
 
 qor_pp_test_suite_case(PropertyTestSuite, canSetAndReadAScalarValue)
@@ -121,7 +121,7 @@ qor_pp_test_suite_case(PropertyTestSuite, canSetAndReadAScalarValue)
     membership.Set(122004ul);
 
     qor_pp_assert_that(membership.IsValue()).isTrue();
-    qor_pp_assert_that(membership.GetType() == PVT_Value).isTrue();
+    qor_pp_assert_that(membership.GetType() == PVT::Value).isTrue();
     qor_pp_assert_that(membership.CheckValueType<unsigned long>()).isTrue();
     qor_pp_assert_that(membership.CheckValueType<std::string>()).isFalse();
     qor_pp_assert_that(membership.Get<unsigned long>()).isEqualTo(122004ul);
@@ -174,7 +174,7 @@ qor_pp_test_suite_case(PropertyTestSuite, canMakeAPropertyVector)
     customer.Set(fields);
 
     qor_pp_assert_that(customer.IsVector()).isTrue();
-    qor_pp_assert_that(customer.GetType() == PVT_Vector).isTrue();
+    qor_pp_assert_that(customer.GetType() == PVT::Vector).isTrue();
 
     const PropertyVector readBack = customer.GetVector();
     qor_pp_assert_that(readBack.size()).isEqualTo(2);
@@ -200,7 +200,7 @@ qor_pp_test_suite_case(PropertyTestSuite, canMakeAMapValue)
     group.Set(entries);
 
     qor_pp_assert_that(group.IsMap()).isTrue();
-    qor_pp_assert_that(group.GetType() == PVT_Map).isTrue();
+    qor_pp_assert_that(group.GetType() == PVT::Map).isTrue();
 
     const PropertyMap readBack = group.GetMap();
     qor_pp_assert_that(readBack.size()).isEqualTo(2);
@@ -220,7 +220,7 @@ qor_pp_test_suite_case(PropertyTestSuite, canNestAPropertyInAValue)
     outer.Set(inner);
 
     qor_pp_assert_that(outer.IsProperty()).isTrue();
-    qor_pp_assert_that(outer.GetType() == PVT_Property).isTrue();
+    qor_pp_assert_that(outer.GetType() == PVT::Property).isTrue();
 
     const Property* nested = outer.GetProperty();
     qor_pp_assert_that(nested != nullptr).isTrue();
@@ -260,7 +260,7 @@ qor_pp_test_suite_case(PropertyTestSuite, copiesAreDeepAndMovesLeaveNull)
 
     qor_pp_assert_that(moved.GetVector()[0].Get<int>()).isEqualTo(2);
     qor_pp_assert_that(copy.IsNull()).isTrue();
-    qor_pp_assert_that(copy.GetType() == PVT_Null).isTrue();
+    qor_pp_assert_that(copy.GetType() == PVT::Null).isTrue();
 }
 
 qor_pp_test_suite_case(PropertyTestSuite, canBuildPropertyModelFromStruct)
@@ -325,7 +325,7 @@ qor_pp_test_suite_case(PropertyTestSuite, nestedStructBecomesANestedProperty)
     //the nested struct is a nested Property, not an opaque scalar value
     qor_pp_assert_that(home->IsProperty()).isTrue();
     qor_pp_assert_that(home->IsValue()).isFalse();
-    qor_pp_assert_that(home->GetType() == PVT_Property).isTrue();
+    qor_pp_assert_that(home->GetType() == PVT::Property).isTrue();
 
     const Property* address = home->GetProperty();
     qor_pp_assert_that(address != nullptr).isTrue();

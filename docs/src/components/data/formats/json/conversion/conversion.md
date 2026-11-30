@@ -30,19 +30,19 @@ the Property shape.
 
 Every Property container has a JSON counterpart:
 
-- `PVT_Null` becomes JSON null.
-- `PVT_Vector` becomes a JSON array.
-- `PVT_Map` becomes a JSON object.
-- `PVT_Property` becomes a single-member JSON object.
+- `PVT::Null` becomes JSON null.
+- `PVT::Vector` becomes a JSON array.
+- `PVT::Map` becomes a JSON object.
+- `PVT::Property` becomes a single-member JSON object.
 
-A `PVT_Value` is convertible only when its `std::any` holds one of the scalar
+A `PVT::Value` is convertible only when its `std::any` holds one of the scalar
 types the JSON model can carry: `bool`, `double` or `std::string`. Other scalar
 types are rejected rather than narrowed, widened or stringified.
 
 The conversion fails when:
 
-- A `PVT_Value` holds an unsupported `std::any` type.
-- A `PVT_Property` has a null nested Property.
+- A `PVT::Value` holds an unsupported `std::any` type.
+- A `PVT::Property` has a null nested Property.
 - The tree is deeper than `MaxConversionDepth`.
 
 ## Depth bound
@@ -58,14 +58,14 @@ that JSON or Property cannot represent deeper data.
 declared in `model/value.h` and defined here, so the dependency order stays
 `qor_property` -> `qor_jsondata`. It returns a `ref_of<Value>::type` to a new
 `Value` built from the Property tree, mapping each Property kind to its JSON
-counterpart as above (`PVT_Value` scalars to `_True`/`_False`/`Number`/`String`,
-`PVT_Vector` to an array, `PVT_Map` to an object, `PVT_Property` to a
-single-member object named by the nested property, `PVT_Null` to null).
+counterpart as above (`PVT::Value` scalars to `_True`/`_False`/`Number`/`String`,
+`PVT::Vector` to an array, `PVT::Map` to an object, `PVT::Property` to a
+single-member object named by the nested property, `PVT::Null` to null).
 
 It reports through the flyer system rather than throwing or returning a status:
 
 - A `continuable` issue when the property has no JSON counterpart at all: the
-  root is a `PVT_Value` of an unsupported `std::any` type, or a `PVT_Property`
+  root is a `PVT::Value` of an unsupported `std::any` type, or a `PVT::Property`
   with a null nested property. A null `Value` is returned so a resolving handler
   still gets a defined result.
 - A `warning` for each part that is only partially convertible: an unsupported
@@ -82,11 +82,11 @@ continuable then serious; an unresolved continuable escalates to serious.
 `model/value.h` and defined here, the reverse of `FromProperty`. It returns a
 `ref_of<qor::Property>::type` to a new `Property` built from the JSON model
 tree, mapping each JSON kind to its Property counterpart as above (`_null` to
-`PVT_Null`, `_true`/`_false` to a `bool` value, `number` to a `double` value,
+`PVT::Null`, `_true`/`_false` to a `bool` value, `number` to a `double` value,
 `string` to a `std::string` value, `array` to a `PropertyVector`, `object` to a
 `PropertyMap` keyed by member name). A single-member `object` rebuilds a nested
 `Property` named by that member, mirroring how `FromProperty` renders
-`PVT_Property`; a genuinely single-entry `PropertyMap` is therefore ambiguous
+`PVT::Property`; a genuinely single-entry `PropertyMap` is therefore ambiguous
 with that shape and comes back as a nested `Property`.
 
 Names: a JSON `Value` carries no name of its own, so the root `Property` and
