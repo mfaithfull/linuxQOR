@@ -200,7 +200,7 @@ and returns `MORE_DATA` when input is exhausted (unless `IsFinal()`).
    `.cpp` (ctor tree + Prepare/Emit/Fail). Use the ABNF→combinator table.
 7. Update `parser/<fmt>parser.h` umbrella include.
 8. `add_subdirectory(<fmt>)` in `src/components/data/formats/CMakeLists.txt`.
-9. Build: `cmake --build build --target qor_<fmt>`; record in `verification.md` (D3).
+9. Build: `cmake --build cmakebuild --target qor_<fmt>`; record in `verification.md` (D3).
 10. Add a test exe under `test/components/data/formats/<fmt>` (mirror the
    qor_yaml test pattern from `add_module.md`).
 

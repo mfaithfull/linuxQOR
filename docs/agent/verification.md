@@ -4,14 +4,16 @@ Unit of verification = one QOR lib (one `set(target qor_X)`). Incremental rebuil
 Record one entry per verification run. Newest at top."
 
 ## Build commands (incremental)
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build --target qor_<NAME> -- -j4
+cmake -S . -B cmakebuild -DCMAKE_BUILD_TYPE=Debug
+cmake --build cmakebuild --target qor_<NAME> -- -j4
+# D78: cmakebuild is the only CMake build tree; `build` holds IDE project files only and is
+# never configured or built. Re-run the configure after any CMakeLists.txt change.
 
 ## Lint
-clang-tidy -p build docs/.../file.cpp
+clang-tidy -p cmakebuild docs/.../file.cpp
 
 ## Test
-& build\test\<path>\<exe>   # e.g. build\test\framework\data\mime\Debug\QORTestMIME.exe
+& cmakebuild\test\<path>\<exe>   # e.g. cmakebuild\test\framework\data\mime\Debug\QORTestMIME.exe
 # green = "[OK](n/n)" in the output AND shell exit code 0. The QOR does not use ctest.
 
 ## Results

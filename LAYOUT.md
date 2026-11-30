@@ -7,7 +7,7 @@ This will not be strictly adhered to where there is no basis for subdivision
 Top level:
 
  - /3rdparty : any 3rd party code we depend on as source. Any future submodules should probably live here.
- - /build : generated build files for IDEs and build systems
+ - /build : generated IDE project files for other environments only - never a CMake build tree (CMake configure/build/test always use /cmakebuild, D78)
  - /cmake : CMake build scripts
  - /cmakebuild : output from CMake builds
  - /docs : design and usage documentation

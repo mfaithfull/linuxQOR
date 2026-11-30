@@ -164,10 +164,10 @@ the qor::assert namespace -> error C2882 'illegal use of namespace identifier'.
     }
 
 ## 8. Build + verify (Windows/MSVC, VS2026 toolchain on this box)
-cmake -S . -B build
-cmake --build build --target qor_yaml          # => build/.../Debug/qor_yaml.dll (+ .lib)
-cmake --build build --target QORTestYAML       # <= qor_yaml.lib now found (no LNK1104)
-"build/test/components/protocols/yaml/Debug/QORTestYAML.exe"
+cmake -S . -B cmakebuild
+cmake --build cmakebuild --target qor_yaml          # => cmakebuild/.../Debug/qor_yaml.dll (+ .lib)
+cmake --build cmakebuild --target QORTestYAML       # <= qor_yaml.lib now found (no LNK1104)
+"cmakebuild/test/components/protocols/yaml/Debug/QORTestYAML.exe"
 # expected output:
 #   QOR Test.  Version 0.5 based on YAFFUT 1.1
 #   ...test_yaml.cpp(9) : yaml_module_loads

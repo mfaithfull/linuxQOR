@@ -172,7 +172,7 @@ examples/intermediate/purpose.md
 - Locate symbol: read STATE.MD, pick lib, grep its .tags, then read only that file.
 
 ## Verification plan (compiler as judge)
-- Build: cmake -S . -B build && cmake --build build --target qor_<name> (incremental)
+- Build: cmake -S . -B cmakebuild && cmake --build cmakebuild --target qor_<name> (incremental)
 - Lint: clang-tidy on touched files only (or warnings-as-errors in flags.cmake)
 - Test: test/... self-tests; run only test target for touched lib
 - Record outputs in docs/agent/verification.md

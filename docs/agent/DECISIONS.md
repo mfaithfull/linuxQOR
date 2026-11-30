@@ -156,5 +156,7 @@ Decisions:
     File: ./decisions/D76.md
   - D77: Multi-pump output - the filter reports pending output and the session pumps until the response is fully written; SocketSource::ReadBytes zero stays EndOfStream (client-read EOS detection unchanged); the chunk budget is the filter's buffer size, configurable on HTTPProtocol before the pipeline is set - POLICY (30 Nov 2026), httpplugins P8
     File: ./decisions/D77.md
+  - D78: Build tree rule - build/ holds only generated IDE project files for other environments and is never a CMake build tree; every CMake configure, build and test command uses cmakebuild, reconfigured after any CMakeLists.txt change - POLICY (30 Nov 2026)
+    File: ./decisions/D78.md
 
 ---
