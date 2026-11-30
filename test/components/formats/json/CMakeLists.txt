@@ -36,4 +36,5 @@ if (WIN32)
 endif ()
 
 add_subdirectory(generator)
+add_subdirectory(conversion)
 

@@ -9,4 +9,6 @@ Property and round-trips back, binding from a nested Property, a
 PropertyVector of fields or a PropertyMap keyed by field name. See
 review301126.md 1.2 and 5.5.
 
-Remaining: the JSON conversion promised in purpose.md.
+The JSON conversion promised in purpose.md is now implemented in both
+directions in qor_jsondata (`Value::FromProperty` and `Value::ToProperty`).
+See review301126.md 6.

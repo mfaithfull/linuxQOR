@@ -28,7 +28,8 @@ generator/states/_object.cpp
 generator/states/_value.cpp
 generator/states/_comma.cpp
 generator/states/_colon.cpp
-generator/states/_member.cpp)
+generator/states/_member.cpp
+conversion/conversion.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")

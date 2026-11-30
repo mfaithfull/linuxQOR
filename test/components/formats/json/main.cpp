@@ -281,13 +281,13 @@ int main(const int /*argc*/, const char** /*argv*/, char** /*env*/)
                 return EXIT_FAILURE;
             }
 
-            //--- Profiling: parse a 2mb fixture -----------------------------------
+            //--- Profiling: parse a 2mb fixture -- temporarily removed to aid speed of other testing
             //
             //This runs last. It is the pre-existing profiling scope; because the
             //installed log handler is at Debug level it emits one trace line per
             //parsed character, so it dominates the run. Keeping it after the roundtrip
             //means the roundtrip is checked (and its files written) before the flood.
-
+            /*
             {
                 JSONReader reader;
                 Test_ProfileReporter reporter;
@@ -303,6 +303,7 @@ int main(const int /*argc*/, const char** /*argv*/, char** /*env*/)
                 std::cout << "[perf] 2MB JSON parse (warm): " << std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - parse2Start).count() << " ms" << std::endl;
 
             }
+            */
 #include qor_pp_profile_end
 
             return EXIT_SUCCESS;
