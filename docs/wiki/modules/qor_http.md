@@ -30,6 +30,7 @@ Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline/buffercontext.h, symbol: BufferContext, verified: 2026-11-20 }
   - { kind: in-tree, path: src/components/protocols/http/client/responseparser/responsetoken.cpp, symbol: response::Prepare, verified: 2026-11-27 }
   - { kind: in-tree, path: src/components/protocols/http/CMakeLists.txt, anchor: commit:e1822f09171874b9215f62ff06ef933be6958fe9, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/components/protocols/http/CMakeLists.txt, anchor: commit:eb1d9fe833ddd44ca1362cfe5b17254077903f2f, verified: 2026-11-30 }
   - { kind: in-tree, path: src/components/protocols/http/scheme.h, symbol: HttpScheme, verified: 2026-11-28 }
   - { kind: in-tree, path: src/components/protocols/http/server/handler/handlerregistry.cpp, symbol: HTTPHandlerRegistry::Lookup, verified: 2026-11-30 }
   - { kind: in-tree, path: src/components/protocols/http/response/bodysource.h, symbol: HTTPBodySource, verified: 2026-11-30 }
@@ -41,6 +42,7 @@ Sources:
   - hook-ab3bd52670-qor_http
   - hook-e1822f0917-qor_http
   - hook-df3ca52789-qor_http
+  - hook-eb1d9fe833-qor_http
 Judges:
   - cmake --build cmakebuild --target qor_http --parallel 8
 ---
@@ -49,7 +51,7 @@ Judges:
 
 Configured at `protocols/CMakeLists.txt:4`; the judge command is
 `cmake --build cmakebuild --target qor_http --parallel 8`. The largest folder of the six
-leaves: 162 files, 11,413 physical lines, 52 `.cpp` and 107 `.h`.
+leaves: 167 files, 13,758 physical lines, 54 `.cpp` and 110 `.h`.
 `repo_map.md:113`, `deps.dot:134`, `purposes.md:93` and `FEATURES.md:96` index
 it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
 
@@ -59,19 +61,19 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
   The index still remembers the old shape: `purposes.md:93` calls `http_old`
   redundant ref code, and `repo_map.md:27` and `:114` still name it as the
   duplicate target.
-- Of the `.cpp` files the build compiles all of them (`CMakeLists.txt:4-55`), now
+- Of the `.cpp` files the build compiles all of them (`CMakeLists.txt:4-57`), now
    including `server/handler/handlerregistry.cpp` and `response/bodysource.cpp`;
-   the request grammar includes `server/requestparser/request_bodytoken.cpp` (`:33`), and
+   the request grammar includes `server/requestparser/request_bodytoken.cpp` (`:35`), and
    `protocol.cpp` and `server/httpservicefilter.cpp` sit on the source list (`:5-6`).
 - One object name per TU: the source list holds `client/responseparser/bodytoken.cpp`
-   (`CMakeLists.txt:53`) beside `server/requestparser/request_bodytoken.cpp` (`:33`) - the
+   (`CMakeLists.txt:55`) beside `server/requestparser/request_bodytoken.cpp` (`:35`) - the
    `request_` prefix is what keeps the request and response body parsers from compiling to
    one object name (`CMakeLists.txt`, `commit:ab3bd52670`).
 - The grammar TUs are all on the source list: the request side runs from
-   `server/requestparser/requestparser.cpp` (`CMakeLists.txt:13`) through
-   `userinfotoken.cpp` (`:48`), and the response side runs from
-   `client/responseparser/versiontoken.cpp` (`:49`) through
-   `responsetoken.cpp` (`:54`).
+   `server/requestparser/requestparser.cpp` (`CMakeLists.txt:15`) through
+   `userinfotoken.cpp` (`:50`), and the response side runs from
+   `client/responseparser/versiontoken.cpp` (`:51`) through
+   `responsetoken.cpp` (`:56`).
 - The two directions are now split: `GetNewRequestFilter` returns
   `new_ref<HTTPFilter>(m_scheme, GetRequestBufferSize(), m_handlers)` (`protocol.cpp:27-32`) -
   the protocol's shared `HTTPHandlerRegistry` rides on every per-connection
@@ -84,7 +86,7 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
   framing meaning" (`:10-12`) - it only lets the filter build scheme-correct `Location` headers
   and label request logs for the endpoint it is attached to.
 - Buffer sizes: `HTTPFilter(HttpScheme scheme = HttpScheme::Http, size_t
-  itemCount = 16384, ...)` (`server/httpservicefilter.h:25`); the request buffer is
+  itemCount = 16384, ...)` (`server/httpservicefilter.h:28`); the request buffer is
   configurable through `HTTPProtocol::SetRequestBufferSize` (`protocol.cpp:53-56`,
   default 16384) and doubles as the chunk budget for streamed bodies, while
   `GetResponseBufferSize` still returns 16384 (`:46-49`) - http-local additions to
@@ -92,7 +94,7 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
 - The filter dispatches registered handlers: with a registry, `HandleRequest`
   calls `m_handlers->Lookup(path, method, handler, verbs)` and answers Handler
   (call `Handle`), VerbMiss (405 + `Allow` listing the mount's verbs) or no-match
-  (fallback handler, else 404) (`server/httpservicefilter.cpp:193-231`); the
+   (fallback handler, else 404) (`server/httpservicefilter.cpp:193-234`); the
   registry matches exact paths first, then the longest prefix mount at a `/`
   boundary (`server/handler/handlerregistry.cpp`). A null registry - any
   construction that registers nothing - keeps the original hardcoded demo:
@@ -104,9 +106,9 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
   `Content-Length` from the declared size and stream the file through the sink
   window in budget-sized chunks (`server/responsegenerator/state.h`,
   `ResponseGenBodySource`); the filter keeps the unfinished generator in
-  `m_generator` and the session pumps until `HasPendingOutput()` drains
-  (`server/httpservicefilter.cpp`, `src/components/io/network/server/netsession.h`).
-- `GetReasonPhrase` delegates to `HTTPReasonPhrase` (`protocol.cpp:49-52`);
+   `m_generator` and the session pumps until `HasPendingOutput()` drains
+   (`server/httpservicefilter.cpp:241-291`, `src/components/io/network/server/netsession.h:61-72`).
+- `GetReasonPhrase` delegates to `HTTPReasonPhrase` (`protocol.cpp:68-71`);
    the 59-case switch lives in `reasonphrase.h:12-76` and the shipped typos
   are fixed - "Non-Authoritative Information" (`:22`), "HTTP Version Not
   Supported" (`:70`); default returns an empty string (`:76`).
@@ -117,15 +119,15 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
 - The client machinery that used to sit in `HTTPRequest`'s private block -
   content receiver, upload/download progress, `m_maxRedirectCount`,
   `m_startTime` - is gone, and `request.cpp` is a live TU
-  (`CMakeLists.txt:10`).
+   (`CMakeLists.txt:11`).
 - `Headers` is a case-insensitive `unordered_multimap` (`headers/headers.h:14`) -
   the only case-folded container in these six targets.
 - `HTTPResponse` defaults to version 1.1, status 0 and keep-alive true
-   (`response.h:24`, `:220`); `SetStatus` returns `bool`, rejecting
+   (`response.h:26`, `:246`); `SetStatus` returns `bool`, rejecting
    out-of-range values with a `warning` flyer and keeping the old code
-   (`:40-49`); the object holds TWO payload strings - `SetValue` (`:30`) and
-   `SetBody` (`:177`) - and a persistence flag read by the generator through
-   `KeepAlive()` (`:200-208`).
+   (`:42-51`); the object holds TWO payload strings - `SetValue` (`:32`) and
+   `SetBody` (`:179`) - and a persistence flag read by the generator through
+   `KeepAlive()` (`:225-233`).
 - Client end pieces are real pipeline parts: `HTTPSource :
   pipeline::Source` (`source.h:18`) and `HTTPSink : pipeline::Sink`
   (`sink.h:20`); both bodies are generated by Workflows -
@@ -146,19 +148,19 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
   overload is gone.
 - Parser contexts are typed `uint32_t`, not `byte`: the grammar matches
     code points, so both sink and filter widen the byte stream before
-    parsing (`sink.cpp:72-79`, `server/httpservicefilter.cpp:86-117`, comment `:84-85`).
+    parsing (`sink.cpp:72-79`, `server/httpservicefilter.cpp:96-127`, comment `:94-95`).
 - The filter drains a whole buffer of requests: `WriteAcknowledge` feeds the
-   source buffer into a `uint32_t` code buffer (`server/httpservicefilter.cpp:35-39`, `:86-117`),
-   loops while `Parse()` or `DrainParse()` completes a request (`:47-58`),
-   handles each `RequestNode` (`:60-64`), resets and re-arms the parser
-   (`:66-68`), stops when the code context is empty (`:70-73`), and reports
-   `itemCount = m_sinkBuffer.UnreadCount()` (`:79`) so the pipeline pushes the
+   source buffer into a `uint32_t` code buffer (`server/httpservicefilter.cpp:40-42`, `:96-127`),
+   loops while `Parse()` or `DrainParse()` completes a request (`:50-68`),
+   handles each `RequestNode` (`:70-74`), resets and re-arms the parser
+   (`:76-78`), stops when the code context is empty (`:80-83`), and reports
+   `itemCount = m_sinkBuffer.UnreadCount()` (`:89`) so the pipeline pushes the
    response size, not the request size it read.
 - The filter carries the connection policy: `HTTPFilter::KeepAlive()` returns
-   `m_keepAlive` (`server/httpservicefilter.h:32-35`, `:45`); `HandleRequest` decides it from the
-   request version and `Connection` header (`server/httpservicefilter.cpp:127-136`), puts it on
-   the response (`:139`), and the response generator emits `Connection`
-   accordingly (`server/responsegenerator/state.h:311-321`).
+   `m_keepAlive` (`server/httpservicefilter.h:35-38`, `:57`); `HandleRequest` decides it from the
+   request version and `Connection` header (`server/httpservicefilter.cpp:137-146`), puts it on
+   the response (`:149`), and the response generator emits `Connection`
+   accordingly (`server/responsegenerator/state.h:315-324`).
 - The request grammar parses bodies: `requestbody` frames a body by
    `Content-Length` or chunked `Transfer-Encoding`
    (`server/requestparser/bodytoken.h:15-45`, `server/requestparser/request_bodytoken.cpp#requestbody`),
@@ -166,12 +168,12 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
    (`server/requestparser/nodes/bodynode.h:16-35`), and `request` pushes the
    body state (`server/requestparser/requesttoken.cpp:26`) and sets the parsed
    body on the request (`:180`).
-- Index drift: the link line names seven libraries (`CMakeLists.txt:66-67`,
+- Index drift: the link line names seven libraries (`CMakeLists.txt:68-69`,
    ending `qor_parser qor_uri`) while `repo_map.md:113` and `deps.dot:134`
   both show five - `qor_parser` and `qor_uri` missing; `repo_map.md:27` and
   `:114` still call `qor_http` a duplicate target name; `add_module.md:42`
   documents a six-lib core.
-- Consumers, counted: `examples/advanced/httpserver/CMakeLists.txt:14-18`
+- Consumers, counted: `examples/advanced/httpserver/CMakeLists.txt:15-18`
   links `qor_netserver qor_http qor_httphandlers qor_parser qor_generator qor_uri` and
   `main.cpp` registers handlers on each protocol between construction and
   server hand-off - the component's `StaticContentHandler` at `/` over
@@ -190,7 +192,7 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
   adds the http test dir and six executables - `QORTestHTTPRequestGen`,
   `QORTestHTTPRequestParse`, `QORTestHTTPResponseGen`,
   `QORTestHTTPResponseParse`, `QORTestHTTPResponseSink`, `QORTestHTTPFilter`
-  (`test/.../http/CMakeLists.txt:5-10`) - link `qor_http qor_uri` (`:16`);
+   (`test/.../http/CMakeLists.txt:5-10`) - link `qor_http qor_uri qor_filesystem` (`:16`);
   the old QORTest filter source line remains commented (`test/CMakeLists.txt:68`).
   `QORTestHTTPFilter` carries the registry cases (exact dispatch, 405+Allow,
   longest-prefix mount, fallback, 404, streamed body source) beside the
@@ -204,7 +206,7 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
 
 - A parse failure answers nothing: if the request grammar never completes,
    `WriteAcknowledge` breaks before `HandleRequest` and `itemCount` lands on
-   `m_sinkBuffer.UnreadCount()` - zero (`server/httpservicefilter.cpp:47-58`, `:79`) - so the
+   `m_sinkBuffer.UnreadCount()` - zero (`server/httpservicefilter.cpp:59-68`, `:89`) - so the
    connection gets no response at all; the old `//TODO: return a Bad
    Request Response` comment is gone along with the path it annotated.
 - The null-registry filter answers every connection from one template: with no
@@ -220,4 +222,4 @@ it - and `FEATURES.md:96` is the only leaf row that says "Incomplete".
 ## See also
 
 [[qor_echo]] [[qor_jip]] [[qor_parser]] [[qor_pipeline]] [[qor_uri]]
-[[qor_httpclient]] [[qor_netserver]] [[qor_module]]
+[[qor_httpclient]] [[qor_httphandlers]] [[qor_netserver]] [[qor_module]]

@@ -4,9 +4,9 @@ PageType: module
 Title: "qor_pipeline"
 Target: qor_pipeline
 Status: current
-LastVerified: 2026-11-28
-Claims: 14
-Summary: "Sink/Source data pipeline whose Pipeline is itself a Filter; widest gate-token surface in the tree, an InlineFilter keep-alive hook, and an Element copy path that reads an uninitialised pointer."
+LastVerified: 2026-11-30
+Claims: 15
+Summary: "Sink/Source data pipeline whose Pipeline is itself a Filter; widest gate-token surface in the tree, InlineFilter keep-alive and streaming hooks, and an Element copy path that reads an uninitialised pointer."
 Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline, symbol: qor_pipeline, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, symbol: qor_pipeline, verified: 2026-11-16 }
@@ -28,6 +28,8 @@ Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline/filter.h, symbol: Filter, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/data/pipeline/inlinefilter.h, symbol: KeepAlive, verified: 2026-11-28 }
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:65e93f974915d54547becd3c9eb539a71f9a9b64, verified: 2026-11-28 }
+  - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:eb1d9fe833ddd44ca1362cfe5b17254077903f2f, verified: 2026-11-30 }
+  - { kind: in-tree, path: src/framework/data/pipeline/inlinefilter.h, symbol: InlineFilter::HasPendingOutput, verified: 2026-11-30 }
 Sources:
   - hook-b9c723de0c-qor_pipeline
   - hook-5fbd42562c-qor_pipeline
@@ -35,6 +37,7 @@ Sources:
   - hook-fe85cade0b-qor_pipeline
   - hook-e16928a6d2-qor_pipeline
   - hook-65e93f9749-qor_pipeline
+  - hook-eb1d9fe833-qor_pipeline
 Judges:
   - cmake --build cmakebuild --target qor_pipeline --parallel 8
 ---
@@ -86,6 +89,10 @@ sink.cpp filter.cpp pipeline.cpp plug.cpp iosink.cpp copyfilter.cpp` - at versio
 - `InlineFilter` carries the connection policy hook: `KeepAlive()` (`inlinefilter.h:112-118`)
    defaults to true for protocols with no connection semantics, and a protocol filter overrides it
    when the last handled request decides whether the socket stays open.
+- `InlineFilter` carries the streaming hook: `HasPendingOutput()` (`inlinefilter.h:120-126`)
+   defaults to false, and `ProducePendingOutput()` (`:128-135`) produces nothing; a filter that
+   streams a response larger than its buffer overrides both so the session can drain the next
+   chunk without reading again from the source.
 - The buffer can now be read without draining it. `Buffer::UnreadCount` and `Buffer::GetItems`
   (`src/framework/data/pipeline/buffer.cpp:147-162`, declared `buffer.h:41-46`) clamp the
   requested count by the unread total and open the read reservation through `ReadRequest`;
