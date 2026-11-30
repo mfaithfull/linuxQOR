@@ -4,18 +4,22 @@ PageType: module
 Title: "qor_jsondata"
 Target: qor_jsondata
 Status: current
-LastVerified: 2026-11-26
-Claims: 13
-Summary: "The RFC 8259 grammar in one dll - 17 parser states, 11 generator states and a header-only model; all 29 sources compile, but the index row prints 5 of the 12 link libraries, the umbrella header has zero consumers and a 0-byte object.h sits in the root."
+LastVerified: 2026-11-30
+Claims: 14
+Summary: "The RFC 8259 grammar in one dll - 17 parser states, 11 generator states, a header-only model and a JSON<->Property conversion half; all 30 sources compile, but the index row prints 5 of the 12 link libraries, the umbrella header has zero consumers and a 0-byte object.h sits in the root."
 Sources:
   - hook-f80b0c56a2-qor_jsondata
+  - hook-4994fee526-qor_jsondata
 Anchors:
   - { kind: in-tree, path: src/components/data/formats/json, symbol: qor_jsondata, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/formats/json/CMakeLists.txt, symbol: qor_jsondata, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/formats/json/CMakeLists.txt, anchor: commit:f80b0c56a2664c7a38e9eee27a3676d3918752aa, verified: 2026-11-26 }
+  - { kind: in-tree, path: src/components/data/formats/json/CMakeLists.txt, anchor: commit:4994fee526dfd3120522bc5bac0e861dac44f83b, verified: 2026-11-30 }
   - { kind: in-tree, path: src/components/data/formats/json/qor_json.cpp, symbol: ThisModule, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/formats/json/parser/tokens.h, symbol: jsonToken, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/formats/json/parser/helpers.h, symbol: GetTokenName, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/components/data/formats/json/conversion/conversion.h, symbol: canBePropertyConverted, verified: 2026-11-30 }
+  - { kind: in-tree, path: src/components/data/formats/json/model/value.h, symbol: FromProperty, verified: 2026-11-30 }
   - { kind: in-tree, path: src/framework/data/resources/CMakeLists.txt, symbol: qor_jsondata, verified: 2026-11-18 }
 Judges:
   - cmake --build cmakebuild --target qor_jsondata --parallel 8
@@ -26,24 +30,34 @@ Judges:
 "JSON data handling (formats/json)." (`docs/agent/purposes.md:75`), and the writing half describes
 itself: "The writing half of the JSON format, mirroring `parser/`" with "Grammar per RFC 8259:
 value = string / number / true / false / null / object / array"
-(`src/components/data/formats/json/generator/purpose.md:1-3`, `:13-15`). The folder is 121 files -
-a 42-line `CMakeLists.txt`, 29 `.cpp` (2,318 lines), 89 `.h` (2,668 lines), a 15-line generator
-purpose and a 95-line generator `status.md`; it builds SHARED and is configured by
-`add_subdirectory(json)` at `src/components/data/formats/CMakeLists.txt:1`.
+(`src/components/data/formats/json/generator/purpose.md:1-3`, `:13-15`). The folder is 124 files -
+a 43-line `CMakeLists.txt`, 30 `.cpp` (2,842 lines), 90 `.h` (2,718 lines), a 15-line generator
+purpose, a 95-line generator `status.md` and a 10-line conversion purpose; it builds SHARED and is
+configured by `add_subdirectory(json)` at `src/components/data/formats/CMakeLists.txt:1`.
 
-- 4 of the 281 `CMakeLists.txt` under `src`, `test` and `examples` name the target: its own
+- 5 of the 281 `CMakeLists.txt` under `src`, `test` and `examples` name the target: its own
   declaration (`src/components/data/formats/json/CMakeLists.txt:1`, `:3`), the framework consumer
-  `qor_resources` (`src/framework/data/resources/CMakeLists.txt:22`) and the two test executables
+  `qor_resources` (`src/framework/data/resources/CMakeLists.txt:23`) and the three test executables
   (`test/components/formats/json/CMakeLists.txt:17` and `:24`,
-  `test/components/formats/json/generator/CMakeLists.txt:18`). The index row
+  `test/components/formats/json/generator/CMakeLists.txt:18` and
+  `test/components/formats/json/conversion/CMakeLists.txt:18`). The index row
   (`docs/agent/repo_map.md:82`) prints only the first 5 of the 12 libraries on the real link line
-  (`CMakeLists.txt:41-42`); `qor_workflow qor_pipeline qor_parser qor_issue qor_error qor_log
+  (`CMakeLists.txt:42-43`); `qor_workflow qor_pipeline qor_parser qor_issue qor_error qor_log
   qor_generator` - the data-flow half of the closure - are absent from the row.
-- Every source in the folder compiles: `add_library` (`:3-31`) names 29 `.cpp` and the folder holds
-  exactly 29, and `cmakebuild/src/components/data/formats/json` holds 29 `.obj`. The other 89 files
-  are headers, and two of the three sub-trees are header-only: `model/` is 21 `.h` and 0 `.cpp`
-  (`model/valuemodel.h:21` `class ValueModel`, `model/object.h:12` `class Object`), and
-  `parser/nodes/` is 21 `.h` and 0 `.cpp`.
+- Every source in the folder compiles: `add_library` (`:3-32`) names 30 `.cpp` and the folder holds
+  exactly 30, and `cmakebuild/src/components/data/formats/json/qor_jsondata.dir/Debug` holds 30
+  `.obj` including `conversion.obj`. The other 90 files are headers, and two of the three sub-trees
+  are header-only: `model/` is 21 `.h` and 0 `.cpp` (`model/valuemodel.h:21` `class ValueModel`,
+  `model/object.h:12` `class Object`), and `parser/nodes/` is 21 `.h` and 0 `.cpp`.
+- A third half is the JSON model <-> `qor::Property` bridge: `conversion/conversion.h` declares
+  `canBePropertyConverted(Value&)`, `canBeJSONConverted(const qor::Property&)` and
+  `MaxConversionDepth = 64` (`conversion.h:16-22`), and `model/value.h` adds
+  `Value::FromProperty(const qor::Property&)` (`:33`) and `Value::ToProperty()` (`:43`); all four
+  carry `qor_pp_module_interface(QOR_JSON)` and live in `qor::data::model::json`.
+  `conversion/conversion.cpp` (523 lines) walks the model against the Property tree and includes
+  `src/qor/property/property.h`, but there is no `qor_property` link target, so the
+  `qor_property -> qor_jsondata` order the headers assert is an include order, not a link edge -
+  `qor_jsondata`'s link line (`CMakeLists.txt:42-43`) names no property library.
 - Two namespaces and one shared token marker - the parser states live in
   `qor::data::parser::json`
   (`parser/tokens.h:17`) and the generator states in `qor::data::generator::json`
@@ -76,11 +90,11 @@ purpose and a 95-line generator `status.md`; it builds SHARED and is configured 
 
 ## Failure modes
 
-- The 18 Nov 2026 judge is a stamp, not a compile: the build log is 24 lines with 0 compile lines
-  for this target (only `qor_signals.cpp` of a dependency recompiled) and `qor_jsondata.dll`
-  (2,916,864 bytes, `.exp` 59,297) is newer (08:33) than the newest source in the folder
-  (`generator.h`, 25 Oct 2026 12:30). Green here says nothing about the grammar; the 29 `.obj` are
-  from an earlier build.
+- The judge is a stamp, not a fresh compile of the new half: the linked `qor_jsondata.dll`
+  (3,092,480 bytes, `.exp` 76,521) and `conversion.obj` are dated 30 Nov 2026 16:00, but the newest
+  source in the folder is `conversion/conversion.cpp` at 16:56 - newer than the link - so the
+  current `cmakebuild` copy of the conversion TU predates its last edit. Green here says nothing
+  about the grammar or the conversion walks; the 30 `.obj` are from the 16:00 build.
 - A wrong grammar production still compiles: the state classes are template expressions over the
   [[qor_parser]] combinators - `member final : public Sequence_t< string, Sequence_t<name_separator,
   value> >` (`parser/states/_3/member.h:15`) - and no judge runs the parse; the only executable
@@ -92,13 +106,13 @@ purpose and a 95-line generator `status.md`; it builds SHARED and is configured 
   give `GetTokenName` two external definitions (`helpers.h:12`) and only the link step of some
   future build would say so; nothing in the tree records that `array.cpp:13` is load-bearing.
 - `docs/agent/repo_map.md:82` is not the dependency list: acting on its 5 libraries instead of the
-  12 at `CMakeLists.txt:41-42` drops the page's own `Judges` dependency direction - the instrument
+  12 at `CMakeLists.txt:42-43` drops the page's own `Judges` dependency direction - the instrument
   (`wiki-census targets`) reads the CMakeLists, so the index drift is quiet.
 
 ## See also
 
 [[qor_module]] [[qor_host]] [[qor_current]] [[qor_sync]] [[qor_injection]] [[qor_workflow]]
-[[qor_pipeline]] [[qor_resources]] [[qor_text]]
+[[qor_pipeline]] [[qor_resources]] [[qor_text]] [[qor_property]]
 
 Not yet paged: `src/components/data/parser` (target `qor_parser` - the combinator base every state
 here derives from), `src/components/io/generator` (`qor_generator`), and
