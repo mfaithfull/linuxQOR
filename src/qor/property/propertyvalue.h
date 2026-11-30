@@ -1,140 +1,171 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/property/propertyvalue.md
 
 #ifndef QOR_PP_H_PROPERTY_PROPERTYVALUE
 #define QOR_PP_H_PROPERTY_PROPERTYVALUE
 
-#include <vector>
+#include <any>
+#include <cstddef>
+#include <memory>
+#include <type_traits>
 #include <unordered_map>
+#include <utility>
+#include <variant>
+#include <vector>
 
-#include "propertyvaluebase.h"
-#include "propertybase.h"
+#include "propertyname.h"
 
 namespace qor {
 
-	class qor_pp_module_interface(QOR_PROPERTY) Property;
+	class Property;
+
+	//Single home for the container typedefs
 	typedef std::unordered_map< PropertyName, Property > PropertyMap;
 	typedef std::vector< Property > PropertyVector;
 
-	class qor_pp_module_interface(QOR_PROPERTY) PropertyValue : public PropertyValueBase
+	enum qor_pp_module_interface(QOR_PROPERTY) PVT
+	{
+		PVT_Value = 0,
+		PVT_Property,
+		PVT_Vector,
+		PVT_Map,
+		PVT_Null
+	};
+
+	//Destroys the recursive alternatives of PropertyValue::ValueVariant.
+	//Defined in property.h, after Property is complete: the variant only ever
+	//needs these declarations, so the bodies can wait for the complete type.
+	struct qor_pp_module_interface(QOR_PROPERTY) PropertyTreeDeleter
+	{
+		void operator()(PropertyVector * p) const;
+		void operator()(PropertyMap * p) const;
+		void operator()(Property * p) const;
+	};
+
+	//A property value is one of: nothing, a scalar held in std::any, a
+	//PropertyVector, a PropertyMap or a nested Property.
+	//
+	//The Property and the containers are held through std::unique_ptr because
+	//a std::variant cannot have an alternative of its own (incomplete) type:
+	//Property contains a PropertyValue, so a by-value alternative would make
+	//the type infinitely sized. Because Property is still incomplete here, the
+	//unique_ptrs use PropertyTreeDeleter, whose bodies - like the copy and move
+	//operations and the container accessors below - are defined in property.h
+	//where Property is complete. The copy operations deep-copy the sub-tree.
+	class qor_pp_module_interface(QOR_PROPERTY) PropertyValue
 	{
 	public:
 
-		PropertyValue(){ }
+		using ValueVariant = std::variant<
+			std::monostate,
+			std::any,
+			std::unique_ptr< PropertyVector, PropertyTreeDeleter >,
+			std::unique_ptr< PropertyMap, PropertyTreeDeleter >,
+			std::unique_ptr< Property, PropertyTreeDeleter >
+		>;
 
-		PropertyValue(const PropertyValue& src) : PropertyValueBase(src)
+		static constexpr std::size_t NullIndex = 0;
+		static constexpr std::size_t ValueIndex = 1;
+		static constexpr std::size_t VectorIndex = 2;
+		static constexpr std::size_t MapIndex = 3;
+		static constexpr std::size_t PropertyIndex = 4;
+
+		PropertyValue() = default;
+
+		//Defined inline in property.h, after Property is complete
+		PropertyValue(const PropertyValue & src);
+		PropertyValue(PropertyValue && src);
+		PropertyValue & operator =(const PropertyValue & src);
+		PropertyValue & operator =(PropertyValue && src);
+		~PropertyValue();
+
+		PVT GetType() const
 		{
-			*this = src;
+			switch (m_variant.index())
+			{
+			case ValueIndex:
+				return PVT_Value;
+			case PropertyIndex:
+				return PVT_Property;
+			case VectorIndex:
+				return PVT_Vector;
+			case MapIndex:
+				return PVT_Map;
+			default:
+				return PVT_Null;
+			}
 		}
 
-		PropertyValue& operator =(const PropertyValue& src)
+		bool IsNull() const { return m_variant.index() == NullIndex; }
+		bool IsValue() const { return m_variant.index() == ValueIndex; }
+		bool IsProperty() const { return m_variant.index() == PropertyIndex; }
+		bool IsVector() const { return m_variant.index() == VectorIndex; }
+		bool IsMap() const { return m_variant.index() == MapIndex; }
+
+		//Defined inline in property.h, after Property is complete: they touch
+		//the variant in ways that are not dependent on a template parameter,
+		//so they would otherwise be resolved while Property is still
+		//incomplete. CheckValueType<T> is false when this holds no value or a
+		//value of another type; Get<T> throws std::bad_variant_access when
+		//this holds no value and std::bad_any_cast when the held value is not
+		//a T.
+		template< class T >
+		bool CheckValueType() const;
+
+		template< class T >
+		T Get() const;
+
+		//Defined inline in property.h, after Property is complete.
+		//GetVector/GetMap throw std::bad_variant_access when this holds no
+		//vector/map; GetProperty returns the nested Property or nullptr.
+		PropertyVector GetVector() const;
+		PropertyMap GetMap() const;
+		Property* GetProperty();
+		const Property* GetProperty() const;
+
+		void SetNull()
 		{
-			if (&src != this)
+			m_variant = std::monostate();
+		}
+
+		template< class T >
+		PropertyValue & Set(T && t)
+		{
+			using U = std::decay_t<T>;
+			if constexpr (std::is_same_v< U, PropertyValue >)
 			{
-				return Set(src);
+				*this = std::forward<T>(t);
+			}
+			else if constexpr (std::is_same_v< U, Property >)
+			{
+				m_variant = std::unique_ptr< Property, PropertyTreeDeleter >(new Property(std::forward<T>(t)));
+			}
+			else if constexpr (std::is_same_v< U, PropertyVector >)
+			{
+				m_variant = std::unique_ptr< PropertyVector, PropertyTreeDeleter >(new PropertyVector(std::forward<T>(t)));
+			}
+			else if constexpr (std::is_same_v< U, PropertyMap >)
+			{
+				m_variant = std::unique_ptr< PropertyMap, PropertyTreeDeleter >(new PropertyMap(std::forward<T>(t)));
+			}
+			else if constexpr (std::is_same_v< U, std::any >)
+			{
+				m_variant = std::forward<T>(t);
+			}
+			else
+			{
+				m_variant = std::any(std::forward<T>(t));
 			}
 			return *this;
 		}
 
-		~PropertyValue()
-		{
-			delete m_pv;
-			m_pv = nullptr;
-			delete m_pm;
-			m_pm = nullptr;
-			delete m_pp;
-			m_pp = nullptr;
-		}
-
-		PropertyVector GetVector() const
-		{
-			return *m_pv;
-		}
-
-		PropertyMap GetMap() const
-		{
-			return *m_pm;
-		}
-
-		PropertyBase* GetProperty()
-		{
-			return m_pp;
-		}
-
-		template< class T >
-		PropertyValue& Set(const T& t)
-		{
-			delete m_p;			
-			delete m_pv;
-			delete m_pm;
-			delete m_pp;
-
-			if constexpr (std::is_same < T, PropertyValue >::value)
-			{
-				pvt = t.GetType();
-				switch (pvt)
-				{
-				case PVT_Null:
-					break;
-				case PVT_Map:
-					m_pm = new PropertyMap(*t.m_pm);
-					break;
-				case PVT_Property:
-					m_pp = InternalCreateProperty(t.m_pp);
-					break;
-				case PVT_Vector:
-					m_pv = new PropertyVector(*t.m_pv);
-					break;
-				case PVT_Value:
-					m_p = t.m_p->Clone();
-					break;
-				}
-				return *this;
-			}
-			else if constexpr (std::is_same < T, Property >::value)
-			{
-				pvt = PVT_Property;
-				m_pp = t.m_pp->Clone();
-				return *this;
-			}
-			else if constexpr (std::is_same < T, PropertyVector >::value)
-			{
-				pvt = PVT_Vector;
-				m_pv = new PropertyVector(t);
-				return *this;
-			}
-			else if constexpr (std::is_same < T, PropertyMap >::value)
-			{
-				pvt = PVT_Map;
-				m_pm = new PropertyMap(t);
-				return *this;
-			}
-			else if constexpr (std::is_base_of < UnsafeAnyProperty, T >::value)
-			{
-				pvt = PVT_Value;
-				m_p = t.Clone();
-				return *this;
-			}
-			else
-			{
-				pvt = PVT_Value;
-				m_p = new TypedAnyProperty<T>(t);
-				return *this;
-			}
-		}
-
 	private:
 
-		PropertyBase* InternalCreateProperty(PropertyBase* pb)
-		{
-			Property* prop = new Property(*(dynamic_cast<Property*>(pb)));
-			return prop;
-		}
+		//Deep copy of the variant, defined in property.h
+		static ValueVariant Clone(const ValueVariant & src);
 
-		PropertyVector* m_pv{nullptr};
-		PropertyMap* m_pm{nullptr};
-		PropertyBase* m_pp{nullptr};
-
+		ValueVariant m_variant;
 	};
 
 }//qor
