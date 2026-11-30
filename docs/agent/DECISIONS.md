@@ -140,5 +140,21 @@ Decisions:
     File: ./decisions/D68.md
   - D69: New code keeps one substantial class per file (header + its .cpp) so future reads stay small - RULE (28 Nov 2026)
     File: ./decisions/D69.md
+  - D70: HTTP handler plugins - the IHTTPHandler interface and HTTPHandlerRegistry are published from qor_http at server/handler/; plugin components link qor_http, never the reverse - POLICY (30 Nov 2026), httpplugins P1
+    File: ./decisions/D70.md
+  - D71: HTTPProtocol owns a ref_of<HTTPHandlerRegistry> and exposes AddHandler/SetFallbackHandler; GetNewRequestFilter() keeps its signature and injects the shared registry into each per-connection HTTPFilter; registration completes before the first accept, registry read-only on the hot path, no locking - POLICY (30 Nov 2026), httpplugins P2
+    File: ./decisions/D71.md
+  - D72: Handler dispatch - exact path match wins, else longest registered prefix mount at a / boundary; each registration carries a verb set; path matched but verb unregistered -> 405 with Allow built from the mount's verbs; no match -> fallback handler if set else 404; a protocol with no registrations keeps the hardcoded behaviour so existing tests stay green - POLICY (30 Nov 2026), httpplugins P3
+    File: ./decisions/D72.md
+  - D73: Handler contract - Handle(ref_of<HTTPRequest>, ref_of<HTTPResponse>) fills status/headers/body on the filter's response; handlers never touch the pipeline or the socket; keep-alive, version echo, logging and response generation stay in the filter - POLICY (30 Nov 2026), httpplugins P4
+    File: ./decisions/D73.md
+  - D74: StaticContentHandler shape - mounted at a URL prefix over a configured root dir; %xx-decoded path; rejects .., backslash and absolute traversal; directory -> index.html; MIME by extension table with application/octet-stream default; 404 on miss; GET only first pass; body served via the response body-source (D76), not a whole-file string read - POLICY (30 Nov 2026), httpplugins P5
+    File: ./decisions/D74.md
+  - D75: The httpserver example proves the seam twice - registers the component's StaticContentHandler at / over a new webroot/ plus an example-local redirect handler implementing IHTTPHandler (HttpScheme passed in its ctor) that replaces the hardcoded /redirect branch - POLICY (30 Nov 2026), httpplugins P6
+    File: ./decisions/D75.md
+  - D76: Chunked response bodies - HTTPResponse gains a body-source concept (path + declared size); the response generator emits headers with Content-Length from the declared size then streams the body in budget-sized chunks across re-runs of the already-resumable generator; the filter persists the generator and its context across pumps - POLICY (30 Nov 2026), httpplugins P7
+    File: ./decisions/D76.md
+  - D77: Multi-pump output - the filter reports pending output and the session pumps until the response is fully written; SocketSource::ReadBytes zero stays EndOfStream (client-read EOS detection unchanged); the chunk budget is the filter's buffer size, configurable on HTTPProtocol before the pipeline is set - POLICY (30 Nov 2026), httpplugins P8
+    File: ./decisions/D77.md
 
 ---
