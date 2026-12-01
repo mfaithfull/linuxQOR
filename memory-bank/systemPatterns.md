@@ -84,6 +84,16 @@ Landed 25 Nov 2026 (`docs/future/ImplementYamlReviewFixes/`, review `docs/yamlre
 - Shared state machinery lives in `states/base/` (e.g. `block_node_chain_base`, `flow_key_entry_frame_base`, probe bases) and `states/flow/quoted/quoted_scalar_base`; ctor `Enter`/`Resume` wiring collapses to the yaml-local free helper `WireRun` in `parser/states/wire.h` - no framework `qor::ParserState` edit.
 - Every `.h`/`.cpp` under the component carries a `// doc:` line after its license header pointing at a mirrored contract doc under `docs/src/components/protocols/yaml/`; deleted sources left no orphan docs.
 
+## SGML markup kernel (qor_sgml)
+
+Completed 1 Dec 2026 (`docs/future/BuildQorSgmlLibrary/`, decisions D79-D86 in `docs/agent/DECISIONS.md`):
+
+- One configurable markup kernel under `src/components/data/formats/sgml/`; XML and HTML are fixed profiles of the same engine (`config/profiles.h`: `SGMLREF`, `XML_PROFILE`, `HTML_PROFILE`), not separate parsers (D79). Every layer type is header-only inside the component; only `sgml.cpp` compiles.
+- Layer chain: `config/` (code-point-keyed character-class tables, delimiter sets stored as data - role/string/recognition-mode/contextual-constraint - naming rules, quantities, feature flags) -> `scanner/` (mode-driven pushdown automaton built from the config, pull-iterator token stream, delimiter trie, pluggable DTD-aware constraint hook) -> `entities/` (lexical content-level expansion that splices back onto the scanner source stack; parameter-entity expansion feeds the prolog) -> `dtd/` (feature-gated prolog parser producing `Dtd`: element/attlist/entity/notation decls, content-model trees, shortref maps) -> `structure/` (stack machine building the shared `model/document.h` tree, pluggable `inference.h` OMITTAG policy) -> `validate/` (separate validity pass: content-model matcher + attribute checks) -> `emit/` (mirror of the scanner: same config plus `EmitOptions` minimization/escaping; parse -> emit -> re-parse tree equivalence is the correctness oracle).
+- Entry points in `sgml.h`: `parse()` (XML profile), `parse_dtd()`, `parse_sgml()` (prolog complete before content, Dtd attached to the Document), `emit()`. The SGML declaration parser [171]-[199] is unimplemented and owned by no plan item - configs are constructed programmatically.
+- Grammar source of truth: `test/data/sgml_grammar.md`. Numeric character references resolve to any non-UNUSED, non-shunned code including class-`None` function characters (`&#38;`) - that is how literal delimiters reach content.
+- Tests: `test/components/formats/sgml/` app `QORTestSGML` (91 cases as of 1 Dec 2026), golden round-trip tests per layer.
+
 ## Windows api_layer: Win32 entry-point binding
 
 Each `src/platform/os/windows/api_layer/<lib>` module wraps one system DLL with a stateless idiom. Since 5 Nov 2026 the

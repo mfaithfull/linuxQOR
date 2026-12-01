@@ -150,7 +150,7 @@ namespace qor { namespace data { namespace sgml {
         { DelimiterRole::OPT,   "",          RecognitionMode::GRP, ContextConstraint::None },
         { DelimiterRole::OR,    "",          RecognitionMode::GRP, ContextConstraint::None },
         { DelimiterRole::PERO,  "",          RecognitionMode::REF, ContextConstraint::None },
-        { DelimiterRole::PIC,   ">",         RecognitionMode::PI,  ContextConstraint::None },
+        { DelimiterRole::PIC,   "?>",        RecognitionMode::PI,  ContextConstraint::None },
         { DelimiterRole::PIO,   "<?",        RecognitionMode::PI,  ContextConstraint::None },
         { DelimiterRole::PLUS,  "",          RecognitionMode::GRP, ContextConstraint::None },
         { DelimiterRole::REFC,  ";",         RecognitionMode::REF, ContextConstraint::None },

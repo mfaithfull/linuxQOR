@@ -234,7 +234,7 @@ qor_pp_test_case(xmlProfileInvariants)
     CheckDelimiter(XML_PROFILE, DelimiterRole::STAGO, "<", RecognitionMode::TAG, ContextConstraint::None);
     CheckDelimiter(XML_PROFILE, DelimiterRole::ETAGO, "</", RecognitionMode::TAG, ContextConstraint::None);
     CheckDelimiter(XML_PROFILE, DelimiterRole::PIO, "<?", RecognitionMode::PI, ContextConstraint::None);
-    CheckDelimiter(XML_PROFILE, DelimiterRole::PIC, ">", RecognitionMode::PI, ContextConstraint::None);
+    CheckDelimiter(XML_PROFILE, DelimiterRole::PIC, "?>", RecognitionMode::PI, ContextConstraint::None);
     CheckDelimiter(XML_PROFILE, DelimiterRole::LIT, "\"", RecognitionMode::LIT, ContextConstraint::None);
     CheckDelimiter(XML_PROFILE, DelimiterRole::LITA, "'", RecognitionMode::LIT, ContextConstraint::None);
     CheckDelimiter(XML_PROFILE, DelimiterRole::CRO, "&" "#", RecognitionMode::REF, ContextConstraint::None);

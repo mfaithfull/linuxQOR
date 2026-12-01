@@ -2,7 +2,7 @@ set(target QORTestSGML)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 
-add_executable(${target} main.cpp test_sgml.cpp)
+add_executable(${target} main.cpp test_sgml.cpp scanner_tests.cpp xml_tests.cpp entity_tests.cpp dtd_tests.cpp structure_tests.cpp emit_tests.cpp)
 
 target_compile_definitions(${target} PRIVATE CONSOLE 
 qor_pp_ver_major=${PROJECT_VERSION_MAJOR}
