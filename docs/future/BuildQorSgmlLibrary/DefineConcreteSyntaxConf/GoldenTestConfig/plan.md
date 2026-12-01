@@ -3,16 +3,16 @@ Type: Plan
 Title: "Golden-test the config"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Write test/components/formats/sgml/CMakeLists.txt
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Wire the sgml test app into the formats test tree
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Write test/components/formats/sgml/main.cpp and run it
-    Status: Atomic
+    Status: Done
     Content:
 ---
 

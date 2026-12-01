@@ -1,9 +1,12 @@
 ---
-Session: ses_ded697f90ffeSgGgyNHV9wHkGD
-Prompt: 'Please continue implementing the the plan at docs\future\ImplementYamlReviewFixes\plan.md Next root item is 7,GrammarDocAndCloseOut'
+Session: ses_dce47e02cffeajWQtSPWG2Lyqf
+Prompt: 'Please continue to implement the plan at docs\future\BuildQorSgmlLibrary\plan.md as far as you can'
 #A list of files to read after compacting
 Resources:
-  -
+  - docs/future/BuildQorSgmlLibrary/plan.md
+  - test/data/sgml_grammar.md
+  - memory-bank/codingConventions.md
+  - docs/agent/DECISIONS.md
 #Write the session plan here to ensure it survives compacting
 #Check off items as they are completed so they don't have to be rechecked
 #Trust the plan
@@ -11,14 +14,12 @@ Resources:
 
 Plan:
 
-  Root: docs/future/ImplementYamlReviewFixes/plan.md - item 7 GrammarDocAndCloseOut
-  (docs/future/ImplementYamlReviewFixes/GrammarDocAndCloseOut/plan.md)
+  - [x] Define the concrete-syntax config model (root plan item 1 - DONE: config headers, SGMLREF/XML_PROFILE/HTML_PROFILE, QORTestSGML 10/10 green, Cursor bumped to 1)
+  - [ ] Build the mode-driven scanner (root plan item 2 - next: docs/future/BuildQorSgmlLibrary/BuildModeDrivenScanner/plan.md)
+  - [ ] Reach the XML profile milestone
+  - [ ] Build the entity resolver
+  - [ ] Build the DTD parser
+  - [ ] Build the structure builder and validator
+  - [ ] Build the emitter
 
-  - [x] Correct the grammar document - three Implementation-note blockquotes in
-        test/data/yaml_grammar.md (nb-json C1 range, l-yaml-stream BOM tail vs
-        c-forbidden, c-flow-indicator ',' = spec [23] verbatim; review's
-        "1.2.2 excludes ','" claim is a review error). Gate green 215/215.
-  - [x] Audit doc-link and contract coverage - 128 edited .h/.cpp vs baseline
-        4dcb00a8: 128 // doc: lines, 128 mirrored docs, 0 gaps, 0 orphans.
-  - [x] Update records and commit - systemPatterns.md YAML after-state,
-        TODO.md row done, close-out commit; wiki re-queue via post-commit hook.
+Notes: build tree is `cmakebuild` (`cmake -B cmakebuild -S . -DCMAKE_BUILD_TYPE=Debug`); golden test exe `cmakebuild/test/components/formats/sgml/Debug/QORTestSGML.exe` must exit 0; config is header-only (D6) so QORTestSGML does not link qor_sgml; Validate() deviation recorded in DefineConcreteSyntaxConf/plan.md Decisions.

@@ -3,16 +3,16 @@ Type: Plan
 Title: "Define the lexical config types"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Write config/charclasses.h
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Write config/delimiters.h
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Write config/naming.h
-    Status: Atomic
+    Status: Done
     Content:
 ---
 

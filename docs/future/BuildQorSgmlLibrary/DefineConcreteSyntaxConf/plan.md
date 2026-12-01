@@ -3,25 +3,25 @@ Type: Plan
 Title: "Define the concrete-syntax config model"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Scaffold the qor_sgml component to a green build
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Define the lexical config types
-    Status: Refined
+    Status: Done
     Content: ./DefineLexicalConfigTypes/plan.md
   - Title: Define the limits and features config
-    Status: Refined
+    Status: Done
     Content: ./DefineLimitsAndFeaturesC/plan.md
   - Title: Assemble the ConcreteSyntax config object
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Define the XML, HTML and SGMLREF profile constants
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Golden-test the config
-    Status: Refined
+    Status: Done
     Content: ./GoldenTestConfig/plan.md
 ---
 
@@ -50,6 +50,9 @@ Grammar source of truth: `test/data/sgml_grammar.md` - character classes figures
 - Local: input bytes are decoded to code points by the existing `qor_unicodetextfilter` (`src/components/data/pipeline/filters/unicodetextfilter`) before the scanner; class tables are keyed by code point, DESCSET covers 0-127, and the profile constants extend the tables (XML: >=128 DATACHAR, names ASCII).
 - Local: every new `src/` file carries the component's license header and the `// doc: docs/src/<path>/<name>.md` link line per AGENTS.md.
 - Local: parsing the SGML declaration [171]-[199] into this config is out of scope for this node; the config is constructed programmatically. The declaration parser belongs to a later layer.
+- Local: `ConcreteSyntax::Validate()` deviates from the drafted collision rules - SGMLREF itself has same-mode same-string delimiter pairs (DSC/DTGC `]`, DSO/DTGO `[` GRP) and a shortref colliding with LIT (`"`), resolved by grammar context (semantic constraint 1), so a config-time string-collision check would reject the reference syntax. Validate() instead checks: no duplicate delimiter roles, shortref strings non-empty and unique, all quantities/capacities positive. NAMECASE GENERAL/ENTITY are independent flags (no ISO constraint found tying them).
+- Local: `CharClass` is a bitmask enum (an `E` is also a letter; `-`/`.` are both LCNMCHAR and UCNMCHAR); naming classes (LCNM*/UCNM*) are NOT in the DESCSET map - the map carries figure 1 classes plus RE/RS/SPACE/SEPCHAR function additions, and `NamingRules` range sets hold only the extra `-`/`.` members of LCNMCHAR/UCNMCHAR for SGMLREF.
+- Local: the golden test app (`QORTestSGML`) does not link `qor_sgml` - the config is header-only (D6) and the DLL has no exported symbols yet; it links only the runtime libraries the test app needs.
 
 ## Scaffold the qor_sgml component to a green build
 

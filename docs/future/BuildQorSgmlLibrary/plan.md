@@ -3,10 +3,10 @@ Type: Plan
 Title: "Build the qor_sgml library"
 Parent:
 Level: 0
-Cursor: 0
+Cursor: 1
 Items:
   - Title: Define the concrete-syntax config model
-    Status: Refined
+    Status: Done
     Content: ./DefineConcreteSyntaxConf/plan.md
   - Title: Build the mode-driven scanner
     Status: Refined
@@ -34,7 +34,7 @@ A qor_sgml library that parses and generates SGML (ISO 8879:1986) as a configura
 
 ## Resume
 
-Cursor 0 - no item executed. All 7 items are Refined and every subtree is terminal, so this root plan is terminal: planning is complete. Execution order is item order: run the subtrees at [DefineConcreteSyntaxConf/plan.md](./DefineConcreteSyntaxConf/plan.md), [BuildModeDrivenScanner/plan.md](./BuildModeDrivenScanner/plan.md), [ReachXmlProfileMilestone/plan.md](./ReachXmlProfileMilestone/plan.md), [BuildEntityResolver/plan.md](./BuildEntityResolver/plan.md), [BuildDtdParser/plan.md](./BuildDtdParser/plan.md), [BuildStructureBuilderAnd/plan.md](./BuildStructureBuilderAnd/plan.md) and [BuildEmitter/plan.md](./BuildEmitter/plan.md), bumping Cursor as each subtree completes.
+Cursor 1 - item 1 (Define the concrete-syntax config model) executed: config headers under `src/components/data/formats/sgml/config/`, SGMLREF/XML_PROFILE/HTML_PROFILE constants, and the QORTestSGML golden app (10/10 passing). Next in item order: run the subtree at [BuildModeDrivenScanner/plan.md](./BuildModeDrivenScanner/plan.md), then [ReachXmlProfileMilestone/plan.md](./ReachXmlProfileMilestone/plan.md), [BuildEntityResolver/plan.md](./BuildEntityResolver/plan.md), [BuildDtdParser/plan.md](./BuildDtdParser/plan.md), [BuildStructureBuilderAnd/plan.md](./BuildStructureBuilderAnd/plan.md) and [BuildEmitter/plan.md](./BuildEmitter/plan.md), bumping Cursor as each subtree completes.
 
 ## Context
 

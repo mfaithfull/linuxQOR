@@ -3,13 +3,13 @@ Type: Plan
 Title: "Define the limits and features config"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 2
 Items:
   - Title: Write config/quantities.h
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Write config/features.h
-    Status: Atomic
+    Status: Done
     Content:
 ---
 
