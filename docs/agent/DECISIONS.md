@@ -158,5 +158,21 @@ Decisions:
     File: ./decisions/D77.md
   - D78: Build tree rule - build/ holds only generated IDE project files for other environments and is never a CMake build tree; every CMake configure, build and test command uses cmakebuild, reconfigured after any CMakeLists.txt change - POLICY (30 Nov 2026)
     File: ./decisions/D78.md
+  - D79: qor_sgml is one configurable markup kernel; XML/HTML are profiles, not separate parsers - POLICY (1 Dec 2026), qor_sgml P1
+    File: ./decisions/D79.md
+  - D80: The qor_sgml scanner is a mode-driven automaton built from the config, emitting structured tokens - POLICY (1 Dec 2026), qor_sgml P2
+    File: ./decisions/D80.md
+  - D81: Entity expansion in qor_sgml is lexical: content-level splices into the scanner, parameter entities feed the DTD parser - POLICY (1 Dec 2026), qor_sgml P4
+    File: ./decisions/D81.md
+  - D82: qor_sgml shares one feature-gated DTD parser with XML; the prolog is a separate phase - POLICY (1 Dec 2026), qor_sgml P5
+    File: ./decisions/D82.md
+  - D83: Tag inference in qor_sgml is a pluggable module reused for HTML; well-formedness is separated from validation - POLICY (1 Dec 2026), qor_sgml P6
+    File: ./decisions/D83.md
+  - D84: qor_sgml emits through the same concrete-syntax config it parses with: parse -> model -> emit - POLICY (1 Dec 2026), qor_sgml P7
+    File: ./decisions/D84.md
+  - D85: Clause 12 link processing (simple link sets / IDLINK) is out of scope for the first qor_sgml effort - DEFERRED (1 Dec 2026), qor_sgml
+    File: ./decisions/D85.md
+  - D86: qor_sgml lives under src/components/data/formats as a CMake component following the qor_jsondata pattern - POLICY (1 Dec 2026), qor_sgml
+    File: ./decisions/D86.md
 
 ---
