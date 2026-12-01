@@ -3,25 +3,25 @@ Type: Plan
 Title: "Build the emitter"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Define the emit options model
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement the text escaping policy
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement the core emitter
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement minimized SGML output
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Wire the emit entry point
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Golden-test the emitter
-    Status: Atomic
+    Status: Done
     Content:
 ---
 
@@ -83,3 +83,7 @@ Extend `src/components/data/formats/sgml/sgml.cpp` and its public header: `emit(
 ## Golden-test the emitter
 
 Create `test/components/formats/sgml/emit_tests.cpp`, add it to the `QORTestSGML` sources in `test/components/formats/sgml/CMakeLists.txt`, and call it from `test/components/formats/sgml/main.cpp` (the app the config subtree creates): assert round-trip parse -> emit -> re-parse tree equivalence under `XML_PROFILE` (canonical XML: nested elements, quoted attributes, CDATA sections, comments, PIs, XML declaration) and under `SGMLREF`; assert minimized SGML output (net-enabling start tag closed by a null end tag, omitted start/end tags per the attached Dtd, empty tag) re-parses to the same tree; assert the `HTML_PROFILE` config (SGMLREF minimization on, case-insensitive names) emits and re-parses; assert escaping choices - a declared entity preferred, a character reference, a CDATA marked section for a markup-heavy run - and that each re-scans to the original text; run the app. Stop condition: QORTestSGML exits 0.
+
+## Resume
+
+Cursor 6 - all six items executed: `emit/emitoptions.h` (MinimizeLevel None/ShortTag/OmitTag, EscapePreference Entity/CharRef/CData, XML-declaration toggle, prefer-raw-spans flag, quote override), `emit/escape.h` (delimiter/shun/UNUSED-aware text escaping with entity-then-charref fallback, CDATA marked-section choice, LIT/LITA quote selection, raw-span re-emission), `emit/emitter.h` (Document walk into a `std::string` under the config: STAGO/ETAGO/TAGC tags, VI-separated quoted attributes, CDATA/RCDATA declared content re-emitted as marked sections, PI/Comment through config delimiters, XML declaration first), `emit/minimize.h` (SHORTTAG empty tags per constraint 5; OMITTAG start/end omission and net-enabling [18] tags per constraints 4-5 read from the Dtd's [122]-[124] specs), `sgml.h` inline `emit()` entry point with diagnostics for OMITTAG requests without a Dtd, and `emit_tests.cpp` golden tests wired into `QORTestSGML`. Fixes during verification: `Utf8FromU32` was duplicated in `escape.h` and `entities/external.h` (escape.h now reuses external.h's), `escape.h` needed the `model/document.h` include, and `entities/contentexpand.h` `ResolveCharacterCode` rejected class-`None` codes, so numeric charrefs to function characters (`&#38;`, `&#37;`) failed to resolve - it now rejects only UNUSED/shunned/out-of-range codes. QORTestSGML exits 0 with 91/91 tests passing.

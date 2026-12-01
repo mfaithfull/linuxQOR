@@ -3,31 +3,31 @@ Type: Plan
 Title: "Build the DTD parser"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 8
 Items:
   - Title: Define the DTD model types
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement the declaration parameter tokenizer
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement the element declaration parser
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement the ATTLIST parser
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement the entity declaration parser
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement the prolog and subset dispatcher
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Wire the DTD parse entry point
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Golden-test the DTD parser
-    Status: Atomic
+    Status: Done
     Content:
 ---
 

@@ -3,28 +3,28 @@ Type: Plan
 Title: "Build the qor_sgml library"
 Parent:
 Level: 0
-Cursor: 1
+Cursor: 7
 Items:
   - Title: Define the concrete-syntax config model
     Status: Done
     Content: ./DefineConcreteSyntaxConf/plan.md
   - Title: Build the mode-driven scanner
-    Status: Refined
+    Status: Done
     Content: ./BuildModeDrivenScanner/plan.md
   - Title: Reach the XML profile milestone
-    Status: Refined
+    Status: Done
     Content: ./ReachXmlProfileMilestone/plan.md
   - Title: Build the entity resolver
-    Status: Refined
+    Status: Done
     Content: ./BuildEntityResolver/plan.md
   - Title: Build the DTD parser
-    Status: Refined
+    Status: Done
     Content: ./BuildDtdParser/plan.md
   - Title: Build the structure builder and validator
-    Status: Refined
+    Status: Done
     Content: ./BuildStructureBuilderAnd/plan.md
   - Title: Build the emitter
-    Status: Refined
+    Status: Done
     Content: ./BuildEmitter/plan.md
 ---
 
@@ -34,7 +34,7 @@ A qor_sgml library that parses and generates SGML (ISO 8879:1986) as a configura
 
 ## Resume
 
-Cursor 1 - item 1 (Define the concrete-syntax config model) executed: config headers under `src/components/data/formats/sgml/config/`, SGMLREF/XML_PROFILE/HTML_PROFILE constants, and the QORTestSGML golden app (10/10 passing). Next in item order: run the subtree at [BuildModeDrivenScanner/plan.md](./BuildModeDrivenScanner/plan.md), then [ReachXmlProfileMilestone/plan.md](./ReachXmlProfileMilestone/plan.md), [BuildEntityResolver/plan.md](./BuildEntityResolver/plan.md), [BuildDtdParser/plan.md](./BuildDtdParser/plan.md), [BuildStructureBuilderAnd/plan.md](./BuildStructureBuilderAnd/plan.md) and [BuildEmitter/plan.md](./BuildEmitter/plan.md), bumping Cursor as each subtree completes.
+Cursor 7 - item 7 (Build the emitter) executed: `emit/emitoptions.h` (minimization level, escaping preference, quote override, XML-declaration and raw-span flags), `emit/escape.h` (delimiter/shun-aware escaping with entity/charref/CDATA choices), `emit/emitter.h` (Document -> `std::string` under the ConcreteSyntax, declared content as marked sections, config-driven delimiters), `emit/minimize.h` (SHORTTAG empty tags, OMITTAG omissions and net-enabling tags per the Dtd's [122]-[124] specs), `sgml.h` inline `emit()` entry point, and `emit_tests.cpp` round-trip golden tests under XML_PROFILE/SGMLREF/HTML_PROFILE. During verification `Utf8FromU32` was deduplicated between `emit/escape.h` and `entities/external.h`, and `entities/contentexpand.h` `ResolveCharacterCode` was relaxed to accept function-character codes so numeric charrefs (`&#38;`) resolve. QORTestSGML exits 0 with 91/91 tests passing. The root tree is terminal: all seven items Done.
 
 ## Context
 

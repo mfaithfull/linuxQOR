@@ -3,28 +3,28 @@ Type: Plan
 Title: "Build the mode-driven scanner"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Define the token model
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Build the delimiter trie
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement the automaton core
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement TAG mode
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement REF mode
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement MD, PI and DS modes
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Golden-test the scanner
-    Status: Atomic
+    Status: Done
     Content:
 ---
 
@@ -54,6 +54,10 @@ Grammar source of truth: `test/data/sgml_grammar.md` - figure 3 (31 general deli
 - Local: scanner code is header-only inside the component (D6), one header per mode group under `scanner/`, mirroring the config decision.
 - Local: config-dependent normalization (NAMECASE GENERAL for names, NAMECASE ENTITY for entity names) is applied at token emission so later layers see normalized names; raw spans stay available for the emitter's round-trip (D84).
 - Local: lexical quantity limits (figure 6: TAGLEN, NAMELEN, LITLEN, etc.) are enforced by the scanner; figure 5 capacity limits belong to the DTD parser and TAGLVL to the structure builder.
+- Executed: the default constraint hook rejects `ContextConstraint::ELEM` (not accepts) - in SGMLREF `/` is both ETAGO and a name char, so content-mode `/` is only a net tag when the hook accepts ELEM; the lexical default treats it as text, which is what the XML profile needs.
+- Executed: marked-section and XML-comment scanning converts the open `PendingDeclaration` frame in place to `MarkedSection`/`Comment` rather than pushing a new frame - a stale declaration frame under the new one caused spurious EOF errors.
+- Executed: the XML CDATA DSO `<![CDATA[` is recognized by the trie as MDO `<![` + name `[CDATA[`; the scanner derives the marked-section name from the DSO substring between MDO and the following `[`, and `Frame::OpenPos` tracks where the open delimiter started for MDC consumption.
+- Executed: a comment declaration inside a declaration body does not consume the declaration's MDC (the declaration still emits DeclClose); XML `<!--` reuses the PendingDeclaration frame as Comment and does consume MDC.
 
 ## Define the token model
 

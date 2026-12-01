@@ -3,22 +3,22 @@ Type: Plan
 Title: "Reach the XML profile milestone"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Define the document tree model
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Resolve predefined entities and character references
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement the well-formedness stack parser
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Wire the XML parse entry point
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Golden-test the XML milestone
-    Status: Atomic
+    Status: Done
     Content:
 ---
 
@@ -51,6 +51,11 @@ Grammar source of truth: `test/data/sgml_grammar.md` - XML is a profile of the s
 - Local: `<?xml ...?>` is recognized as the XML declaration and recorded on the Document node (version/encoding/standalone), not kept as a PI.
 - Local: diagnostics are qor_error entries carrying byte offsets; the first error stops the parse - no error recovery in this milestone.
 - Local: input arrives as code points decoded by `qor_unicodetextfilter` upstream (root decision); the XML declaration's `encoding` pseudo-attribute is recorded on the Document but not acted on in this effort.
+- Executed: `XML_PROFILE` PIC is `?>` (not `>`) - the XML PI terminator; with PIC `>` the kernel left the trailing `?` inside the PI body. The config golden test and the scanner PI test were updated to match.
+- Executed: the model's attribute type is `DocumentAttribute` - the scanner token payload already owns the name `Attribute` in the same namespace.
+- Executed: diagnostics are a value (`Diagnostic { std::string Message; std::size_t Offset; }`) returned from the parser and the `parse()` entry point, not issued as qor_error flyers - `issue<>` escalates to `std::terminate` without a registered handler (D35), which would make the golden tests uncatchable. The offset is a code-point position from `Scanner::SourcePosition()` (input is already decoded), not a byte offset.
+- Executed: the tree uses `std::shared_ptr<Element>` inside `Node` (recursive value tree; unique_ptr with forward declaration breaks on implicit-destructor instantiation).
+- Executed: `parse()` is exported from `qor_sgml` with `qor_pp_module_interface(QOR_SGML)` (the json pattern); the golden test app still exercises the header-only `WellFormednessParser` directly and does not link the DLL.
 
 ## Define the document tree model
 

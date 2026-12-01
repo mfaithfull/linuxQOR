@@ -3,28 +3,28 @@ Type: Plan
 Title: "Build the entity resolver"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Define the entity model
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement the content-level expander
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement shortref expansion
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement parameter-entity expansion
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement external entity sourcing
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Repoint the XML parser at the resolver
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Golden-test the entity resolver
-    Status: Atomic
+    Status: Done
     Content:
 ---
 

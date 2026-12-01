@@ -3,28 +3,28 @@ Type: Plan
 Title: "Build the structure builder and validator"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Implement the tag inference module
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement the SGML structure builder
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Repoint the XML parser at the builder
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement the content model matcher
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Implement the validity checker
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Wire the SGML parse entry point
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Golden-test the structure builder and validator
-    Status: Atomic
+    Status: Done
     Content:
 ---
 
@@ -90,3 +90,7 @@ Extend `src/components/data/formats/sgml/sgml.cpp` and its public header: `parse
 ## Golden-test the structure builder and validator
 
 Create `test/components/formats/sgml/structure_tests.cpp`, add it to the `QORTestSGML` sources in `test/components/formats/sgml/CMakeLists.txt`, and call it from `test/components/formats/sgml/main.cpp` (the app the config subtree creates), seeding the Dtd and entity tables programmatically: assert trees for OMITTAG-omitted start and end tags, a net-enabling start tag closed by a null end tag, an empty start tag, CDATA/RCDATA/EMPTY declared content, a content-model match over seq/or/and with occurrence indicators, exclusions and inclusions; assert validity errors for an undeclared GI, an attribute with no associated ATTLIST, a missing REQUIRED default, a FIXED value mismatch, a duplicate ID, and a builder TAGLVL overflow; assert the XML milestone suite still passes through the repointed builder; run the app. Stop condition: QORTestSGML exits 0.
+
+## Resume
+
+Cursor 7 - item 7 executed: `structure/inference.h` (pluggable policy, OMITTAG inference), `structure/builder.h` (generalized stack machine, DTD-aware hook, declared content, TAGLVL, OMITTAG implicit closes), `validate/contentmodel.h` (owning content-model matcher with transactional Or matching), `validate/validity.h` (separate validity pass), `sgml.h/.cpp` `parse_sgml()` entry point, `parser/wfparser.h` deleted, XML/entity tests repointed to `StructureBuilder`, and `structure_tests.cpp` golden tests added. QORTestSGML exits 0 with 81/81 tests passing.
