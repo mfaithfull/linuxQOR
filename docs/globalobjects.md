@@ -7,7 +7,7 @@ The topic of global objects (singletons) can be controversial. Developers are en
 
 This advice is sound but it leads to architectural blind spots. In the real world there are things global to your program, things you only ever want one of and things you need to be able to access from anywhere in your code. These are sometimes the same things and sometimes not. Removing singletons altogether from our thinking blinds us to possibilities that a more nuanced approach opens up.
 
-We often find ourselves needing or dealing with Singletons at the initial stages and top level of an application. Precisely when we're getting started both the strong advise and usually our framework of choice, lets us down by not providing a safe and clear way to do what we need. So we bodge a (temporary) solution and hope for the best, building in instabilities before we've even written any application logic.
+We often find ourselves needing or dealing with Singletons at the initial stages and top level of an application. Precisely when we're getting started both the strong advise, and usually our framework of choice, let us down by not providing a safe and clear way to do what we need. So we bodge a (temporary) solution and hope for the best, building in instabilities before we've even written any application logic.
 
 Singletons are powerful and dangerous so treat them with care and manage them properly. Don't hide the ones you can't avoid in a dark corner and cross your fingers that they'll never come out to bite you. Put them front and centre where they usually belong. Make them safe and do everything possible to keep them limited and performant.
 
@@ -20,12 +20,9 @@ AsyncAIOService
 LogAggregatorService
 Application
 
-The global module registry and TypeRegistry are also singletons but you never have to create them
-or interact with them directly. The outline example shows runtime, readonly, usage of the
-global module registry which is only written at static initialisation time.
+The global module registry and TypeRegistry are also singletons but you never have to create them or interact with them directly. The outline example shows runtime, readonly, usage of the global module registry which is only written at static initialisation time.
 
-These are things we only want one of because they have to coordinate globally to do their job.
-Or they are things we only want one of because they represent a resource that there really is only one of.
+These are things we only want one of because they have to coordinate globally to do their job. Or they are things we only want one of because they represent a resource that there really is only one of.
 
 Creating and cleaning up singletons
 QOR singletons are created using a trait factory pattern. We declare a type to be a singleton by overriding the instancer_of<> trait
@@ -48,7 +45,7 @@ calls
 
 SingletonInstancer::Instance<IFilesystem>();
 
-This is called when we request an instance of IFileSystem by
+This is called when we request an instance of IFileSystem by calling
 
 new_ref< IFileSystem >();
 
@@ -90,17 +87,15 @@ which is roughly equivalent to:
 
 {
     Access temp = fileSystem();
-    //Access locks the fileSystem shared reference here
+    //Access locks the fileSystem shared reference on construction
     logPath = temp->ApplicationLogPath();
 }   //Access auto destructs here, unlocking the fileSystem shared reference
 
 Note that the lock is only held as long as the call is in progress and using the
 fileSystem(qor_shared)...
 form we never get a name for, or any visbility of, the lock so there's no way to accidentally hold on to it for
-longer than necessary.
-In this case qor::filesystem is designed to be thread safe anyway so this isn't strictly necessary
-however if we were accessing any part of the Application singleton, the Role, or a Feature (built in or custom)
-then this would be required.
+longer than necessary or to forget to release it.
+In this case qor::filesystem is designed to be thread safe anyway so this isn't strictly necessary however if we were accessing any part of the Application singleton, the Role, or a Feature (built in or custom) then this would be required.
 
 auto logAggregator = AppBuilder().TheApplication(qor_shared)->
     GetRole(qor_shared)->
@@ -110,14 +105,12 @@ The logAggregator is still a singular shared resource so we need to continue to 
 
 logAggregator(qor_shared).Receiver().WriteToStandardOutput(true);
 
-The only references/pointers from inside shared objects that are safe to retain are Ref<T> instances
-returned by the QOR.
+The only references/pointers from inside shared objects that are safe to retain are Ref<T> instances returned by the QOR.
 For example if we retained the
 
 LogReceiver& receiver = logAggregator(qor_shared).Receiver();
 
 Then this would be dangerous to use as we can't lock a raw C++ reference.
-
 If we get a shared reference to the Role from inside the Application singlteon:
 
 ref_of<IRole>::type role = AppBuilder().TheApplication(qor_shared)->GetRole();
@@ -126,8 +119,7 @@ This is safe to use as we can lock the shared reference to the Role
 
 role(qor_shared)->GetFeature<....
 
-and while we hold a reference to the Role (locked or unlocked) it can't be destroyed
-even by the owning Application itself.
+and while we hold a reference to the Role (locked or unlocked) it can't be destroyed even by the owning Application itself.
 We pay for this by having to lock both the Application and the Role when we access the Role through the Application because another thread might already hold a reference to the Role
 
 auto logAggregator = AppBuilder().TheApplication(qor_shared)->GetRole(qor_shared)->GetFeature<LogAggregatorService>();

@@ -1,9 +1,14 @@
 
-build - The sources for the QOR build system
+3rdparty - 3rd party libraries like SSL required by 1 or more QOR modules
+build - project files for IDEs
+cmake - cmake scripts for cmake based builds
+docs - documentation for humans and agents
 examples - Example projects using the QOR
+memory-bank - Agents only context for contributing to the QOR
+sdk - aggregation header for external programs to use the QOR
 src - The sources for the QOR
 test - The sources for tests for the QOR
-sdk - headers suitable for external application using the QOR
+tools - Agent tools for common development tasks and wiki management
 
 
 src/components - extra libraries that depend on but are not depended on by other qor libraries.

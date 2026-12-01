@@ -6,6 +6,6 @@ This is great for interceptors, error handlers, loggers and anything that you mi
 
 Another way to think of this is making classes n-dimensional.
 A class is a set of functions that all take an implicit this pointer as their first parameter
-With that one single additional automatically passed parameter we do OO
+With that one single additional automatically passed parameter we do OOP
 With Flyers you can have as many additional automatically passed parameters as you want
-OO becomes an n-dimensional space, enabling higher order programming.
+OOP becomes an n-dimensional space, enabling higher order programming.
