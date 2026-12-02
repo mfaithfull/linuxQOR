@@ -77,4 +77,3 @@ way, which is what makes `Select-String -Pattern '^- id: '` the entry count.
 <!-- Entries are appended below this line. An empty section is the steady state, not a missing
      file. The count belongs to `tools/wiki-census pending`, never to prose in this file. -->
 
-

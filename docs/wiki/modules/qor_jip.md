@@ -4,12 +4,15 @@ PageType: module
 Title: "qor_jip"
 Target: qor_jip
 Status: current
-LastVerified: 2026-11-18
-Claims: 21
-Summary: "The only target in the group that never enters the configure tree: no add_subdirectory anywhere (judge fails MSB1009), and its add_library names two .cpp files that do not exist on disk. The folder is a half-migrated copy of echo with the entire parser layer deleted mid-move, zero consumers tree-wide, and no FEATURES.md row - a declared target the build has never seen."
+LastVerified: 2026-12-02
+Claims: 18
+Summary: "The JSON-RPC 2.0 library the build now sees: add_subdirectory(jip) landed at commit:5d30c4c465, the judge is green, and the two filters parse and generate JSON-RPC messages through the qor_jsondata model with a method registry and a JipRpcError handler seam - but the index rows print 5 of the 7 link libraries and a vestigial grammar header survives from the echo shape."
+Sources:
+  - hook-5d30c4c465-qor_jip
 Anchors:
   - { kind: in-tree, path: src/components/protocols/jip, symbol: qor_jip, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/protocols/jip/CMakeLists.txt, symbol: qor_jip, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/components/protocols/jip/CMakeLists.txt, anchor: commit:5d30c4c465d682bfde0d357358f2afe596e35f58, verified: 2026-12-02 }
   - { kind: in-tree, path: src/components/protocols/jip/jipprotocol.cpp, symbol: JipProtocol::GetAddressFamily, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/protocols/jip/jipservicefilter.cpp, symbol: JipServiceFilter::WriteAcknowledge, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/protocols/jip/jipresponsefilter.h, symbol: JipResponseFilter, verified: 2026-11-18 }
@@ -20,109 +23,84 @@ Judges:
 
 # qor_jip
 
-Judge-RED on 18 Nov 2026, and red at the front door:
-`cmake --build cmakebuild --target qor_jip --parallel 8` exits 1 with
-`MSBUILD : error MSB1009: Project file does not exist. Switch:
-qor_jip.vcxproj` - the target has no project in the solution because
-configure never saw the folder. Index rows exist anyway:
-`repo_map.md:116`, `deps.dot:50,136`, `deps.svg:2336-2368`,
-`purposes.md:95`. The census counts the `set(target qor_jip)` line,
-and this page answers what the line is standing for.
+The target is in the configure tree: `add_subdirectory(jip)` at
+`src/components/protocols/CMakeLists.txt:5` (`commit:5d30c4c465`), and
+`cmake --build cmakebuild --target qor_jip --parallel 8` is green on 2 Dec 2026 -
+`cmakebuild/src/components/protocols/jip/Debug/qor_jip.dll` (1,371,136 bytes) from
+5 `.obj`. The folder is 14 files, 1,138 physical lines, and the library is a
+JSON-RPC 2.0 server-side filter pair over the `qor_jsondata` model, governed by
+D87-D93 (`docs/agent/DECISIONS.md:177-189`).
 
-- **Never configured:** `protocols/CMakeLists.txt:1-4` adds `echo`,
-  `uri`, `yaml`, `http` - not `jip` - and no CMakeLists anywhere else
-  mentions the folder (grep, all CMakeLists). The target is declared
-  (`CMakeLists.txt:1`) but no build system ever reads the file.
-- **Not even configurable:** `add_library` lists `jipresponseparser.cpp`
-  and `jiprequestparser.cpp` (`CMakeLists.txt:4-5`) - neither file
-  exists in the folder, which holds 10 files (listing). Adding the
-  subdirectory would die at "Cannot find source file".
-- The parser layer is missing, not hidden: no `jiprequestparser.*`,
-  no `jipresponseparser.*`, no `requestnode.h`, no `responsenode.h` -
-  yet `jipservicefilter.h:9` includes `"requestnode.h"` (resolves
-  nowhere in the folder) and `jipservicefilter.cpp:21-22` instantiates
-  `qor::components::protocols::jip::request`, a class that does not
-  exist.
-- Cross-folder graft: `jipresponsefilter.h:11` includes
-  `"echoresponse.h"` - the **echo** header - while its own jip
-  includes sit commented out one line above: `//#include
-  "jipresponseparser.h"`, `//#include "responsenode.h"` (`:9-10`).
-  The .cpp still uses the commented-away classes: `new_ref<response>`
-  (`jipresponsefilter.cpp:19`) and `AsRef<ResponseNode>()` (`:33`).
-- Folder: 10 files, 353 physical lines - against echo's 16/714.
-  The shape is the echo skeleton minus every parser file.
-- The filters are echo clones down to the structure - ctor,
-  `WriteAcknowledge` body, `Handle*` memcpy, parser re-arm
-  (`jipservicefilter.cpp:19-59` vs `echoservicefilter.cpp:19-58`) -
-  but the buffer is one unit: `InlineFilter<byte>(1)`
-  (`jipservicefilter.cpp:19`, `jipresponsefilter.cpp:17`). echo
-  hard-codes 512; http defaults to 0; jip says 1.
-- Different context type: `data::parser::Context m_sourceContext`
-  (`jipservicefilter.h:29`, `jipresponsefilter.h:28`) constructed from
-  the buffer directly (`:19`), where echo uses
-  `pipeline::BufferContext<byte>` (`echoservicefilter.h:29`).
-- The discarded parse result repeats: `int parseResult =
-  ...FinalParse()` never read (`jipservicefilter.cpp:32`,
-  `jipresponsefilter.cpp:29`) - echo's C4189 pattern, uncompiled here.
-- JSON over IP contains no JSON: the module bills itself "Querysoft
-  Open Runtime: JSON over IP Protocol Module" (`qor_jip.cpp:14`);
-  `JipRequest`/`JipResponse` are the echo string-holders carrying
-  `//TODO: This gets replaced with the proper JSON Object`
-  (`jiprequest.h:9`, `jipresponse.h:9`).
-- The server is echo's bounce with an apology: `//TODO: Replace this
-  with JSON to pipeline generator` above the same memcpy of request
-  to sink (`jipservicefilter.cpp:47-54`).
-- `JipProtocol` is 24 lines: `: public qor::pipeline::Protocol`
-  (`jipprotocol.h:11`), `AF_INet` (`jipprotocol.cpp:15-18`), two
-  factory filters (`:20-28`) - echo's shape with no size-cap method
-  at all.
-- Bootstrap differs once: 18 lines with `ThisModule` wrapped in
-  `extern "C"` (`qor_jip.cpp:10-17`) - echo's and http's bootstraps
-  do not do this (`qor_echo.cpp:10`, `qor_http.cpp:10`).
-- The override asymmetry repeats: `WriteAcknowledge` marked `override`
-  on the service filter (`jipservicefilter.h:23`) but not on the
-  response filter (`jipresponsefilter.h:22`) - echo's same drift.
-- Guards: `QOR_PP_H_COMPONENTS_PROTOCOLS_JIP_*` in 5 headers, verified
-  unique tree-wide (15 hits, all in-folder).
-- Index drift, third repetition: link line names six libraries
-  (`CMakeLists.txt:15-16`, ending `qor_parser`); `repo_map.md:116`,
-  `deps.dot:136` and the five `deps.svg:2342-2368` edges all show
-  five.
-- `FEATURES.md` has no `qor_jip` row at all (grep) - `qor_echo`
-  appears at `:54` and `qor_http` at `:97`; `purposes.md:95` says
-  two words: "JIP protocol."
-- Consumers: zero. No example, no test, no CMakeLists, no source
-  outside the folder names `qor_jip` or any `Jip*` class (greps over
-  `src`, `examples`, `test`).
-- Other wiki pages already lean on it: `qor_parser.md:103` counts
-  `qor_jip` among the grammars that consume `qor_parser`, and
-  `qor_uiselector.md:31` lists it among targets - both true at
-  source level, both describing a library the build has never made.
+- Build shape: `set(target qor_jip)` (`CMakeLists.txt:1`); `add_library` names 5
+  `.cpp` (`:3-4`) - `qor_jip.cpp jipprotocol.cpp jipresponsefilter.cpp
+  jipservicefilter.cpp jipmethodregistry.cpp`; `QOR_JIP` is defined PRIVATE (`:9`);
+  the link line names 7 libraries (`:14-15`): `qor_module qor_host qor_current
+  qor_sync qor_injection qor_parser qor_jsondata`.
+- Framing is self-delimiting (D87): one complete JSON value is one message, and the
+  service filter's initial step accepts any JSON value so batch arrays ride through
+  too (`jipservicefilter.cpp:34`); the buffer default is 16384 on both filters
+  (`jipservicefilter.h:30`, `jipresponsefilter.h:22`) and on the protocol
+  (`jipprotocol.h:34`).
+- Dispatch is full JSON-RPC 2.0 (D90): `HandleRequest` (`jipservicefilter.cpp:194`)
+  sends a top-level array to `HandleBatch` (`:214`, body `:338-386`); a
+  non-object, non-array request answers -32600 with id null (`:205`, `:229`); an
+  unknown method answers -32601 (`:290`); a handler exception answers -32603
+  (`:320`, `:333`).
+- A parse error is answered once and closes the connection (D91): -32700 with id
+  null (`jipservicefilter.cpp:440`, comment `:80`), and `KeepAlive()`
+  (`jipservicefilter.h:37`) is false once that answer is queued (`:34`).
+- The handler seam is an exception (D92): `IJipHandler::Handle(JipRequest,
+  JipResponse)` (`jiphandler.h:27`); handlers throw `JipRpcError(code, message)`
+  (`:33`, ctor `:37`) and the filter catches it into the error object
+  (`jipservicefilter.cpp:301`); any other exception becomes -32603.
+- The registry is shared and read-only on the hot path: `JipMethodRegistry`
+  `AddMethod`/`Lookup` over a `std::map` (`jipmethodregistry.h:26-27`, `:31`), no
+  fallback handler so a miss is always -32601 (`:20`); `JipProtocol::AddMethod`
+  (`jipprotocol.h:29`, body `jipprotocol.cpp:31`) feeds the registry that
+  `GetNewRequestFilter` (`jipprotocol.cpp:36`) injects per connection.
+- The id member is validated (D93): an array, object or bool id makes the request
+  invalid, answered -32600 with id null (`jipservicefilter.cpp:257`, `:276`).
+- The response filter is repaired: `JipResponseFilter` (`jipresponsefilter.h:18`)
+  accepts any JSON value including batch array replies (`jipresponsefilter.cpp:26`),
+  and `WriteAcknowledge` (`:34`) produces a `JipResponse` (`:91`).
+- Dispatch works on the `qor::data::model::json` model, not a jip grammar:
+  `FindMember` walks model objects (`jipservicefilter.cpp:171`);
+  `jiprequestnode.h` still defines `jipRequestToken` (`:18`) and `RequestNode`
+  (`NodeAdapter<JipRequest>`, `:27`) but no TU in `src`, `test` or `examples`
+  instantiates it (grep) - `jipservicefilter.h:16` is the only include.
+- `JipProtocol` is the factory: `AF_INet` (`jipprotocol.cpp:18`), two filter
+  factories (`:36`, `:41`), `AddMethod` (`:31`).
+- Bootstrap: `qor_jip.cpp` is 16 lines, `ThisModule()` at `:11`, no `extern "C"`
+  wrapper (grep over the folder).
+- Guards: `QOR_PP_H_COMPONENTS_PROTOCOLS_JIP_*` in 8 headers, 24 hits, all
+  in-folder (grep).
+- Consumers exist now: `QORTestJip` - `test/CMakeLists.txt:145`, 6 `.cpp`
+  (`test/components/protocols/jip/CMakeLists.txt:5`), links `qor_jip` (`:11`),
+  `QORTestJip.exe` built 2 Dec 2026; the `jsonrpcserver` example -
+  `examples/advanced/CMakeLists.txt:2`, 4 `.cpp`
+  (`examples/advanced/jsonrpcserver/CMakeLists.txt:3`), links `qor_jip` (`:16`),
+  `jsonrpcserver.exe` built 2 Dec 2026.
+- Index drift survives: `repo_map.md:115` and `deps.dot:135` print 5 of the 7 link
+  libraries - `qor_parser qor_jsondata` are absent from both rows; `deps.dot:50`
+  lists the target; `purposes.md:94` still says two words, "JIP protocol.";
+  `FEATURES.md` has no `qor_jip` row (`qor_echo` appears at `:54`).
 
 ## Failure modes
 
-- The target is unbuildable at two levels and fixing one does not
-  reach the other: configure never adds the folder (MSB1009 on the
-  judge), and adding it fails immediately on the two nonexistent
-  sources in `CMakeLists.txt:4-5`; past that, compilation dies on the
-  `requestnode.h` include (`jipservicefilter.h:9`) and the
-  nonexistent `request`/`response` instantiations
-  (`jipservicefilter.cpp:21`, `jipresponsefilter.cpp:19`).
-- The response path is mid-graft: its parser headers are commented
-  out (`jipresponsefilter.h:9-10`) and replaced by the **echo**
-  header (`:11`) whose types do not match the code that uses them
-  (`response`, `ResponseNode` at `jipresponsefilter.cpp:19,33`) -
-  nothing in that translation unit resolves, in this tree or any
-  other.
-- Even a hypothetical fix negotiates one byte at a time:
-  `InlineFilter<byte>(1)` in both filter ctors
-  (`jipservicefilter.cpp:19`, `jipresponsefilter.cpp:17`) caps every
-  WriteRequest negotiation at one unit - for a protocol whose name
-  promises JSON documents; `purposes.md:95` and the module banner
-  promise JSON-over-IP, the code memcpys bytes back unchanged
-  (`:48-54`).
+- The judge compiles and links but runs nothing: `QORTestJip` (6 `.cpp` - request
+  parse, response gen, dispatch, response filter, integration) exists and links
+  `qor_jip`, but the page's single judge does not run it, so green says the filters
+  build, never that a JSON-RPC exchange answers.
+- The echo-era grammar half is vestigial: `jiprequestnode.h` compiles into no TU
+  and `jipservicefilter.h:16` includes it for `JipRequest` alone - dead scaffolding
+  that no instrument flags.
+- Acting on `repo_map.md:115`'s five libraries instead of the seven at
+  `CMakeLists.txt:14-15` drops the `qor_parser`/`qor_jsondata` half of the closure;
+  the census reads the CMakeLists, so the row drift is quiet.
+- The feature catalog does not know the target: `FEATURES.md` has no row and
+  `purposes.md:94` predates the JSON-RPC scope (D88-D93) - a reader of the catalogs
+  still sees the two-word stub.
 
 ## See also
 
-[[qor_echo]] [[qor_http]] [[qor_parser]] [[qor_pipeline]] [[qor_uri]]
-[[qor_module]]
+[[qor_echo]] [[qor_http]] [[qor_parser]] [[qor_jsondata]] [[qor_pipeline]] [[qor_module]]
