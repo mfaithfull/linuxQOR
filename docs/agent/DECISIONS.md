@@ -174,5 +174,19 @@ Decisions:
     File: ./decisions/D85.md
   - D86: qor_sgml lives under src/components/data/formats as a CMake component following the qor_jsondata pattern - POLICY (1 Dec 2026), qor_sgml
     File: ./decisions/D86.md
+  - D87: JSON-RPC over TCP messages are self-delimiting JSON values: the qor_jsondata parser completing one value IS the message boundary; no length-prefix or delimiter framing - POLICY (2 Dec 2026), jip-jsonrpc
+    File: ./decisions/D87.md
+  - D88: The JSON-RPC library stays qor_jip at src/components/protocols/jip: finish the declared-but-never-built target rather than renaming - POLICY (2 Dec 2026), jip-jsonrpc
+    File: ./decisions/D88.md
+  - D89: First-pass scope: complete the server-side filter (parse/generate/dispatch) and repair the client-side response filter; a JSON-RPC client facade over qor_netclient is a separate future plan - POLICY (2 Dec 2026), jip-jsonrpc
+    File: ./decisions/D89.md
+  - D90: qor_jip implements full JSON-RPC 2.0: requests, notifications, batch arrays, and the standard error codes -32700/-32600/-32601/-32602/-32603 - POLICY (2 Dec 2026), jip-jsonrpc
+    File: ./decisions/D90.md
+  - D91: On a JSON parse error qor_jip sends -32700 with id null then closes the connection: self-delimiting framing gives no boundary for a malformed value - POLICY (2 Dec 2026), jip-jsonrpc
+    File: ./decisions/D91.md
+  - D92: qor_jip handlers signal RPC errors by throwing JipRpcError(code, message); the filter catches it into the error object, any other exception becomes -32603 - POLICY (2 Dec 2026), jip-jsonrpc
+    File: ./decisions/D92.md
+  - D93: qor_jip validates the request id member: array/object/bool id makes the request invalid, answered -32600 with id null - POLICY (2 Dec 2026), jip-jsonrpc
+    File: ./decisions/D93.md
 
 ---
