@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/formats/json/parser/nodes/plus.md
 
 #ifndef QOR_PP_H_DATA_JSON_PARSER_NODES_PLUS
 #define QOR_PP_H_DATA_JSON_PARSER_NODES_PLUS
@@ -8,7 +9,7 @@
 #include "../tokens.h"
 #include "../../model/plus.h"
 
-namespace qor { namespace data{ namespace json{ namespace parser {
+namespace qor { namespace data{ namespace parser{ namespace json {
 
     class PlusNode final : public NodeAdapter< model::json::Plus >
     {

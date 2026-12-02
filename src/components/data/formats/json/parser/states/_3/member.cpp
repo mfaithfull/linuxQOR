@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/formats/json/parser/states/_3/member.md
 
 #include "src/configuration/configuration.h"
 
@@ -16,7 +17,7 @@
 namespace qor { namespace data { namespace parser { namespace json {
 
     //member = string name-separator value
-    member::member(Parser* parser) : 
+    member::member(Parser* parser) :
         Sequence_t< string, Sequence_t<name_separator, value> >(parser, &m_str, &m_tail, static_cast<uint64_t>(jsonToken::member)),
             m_v(parser),
             m_ns(parser),
@@ -28,7 +29,7 @@ namespace qor { namespace data { namespace parser { namespace json {
 
     void member::Prepare()
     {
-        //log::debug("Looking for a Member...");        
+        //log::debug("Looking for a Member...");
         GetParser()->PushNode(new_ref<MemberNode>());
     }
 
@@ -92,7 +93,11 @@ namespace qor { namespace data { namespace parser { namespace json {
     void member::Fail()
     {
         //log::debug("...Didn't find a Member.");
-        uint64_t topToken = m_parser->TopNode()->GetToken();        
+        if(!m_parser->HasNodes())
+        {
+            return;
+        }
+        uint64_t topToken = m_parser->TopNode()->GetToken();
         if(topToken == m_token)
         {
             m_parser->PopNode();

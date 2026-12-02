@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/formats/json/parser/states/_1/array.md
 
 #include "src/configuration/configuration.h"
 #include "src/qor/flyers/log/debug.h"
@@ -77,6 +78,10 @@ namespace qor { namespace data { namespace parser { namespace json {
 
     void array::Fail()
     {
+        if(!m_parser->HasNodes())
+        {
+            return;
+        }
         uint64_t topToken = m_parser->TopNode()->GetToken();
         if(topToken == m_token)
         {

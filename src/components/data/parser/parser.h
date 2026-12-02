@@ -29,6 +29,10 @@ namespace qor { namespace data {
         void PushNode(ref_of<parser::Node>::type node);
         ref_of<parser::Node>::type PopNode();
         ref_of<parser::Node>::type& TopNode();
+        //True when the node stack is non-empty. Fail paths that peek at the
+        //top node must check this first: a failed parse can unwind the stack
+        //completely before the outermost state's Fail runs.
+        bool HasNodes() const { return !m_nodes.empty(); }
         int Parse();
         int FinalParse();
         int DrainParse();

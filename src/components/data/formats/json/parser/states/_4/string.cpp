@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/formats/json/parser/states/_4/string.md
 
 #include "src/configuration/configuration.h"
 
@@ -32,14 +33,14 @@ namespace qor { namespace data { namespace parser { namespace json {
     }
 
     void string::Emit()
-    {        
+    {
         //log::debug("Emitting a String");
-        std::string stringValue;        
+        std::string stringValue;
         auto node = GetParser()->PopNode();
         while(node.IsNotNull() && node->GetToken() != m_token)
         {
             uint64_t token = node->GetToken();
-            
+
             if(token == static_cast<uint64_t>(jsonToken::character))
             {
                 auto characterNode = node.AsRef<CharacterNode>();
@@ -53,7 +54,7 @@ namespace qor { namespace data { namespace parser { namespace json {
                 }
             }
             else if(token == static_cast<uint64_t>(eToken::Digit))
-            {                
+            {
                 stringValue = node->ToString() + stringValue;
             }
             else
@@ -102,7 +103,11 @@ namespace qor { namespace data { namespace parser { namespace json {
     void string::Fail()
     {
         //log::debug("...Didn't find a String.");
-        uint64_t topToken = m_parser->TopNode()->GetToken();        
+        if(!m_parser->HasNodes())
+        {
+            return;
+        }
+        uint64_t topToken = m_parser->TopNode()->GetToken();
         if(topToken == m_token)
         {
             m_parser->PopNode();

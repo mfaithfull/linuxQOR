@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/formats/json/parser/states/_2/unicodesequence.md
 
 #include "src/configuration/configuration.h"
 
@@ -87,6 +88,10 @@ namespace qor { namespace data { namespace parser { namespace json {
     void unicodeSequence::Fail()
     {
         //log::debug("...Didn't find a Unicode Sequence.");
+        if(!GetParser()->HasNodes())
+        {
+            return;
+        }
         uint64_t topToken = m_parser->TopNode()->GetToken();
         if(topToken == m_token)
         {

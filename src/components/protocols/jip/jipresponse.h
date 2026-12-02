@@ -1,12 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/jip/jipresponse.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_JIP_RESPONSE
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_JIP_RESPONSE
 
-#include <string>
-
-//TODO: This also gets replaced with a JSON Object
+#include "src/components/data/formats/json/model/value.h"
 
 namespace qor { namespace components { namespace protocols { namespace jip {
     
@@ -18,19 +17,19 @@ namespace qor { namespace components { namespace protocols { namespace jip {
         JipResponse() = default;
         virtual ~JipResponse() = default;
 
-        void SetValue(const std::string& value)
+        void SetValue(ref_of<qor::data::model::json::Value>::type value)
         {
             m_response = value;
         }
 
-        const std::string& GetValue() const
+        ref_of<qor::data::model::json::Value>::type GetValue() const
         {
             return m_response;
         }
         
     private:
 
-        std::string m_response;
+        ref_of<qor::data::model::json::Value>::type m_response;
     };
 
 }}}}//qor::components::protocols::jip

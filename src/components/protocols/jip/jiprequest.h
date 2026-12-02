@@ -1,12 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/protocols/jip/jiprequest.md
 
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_JIP_REQUEST
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_JIP_REQUEST
 
-#include <string>
-
-//TODO: This gets replaced with the proper JSON Object
+#include "src/components/data/formats/json/model/value.h"
 
 namespace qor { namespace components { namespace protocols { namespace jip {
     
@@ -18,19 +17,19 @@ namespace qor { namespace components { namespace protocols { namespace jip {
         JipRequest() = default;
         virtual ~JipRequest() = default;
 
-        void SetValue(const std::string& value)
+        void SetValue(ref_of<qor::data::model::json::Value>::type value)
         {
             m_request = value;
         }
 
-        const std::string& GetValue() const
+        ref_of<qor::data::model::json::Value>::type GetValue() const
         {
             return m_request;
         }
         
     private:
 
-        std::string m_request;
+        ref_of<qor::data::model::json::Value>::type m_request;
     };
 
 }}}}//qor::components::protocols::jip

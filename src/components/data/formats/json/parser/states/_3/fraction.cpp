@@ -96,6 +96,10 @@ namespace qor { namespace data { namespace parser { namespace json {
     void fraction::Fail()
     {
         //log::debug("...Didn't find a Fraction.");
+        if(!m_parser->HasNodes())
+        {
+            return;
+        }
         uint64_t topToken = m_parser->TopNode()->GetToken();
         if(topToken == m_token)
         {

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/formats/json/parser/states/_3/object.md
 
 #include "src/configuration/configuration.h"
 
@@ -85,6 +86,10 @@ namespace qor { namespace data { namespace parser { namespace json {
     void object::Fail()
     {
         //log::debug("...Didn't find an Object.");
+        if(!m_parser->HasNodes())
+        {
+            return;
+        }
         uint64_t topToken = m_parser->TopNode()->GetToken();
         if(topToken == m_token)
         {
