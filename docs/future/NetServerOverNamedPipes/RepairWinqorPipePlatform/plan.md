@@ -3,7 +3,7 @@ Type: Plan
 Title: "Repair the winqor Pipe platform class"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Extend the win::Pipe header contract
     Status: Atomic

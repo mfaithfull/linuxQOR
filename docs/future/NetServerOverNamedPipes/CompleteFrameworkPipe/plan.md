@@ -3,7 +3,7 @@ Type: Plan
 Title: "Complete the framework Pipe contract"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Add Connect/Disconnect virtuals and the 3-arg Open to pipe.h
     Status: Atomic

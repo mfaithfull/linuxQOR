@@ -3,7 +3,7 @@ Type: Plan
 Title: "Rebuild PipeConnector as a SocketConnector mirror"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Rewrite pipeconnector.h against socketconnector.h
     Status: Atomic

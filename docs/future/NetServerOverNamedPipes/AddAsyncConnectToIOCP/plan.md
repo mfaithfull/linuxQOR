@@ -3,7 +3,7 @@ Type: Plan
 Title: "Add async connect to the IOCP layer"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Create PipeConnectOperation
     Status: Atomic

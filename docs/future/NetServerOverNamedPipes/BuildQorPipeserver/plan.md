@@ -3,7 +3,7 @@ Type: Plan
 Title: "Build the qor_pipeserver component"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Wire the io/pipes folder into the component CMake tree
     Status: Atomic

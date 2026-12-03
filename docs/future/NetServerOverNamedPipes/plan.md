@@ -3,7 +3,7 @@ Type: Plan
 Title: "Net server over named pipes"
 Parent: ""
 Level: 0
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Repair the winqor Pipe platform class
     Status: Refined

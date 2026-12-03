@@ -3,7 +3,7 @@ Type: Plan
 Title: "Ship a pipe example app"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Add the WIN32-guarded add_subdirectory to examples/advanced
     Status: Atomic

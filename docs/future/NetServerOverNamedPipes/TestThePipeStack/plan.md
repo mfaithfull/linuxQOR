@@ -3,7 +3,7 @@ Type: Plan
 Title: "Test the pipe stack"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Create the QORTestPipes CMakeLists
     Status: Atomic
