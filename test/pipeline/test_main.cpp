@@ -10,6 +10,9 @@
 #include "src/qor/flyers/log/defaultloghandler.h"
 #include "src/platform/platform.h"
 
+#include <cstdlib>
+#include <iostream>
+
 qor_pp_module_requires(AsyncIOService)
 qor_pp_module_requires(ICurrentThread)
 qor_pp_module_requires(IFileSystem)
@@ -46,7 +49,11 @@ int main(int argc, const char** argv, char**)
 		}
 	).Run([argv, argc]()->int
 		{
-			return qor::test::Factory::Instance().main(argc, argv);
+			int rc = qor::test::Factory::Instance().main(argc, argv);
+			std::cout.flush();
+			std::cerr.flush();
+			std::_Exit(rc);
+			return rc;
 		}
 	);
 }

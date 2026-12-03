@@ -45,6 +45,11 @@ using namespace qor::io::components;
 
 struct PipelineTestSuite{};
 
+static filesystem::Path TestDataDir()
+{
+    return filesystem::Path(QOR_TEST_DATA_DIR);
+}
+
 qor_pp_test_suite_case(PipelineTestSuite, testCompilesWithQORPipelineLinked)
 {
     qor_pp_assert_that(true).isTrue();
@@ -53,9 +58,9 @@ qor_pp_test_suite_case(PipelineTestSuite, testCompilesWithQORPipelineLinked)
 qor_pp_test_suite_case(PipelineTestSuite, testPipelineToWriteFileNetworkByteOrder)
 {
     auto filesystem = ThePlatform(qor_shared)->GetSubsystem<FileSystem>();
-    filesystem::Index outFile(filesystem::Path("F:/Develop/linuxQOR/cmakebuild/test/data"), "test_output.bin");
+    filesystem::Index outFile(TestDataDir(), "test_network.bin");
     pipeline::PODBuffer<byte> byteBuffer(1);
-    FileConnector sinkConnector(outFile, byteBuffer, io::OpenFor::ReadWrite, io::WithFlags::Truncate | io::WithFlags::Append);
+    FileConnector sinkConnector(outFile, byteBuffer, io::OpenFor::WriteOnly, io::WithFlags::None);
     DataSource source;
     source.SetBuffer(byteBuffer);
     pipeline::Pipeline testPipe(source, sinkConnector, pipeline::Element::Push);
@@ -75,7 +80,7 @@ qor_pp_test_suite_case(PipelineTestSuite, testPipelineToWriteFileNetworkByteOrde
 qor_pp_test_suite_case(PipelineTestSuite, testPipelineToReadFileNetworkByteOrder)
 {
     auto filesystem = ThePlatform(qor_shared)->GetSubsystem<FileSystem>();
-    filesystem::Index inFile(filesystem::Path("F:/Develop/linuxQOR/cmakebuild/test/data"), "test_output.bin");
+    filesystem::Index inFile(TestDataDir(), "test_network.bin");
     pipeline::ByteBuffer byteBuffer(1);
     FileConnector sourceConnector(inFile, byteBuffer, io::OpenFor::ReadOnly, io::WithFlags::None);
     DataSink sink;
@@ -101,9 +106,9 @@ qor_pp_test_suite_case(PipelineTestSuite, testPipelineToReadFileNetworkByteOrder
 qor_pp_test_suite_case(PipelineTestSuite, testPipelineToWriteFileHostByteOrder)
 {
     auto filesystem = ThePlatform(qor_shared)->GetSubsystem<FileSystem>();
-    filesystem::Index outFile(filesystem::Path("F:/Develop/linuxQOR/cmakebuild/test/data"), "test_output.bin");
+    filesystem::Index outFile(TestDataDir(), "test_host.bin");
     pipeline::PODBuffer<byte> byteBuffer(1);
-    FileConnector sinkConnector(outFile, byteBuffer, io::OpenFor::ReadWrite, io::WithFlags::Truncate | io::WithFlags::Append);
+    FileConnector sinkConnector(outFile, byteBuffer, io::OpenFor::WriteOnly, io::WithFlags::None);
     DataSource source;
     source.SetByteOrder(arch::Endian::host);
     source.SetBuffer(byteBuffer);
@@ -124,7 +129,7 @@ qor_pp_test_suite_case(PipelineTestSuite, testPipelineToWriteFileHostByteOrder)
 qor_pp_test_suite_case(PipelineTestSuite, testPipelineToReadFileHostByteOrder)
 {
     auto filesystem = ThePlatform(qor_shared)->GetSubsystem<FileSystem>();
-    filesystem::Index inFile(filesystem::Path("F:/Develop/linuxQOR/cmakebuild/test/data"), "test_output.bin");
+    filesystem::Index inFile(TestDataDir(), "test_host.bin");
     pipeline::ByteBuffer byteBuffer(1);
     FileConnector sourceConnector(inFile, byteBuffer, io::OpenFor::ReadOnly, io::WithFlags::None);
     DataSink sink;
@@ -151,7 +156,7 @@ qor_pp_test_suite_case(PipelineTestSuite, testPipelineToReadFileHostByteOrder)
 qor_pp_test_suite_case(PipelineTestSuite, testPipelineReaderHostByteOrder)
 {
     auto filesystem = ThePlatform(qor_shared)->GetSubsystem<FileSystem>();
-    filesystem::Index inFile(filesystem::Path("F:/Develop/linuxQOR/cmakebuild/test/data"), "test_output.bin");
+    filesystem::Index inFile(TestDataDir(), "test_host.bin");
     FileConnector connector(inFile, io::OpenFor::ReadOnly, io::WithFlags::None);
     Reader reader(connector, 64);
     reader.SetByteOrder(arch::Endian::host);
@@ -165,8 +170,8 @@ qor_pp_test_suite_case(PipelineTestSuite, testPipelineReaderHostByteOrder)
 qor_pp_test_suite_case(PipelineTestSuite, testPipelineWriterNetworkByteOrder)
 {
     auto filesystem = ThePlatform(qor_shared)->GetSubsystem<FileSystem>();
-    filesystem::Index outFile(filesystem::Path("F:/Develop/linuxQOR/cmakebuild/test/data"), "test_output.bin");
-    FileConnector connector(outFile, io::OpenFor::WriteOnly, io::WithFlags::Truncate | io::WithFlags::Append);
+    filesystem::Index outFile(TestDataDir(), "test_writer_network.bin");
+    FileConnector connector(outFile, io::OpenFor::WriteOnly, io::WithFlags::None);
     Writer writer(connector, 64);
     writer.SetByteOrder(arch::Endian::network);
 
@@ -183,7 +188,7 @@ qor_pp_test_suite_case(PipelineTestSuite, testPipelineWriterNetworkByteOrder)
 qor_pp_test_suite_case(PipelineTestSuite, testPipelineReaderNetworkByteOrder)
 {
     auto filesystem = ThePlatform(qor_shared)->GetSubsystem<FileSystem>();
-    filesystem::Index inFile(filesystem::Path("F:/Develop/linuxQOR/cmakebuild/test/data"), "test_output.bin");
+    filesystem::Index inFile(TestDataDir(), "test_writer_network.bin");
     FileConnector connector(inFile, io::OpenFor::ReadOnly, io::WithFlags::None);
     Reader reader(connector, 64);
     reader.SetByteOrder(arch::Endian::network);
@@ -210,7 +215,7 @@ qor_pp_test_suite_case(PipelineTestSuite, testPipelineWriteStruct)
 {
     Biscuit biscuit4[4];
     auto filesystem = ThePlatform(qor_shared)->GetSubsystem<FileSystem>();
-    filesystem::Index biscuitFile(filesystem::Path("F:/Develop/linuxQOR/cmakebuild/test/data"), "biscuits.bin");
+    filesystem::Index biscuitFile(TestDataDir(), "biscuits.bin");
     {
         FileConnector connector(biscuitFile, io::OpenFor::WriteOnly, io::WithFlags::None);
         Writer writer(connector, 64);

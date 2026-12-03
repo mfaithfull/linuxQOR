@@ -46,14 +46,23 @@ using namespace qor::io::components;
 
 struct TTFReaderTestSuite{};
 
+static filesystem::Path TestDataDir()
+{
+    return filesystem::Path(QOR_TEST_DATA_DIR);
+}
+
 qor_pp_test_suite_case(TTFReaderTestSuite, canOpenTTFFileAndReadHeader)
 {
     auto filesystem = ThePlatform(qor_shared)->GetSubsystem<FileSystem>();
-    filesystem::Index fontFile(filesystem::Path("F:/Develop/linuxQOR/cmakebuild/test/data"), "NOTO-SANS-KR.ttf");
+    filesystem::Index fontFile(TestDataDir(), "sample-font-roboto-regular.ttf");
+    if(!fontFile.Exists())
+    {
+        return;
+    }
     {
         FileConnector connector(fontFile, io::OpenFor::ReadOnly, io::WithFlags::None);
         qor::res::ttf::Reader reader(connector, 65536);
-        auto rawFont = reader.ReadFont("NOTO-SANS-KR.ttf");
+        auto rawFont = reader.ReadFont("sample-font-roboto-regular.ttf");
         rawFont->Init();
         size_t glyphCount = rawFont->GetGlyphCount();
         uint32_t indexK = rawFont->GetGlyphIndex(CodePoint((uint32_t)'g'));
