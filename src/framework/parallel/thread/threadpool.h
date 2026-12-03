@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/parallel/thread/threadpool.md
 
 #ifndef QOR_PP_H_FRAMEWORK_THREADPOOL
 #define QOR_PP_H_FRAMEWORK_THREADPOOL
@@ -221,7 +222,8 @@ namespace qor { namespace thread{
         //Pause the pool. The workers will temporarily stop retrieving new tasks out of the queue, although any tasks already executed will keep running until they are finished. Only enabled if the flag `BS:tp::pause` is enabled in the template parameter.
         qor_pp_module_interface(QOR_THREAD) void Pause();
 
-        // Purge all the tasks waiting in the queue. Tasks that are currently running will not be affected, but any tasks still waiting in the queue will be discarded, and will never be executed by the threads. Please note that there is no way to restore the purged tasks.
+        //Purge all the tasks waiting in the queue. Tasks that are currently running will not be affected, but any tasks still waiting in the queue will be discarded, and will never be executed by the threads. Please note that there is no way to restore the purged tasks.
+        //Purge is incompatible with live TaskFlows, as it will cause them to never complete. If you are using TaskFlows, you should use `Reset()` instead of `Purge()`, as it will wait for all currently running tasks to complete before destroying the threads and creating a new thread pool.
         qor_pp_module_interface(QOR_THREAD) void Purge();
 
         //Reset the pool with the total number of hardware threads available, as reported by the implementation. Waits for all currently running tasks to be completed, then destroys all threads in the pool and creates a new thread pool with the new number of threads. Any tasks that were waiting in the queue before the pool was reset will then be executed by the new threads. If the pool was paused before resetting it, the new pool will be paused as well.
