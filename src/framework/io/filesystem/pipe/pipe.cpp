@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/filesystem/pipe/pipe.md
 
 #include "src/configuration/configuration.h"
 
@@ -7,9 +8,11 @@
 
 namespace qor{ namespace io{
 
-    ref_of<Pipe>::type Pipe::Open(const filesystem::Index& index)
+    ref_of<Pipe>::type Pipe::Open(const filesystem::PipeIndex& index, int openFor, int withFlags)
     {
-        return new_ref<Pipe>(index);
+        std::string path = index.ToString();
+        const string_t name(path.begin(), path.end());
+        return new_ref<Pipe>(name, openFor, withFlags);
     }
 
     //Base implementation of Pipe
@@ -31,6 +34,8 @@ namespace qor{ namespace io{
     Pipe::Pipe(const filesystem::Index& index) : m_index(index){ }
 
     Pipe::Pipe(const filesystem::Index& index, const network::sockets::eType& /*Type*/) : m_index(index){ }
+
+    Pipe::Pipe(const string_t& /*name*/, int /*openFor*/, int /*withFlags*/){ }
 
     Pipe& Pipe::operator = (const Pipe& src)
     {
@@ -65,6 +70,18 @@ namespace qor{ namespace io{
     {
         serious("Empty base implementation.");
         return 0;
+    }
+
+    bool Pipe::Connect()
+    {
+        serious("Empty base implementation.");
+        return false;
+    }
+
+    bool Pipe::Disconnect()
+    {
+        serious("Empty base implementation.");
+        return false;
     }
 
 }}//qor::io

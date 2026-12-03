@@ -1,4 +1,5 @@
 add_subdirectory(deserializer)
 add_subdirectory(generator)
 add_subdirectory(network)
+add_subdirectory(pipes)
 add_subdirectory(pipeline)

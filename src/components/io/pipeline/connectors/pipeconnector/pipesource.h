@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/io/pipeline/connectors/pipeconnector/pipesource.md
 
 #ifndef QOR_PP_H_COMPONENTS_PIPELINE_SOURCES_PIPE
 #define QOR_PP_H_COMPONENTS_PIPELINE_SOURCES_PIPE
@@ -15,6 +16,8 @@ namespace qor{ namespace io{ namespace components{
 
         qor_pp_module_interface(QOR_PIPECONNECTOR) PipeSource();
         qor_pp_module_interface(QOR_PIPECONNECTOR) virtual ~PipeSource();
+
+        qor_pp_module_interface(QOR_PIPECONNECTOR) task<int32_t> ReadBytesAsync(byte* space, size_t bytesToRead);
 
     protected:
 

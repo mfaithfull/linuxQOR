@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/pipeline/iosink.md
 
 #include "src/configuration/configuration.h"
 #include "src/framework/data/pipeline/source.h"

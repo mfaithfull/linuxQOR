@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/filesystem/pipe/ipipe.md
 
 #ifndef QOR_PP_H_PLATFORM_FILESYSTEM_PIPE_INTERFACE
 #define QOR_PP_H_PLATFORM_FILESYSTEM_PIPE_INTERFACE
@@ -19,17 +20,8 @@ namespace qor{
 #ifdef QOR_FILESYSTEM
     bool qor_pp_import ImplementsPipe(void);
 #else
-    bool qor_pp_export ImplementsPipe(void);//All libraries providing an implementation of File need to export this function so that the linker can find them
+    bool qor_pp_export ImplementsPipe(void);//All libraries providing an implementation of Pipe need to export this function so that the linker can find them
 #endif
 }
-
-namespace qor{ namespace io{
-
-    namespace filesystem
-    {
-
-    }
-
-}}//qor::io
 
 #endif//QOR_PP_H_PLATFORM_FILESYSTEM_PIPE_INTERFACE

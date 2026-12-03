@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/filesystem/fileindex.md
 
 #ifndef QOR_PP_H_PLATFORM_FILESYSTEM_FILEINDEX
 #define QOR_PP_H_PLATFORM_FILESYSTEM_FILEINDEX

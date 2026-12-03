@@ -37,6 +37,13 @@ namespace qor { namespace io{ namespace async{
         co_return Result{ .status_code = -1, .ioObject = nullptr};
     }
 
+    IOTask Initiator::Connect(io::Descriptor* /*ioDescriptor*/, CancellationToken&& /*cancellationToken*/)
+    {
+        qor_pp_ofcontext;
+        fatal(Error_empty_base_called);
+        co_return Result{ .status_code = -1, .ioObject = nullptr};
+    }
+
     IOTask Initiator::Read(io::Descriptor* /*ioDescriptor*/, byte* /*buffer*/, size_t /*len*/, long /*offset*/)
     {
         qor_pp_ofcontext;

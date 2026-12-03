@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/io/pipeline/connectors/pipeconnector/pipesink.md
 
 #include "src/configuration/configuration.h"
 
@@ -17,7 +18,14 @@ namespace qor{ namespace io{ namespace components{
         size_t result = 0;
         if(m_Connector && m_Connector->IsConnected())
         {
-            result = m_Connector->Pipe()->Write((byte*)data, bytesToWrite);
+            if(m_Connector->GetSession().IsNotNull())
+            {
+                result = static_cast<size_t>(sync_wait(m_Connector->AsyncWrite(*m_Connector->GetSession(), data, bytesToWrite, 0)));
+            }
+            else
+            {
+                result = static_cast<size_t>(m_Connector->Write(data, bytesToWrite));
+            }
         }
         else
         {

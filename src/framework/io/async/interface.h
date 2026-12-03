@@ -26,6 +26,7 @@ namespace qor { namespace io{ namespace async{
         virtual inline task<int> Bind(io::Descriptor* ioDescriptor, const io::network::Address& Address) const = 0;
         virtual inline task<int> Listen(io::Descriptor* ioDescriptor, int backlog) const = 0;
         virtual inline task<int> Accept(io::Descriptor* ioDescriptor, const io::network::Address& Address, io::network::Socket* Socket, CancellationToken&& ct) const = 0;
+        virtual inline task<int> Connect(io::Descriptor* ioDescriptor, CancellationToken&& ct) const = 0;
         virtual inline task<int> Read(io::Descriptor* ioDescriptor, byte* buffer, size_t len, long offset) const = 0;
         virtual inline task<int> Write(io::Descriptor* ioDescriptor, const byte* buffer, const size_t len, const long offset) const = 0;
         virtual inline task<int> Send(io::Descriptor* ioDescriptor, const byte* buffer, const size_t len, const int flags) const = 0;

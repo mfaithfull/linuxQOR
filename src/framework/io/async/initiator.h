@@ -32,6 +32,7 @@ namespace qor { namespace io{ namespace async{
         virtual IOTask Bind(io::Descriptor* ioDescriptor, const io::network::Address& Address);
         virtual IOTask Listen(io::Descriptor* ioDescriptor, int backlog);
         virtual IOTask Accept(io::Descriptor* ioDescriptor, const io::network::Address& Address, io::network::Socket* Socket, CancellationToken&& ct);
+        virtual IOTask Connect(io::Descriptor* ioDescriptor, CancellationToken&& ct);
         virtual IOTask Read(io::Descriptor* ioDescriptor, byte* buffer, size_t len, long offset);
         virtual IOTask Write(io::Descriptor* ioDescriptor, const byte* buffer, const size_t len, const long offset);
         virtual IOTask Send(io::Descriptor* ioDescriptor, const byte* buffer, const size_t len, const int flags);

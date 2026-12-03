@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/filesystem/pipe/pipe.md
 
 #ifndef QOR_PP_H_PLATFORM_FILESYSTEM_PIPE
 #define QOR_PP_H_PLATFORM_FILESYSTEM_PIPE
@@ -9,6 +10,7 @@
 #include "ipipe.h"
 #include "src/framework/io/iodescriptor.h"
 #include "src/framework/io/filesystem/fileindex.h"
+#include "pipeindex.h"
 #include "src/framework/io/network/sockets.h"
 
 namespace qor{ namespace io{
@@ -23,6 +25,7 @@ namespace qor{ namespace io{
         Pipe(const Pipe& src);
         Pipe(const filesystem::Index& index);
         Pipe(const filesystem::Index& index, const network::sockets::eType& Type);
+        Pipe(const string_t& name, int openFor, int withFlags);
         Pipe& operator = (const Pipe&);
         virtual ~Pipe();
 
@@ -30,8 +33,12 @@ namespace qor{ namespace io{
         virtual task<int> AsyncWrite(const qor::io::async::Interface& ioContext, byte* buffer, size_t byteCount, off_t offset);
         virtual int64_t Read(byte* buffer, size_t byteCount, int64_t offset = -1);
         virtual int64_t Write(byte* buffer, size_t byteCount, int64_t offset = -1);
+        virtual bool Connect();
+        virtual bool Disconnect();
 
-        static ref_of<Pipe>::type Open(const filesystem::Index& index);
+        static constexpr unsigned long cClientOpen = 0x00000010;
+
+        static ref_of<Pipe>::type Open(const filesystem::PipeIndex& index, int openFor, int withFlags);
 
     protected:
 

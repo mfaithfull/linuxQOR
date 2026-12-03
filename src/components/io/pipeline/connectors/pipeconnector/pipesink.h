@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/io/pipeline/connectors/pipeconnector/pipesink.md
 
 #ifndef QOR_PP_H_COMPONENTS_PIPELINE_SINKS_PIPE
 #define QOR_PP_H_COMPONENTS_PIPELINE_SINKS_PIPE
