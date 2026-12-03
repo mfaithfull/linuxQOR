@@ -4,4 +4,4 @@
 #include "src/configuration/configuration.h"
 #include "httpserver.h"
 
-qor_pp_redirect_app_class(HTTPServer);
+qor_pp_redirect_app_class(HTTPServerApp);

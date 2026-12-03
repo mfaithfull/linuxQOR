@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/app/application/application.md
 
 #include "src/configuration/configuration.h"
 #include "application.h"
@@ -96,6 +97,14 @@ namespace qor{
         {
             std::cerr << "Application arguments invalid. Workflow not executed." << std::endl;
             return EXIT_FAILURE;
+        }
+    }
+
+    void Application::StopWorkflow()
+    {
+        if(m_Workflow.IsNotNull())
+        {
+            m_Workflow->SetComplete();
         }
     }
 

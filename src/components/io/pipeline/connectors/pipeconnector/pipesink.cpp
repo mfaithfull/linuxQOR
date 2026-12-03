@@ -4,6 +4,7 @@
 
 #include "src/configuration/configuration.h"
 
+#include <system_error>
 #include "pipesink.h"
 #include "src/framework/data/pipeline/source.h"
 
@@ -20,7 +21,18 @@ namespace qor{ namespace io{ namespace components{
         {
             if(m_Connector->GetSession().IsNotNull())
             {
-                result = static_cast<size_t>(sync_wait(m_Connector->AsyncWrite(*m_Connector->GetSession(), data, bytesToWrite, 0)));
+                try
+                {
+                    result = static_cast<size_t>(sync_wait(m_Connector->AsyncWrite(*m_Connector->GetSession(), data, bytesToWrite, 0)));
+                }
+                catch(const std::system_error&)
+                {
+                    OnWriteError(0,0);
+                }
+                catch(const std::exception&)
+                {
+                    OnWriteError(0,0);
+                }
             }
             else
             {

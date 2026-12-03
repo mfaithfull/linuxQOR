@@ -4,7 +4,9 @@
 
 #include "src/configuration/configuration.h"
 
+#include <system_error>
 #include "pipesource.h"
+#include "src/framework/parallel/task/syncwait.h"
 #include "src/qor/flyers/error/error.h"
 
 namespace qor{ namespace io{ namespace components{
@@ -18,7 +20,17 @@ namespace qor{ namespace io{ namespace components{
         size_t result = 0;
         if(m_Connector && m_Connector->IsConnected())
         {
-            result = static_cast<size_t>(m_Connector->Read(space, bytesToRead, -1));
+            if(m_Connector->GetSession().IsNotNull())
+            {
+                //The handle is enrolled on an IO completion port: a pending
+                //synchronous ReadFile never returns (its completion goes to
+                //the port), so the blocking read must ride the async seam.
+                result = static_cast<size_t>(sync_wait(ReadBytesAsync(space, bytesToRead)));
+            }
+            else
+            {
+                result = static_cast<size_t>(m_Connector->Read(space, bytesToRead, -1));
+            }
 
             if(result == 0)
             {

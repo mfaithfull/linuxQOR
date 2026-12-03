@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/memory/instance/singleton.md
 
 #ifndef QOR_PP_H_INSTANCE_SINGLETON
 #define QOR_PP_H_INSTANCE_SINGLETON
@@ -51,10 +52,7 @@ namespace qor{ namespace detail {
                     Lock lock(m);
                     if(initialised)
                     {
-                        {
-                            auto ref = theRef();
-                            factory_of<T>::type::Destruct(ref.operator->());
-                        }
+                        theRef.Dispose();
                         initialised = false;
                     }
                 }
@@ -144,6 +142,7 @@ namespace qor{ namespace detail {
                 {
                     Lock lock(m);
                     factory_of<T>::type::Destruct(theRef);
+                    theRef.Reset();
                     initialised = false;
                 }
             }

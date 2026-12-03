@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/linux/io/async/linqor_asyncioservice.md
 
 #include "src/configuration/configuration.h"
 #ifdef NDEBUG
@@ -11,6 +12,7 @@
 #include "src/qor/essentials/current/currentthread.h"
 #include "src/qor/memory/factory/internalfactory.h"
 #include "src/qor/memory/injection/typeregentry.h"
+#include "src/qor/memory/instance/singleton.h"
 #include "src/qor/memory/reference/newref.h"
 #include "asyncioservice.h"
 #include "iouringservice/iouringeventprocessor.h"

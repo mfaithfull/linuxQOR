@@ -1,6 +1,6 @@
 set(target httpserver)
 
-add_executable(${target} main.cpp httpserver.cpp httpserverrole.cpp httpredirect.cpp)
+add_executable(${target} main.cpp httpserver.cpp httpserverrole.cpp httpredirect.cpp httpserverfeature.cpp httpsserverfeature.cpp handlers.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
@@ -15,7 +15,8 @@ QOR_EXAMPLE_WEBROOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/webroot")
 set(portable_libraries qor_module qor_host qor_current qor_compiler
 qor_platform qor_application qor_thread qor_role qor_workflow qor_filesystem qor_pipeline qor_error qor_sockets
 qor_asyncioservice qor_socketconnector qor_log qor_logaggregator qor_loghandler qor_asyncioservice
-qor_netserver qor_http qor_httphandlers qor_parser qor_generator qor_uri)
+qor_netserver qor_http qor_httphandlers qor_parser qor_generator qor_uri
+qor_pipeserver qor_pipeconnector qor_jip qor_jsondata)
 
 if(CMAKE_SYSTEM_NAME MATCHES Linux)
 set(os_libraries linqor_sockets linqor_asyncioservice linqor_filesystem linqor_thread)

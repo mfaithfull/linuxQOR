@@ -15,6 +15,9 @@
 #include "src/framework/parallel/thread/threadpool.h"
 #include "src/framework/parallel/task/cancellation/cancellationsource.h"
 #include "src/framework/data/pipeline/protocol.h"
+#include <atomic>
+#include <mutex>
+#include <condition_variable>
 
 namespace qor{ namespace io{ namespace components {
 
@@ -24,10 +27,12 @@ namespace qor{ namespace io{ namespace components {
 
         qor_pp_module_interface(QOR_PIPESERVER) PipeServer(const string_t& pipeName, ref_of<pipeline::Protocol>::type protocol);
         qor_pp_module_interface(QOR_PIPESERVER) void Stop();
+        qor_pp_module_interface(QOR_PIPESERVER) virtual int Run() override;
+        qor_pp_module_interface(QOR_PIPESERVER) virtual void SetComplete() override;
 
     private:
 
-        static void ServeClient(ref_of<io::Pipe>::type clientPipe, ref_of<pipeline::Protocol>::type protocol);
+        void ServeClient(ref_of<io::Pipe>::type clientPipe, ref_of<pipeline::Protocol>::type protocol);
 
         bool CreateInstance();
 
@@ -44,6 +49,16 @@ namespace qor{ namespace io{ namespace components {
         ref_of<io::Pipe>::type m_pipe;
 
         CancellationSource m_acceptCancel;
+
+        //Active client sessions. The workflow must not complete (and let
+        //Role::Shutdown dispose the async Contexts) while a session still has
+        //in-flight async I/O on a Context: disposing a Context stops its IOCP
+        //event loop and abandons pending completions, so the session's
+        //sync_wait never resumes and ThreadPool::Wait hangs. The accept state
+        //drains this count to zero before completing.
+        unsigned m_activeSessions{0};
+        std::mutex m_sessionsMutex;
+        std::condition_variable m_sessionsDone;
     };
 
 }}}//qor::io::components

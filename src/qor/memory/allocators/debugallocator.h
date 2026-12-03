@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/memory/allocators/debugallocator.md
 
 #ifndef QOR_PP_H_MEMORY_DEBUGALLOCATOR
 #define QOR_PP_H_MEMORY_DEBUGALLOCATOR
@@ -7,6 +8,9 @@
 #include <cstdint>
 #include <stddef.h>
 #include <cstring>
+#include <iostream>
+#include <string>
+#include <typeinfo>
 
 #include "src/platform/compiler/compiler.h"
 #include "../exceptions/memoryexception.h"
@@ -60,7 +64,7 @@ namespace qor{
             }
             return result;
         }
-        
+
         template< class T, typename... _p >
         static T* Allocate(size_t count, _p&&... p1)
         {
@@ -73,7 +77,7 @@ namespace qor{
             }
             return result;
         }
-        
+
         template< class T >
         static void Free(T* t)
         {
@@ -94,7 +98,7 @@ namespace qor{
                 source_of< T >::type::Free(mem, allocSize);
             }
         }
-        
+
         template< class T >
         static T* Reallocate(T* t, size_t oldCount, size_t newCount, bool preserve = true)
         {

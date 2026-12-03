@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/app/application/application.md
 
 #ifndef QOR_PP_H_APPLICATION
 #define QOR_PP_H_APPLICATION
@@ -66,6 +67,7 @@ namespace qor{
 		}
 
         qor_pp_module_interface(QOR_APPLICATION) int RunWorkflow( ref_of<workflow::IWorkflow>::type workflow );
+        qor_pp_module_interface(QOR_APPLICATION) void StopWorkflow();
 
         template< class TWorkflow >
 		int RunWorkflow()

@@ -39,7 +39,7 @@ namespace qor{ namespace io{ namespace components{
 
             if(!CreateInstance())
             {
-                SetComplete(EXIT_FAILURE);
+                Workflow::SetComplete(EXIT_FAILURE);
             }
             else
             {
@@ -51,12 +51,18 @@ namespace qor{ namespace io{ namespace components{
         {
             qor_pp_ofcontext;
 
+            if(m_acceptCancel.is_cancellation_requested())
+            {
+                Workflow::SetComplete(EXIT_SUCCESS);
+                return;
+            }
+
             //Drive the async connect seam on the current instance; the token
             //makes Stop() able to break the pending connect.
             int status = sync_wait(m_ioSession->Connect(m_pipe, m_acceptCancel.token()));
             if(m_acceptCancel.is_cancellation_requested())
             {
-                SetComplete(EXIT_SUCCESS);
+                Workflow::SetComplete(EXIT_SUCCESS);
                 return;
             }
             if(status != 0)
@@ -65,7 +71,7 @@ namespace qor{ namespace io{ namespace components{
                 m_pipe.Dispose();
                 if(!CreateInstance())
                 {
-                    SetComplete(EXIT_FAILURE);
+                    Workflow::SetComplete(EXIT_FAILURE);
                 }
                 return;//re-enter accept with a fresh instance
             }
@@ -77,20 +83,41 @@ namespace qor{ namespace io{ namespace components{
             m_pipe.Dispose();
             if(!CreateInstance())
             {
-                SetComplete(EXIT_FAILURE);
+                Workflow::SetComplete(EXIT_FAILURE);
                 return;
             }
 
             log::debug("Accepted pipe connection, creating next instance.");
+            {
+                std::lock_guard<std::mutex> lock(m_sessionsMutex);
+                ++m_activeSessions;
+            }
             m_threadPool->PostTask(
-                [clientPipe, protocol]()
+                [this, clientPipe, protocol]()
                 {
-                    PipeServer::ServeClient(clientPipe, protocol);
+                    ServeClient(clientPipe, protocol);
                 }
             );
         };
 
         SetInitialState(create);
+    }
+
+    //Run the accept workflow, then drain active client sessions before
+    //returning. The accept loop exits via a cancellation that throws out of
+    //the pending Connect, so the drain cannot live in a state Leave (the
+    //exception path skips it). A session may still be writing its response or
+    //awaiting the next read on an async Context that Role::Shutdown is about
+    //to dispose; disposing a Context stops its IOCP event loop and abandons
+    //pending completions, hanging the session task in ThreadPool::Wait. The
+    //session tasks finish when their clients disconnect, and this runs on the
+    //workflow thread while the Contexts are still alive.
+    int PipeServer::Run()
+    {
+        int result = Workflow::Run();
+        std::unique_lock<std::mutex> lock(m_sessionsMutex);
+        m_sessionsDone.wait(lock, [this]{ return m_activeSessions == 0; });
+        return result;
     }
 
     bool PipeServer::CreateInstance()
@@ -112,6 +139,15 @@ namespace qor{ namespace io{ namespace components{
     void PipeServer::Stop()
     {
         m_acceptCancel.request_cancellation();
+    }
+
+    void PipeServer::SetComplete()
+    {
+        if(!m_acceptCancel.is_cancellation_requested())
+        {
+            m_acceptCancel.request_cancellation();
+        }
+        Workflow::SetComplete();
     }
 
     //Serve a client on a pool thread. The only state is the client pipe and
@@ -140,6 +176,13 @@ namespace qor{ namespace io{ namespace components{
 
         //Run a client session workflow
         [[maybe_unused]] int notionalClientResult = new_ref<PipeSession>(clientPipe, protocol)->Run();
+
+        //Session finished: release the drain gate in the accept state.
+        {
+            std::lock_guard<std::mutex> lock(m_sessionsMutex);
+            --m_activeSessions;
+        }
+        m_sessionsDone.notify_all();
     }
 
 }}}//qor::io::components

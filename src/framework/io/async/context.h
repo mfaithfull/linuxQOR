@@ -61,7 +61,10 @@ namespace qor { namespace io{ namespace async{
             if(m_processor.IsNotNull())
             {
                 m_processor->Stop();
-                m_processorResult.get();
+                if(m_processorResult.valid())
+                {
+                    m_processorResult.get();
+                }
             }
         }
 

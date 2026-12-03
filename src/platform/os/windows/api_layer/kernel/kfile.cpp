@@ -61,7 +61,7 @@ namespace qor { namespace win { namespace api {
             pFunc, lpFileName, dwDesiredAccess, dwShareMode, lpSecurityAttributes, dwCreationDisposition, dwFlagsAndAttributes, hTemplateFile);
         return h;
     }
-    
+
     HANDLE Kernel32::CreateFileTransacted( LPCTSTR lpFileName, DWORD dwDesiredAccess, DWORD dwShareMode, ::LPSECURITY_ATTRIBUTES lpSecurityAttributes, DWORD dwCreationDisposition, DWORD dwFlagsAndAttributes, HANDLE hTemplateFile, HANDLE hTransaction, PUSHORT pusMiniVersion, void* pExtendedParameter )
     {
         qor_pp_fcontext;
@@ -71,7 +71,7 @@ namespace qor { namespace win { namespace api {
             pFunc, lpFileName, dwDesiredAccess, dwShareMode, lpSecurityAttributes, dwCreationDisposition, dwFlagsAndAttributes, hTemplateFile, hTransaction, pusMiniVersion, pExtendedParameter);
         return h;
     }
-    
+
     BOOL Kernel32::FlushFileBuffers( HANDLE hFile )
     {
         qor_pp_fcontext;
@@ -80,7 +80,7 @@ namespace qor { namespace win { namespace api {
         CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call< BOOL, HANDLE >(pFunc, hFile);
         return bResult;
     }
-    
+
     BOOL Kernel32::GetFileBandwidthReservation( HANDLE hFile, LPDWORD lpPeriodMilliseconds, LPDWORD lpBytesPerPeriod, LPBOOL pDiscardable, LPDWORD lpTransferSize, LPDWORD lpNumOutstandingRequests )
     {
         qor_pp_fcontext;
@@ -90,7 +90,7 @@ namespace qor { namespace win { namespace api {
             pFunc, hFile, lpPeriodMilliseconds, lpBytesPerPeriod, pDiscardable, lpTransferSize, lpNumOutstandingRequests);
         return bResult;
     }
-        
+
     BOOL Kernel32::GetFileInformationByHandle( HANDLE hFile, ::LPBY_HANDLE_FILE_INFORMATION lpFileInformation )
     {
         qor_pp_fcontext;
@@ -100,7 +100,7 @@ namespace qor { namespace win { namespace api {
             pFunc, hFile, lpFileInformation);
         return bResult;
     }
-    
+
     BOOL Kernel32::GetFileInformationByHandleEx( HANDLE hFile, ::FILE_INFO_BY_HANDLE_CLASS FileInformationClass, LPVOID lpFileInformation, DWORD dwBufferSize )
     {
         qor_pp_fcontext;
@@ -135,7 +135,7 @@ namespace qor { namespace win { namespace api {
     {
         qor_pp_fcontext;
         Win32ErrorHandler _;
-        qor_pp_useswinapi(kernel32, GetFileType);     
+        qor_pp_useswinapi(kernel32, GetFileType);
         unsigned long result = Library::Call<DWORD, HANDLE>(pFunc, hFile);
         if(result == FILE_TYPE_UNKNOWN)
         {
@@ -201,21 +201,23 @@ namespace qor { namespace win { namespace api {
     BOOL Kernel32::ReadFile( HANDLE hFile, void* lpBuffer, DWORD nNumberOfBytesToRead, LPDWORD lpNumberOfBytesRead, ::LPOVERLAPPED lpOverlapped )
     {
         qor_pp_fcontext;
-        Win32ErrorHandler _;
+        //Win32ErrorHandler _;
         qor_pp_useswinapi(kernel32, ReadFile);
-        CheckReturn< BOOL, PipeTolerantBoolCheck >::TType bResult = Library::Call< BOOL, HANDLE, void*, DWORD, LPDWORD, ::LPOVERLAPPED>(
+        //CheckReturn< BOOL, PipeTolerantBoolCheck >::TType bResult =
+        return Library::Call< BOOL, HANDLE, void*, DWORD, LPDWORD, ::LPOVERLAPPED>(
             pFunc, hFile, lpBuffer, nNumberOfBytesToRead, lpNumberOfBytesRead, lpOverlapped);
-        return bResult;
+        //return bResult;
     }
 
     BOOL Kernel32::ReadFileEx( HANDLE hFile, void* lpBuffer, DWORD nNumberOfBytesToRead, ::LPOVERLAPPED lpOverlapped, ::LPOVERLAPPED_COMPLETION_ROUTINE lpCompletionRoutine )
     {
         qor_pp_fcontext;
-        Win32ErrorHandler _;
+        //Win32ErrorHandler _;
         qor_pp_useswinapi(kernel32, ReadFileEx);
-        CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call< BOOL, HANDLE, void*, DWORD, ::LPOVERLAPPED, ::LPOVERLAPPED_COMPLETION_ROUTINE>(
+        //CheckReturn< BOOL, BoolCheck >::TType bResult =
+        return Library::Call< BOOL, HANDLE, void*, DWORD, ::LPOVERLAPPED, ::LPOVERLAPPED_COMPLETION_ROUTINE>(
             pFunc, hFile, lpBuffer, nNumberOfBytesToRead, lpOverlapped, lpCompletionRoutine);
-        return bResult;
+        //return bResult;
     }
 
     BOOL Kernel32::ReadFileScatter( HANDLE hFile, ::FILE_SEGMENT_ELEMENT aSegmentArray[], DWORD nNumberOfBytesToRead, LPDWORD lpReserved, ::LPOVERLAPPED lpOverlapped )
