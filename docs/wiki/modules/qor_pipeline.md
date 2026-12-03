@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_pipeline"
 Target: qor_pipeline
 Status: current
-LastVerified: 2026-11-30
+LastVerified: 2026-12-03
 Claims: 15
 Summary: "Sink/Source data pipeline whose Pipeline is itself a Filter; widest gate-token surface in the tree, InlineFilter keep-alive and streaming hooks, and an Element copy path that reads an uninitialised pointer."
 Anchors:
@@ -30,6 +30,7 @@ Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:65e93f974915d54547becd3c9eb539a71f9a9b64, verified: 2026-11-28 }
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:eb1d9fe833ddd44ca1362cfe5b17254077903f2f, verified: 2026-11-30 }
   - { kind: in-tree, path: src/framework/data/pipeline/inlinefilter.h, symbol: InlineFilter::HasPendingOutput, verified: 2026-11-30 }
+  - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:681ed64aa397aad7a460c8a046079d66fc3bbb47, verified: 2026-12-03 }
 Sources:
   - hook-b9c723de0c-qor_pipeline
   - hook-5fbd42562c-qor_pipeline
@@ -38,6 +39,7 @@ Sources:
   - hook-e16928a6d2-qor_pipeline
   - hook-65e93f9749-qor_pipeline
   - hook-eb1d9fe833-qor_pipeline
+  - hook-681ed64aa3-qor_pipeline
 Judges:
   - cmake --build cmakebuild --target qor_pipeline --parallel 8
 ---

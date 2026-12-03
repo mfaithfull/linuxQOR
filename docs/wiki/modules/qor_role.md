@@ -4,12 +4,13 @@ PageType: module
 Title: "qor_role"
 Target: qor_role
 Status: current
-LastVerified: 2026-11-19
+LastVerified: 2026-12-03
 Claims: 10
 Summary: "Role and Feature container - the base every application derives from; the copy constructor and assignment both re-point features to the Role that took them last, since commits 131e9d6d4b and a86452b4."
 Sources:
   - hook-a86452b417-qor_role
   - hook-131e9d6d4b-qor_role
+  - hook-2ef69f0e2b-qor_role
 Anchors:
   - { kind: in-tree, path: src/framework/app/role, symbol: qor_role, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/app/role/CMakeLists.txt, symbol: qor_role, verified: 2026-11-19 }
@@ -23,6 +24,7 @@ Anchors:
   - { kind: in-tree, path: src/framework/app/role/role.cpp, anchor: commit:131e9d6d4b46cee03285e06a3560874e27913446, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/app/role/ifeature.h, anchor: commit:131e9d6d4b46cee03285e06a3560874e27913446, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/app/role/purpose.md, symbol: ConsoleAppRole, verified: 2026-11-19 }
+  - { kind: in-tree, path: src/framework/app/role/CMakeLists.txt, anchor: commit:2ef69f0e2ba82ec8f23fa0d6cdec73d8d2a93d2b, verified: 2026-12-03 }
 Judges:
   - cmake --build cmakebuild --target qor_role --parallel 8
 ---

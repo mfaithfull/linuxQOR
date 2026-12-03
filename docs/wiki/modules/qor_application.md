@@ -4,11 +4,12 @@ PageType: module
 Title: "qor_application"
 Target: qor_application
 Status: current
-LastVerified: 2026-11-19
+LastVerified: 2026-12-03
 Claims: 10
 Summary: "Application object built from Roles, Features, Options and Workflows; the widest dependant in the app layer."
 Sources:
   - hook-25c080074a-qor_application
+  - hook-2ef69f0e2b-qor_application
 Anchors:
   - { kind: in-tree, path: src/framework/app/application, symbol: qor_application, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/app/application/CMakeLists.txt, symbol: qor_application, verified: 2026-11-19 }
@@ -20,6 +21,7 @@ Anchors:
   - { kind: in-tree, path: src/framework/app/application/irunable.h, symbol: make_runable, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/app/application/irunable.h, anchor: commit:25c080074a4fc59cb06100c76fb8be5255907953, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/app/application/purpose.md, symbol: AppBuilder, verified: 2026-11-19 }
+  - { kind: in-tree, path: src/framework/app/application/CMakeLists.txt, anchor: commit:2ef69f0e2ba82ec8f23fa0d6cdec73d8d2a93d2b, verified: 2026-12-03 }
 Judges:
   - cmake --build cmakebuild --target qor_application --parallel 8
 ---

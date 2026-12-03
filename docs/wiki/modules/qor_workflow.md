@@ -4,12 +4,13 @@ PageType: module
 Title: "qor_workflow"
 Target: qor_workflow
 Status: current
-LastVerified: 2026-11-26
+LastVerified: 2026-12-03
 Claims: 10
 Summary: "Two state-machine engines in one target; the widest link line in the app layer, and it trades headers with qor_application over no link edge."
 Sources:
   - hook-cbffd54d10-qor_workflow
   - hook-f80b0c56a2-qor_workflow
+  - hook-2ef69f0e2b-qor_workflow
 Anchors:
   - { kind: in-tree, path: src/framework/app/workflow, symbol: qor_workflow, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/app/workflow/CMakeLists.txt, symbol: qor_workflow, verified: 2026-11-18 }
@@ -20,6 +21,7 @@ Anchors:
   - { kind: in-tree, path: src/framework/app/workflow/purpose.md, symbol: proivde, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/app/workflow/workflow.cpp, symbol: m_result, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/app/workflow/iworkflow.h, anchor: commit:cbffd54d10152cc94089b76550cb691b5414c725, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/framework/app/workflow/CMakeLists.txt, anchor: commit:2ef69f0e2ba82ec8f23fa0d6cdec73d8d2a93d2b, verified: 2026-12-03 }
 Judges:
   - cmake --build cmakebuild --target qor_workflow --parallel 8
 ---
@@ -75,8 +77,9 @@ A reusable state-machine outline "which can be modified by extension only"
   `Run()` ends with `return m_result;` and the copy constructor is
   `Workflow(const Workflow& src) : Workflow() { *this = src; }` (`workflow.cpp`), so the omission
   once reached copies too - the shape the `Role` copy on the [[qor_role]] page still has.
-- An unextended `Workflow` is legal and does almost nothing. `Workflow` overrides both pure virtuals of
-  `IWorkflow` (`workflow.h`), so it is instantiable despite the "extension only" purpose, and
+- An unextended `Workflow` is legal and does almost nothing. `Workflow` overrides all three pure
+   virtuals of `IWorkflow` - `Run`, `IsComplete` and the `SetComplete` added at `commit:2ef69f0e`
+   (`workflow.h`) - so it is instantiable despite the "extension only" purpose, and
   `Workflow::Enter() { m_complete = true; }` (`workflow.cpp`) combined with
   `while(!IsComplete()) { CurrentState()->Enter(); }` (`workflow.cpp`) means a bare workflow runs
   `Enter` once, drains the stack and returns `m_result` - 0.

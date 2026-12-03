@@ -4,8 +4,8 @@ PageType: module
 Title: "qor_filesystem"
 Target: qor_filesystem
 Status: current
-LastVerified: 2026-11-29
-Claims: 10
+LastVerified: 2026-12-03
+Claims: 11
 Summary: "std::filesystem facade over an injected platform pimpl; its path properties are process-wide statics that a Windows build fills with POSIX defaults."
 Anchors:
   - { kind: in-tree, path: src/framework/io/filesystem, symbol: qor_filesystem, verified: 2026-11-17 }
@@ -15,8 +15,10 @@ Anchors:
   - { kind: in-tree, path: src/framework/io/filesystem/path.h, symbol: Path, verified: 2026-11-17 }
   - { kind: in-tree, path: test/platform/test_filesystem.cpp, symbol: canGetRootFolder, verified: 2026-11-17 }
   - { kind: in-tree, path: src/framework/io/filesystem/CMakeLists.txt, anchor: commit:35e2dfe157ca7cd53ca42789b334254d4b5bdaeb, verified: 2026-11-29 }
+  - { kind: in-tree, path: src/framework/io/filesystem/CMakeLists.txt, anchor: commit:681ed64aa397aad7a460c8a046079d66fc3bbb47, verified: 2026-12-03 }
 Sources:
   - hook-35e2dfe157-qor_filesystem
+  - hook-681ed64aa3-qor_filesystem
 Judges:
   - cmake --build cmakebuild --target qor_filesystem --parallel 8
 ---
@@ -51,8 +53,8 @@ stat.cpp file/file.cpp file/filereader.cpp file/filewriter.cpp pipe/pipe.cpp` - 
 - The façade is thin over the standard library on both ends: `Path` wraps
   `std::filesystem::path m_path` with conversion operators in both directions
   (`path.h:50-51`, `:63`), and `Index` wraps `std::filesystem::directory_entry m_dirent`
-  (`fileindex.h:48`) - `fileindex.cpp` is fifteen straight `std::filesystem::` calls
-  (`:74` `is_block_file` through `:114` `file_size`).
+   (`fileindex.h:48`) - `fileindex.cpp` is fifteen straight `std::filesystem::` calls
+   (`:75` `is_block_file` through `:115` `file_size`).
 - `Root` shares names with two of its own member types, C++-classically: `class Path Path() const;`,
   `class Folder Folder() const;`, `class Path m_path;` (`root.h:24-30`) - the `class` keyword is what
   elides the member-function name that would otherwise hide the type. The tests exercise it bare:
@@ -64,7 +66,12 @@ stat.cpp file/file.cpp file/filereader.cpp file/filewriter.cpp pipe/pipe.cpp` - 
   `warning("coersing ... looses data on this platform")` in an
   `if constexpr(sizeof(...) > sizeof(...))` guard - the `short` overload at
   `:234`, the `int` one at `:254`, through the `double` check at `:328` - so on a
-  platform where the widths match the warning call is not emitted at all.
+   platform where the widths match the warning call is not emitted at all.
+- The pipe façade in this target changed shape at `commit:681ed64a`: `Pipe::Open` now takes a
+   `filesystem::PipeIndex` plus `openFor`/`withFlags` (and `pipe.h` declares `cClientOpen`), a new
+   `Pipe(string_t, int, int)` constructor was added, and the base `Pipe::Connect`/`Pipe::Disconnect`
+   answer `serious("Empty base implementation.")` and return false
+   (`src/framework/io/filesystem/pipe/pipe.cpp`).
 
 ## Failure modes
 

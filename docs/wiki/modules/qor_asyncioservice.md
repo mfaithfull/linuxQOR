@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_asyncioservice"
 Target: qor_asyncioservice
 Status: current
-LastVerified: 2026-11-29
+LastVerified: 2026-12-03
 Claims: 10
 Summary: "Async IO service, the portable half of an IOCP/io_uring split; its exported ImplementsAsyncIOService() has no definition, and Service never initialises its context count."
 Anchors:
@@ -17,9 +17,11 @@ Anchors:
   - { kind: in-tree, path: src/framework/io/async/eventprocessor.h, symbol: Run, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/io/async/CMakeLists.txt, anchor: commit:35e2dfe157ca7cd53ca42789b334254d4b5bdaeb, verified: 2026-11-29 }
   - { kind: in-tree, path: src/framework/io/async/interface.h, symbol: Accept, verified: 2026-11-29 }
+  - { kind: in-tree, path: src/framework/io/async/CMakeLists.txt, anchor: commit:681ed64aa397aad7a460c8a046079d66fc3bbb47, verified: 2026-12-03 }
 Sources:
   - hook-f189974cf6-qor_asyncioservice
   - hook-35e2dfe157-qor_asyncioservice
+  - hook-681ed64aa3-qor_asyncioservice
 Judges:
   - cmake --build cmakebuild --target qor_asyncioservice --parallel 8
 ---
@@ -71,15 +73,19 @@ copied token for token by `docs/agent/repo_map.md:58` and placed at layer 8 of i
    (`context.h:80-82`), `Session::Accept` locks then forwards it (`context.h:146-149`), and the base
    `Initiator::Accept` declares the token (`initiator.h:34`) with an empty-base stub
    (`initiator.cpp:33`) - the token the server's accept loop passes to break a blocked accept.
+- `Connect` is the parallel seam added at `commit:681ed64a`: a pure virtual on `Interface`
+   (`interface.h`), `Context::Connect` and a locking `Session::Connect` forward to the initiator
+   (`context.h`), and the base `Initiator::Connect` is an empty-base stub (`initiator.cpp`) like its
+   siblings - the seam the pipe server's accept state drives to break a pending connect.
 
 ## Failure modes
 
 - `ImplementsAsyncIOService()` is declared and exported and never exists. It has exactly 1 hit across
   `src`, `test` and `examples` - the declaration at `service.h:23` - no definition in this target, no
   definition in the two OS siblings, and no caller anywhere. The predicate the design wanted ("does
-  this platform actually implement async IO?") is answered instead at the far end of the pipeline:
-  nine `fatal(Error_empty_base_called)` calls, eight in the `Initiator` verbs
-  (`initiator.cpp:18-72`) and one in `EventProcessor::Run` (`eventprocessor.h:33`).
+   this platform actually implement async IO?") is answered instead at the far end of the pipeline:
+   ten `fatal(Error_empty_base_called)` calls, nine in the `Initiator` verbs
+   (`initiator.cpp:22-78`) and one in `EventProcessor::Run` (`eventprocessor.h:34`).
 - `m_contextCount` is never initialised. `Service::Service()` sets `m_contextArray` and
   `m_contextIndex` but not the `unsigned m_contextCount;` that has no default initialiser
   (`service.cpp:15-19`, `service.h:47`), and both readers run without a `Setup()` guard:
