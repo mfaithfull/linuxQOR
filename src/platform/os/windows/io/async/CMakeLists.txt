@@ -21,7 +21,8 @@ operations/socketsendimpl.cpp
 operations/socketsendtoimpl.cpp
 operations/timedscheduleoperation.cpp
 operations/writeoperationimpl.cpp
-operations/readoperationimpl.cpp)
+operations/readoperationimpl.cpp
+operations/pipeconnectimpl.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")

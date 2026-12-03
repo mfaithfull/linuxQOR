@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/io/filesystem/pipe.md
 
 #ifndef QOR_PP_H_WINDOWS_FILESYSTEM_PIPE
 #define QOR_PP_H_WINDOWS_FILESYSTEM_PIPE
@@ -8,12 +9,12 @@
 #include "src/framework/io/filesystem/fileindex.h"
 #include "src/framework/io/filesystem/path.h"
 #include "src/platform/os/windows/common/structures.h"
+#include "src/platform/os/windows/common/constants.h"
 
-//Declaration must match the one in src/system/filesystem/pipe/ipipe.h
 namespace qor{ bool qor_pp_module_interface(QOR_WINDOWSFILESYSTEM) ImplementsPipe(); }
 
 //All types on this interface must be portable
-namespace qor{ namespace io { namespace win{    
+namespace qor{ namespace io { namespace win{
 
     class qor_pp_module_interface(QOR_WINDOWSFILESYSTEM) Pipe : public io::Pipe
     {
@@ -30,6 +31,7 @@ namespace qor{ namespace io { namespace win{
 
 		enum class Flags : unsigned long
 		{
+			Client =		0x00000010,
 			Firstinstance = 0x00080000,
 			WriteThrough  = 0x80000000,
 			Overlapped =  	0x40000000,
@@ -62,10 +64,11 @@ namespace qor{ namespace io { namespace win{
 
         Pipe();
         Pipe(const Pipe& src);
-        Pipe(const string_t& name, int openFor, int withFlags);
+        Pipe(const string_t& name, int openFor, int withFlags, unsigned long outBufferSize = 65536, unsigned long inBufferSize = 65536, unsigned long maxInstances = platform::win::PIPE_UNLIMITED_INSTANCES);
         Pipe(const Descriptor& iod);
         virtual ~Pipe();
 
+		bool Connect();
 		bool Disconnect();
 		bool GetClientComputerName(string_t& clientComputerName);
 		bool GetClientProcessId(unsigned long& clientProcessId);
@@ -87,7 +90,7 @@ namespace qor{ namespace io { namespace win{
 
     private:
 
-		unsigned long GetAccess(int openFor);
+		unsigned long GetAccess(int openFor, int withFlags);
 		unsigned long GetPipeMode(int withFlags);
 
 		string_t m_name;

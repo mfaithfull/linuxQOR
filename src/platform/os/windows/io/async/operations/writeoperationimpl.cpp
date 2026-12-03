@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/io/async/operations/writeoperationimpl.md
 
 #include "src/configuration/configuration.h"
 #include "writeop.h"
@@ -20,23 +21,21 @@ namespace qor { namespace io { namespace async { namespace win {
             numberOfBytesToWrite,
             &numberOfBytesWritten,
             operation.get_overlapped());
-        DWORD errorCode = ok ? ERROR_SUCCESS : qor::win::api::Kernel32::GetLastError();
-		if (errorCode != ERROR_IO_PENDING)
+        const DWORD lastError = qor::win::api::Kernel32::GetLastError();
+		if (!ok && lastError != ERROR_IO_PENDING)
 		{
-            // Completed synchronously.
-            //
-            // We are assuming that the file-handle has been set to the
-            // mode where synchronous completions do not post a completion
-            // event to the I/O completion port and thus can return without
-            // suspending here.
+            // Failed synchronously, so no completion packet is posted and
+            // the awaiting coroutine can be resumed without suspending.
 
-            operation.m_errorCode = errorCode;
-            operation.m_numberOfBytesTransferred = numberOfBytesWritten;
+            operation.m_errorCode = lastError;
+            operation.m_numberOfBytesTransferred = 0;
 
             return false;
 		}
 
-		// Operation will complete asynchronously.
+		// A handle associated with an I/O completion port posts a completion
+		// packet even when WriteFile returns TRUE, so always wait for the
+		// packet rather than resuming here.
 		return true;
 	}
 

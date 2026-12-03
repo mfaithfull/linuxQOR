@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/common/constants.md
 
 #ifndef QOR_PP_H_OS_WINDOWS_COMMON_CONSTANTS
 #define QOR_PP_H_OS_WINDOWS_COMMON_CONSTANTS
@@ -291,20 +292,20 @@ namespace qor{ namespace platform { namespace win {
 		WPBORDER = 39,
 	};
 
-	enum CAPTIONSTATES 
+	enum CAPTIONSTATES
 	{
 		CSActive = 1,
 		CSInactive = 2,
 		CSDisabled = 3,
 	};
-	
-	enum FRAMESTATES 
+
+	enum FRAMESTATES
 	{
 		FSActive = 1,
 		FSInactive = 2,
 	};
 
-	enum FRAMELEFTSTATES 
+	enum FRAMELEFTSTATES
 	{
 		FRLActive = 1,
 		FRLInactive = 2,
@@ -326,16 +327,16 @@ namespace qor{ namespace platform { namespace win {
 	constexpr long long	HTMaxButton		= 9;	//In a Maximize button.
 	constexpr long long	HTZoom			= 9;
 	constexpr long long	HTLeft			= 10;	//In the left border of a resizable window (the user can click the mouse to resize the window horizontally).
-	constexpr long long	HTRight			= 11;	//In the right border of a resizable window (the user can click the mouse to resize the window horizontally).	
+	constexpr long long	HTRight			= 11;	//In the right border of a resizable window (the user can click the mouse to resize the window horizontally).
 	constexpr long long	HTTop			= 12;	//In the upper-horizontal border of a window.
 	constexpr long long	HTTopLeft		= 13;	//In the upper-left corner of a window border.
-	constexpr long long	HTTopRight		= 14;	//In the upper-right corner of a window border.	
+	constexpr long long	HTTopRight		= 14;	//In the upper-right corner of a window border.
 	constexpr long long	HTBottom		= 15;	//In the lower-horizontal border of a resizable window (the user can click the mouse to resize the window vertically).
 	constexpr long long	HTBottomLeft	= 16;	//In the lower-left corner of a border of a resizable window (the user can click the mouse to resize the window diagonally).
 	constexpr long long	HTBottomRight	= 17;	//In the lower-right corner of a border of a resizable window (the user can click the mouse to resize the window diagonally).
 	constexpr long long	HTBorder		= 18;	//In the border of a window that does not have a sizing border.
-	constexpr long long	HTClose			= 20;	//In a Close button.	
-	constexpr long long	HTHelp			= 21;	//In a Help button.	
+	constexpr long long	HTClose			= 20;	//In a Close button.
+	constexpr long long	HTHelp			= 21;	//In a Help button.
 
  	//DrawText() Format Flags
 
@@ -425,6 +426,7 @@ namespace qor{ namespace platform { namespace win {
 	constexpr unsigned long FILESHAREREAD                 = 0x00000001;
 	constexpr unsigned long FILESHAREWRITE                = 0x00000002;
 
+	constexpr unsigned long PIPE_UNLIMITED_INSTANCES    = 255;
 }}}//qor::platform::win
 
 #endif//QOR_PP_H_OS_WINDOWS_COMMON_CONSTANTS

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/api_layer/kernel/kfile.md
 
 #include "src/configuration/configuration.h"
 #include "src/qor/module/module.h"
@@ -202,7 +203,7 @@ namespace qor { namespace win { namespace api {
         qor_pp_fcontext;
         Win32ErrorHandler _;
         qor_pp_useswinapi(kernel32, ReadFile);
-        CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call< BOOL, HANDLE, void*, DWORD, LPDWORD, ::LPOVERLAPPED>(
+        CheckReturn< BOOL, PipeTolerantBoolCheck >::TType bResult = Library::Call< BOOL, HANDLE, void*, DWORD, LPDWORD, ::LPOVERLAPPED>(
             pFunc, hFile, lpBuffer, nNumberOfBytesToRead, lpNumberOfBytesRead, lpOverlapped);
         return bResult;
     }
@@ -349,7 +350,7 @@ namespace qor { namespace win { namespace api {
         qor_pp_fcontext;
         Win32ErrorHandler _;
         qor_pp_useswinapi(kernel32, WriteFile);
-        CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call<BOOL, HANDLE, LPCVOID, DWORD, LPDWORD, ::LPOVERLAPPED>(
+        CheckReturn< BOOL, PipeTolerantBoolCheck >::TType bResult = Library::Call<BOOL, HANDLE, LPCVOID, DWORD, LPDWORD, ::LPOVERLAPPED>(
             pFunc, hFile, lpBuffer, nNumberOfBytesToWrite, lpNumberOfBytesWritten, lpOverlapped);
         return bResult;
     }

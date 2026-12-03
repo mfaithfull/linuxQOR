@@ -18,6 +18,7 @@
 #include "operations/sendop.h"
 #include "operations/readop.h"
 #include "operations/writeop.h"
+#include "operations/pipeconnectop.h"
 #include "src/framework/io/network/socket.h"
 
 namespace qor { namespace io { namespace async { namespace win {
@@ -91,6 +92,16 @@ namespace qor { namespace io { namespace async { namespace win {
         inline virtual qor::io::async::IOTask Accept(io::Descriptor * ioDescriptor, const io::network::Address & Address, io::network::Socket * new_socket, CancellationToken&& ct) override
         {
             int status = co_await SocketAcceptOperationCancellable(ioDescriptor, new_socket, std::forward<CancellationToken>(ct));
+
+            co_return qor::io::async::Result{
+                .status_code = status,
+                .ioObject = ioDescriptor
+            };
+        }
+
+        inline virtual qor::io::async::IOTask Connect(io::Descriptor* ioDescriptor, CancellationToken&& ct) override
+        {
+            int status = co_await PipeConnectOperationCancellable(ioDescriptor, std::forward<CancellationToken>(ct));
 
             co_return qor::io::async::Result{
                 .status_code = status,

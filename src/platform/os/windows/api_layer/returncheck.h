@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/api_layer/returncheck.md
 
 #ifndef QOR_PP_H_SRC_PLATFORM_OS_WINDOWS_API_LAYER_RETURNCHECK
 #define QOR_PP_H_SRC_PLATFORM_OS_WINDOWS_API_LAYER_RETURNCHECK
@@ -103,6 +104,73 @@ namespace qor { namespace win { namespace api {
 
 
 		virtual void DefaultInit(BOOL& value)
+		{
+			value = 0;
+		}
+	};
+
+
+	//ReadFile/WriteFile return FALSE with ERROR_BROKEN_PIPE, ERROR_NO_DATA or
+	//ERROR_PIPE_NOT_CONNECTED when a pipe peer has gone away or the server end
+	//has been disconnected, which is the end-of-stream condition for pipes, not
+	//a failure. Plain BoolCheck would raise on it. Regular file handles never
+	//return these codes, so relaxing only for them leaves file I/O unchanged.
+	class PipeTolerantBoolCheck : public AutoErrorCheck< BOOL >
+	{
+	public:
+
+		virtual bool Test(BOOL& value) override
+		{
+			if(value) return true;
+			unsigned long error = ::GetLastError();
+			return error == ERROR_BROKEN_PIPE || error == ERROR_NO_DATA
+				|| error == ERROR_PIPE_NOT_CONNECTED;
+		}
+
+		virtual void DefaultInit(BOOL& value) override
+		{
+			value = 0;
+		}
+	};
+
+
+	//ConnectNamedPipe returns FALSE with ERROR_PIPE_CONNECTED when a client has
+	//already connected to the instance, and FALSE with ERROR_IO_PENDING when the
+	//overlapped connect is pending on a completion-port handle; both are normal
+	//async outcomes, not failures, so the plain BoolCheck would raise on them.
+	//This check accepts both.
+	class ConnectNamedPipeCheck : public AutoErrorCheck< BOOL >
+	{
+	public:
+
+		virtual bool Test(BOOL& value) override
+		{
+			if(value) return true;
+			unsigned long error = ::GetLastError();
+			return error == ERROR_PIPE_CONNECTED || error == ERROR_IO_PENDING;
+		}
+
+		virtual void DefaultInit(BOOL& value) override
+		{
+			value = 0;
+		}
+	};
+
+
+	//DisconnectNamedPipe returns FALSE with ERROR_PIPE_NOT_CONNECTED when the
+	//client has already gone away, which is a normal end-of-session outcome for
+	//a pipe, not a failure. Plain BoolCheck would raise on it.
+	class DisconnectNamedPipeCheck : public AutoErrorCheck< BOOL >
+	{
+	public:
+
+		virtual bool Test(BOOL& value) override
+		{
+			if(value) return true;
+			return ::GetLastError() == ERROR_PIPE_NOT_CONNECTED;
+		}
+
+		virtual void DefaultInit(BOOL& value) override
 		{
 			value = 0;
 		}

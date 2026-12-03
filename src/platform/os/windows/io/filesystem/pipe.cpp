@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/io/filesystem/pipe.md
 
 #include "src/configuration/configuration.h"
 
@@ -25,7 +26,7 @@ namespace qor{ namespace io { namespace win{
     {
         //Kernel32::CreatePipe(&m_readHandle, &m_writeHandle, nullptr, 0);
     }
-    
+
     Pipe::Pipe(const io::Descriptor& iod)
     {
         m_handle = iod.m_handle;
@@ -36,20 +37,85 @@ namespace qor{ namespace io { namespace win{
         m_handle = src.m_handle;
     }
 
-    unsigned long Pipe::GetAccess(int openFor)
+    unsigned long Pipe::GetAccess(int openFor, int withFlags)
     {
-        return static_cast<unsigned long>(Pipe::Access::Inbound) | static_cast<unsigned long>(Pipe::Access::Outbound);
+        unsigned long access = 0;
+        switch(openFor)
+        {
+            case ReadOnly:
+                access = PIPE_ACCESS_INBOUND;
+                break;
+            case WriteOnly:
+                access = PIPE_ACCESS_OUTBOUND;
+                break;
+            default:
+                access = PIPE_ACCESS_DUPLEX;
+                break;
+        }
+        if(((static_cast<unsigned long>(WithFlags::NonBlock) & static_cast<unsigned long>(withFlags)) != 0) || ((static_cast<unsigned long>(Pipe::Flags::Overlapped) & static_cast<unsigned long>(withFlags)) != 0))
+        {
+            access |= static_cast<unsigned long>(Pipe::Flags::Overlapped);
+        }
+        if((static_cast<unsigned long>(Pipe::Flags::WriteThrough) & static_cast<unsigned long>(withFlags)) != 0)
+        {
+            access |= static_cast<unsigned long>(Pipe::Flags::WriteThrough);
+        }
+        if((static_cast<unsigned long>(Pipe::Flags::Firstinstance) & static_cast<unsigned long>(withFlags)) != 0)
+        {
+            access |= static_cast<unsigned long>(Pipe::Flags::Firstinstance);
+        }
+        return access;
     }
 
     unsigned long Pipe::GetPipeMode(int withFlags)
     {
-        return static_cast<unsigned long>(Pipe::ClientMode::AcceptRemoteClients) | static_cast<unsigned long>(Pipe::Flags::WriteThrough);
+        return static_cast<unsigned long>(withFlags) & 0x0000000FUL;
     }
 
-    Pipe::Pipe(const string_t& name, int openFor, int withFlags) : io::Pipe()
+    Pipe::Pipe(const string_t& name, int openFor, int withFlags, unsigned long outBufferSize, unsigned long inBufferSize, unsigned long maxInstances) : io::Pipe()
     {
-        string_t pipeName = _TXT("\\\\.\\pipe\\") + name;
-        m_handle = Kernel32::CreateNamedPipe(name.data(), GetAccess(openFor), GetPipeMode(withFlags), PIPE_UNLIMITED_INSTANCES , 4, 4, 50, nullptr);
+        m_name = name;
+        if((static_cast<unsigned long>(Pipe::Flags::Client) & static_cast<unsigned long>(withFlags)) != 0)
+        {
+            unsigned long desiredAccess = 0;
+            switch(openFor)
+            {
+                case ReadOnly:
+                    desiredAccess = GENERIC_READ;
+                    break;
+                case WriteOnly:
+                    desiredAccess = GENERIC_WRITE;
+                    break;
+                default:
+                    desiredAccess = GENERIC_READ | GENERIC_WRITE;
+                    break;
+            }
+            unsigned long flagsAndAttributes = 0;
+            if(((static_cast<unsigned long>(WithFlags::NonBlock) & static_cast<unsigned long>(withFlags)) != 0) || ((static_cast<unsigned long>(Pipe::Flags::Overlapped) & static_cast<unsigned long>(withFlags)) != 0))
+            {
+                flagsAndAttributes = static_cast<unsigned long>(Pipe::Flags::Overlapped);
+            }
+            m_handle = INVALID_HANDLE_VALUE;
+            for(unsigned long attempt = 0; attempt < 3; ++attempt)
+            {
+                if(Kernel32::WaitNamedPipe(name.data(), 500))
+                {
+                    m_handle = Kernel32::CreateFileW(name.data(), desiredAccess, 0, nullptr, OPEN_EXISTING, flagsAndAttributes, nullptr);
+                    if(m_handle != INVALID_HANDLE_VALUE)
+                    {
+                        break;
+                    }
+                }
+            }
+            if(m_handle == INVALID_HANDLE_VALUE)
+            {
+                continuable("Pipe client open failed.");
+            }
+        }
+        else
+        {
+            m_handle = Kernel32::CreateNamedPipe(name.data(), GetAccess(openFor, withFlags), GetPipeMode(withFlags), maxInstances, outBufferSize, inBufferSize, 50, nullptr);
+        }
     }
 
     Pipe::~Pipe()
@@ -76,6 +142,11 @@ namespace qor{ namespace io { namespace win{
         unsigned long numberOfBytesRead = 0;
         if(!Kernel32::ReadFile(m_handle, buffer, (unsigned long)byteCount, &numberOfBytesRead, nullptr))
         {
+            unsigned long error = Kernel32::GetLastError();
+            if(error == ERROR_BROKEN_PIPE || error == ERROR_NO_DATA || error == ERROR_PIPE_NOT_CONNECTED)
+            {
+                return 0;
+            }
             continuable("Read failed.");
         }
         return numberOfBytesRead;
@@ -86,9 +157,23 @@ namespace qor{ namespace io { namespace win{
         unsigned long numberofBytesWritten = 0;
         if(!Kernel32::WriteFile(m_handle, buffer, (unsigned long)byteCount, &numberofBytesWritten, nullptr))
         {
+            unsigned long error = Kernel32::GetLastError();
+            if(error == ERROR_BROKEN_PIPE || error == ERROR_NO_DATA)
+            {
+                return 0;
+            }
             continuable("Write failed.");
         }
         return numberofBytesWritten;
+    }
+
+    bool Pipe::Connect()
+    {
+        if(Kernel32::ConnectNamedPipe(m_handle, nullptr))
+        {
+            return true;
+        }
+        return Kernel32::GetLastError() == ERROR_PIPE_CONNECTED;
     }
 
     bool Pipe::Disconnect()

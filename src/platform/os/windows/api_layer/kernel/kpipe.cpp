@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/api_layer/kernel/kpipe.md
 
 #include "src/configuration/configuration.h"
 #include "src/qor/module/module.h"
@@ -37,7 +38,7 @@ namespace qor { namespace win { namespace api {
         qor_pp_fcontext;
         Win32ErrorHandler _;
         qor_pp_useswinapi(kernel32, ConnectNamedPipe);
-        CheckReturn< BOOL, BoolCheck >::TType result = Library::Call<BOOL, HANDLE, LPOVERLAPPED>(pFunc, hNamedPipe, lpOverlapped);
+        CheckReturn< BOOL, ConnectNamedPipeCheck >::TType result = Library::Call<BOOL, HANDLE, LPOVERLAPPED>(pFunc, hNamedPipe, lpOverlapped);
         return result;
     }
 
@@ -55,7 +56,7 @@ namespace qor { namespace win { namespace api {
         qor_pp_fcontext;
         Win32ErrorHandler _;
         qor_pp_useswinapi(kernel32, DisconnectNamedPipe);
-        CheckReturn< BOOL, BoolCheck >::TType result = Library::Call<BOOL, HANDLE>(pFunc, hNamedPipe);
+        CheckReturn< BOOL, DisconnectNamedPipeCheck >::TType result = Library::Call<BOOL, HANDLE>(pFunc, hNamedPipe);
         return result;
     }
 
@@ -163,8 +164,7 @@ namespace qor { namespace win { namespace api {
         qor_pp_fcontext;
         Win32ErrorHandler _;
         qor_pp_useswinapiAW(kernel32, WaitNamedPipe);
-        CheckReturn< BOOL, BoolCheck >::TType result = Library::Call<BOOL, LPCTSTR, DWORD>(pFunc, lpNamedPipeName, nTimeOut);
-        return result;
+        return Library::Call<BOOL, LPCTSTR, DWORD>(pFunc, lpNamedPipeName, nTimeOut);
     }
     
 }}}//qor::win::api
