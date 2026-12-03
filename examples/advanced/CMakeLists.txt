@@ -1,3 +1,6 @@
 add_subdirectory(httpserver)
 add_subdirectory(jsonrpcserver)
+if(WIN32)
+add_subdirectory(pipeserver)
+endif()
 
