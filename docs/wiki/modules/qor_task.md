@@ -4,16 +4,20 @@ PageType: module
 Title: "qor_task"
 Target: qor_task
 Status: current
-LastVerified: 2026-11-17
-Claims: 10
+LastVerified: 2026-12-03
+Claims: 11
 Summary: "Vendored cppcoro coroutines wearing QOR's cancellation coat; its link line names the one library it never includes and omits the one it cannot compile without."
+Sources:
+  - hook-6ff222bf20-qor_task
 Anchors:
   - { kind: in-tree, path: src/framework/parallel/task, symbol: qor_task, verified: 2026-11-17 }
   - { kind: in-tree, path: src/framework/parallel/task/CMakeLists.txt, symbol: qor_task, verified: 2026-11-17 }
+  - { kind: in-tree, path: src/framework/parallel/task/CMakeLists.txt, anchor: commit:6ff222bf202df9cae4f630f69df2b01532329006, verified: 2026-12-03 }
   - { kind: in-tree, path: src/framework/parallel/task/syncwait.h, symbol: sync_wait, verified: 2026-11-17 }
   - { kind: in-tree, path: src/framework/parallel/task/detail/whenalltask.h, symbol: make_when_all_task, verified: 2026-11-17 }
   - { kind: in-tree, path: src/framework/parallel/task/cancellation/cancellationtoken.h, symbol: CancellationToken, verified: 2026-11-17 }
   - { kind: in-tree, path: src/framework/parallel/task/scheduler/round_robin_scheduler.hpp, symbol: round_robin_scheduler, verified: 2026-11-17 }
+  - { kind: in-tree, path: src/framework/parallel/task/fireandforget.h, symbol: fire_and_forget, verified: 2026-12-03 }
 Judges:
   - cmake --build cmakebuild --target qor_task --parallel 8
 ---
@@ -26,15 +30,20 @@ wait for them." Built SHARED at version **0.2.0** - one of only 3 folders in `sr
 against 43 at 0.5.0 - from five translation units: `qor_task.cpp` (the module stamp) plus the four
 `cancellation/*.cpp` (`CMakeLists.txt:5-7`).
 
-- 10 of the 281 `CMakeLists.txt` under `src`, `test` and `examples` name it, 9 of them outside the
+- 11 of the 282 `CMakeLists.txt` under `src`, `test` and `examples` name it, 10 of them outside the
   folder; `docs/agent/repo_map.md:64` gives the row `- qor_task ... -> qor_module qor_host`, copied
   token for token from `CMakeLists.txt:17`. The same file has exactly one row mentioning `qor_task`,
-  so the index records it as depending on two libraries and as being depended on by none, while nine
+  so the index records it as depending on two libraries and as being depended on by none, while ten
   CMakeLists link it and 97 include lines reach its headers.
-- 41 files in the folder - 36 headers and 5 `.cpp`. What gets compiled is the cancellation quartet;
+- 41 files in the folder - 34 headers, 5 `.cpp` and the folder's `purpose.md` and `CMakeLists.txt`. What gets compiled is the cancellation quartet;
   everything else is templates. `QOR_TASK` reflects that exactly: 4 hits in `src`, one class marker
   apiece on `CancellationRegistration`, `CancellationSource`, `CancellationState`,
   `CancellationToken`. No class in `task.h`, `sharedtask.h` or the sequencers is marked.
+- The folder now also carries `fire_and_forget<T>` (`fireandforget.h:13-28`) - an eager-start,
+  self-destroying coroutine type whose `promise_type` returns `suspend_never` from both `initial_suspend`
+  and `final_suspend` and calls `std::terminate` from `unhandled_exception` - added so `qor_taskengine`'s
+  `PumpFlow` can run a flow without a join; it carries no `QOR_TASK` marker, so the token count above is
+  unchanged.
 - The API the rest of the framework uses is two names. `sync_wait` (`syncwait.h:17-24`) is the block-on-
   a-coroutine entry point - `src/framework/io/async/context.h`, `eventprocessor.h`, `filesystem/file/ifile.h`,
   `filesystem/pipe/ipipe.h`, `network/socket.cpp` - and `task<T>` (`task.h:22`) is the awaitable they
@@ -97,5 +106,5 @@ against 43 at 0.5.0 - from five translation units: `qor_task.cpp` (the module st
 
 ## See also
 
-[[qor_sync]] [[qor_asyncioservice]] [[qor_thread]] [[qor_workitem]] [[qor_module]]
+[[qor_sync]] [[qor_asyncioservice]] [[qor_thread]] [[qor_workitem]] [[qor_taskengine]] [[qor_module]]
 

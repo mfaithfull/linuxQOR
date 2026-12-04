@@ -11,6 +11,7 @@ Sources:
   - hook-cbffd54d10-qor_workflow
   - hook-f80b0c56a2-qor_workflow
   - hook-2ef69f0e2b-qor_workflow
+  - hook-6ff222bf20-qor_workflow
 Anchors:
   - { kind: in-tree, path: src/framework/app/workflow, symbol: qor_workflow, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/app/workflow/CMakeLists.txt, symbol: qor_workflow, verified: 2026-11-18 }
@@ -22,6 +23,8 @@ Anchors:
   - { kind: in-tree, path: src/framework/app/workflow/workflow.cpp, symbol: m_result, verified: 2026-11-19 }
   - { kind: in-tree, path: src/framework/app/workflow/iworkflow.h, anchor: commit:cbffd54d10152cc94089b76550cb691b5414c725, verified: 2026-11-18 }
   - { kind: in-tree, path: src/framework/app/workflow/CMakeLists.txt, anchor: commit:2ef69f0e2ba82ec8f23fa0d6cdec73d8d2a93d2b, verified: 2026-12-03 }
+  - { kind: in-tree, path: src/framework/app/workflow/CMakeLists.txt, anchor: commit:6ff222bf202df9cae4f630f69df2b01532329006, verified: 2026-12-03 }
+  - { kind: in-tree, path: src/framework/app/workflow/taskflow.h, symbol: Taskflow, verified: 2026-12-03 }
 Judges:
   - cmake --build cmakebuild --target qor_workflow --parallel 8
 ---
@@ -29,26 +32,29 @@ Judges:
 # qor_workflow
 
 A reusable state-machine outline "which can be modified by extension only"
-(`src/framework/app/workflow/purpose.md`). Built SHARED from `qor_workflow.cpp`, `workflow.cpp` and
-`fastflow.cpp` at version 0.5.0 (`src/framework/app/workflow/CMakeLists.txt`).
+(`src/framework/app/workflow/purpose.md`). Built SHARED from `qor_workflow.cpp`, `workflow.cpp`,
+`fastflow.cpp` and `taskflow.cpp` at version 0.5.0 (`src/framework/app/workflow/CMakeLists.txt:4-5`).
 
-- Nine QOR dependencies - `qor_module qor_host qor_current qor_issue qor_error qor_log qor_thread
-  qor_tef qor_threadmemory` (`src/framework/app/workflow/CMakeLists.txt`) - the widest link line in the
-  app layer, and `docs/agent/repo_map.md` copies it token for token. 31 `CMakeLists.txt` name the target.
-- Two engines, one target: `qor::Workflow` keeps a `std::stack<ref_of<workflow::State>::type>` and
-  `std::function` hooks (`workflow.h`), while `qor::Fastflow` keeps a
+- Ten QOR dependencies - `qor_module qor_host qor_current qor_issue qor_error qor_log qor_thread
+  qor_tef qor_threadmemory qor_taskengine` (`src/framework/app/workflow/CMakeLists.txt:15`) - the widest
+  link line in the app layer. `docs/agent/repo_map.md:52` still copies the pre-commit nine and omits
+  `qor_taskengine`, so the index trails the link line by one edge. 31 `CMakeLists.txt` name the target.
+- Three engines, one target: `qor::Workflow` keeps a `std::stack<ref_of<workflow::State>::type>` and
+  `std::function` hooks (`workflow.h`), `qor::Fastflow` keeps a
   `std::stack<fastflow::Step*, std::vector<fastflow::Step*>>`, `tef::Function` hooks and a `TEFAllocator`
-  member (`fastflow.h`). Both derive from `workflow::IWorkflow`, and the only two `IWorkflow`
-  inheritors in the tree are those two classes.
+  member (`fastflow.h`), and `qor::Taskflow` keeps a `std::stack<ref_of<taskflow::State>::type>` and a
+  `taskflow::RunState` machine (`taskflow.h`). All three derive from `workflow::IWorkflow` and are the
+  only `IWorkflow` inheritors in the tree; `Taskflow` is also the only class deriving from
+  `taskengine::ITaskFlow`, the bridge `qor_taskengine` pumps.
 - `State` has no virtual of its own beyond the destructor. Its four members are `std::function`
   assigned in its constructor from the owning workflow - `Enter = std::bind(&Workflow::Enter, workflow);`
   and the same for Suspend/Resume/Leave (`src/framework/app/workflow/workflow.cpp`) - so a state cannot
   behave differently from its workflow; every difference is a `Workflow::Enter` override. That is the
   mechanism behind "modified by extension only".
-- `QOR_WORKFLOW` has 43 hits in 2 files, annotating members rather than classes: each public member of
-  both engines carries its own `qor_pp_module_interface(QOR_WORKFLOW)` and each class declaration
-  carries `qor_pp_module_interface_gcc` (`workflow.h`, `fastflow.h`), against the single hit for
-  [[qor_role]] and the single hit for [[qor_optionparser]].
+- `QOR_WORKFLOW` has 66 hits in 3 files, annotating members rather than classes: each public member of
+  all three engines carries its own `qor_pp_module_interface(QOR_WORKFLOW)` and each class declaration
+  carries `qor_pp_module_interface_gcc` (`workflow.h`, `fastflow.h`, `taskflow.h`), against the single
+  hit for [[qor_role]] and the single hit for [[qor_optionparser]].
 - The purpose file was one of only two `src/framework/app` library folders with one until commit
   `25c080074a` added the application, dynamiclibrary and role files, and it is not the source of the
   index line: it reads "intends to proivde a reusable state machine
@@ -56,9 +62,10 @@ A reusable state-machine outline "which can be modified by extension only"
   (`src/framework/app/workflow/purpose.md`), two misspellings that
   `docs/agent/purposes.md` has already silently corrected to "Reusable state-machine outline;
   extend-only to perform any linear or stack-based state chart."
-- `Run()` prints its failures to `std::cerr` in both engines - 3 lines in `workflow.cpp`, 3 in
-  `fastflow.cpp`, 6 of the 33 `std::cerr` lines in `src` - while its own link line names `qor_log`, and
-  `memory-bank/codingConventions.md` states "No printf/cout/cerr - use `qor_log`".
+- `Run()` prints its failures to `std::cerr` in the two engines that have a `Run()` - 3 lines in
+  `workflow.cpp`, 3 in `fastflow.cpp`, 6 of the 30 `std::cerr` lines in `src` - while its own link line
+  names `qor_log`, and `memory-bank/codingConventions.md` states "No printf/cout/cerr - use `qor_log`".
+  `Taskflow` has no `Run()` and no `cerr`; its failures surface through `qor_taskengine`'s pump.
 
 ## Failure modes
 
@@ -89,4 +96,4 @@ A reusable state-machine outline "which can be modified by extension only"
 
 ## See also
 
-[[qor_application]] [[qor_role]] [[qor_module]] [[qor_log]]
+[[qor_application]] [[qor_role]] [[qor_module]] [[qor_log]] [[qor_taskengine]]

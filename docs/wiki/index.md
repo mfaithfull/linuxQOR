@@ -84,7 +84,7 @@
 - [[lint]] - lint | id: lint - clang-tidy over the build tree is the lint rule - and as of 18 Nov 2026 it is unjudgeable on this tree: no compilation database exists in either configured directory, so the page carries its red judge openly.
 - [[test]] - test | id: test - Tests run as standalone binaries, not ctest - the green ladder now covers 20 configured QORTest binaries, not the three of mid-November, but most libs still have no falsifiable behavior claim, and nothing enforces the no-ctest half.
 
-## module (93)
+## module (94)
 
 - [[qor_aggregatesource]] - qor_aggregatesource | id: qor_aggregatesource - An Experimental island of a source: an exported class template whose reflection walk extracts every field of a stored struct and drops it - the buffer write is commented out, EOD fires on every pull, and nothing in the tree links or instantiates it.
 - [[qor_application]] - qor_application | id: qor_application - Application object built from Roles, Features, Options and Workflows; the widest dependant in the app layer.
@@ -160,6 +160,7 @@
 - [[qor_stringsource]] - qor_stringsource | id: qor_stringsource - The pipeline's string-backed source, the only one of the five with a Working status and by far the most exercised - 43 StringSource mentions across the MIME and pipeline suites - its export marks all carry its own token since fd3b46ba9f, and one of two targets that hardcode their own name in add_library.
 - [[qor_sync]] - qor_sync | id: qor_sync - Curated std sync primitives; its sync_of trait decides the lock behind every shared reference and defaults to a no-op, and its Key class is never constructed.
 - [[qor_task]] - qor_task | id: qor_task - Vendored cppcoro coroutines wearing QOR's cancellation coat; its link line names the one library it never includes and omits the one it cannot compile without.
+- [[qor_taskengine]] - qor_taskengine | id: qor_taskengine - Runs ITaskFlow flows as eager coroutines hopping across the thread pool; cancellation is a flag the pump polls, and failures print to cerr the way qor_workflow's do.
 - [[qor_tef]] - qor_tef | id: qor_tef - Type-erased functions ported from magic_func; qor_pp_make_function yields a callable object.
 - [[qor_terminal]] - qor_terminal | id: qor_terminal - The framework TUI target: every one of its 11 sources compiles, but Setup, Shutdown, SwapBuffers and Present are empty bodies, the only definition of ImplementsTerminal sits in a Windows sibling, and the FTXUI-derived index row describes qor_tui, not this target.
 - [[qor_text]] - qor_text | id: qor_text - String classes for UTF-8, UTF-16 and UCS4 plus code-page encodings; qor::String is UTF8String.

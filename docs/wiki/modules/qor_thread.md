@@ -4,15 +4,19 @@ PageType: module
 Title: "qor_thread"
 Target: qor_thread
 Status: current
-LastVerified: 2026-11-18
-Claims: 11
+LastVerified: 2026-12-03
+Claims: 12
 Summary: "std::jthread wrapper plus a vendored MIT thread pool; the default constructor starts the thread before the object is a derived object."
+Sources:
+  - hook-6ff222bf20-qor_thread
 Anchors:
   - { kind: in-tree, path: src/framework/parallel/thread, symbol: qor_thread, verified: 2026-11-18 }
   - { kind: in-tree, path: src/framework/parallel/thread/CMakeLists.txt, symbol: qor_thread, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/framework/parallel/thread/CMakeLists.txt, anchor: commit:6ff222bf202df9cae4f630f69df2b01532329006, verified: 2026-12-03 }
   - { kind: in-tree, path: src/framework/parallel/thread/thread.h, symbol: Thread, verified: 2026-11-18 }
   - { kind: in-tree, path: src/framework/parallel/thread/thread.cpp, symbol: swap, verified: 2026-11-18 }
   - { kind: in-tree, path: src/framework/parallel/thread/threadpool.h, symbol: ThreadPool, verified: 2026-11-18 }
+  - { kind: in-tree, path: src/framework/parallel/thread/threadpool.h, symbol: Purge, verified: 2026-12-03 }
   - { kind: in-tree, path: src/platform/os/windows/app/thread/CMakeLists.txt, symbol: winqor_thread, verified: 2026-11-18 }
 Judges:
   - cmake --build cmakebuild --target qor_thread --parallel 8
@@ -25,7 +29,7 @@ alongside custom threads; asyncio/log-aggregation depend on it)." (`docs/agent/p
 SHARED from `qor_thread.cpp thread.cpp threadpool.cpp` at version 0.5.0
 (`src/framework/parallel/thread/CMakeLists.txt:4`).
 
-- 106 of the 281 `CMakeLists.txt` under `src`, `test` and `examples` name it - third behind
+- 107 of the 282 `CMakeLists.txt` under `src`, `test` and `examples` name it - third behind
   [[qor_module]] (222) and [[qor_host]] (172). The link line
   `qor_module qor_host qor_current qor_sync qor_injection` (`CMakeLists.txt:22`) is
   `docs/agent/repo_map.md:65` token for token.
@@ -39,11 +43,15 @@ SHARED from `qor_thread.cpp thread.cpp threadpool.cpp` at version 0.5.0
   class-level marker is `qor_pp_module_interface_gcc`, which `src/configuration/configuration.h:43`
   expands to nothing off GCC, so on the judge's toolchain the direction of every export is carried by
   the member markers alone.
-- The target is two libraries of different vintage under one target name. `threadpool.h` is 39,894
+- The target is two libraries of different vintage under one target name. `threadpool.h` is 40,243
   bytes against a 7,927-byte `threadpool.cpp` - 2nd largest header under `src/framework` after
   `app/argparse/argumentparser.h` (47,716) - with the queueing API inline: `PostBlocks`
   (`threadpool.h:118`), `PostTask` (`:196`), `WaitFor` (`:440`), `Schedule` with its function-local
-  `Awaiter` (`:489-501`). 231 `ThreadPool` mentions in 59 files.
+     `Awaiter` (`:489-501`). 231 `ThreadPool` mentions in 59 files.
+- `Purge()` is now documented as unsafe against live TaskFlows: the comment above it
+  (`threadpool.h:225-226`) warns that discarding the queued tasks strands a `TaskFlow` so it never
+  completes, and directs flow users to `Reset()` instead, which waits for running tasks before
+  rebuilding the pool - the drain `qor_taskengine`'s `Shutdown` depends on.
 - `ThreadPool` is a Feature of the Role system: `class qor_pp_module_interface_gcc(QOR_THREAD)
   ThreadPool : public app::IFeature` (`threadpool.h:61`, whose `#include` is `:52`) and
   `TypeRegEntry<ThreadPool, ThreadPool>` (`qor_thread.cpp:20`). It is reached as a feature at 4 sites,
@@ -116,5 +124,5 @@ SHARED from `qor_thread.cpp thread.cpp threadpool.cpp` at version 0.5.0
 
 ## See also
 
-[[qor_current]] [[qor_sync]] [[qor_role]] [[qor_threadmemory]] [[qor_asyncioservice]] [[qor_module]]
+[[qor_current]] [[qor_sync]] [[qor_role]] [[qor_threadmemory]] [[qor_asyncioservice]] [[qor_taskengine]] [[qor_module]]
 
