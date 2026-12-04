@@ -3,7 +3,7 @@ Type: Plan
 Title: "Module skeleton and build"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Write css CMakeLists and stamp TU
     Status: Atomic
@@ -19,10 +19,6 @@ Items:
 ## Goal
 
 A building `qor_css` shared-library skeleton at `src/components/data/formats/css` with the json-mirrored directory layout, ready to receive model, parser, and generator code.
-
-## Resume
-
-Cursor 0: `Write css CMakeLists and stamp TU` is the first unexecuted item.
 
 ## Context
 

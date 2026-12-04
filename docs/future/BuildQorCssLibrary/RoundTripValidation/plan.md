@@ -3,7 +3,7 @@ Type: Plan
 Title: "Round-trip validation"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Write csswriter.h test helper
     Status: Atomic
@@ -28,7 +28,7 @@ The final gate: `roundtrip_tests.cpp` fixtures that parse (or build) a model, ge
 
 ## Resume
 
-Cursor 0: `Write csswriter.h test helper` is the first unexecuted item.
+Cursor 5: all five items are executed. `QORTestCSS.exe` exits 0 with `[TOTAL](18/18)` and `[OK](18/18)` — 7 parse-validation fixtures plus 11 round-trip fixtures.
 
 ## Context
 
@@ -79,3 +79,14 @@ Build in `cmakebuild` (D78): `cmake --build cmakebuild --target QORTestCSS`. Sto
 ## Run QORTestCSS to exit 0
 
 Run the built `QORTestCSS.exe` from `cmakebuild` (runtime DLLs are beside it from the POST_BUILD copy) and check the exit code (D119 gate, parent: "Gate: `QORTestCSS.exe` exit 0 with the round-trip fixtures included"). Stop condition: the process exits 0 with the parse-validation and round-trip cases passing.
+
+## Execution notes
+
+Executed 4 Dec 2026:
+
+- `csswriter.h` uses `qor::pipeline::PODBuffer<qor::byte>` and includes `src/configuration/configuration.h` because `byte` is `qor::byte`.
+- `qor::Ref` has no `.get()`; the call site uses `first.operator->()`.
+- At-rule generation now emits `@` separately and strips the model name's leading `@` before pushing the name text, matching the parser/model convention that `AtRule::m_name` includes `@`.
+- At-rule generation inserts a space before a non-empty prelude, matching the parser's trimmed prelude text.
+- `_text` ident mode hex-escapes a leading digit and a leading `-` followed by a digit, preventing generated identifiers such as `123` from reparsing as numbers.
+- `QORTestCSS.exe` passes 18/18 fixtures; main `QORTest.exe` also passes 695/695 after the generator fixes.

@@ -3,7 +3,7 @@ Type: Plan
 Title: "CSS object model"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Write rulemodel.h
     Status: Atomic
@@ -28,10 +28,6 @@ Items:
 ## Goal
 
 The `qor::data::model::css` classes — `Stylesheet`, `Rule`/`RuleType`, `QualifiedRule`, `AtRule`, `Declaration` — with structural `operator==`, compiling inside `qor_css`.
-
-## Resume
-
-Cursor 0: `Write rulemodel.h` is the first unexecuted item.
 
 ## Context
 

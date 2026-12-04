@@ -3,7 +3,7 @@ Type: Plan
 Title: "CSS parser"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Write tokens.h and tokenvalue.h
     Status: Atomic
@@ -25,10 +25,6 @@ Items:
 ## Goal
 
 The `qor_css` parser: a CSS Syntax §4 tokenizer filter that turns the code-point stream into POD `cssTokenValue` items, and a §5 rule grammar over that token stream that builds the model with drop-rule error recovery, compiling inside `qor_css`.
-
-## Resume
-
-Cursor 0: `Write tokens.h and tokenvalue.h` is the first unexecuted item.
 
 ## Context
 

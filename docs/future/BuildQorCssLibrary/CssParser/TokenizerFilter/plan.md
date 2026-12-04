@@ -3,7 +3,7 @@ Type: Plan
 Title: "Tokenizer filter"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Write tokenizerfilter skeleton and arena
     Status: Atomic
@@ -31,10 +31,6 @@ Items:
 ## Goal
 
 A `CssTokenizerFilter` that turns the code-point stream into POD `cssTokenValue` items per CSS Syntax §4, with decoded text in a filter-owned arena, compiling inside `qor_css`.
-
-## Resume
-
-Cursor 0: `Write tokenizerfilter skeleton and arena` is the first unexecuted item.
 
 ## Context
 

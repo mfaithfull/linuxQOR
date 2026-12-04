@@ -3,7 +3,7 @@ Type: Plan
 Title: "QORTestCSS test app"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Write css test CMakeLists and main.cpp
     Status: Atomic
@@ -31,7 +31,7 @@ A `QORTestCSS` test app at `test/components/formats/css` that parses inline `U".
 
 ## Resume
 
-Cursor 0: `Write css test CMakeLists and main.cpp` is the first unexecuted item.
+Cursor 6: all six items are executed. `QORTestCSS.exe` builds and exits 0 with `[TOTAL](7/7)` and `[OK](7/7)`; the D130 `CopyFilter` fix and the `Buffer::UnreadCount` / `InlineProcessor::UnreadCount` sink-buffer fix are in place.
 
 ## Context
 
@@ -61,6 +61,8 @@ Settled here, not D-entries:
 - Test helper `cssreader.h` with `class CSSReader` owning `UnicodeTextFilter m_textFilter`, `CssTokenizerFilter m_tokenFilter`, `CopyFilter m_copy`, `ParserTokenSink<qor::data::parser::css::stylesheet> m_sink`; per-call `operator()(const std::u32string&)` converts the fixture to UTF-8 with a file-local converter, wires the mime step-1 element chain (Pipeline parent, Push mode, `m_copy.SetSource(&source)`/`m_copy.SetSink(&m_sink)`, source buffer = `m_textFilter`, sink buffer = `m_tokenFilter` via the sink ctor), pumps `m_copy.Pump(...)`, then `FinalParse()` + `PopNode()` -> `StylesheetNode` -> model.
 - CMakeLists links the html framework set (minus `qor_html qor_sgml`) plus `qor_css qor_pipeline qor_unicodetextfilter qor_stringsource qor_parsersink qor_parser qor_workflow qor_generator qor_generatorsource qor_stringsink` — the generator-side libs are included now so the Round-trip sibling adds only test sources.
 - Fixtures stay `U"..."` literals in `parse_tests.cpp`; assertions are model-shape only (rule counts, names, texts, flags), never generated text (that is the Round-trip sibling).
+- Executed 4 Dec 2026: `Buffer::UnreadCount()` was made virtual and `InlineProcessor::UnreadCount()` delegates to `m_sinkBuffer`, because `ParserTokenSink` lookahead must see the delegated sink buffer state rather than the stale base `Buffer` indices.
+- Executed 4 Dec 2026: `preludeRun` uses non-consuming `GetItems()` lookahead before committing selector tokens, and the at-rule block grammar uses a rules-first mixed loop so declarations and nested rules can appear in either order.
 
 ## Write css test CMakeLists and main.cpp
 

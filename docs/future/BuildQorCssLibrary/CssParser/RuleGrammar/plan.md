@@ -3,7 +3,7 @@ Type: Plan
 Title: "Rule grammar over tokens"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Write tokenmatch primitives
     Status: Atomic
@@ -31,10 +31,6 @@ Items:
 ## Goal
 
 The CSS Syntax §5 rule grammar — `stylesheet`, `qualified_rule`, `at_rule`, `declaration_list`, `declaration` states over the `cssTokenValue` stream with drop-rule recovery — building the `qor::data::model::css` objects through `nodes/` adapters.
-
-## Resume
-
-Cursor 0: `Write tokenmatch primitives` is the first unexecuted item.
 
 ## Context
 

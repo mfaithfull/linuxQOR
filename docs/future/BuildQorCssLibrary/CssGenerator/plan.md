@@ -3,7 +3,7 @@ Type: Plan
 Title: "CSS generator"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Write generator.h aggregate
     Status: Atomic
@@ -28,10 +28,6 @@ Items:
 ## Goal
 
 The `qor_css` generator: `qor::data::generator::css` states mirroring the json generator that walk a `qor::data::model::css` model and emit canonical CSS Syntax §9 text (D126/D127 escaping) through `qor_generator` `ASCIIChar` states, compiling inside `qor_css`.
-
-## Resume
-
-Cursor 0: `Write generator.h aggregate` is the first unexecuted item.
 
 ## Context
 

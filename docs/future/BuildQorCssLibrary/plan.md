@@ -3,7 +3,7 @@ Type: Plan
 Title: "Build the qor_css library"
 Parent:
 Level: 0
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Module skeleton and build
     Status: Refined
@@ -34,7 +34,7 @@ A new `qor_css` component at `src/components/data/formats/css` that parses CSS s
 
 ## Resume
 
-Cursor 0: `Module skeleton and build` is the first unexecuted item (its child plan `./ModuleSkeletonAndBuild/plan.md` is written and terminal).
+Cursor 6: `Deferred CSS categories` is the first unexecuted item (the Round-trip validation child plan is complete — `QORTestCSS.exe` exits 0 with 18/18 fixtures, and main `QORTest.exe` exits 0 with 695/695 tests).
 
 ## Context
 
@@ -95,11 +95,11 @@ Two-stage per D122 (user-confirmed 4 Dec 2026): `parser/tokenizerfilter.h/.cpp` 
 
 ## QORTestCSS test app
 
-`test/components/formats/css/` mirroring `QORTestHTML` (D119): own `CMakeLists.txt` (target `QORTestCSS`, framework link set + `qor_css` and the pipeline/parser/generator libs), `main.cpp` AppBuilder harness, `cssreader.h` `CSSReader` helper feeding inline `U"..."` CSS fixtures through the element chain `StringSource` -> `UnicodeTextFilter` -> `CopyFilter` -> `CssTokenizerFilter` -> `ParserTokenSink<css::stylesheet>` (D128 — the existing `qor_pipeline` `CopyFilter` bridges the two inline filters; D130 fixes its unit-size memcpy in the framework); `parse_tests.cpp` with model-shape fixtures (qualified rules, at-rule blocks, `!important`, comment discard, preserved whitespace, D125 drop-rule); `add_subdirectory(css)` in `test/components/formats/CMakeLists.txt`. Gate: build **and run** `QORTestCSS.exe` to exit 0. Settled by the child plan (4 Dec 2026): `./QORTestCSSTestApp/plan.md`.
+`test/components/formats/css/` mirroring `QORTestHTML` (D119): own `CMakeLists.txt` (target `QORTestCSS`, framework link set + `qor_css` and the pipeline/parser/generator libs), `main.cpp` AppBuilder harness, `cssreader.h` `CSSReader` helper feeding inline `U"..."` CSS fixtures through the element chain `StringSource` -> `UnicodeTextFilter` -> `CopyFilter` -> `CssTokenizerFilter` -> `ParserTokenSink<css::stylesheet>` (D128 — the existing `qor_pipeline` `CopyFilter` bridges the two inline filters; D130 fixes its unit-size memcpy in the framework); `parse_tests.cpp` with model-shape fixtures (qualified rules, at-rule blocks, `!important`, comment discard, preserved whitespace, D125 drop-rule); `add_subdirectory(css)` in `test/components/formats/CMakeLists.txt`. Gate: build **and run** `QORTestCSS.exe` to exit 0. Settled by the child plan (4 Dec 2026): `./QORTestCSSTestApp/plan.md`. Executed 4 Dec 2026: `QORTestCSS.exe` exits 0 with 7/7 parse-validation fixtures.
 
 ## Round-trip validation
 
-The final gate (D118): fixtures that build or parse a model, generate text, re-parse, and compare `model == reparsed_model` with the structural `operator==`. Generation is driven by the test writer `csswriter.h` `CSSWriter` — `GeneratorSource<_stylesheet>` -> `StringSink` over one shared `PODBuffer<byte>` in a hand-wired Push pipeline (D129), ASCII result widened to `std::u32string` for re-parsing. Coverage: qualified rules and `!important`, at-rules with blocks (both D121 vectors) and without, comment discard, preserved whitespace, escape round-trips (non-ASCII names/values, `\hex` in source, ident-mode leading digit), the §9 hex-escape adjacency case, the lossy-but-model-equal `@charset` case, and one constructed-model fixture. Gate: `QORTestCSS.exe` exit 0 with the round-trip fixtures included. Settled by the child plan (4 Dec 2026): `./RoundTripValidation/plan.md`.
+The final gate (D118): fixtures that build or parse a model, generate text, re-parse, and compare `model == reparsed_model` with the structural `operator==`. Generation is driven by the test writer `csswriter.h` `CSSWriter` — `GeneratorSource<_stylesheet>` -> `StringSink` over one shared `PODBuffer<byte>` in a hand-wired Push pipeline (D129), ASCII result widened to `std::u32string` for re-parsing. Coverage: qualified rules and `!important`, at-rules with blocks (both D121 vectors) and without, comment discard, preserved whitespace, escape round-trips (non-ASCII names/values, `\hex` in source, ident-mode leading digit), the §9 hex-escape adjacency case, the lossy-but-model-equal `@charset` case, and one constructed-model fixture. Gate: `QORTestCSS.exe` exit 0 with the round-trip fixtures included. Settled by the child plan (4 Dec 2026): `./RoundTripValidation/plan.md`. Executed 4 Dec 2026: `QORTestCSS.exe` exits 0 with 18/18 fixtures (7 parse-validation + 11 round-trip); main `QORTest.exe` exits 0 with 695/695 tests after generator fixes.
 
 ## Deferred CSS categories
 
