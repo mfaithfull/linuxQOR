@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/pipeline/inlineprocessor.md
 
 #ifndef QOR_PP_H_PIPELINE_INLINEPROCESSOR
 #define QOR_PP_H_PIPELINE_INLINEPROCESSOR
@@ -53,6 +54,11 @@ namespace qor{ namespace pipeline{
         virtual bool HasData() const
         {
             return m_sinkBuffer.HasData();
+        }
+
+        virtual size_t UnreadCount() const override
+        {
+            return m_sinkBuffer.UnreadCount();
         }
 
         virtual byte* WriteRequest(size_t& itemCount)

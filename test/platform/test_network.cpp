@@ -186,6 +186,7 @@ namespace {
         task<int> Bind(io::Descriptor*, const io::network::Address&) const override { co_return 0; }
         task<int> Listen(io::Descriptor*, int) const override { co_return 0; }
         task<int> Accept(io::Descriptor*, const io::network::Address&, io::network::Socket*, CancellationToken&& ct) const override { co_return 0; }
+        task<int> Connect(io::Descriptor*, CancellationToken&&) const override { co_return 0; }
         task<int> Read(io::Descriptor*, byte*, size_t, long) const override { co_return 0; }
         task<int> Write(io::Descriptor*, const byte*, const size_t, const long) const override { co_return 0; }
         task<int> Send(io::Descriptor*, const byte*, const size_t, const int) const override { co_return 0; }

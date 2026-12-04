@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/pipeline/buffer.md
 
 #ifndef QOR_PP_H_PIPELINE_BUFFER
 #define QOR_PP_H_PIPELINE_BUFFER
@@ -38,7 +39,7 @@ namespace qor{ namespace pipeline{
         virtual size_t WriteReject();
         size_t GetUnitSize() const;
         inline virtual bool HasData() const;
-        size_t UnreadCount() const;
+        virtual size_t UnreadCount() const;
         //Peek without consuming: hands back a pointer to the contiguous readable run
         //starting at the read position. count is clamped by the unread count AND by
         //the ring wrap, so the span never crosses the wrap boundary. The reservation

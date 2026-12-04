@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/pipeline/copyfilter.md
 
 #ifndef QOR_PP_H_PIPELINE_COPYFILTER
 #define QOR_PP_H_PIPELINE_COPYFILTER
@@ -14,7 +15,7 @@ namespace qor{ namespace pipeline{
 
         virtual FlowState ReadFilter(size_t& unitsProcessed, size_t unitsToProcess);
         virtual FlowState WriteFilter(size_t& unitsProcessed, size_t unitsToProcess);
-        virtual bool Process( byte* dest, byte* source, size_t sourceUnits, size_t sourceUnitSize, size_t destUnitSize);
+        virtual bool Process( byte* dest, byte* source, size_t sourceUnits, size_t destUnitSize);
 
     protected:
 

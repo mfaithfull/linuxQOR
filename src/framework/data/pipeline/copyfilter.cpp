@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/data/pipeline/copyfilter.md
 
 #include "src/configuration/configuration.h"
 #include "src/framework/data/pipeline/copyfilter.h"
@@ -27,7 +28,7 @@ namespace qor{ namespace pipeline{
             {
                 byte* space = sinkBuffer->WriteRequest(unitsToProcess);
                 byte* data = sourceBuffer->ReadRequest(unitsToProcess);
-                Process(space, data, unitsToProcess, sourceBuffer->GetUnitSize(), sinkBuffer->GetUnitSize());
+                Process(space, data, unitsToProcess, sinkBuffer->GetUnitSize());
                 sinkBuffer->WriteAcknowledge(unitsToProcess);
                 sourceBuffer->ReadAcknowledge(unitsToProcess);
                 unitsProcessed = unitsToProcess;
@@ -42,9 +43,9 @@ namespace qor{ namespace pipeline{
     }
 
 
-    bool CopyFilter::Process( byte* dest, byte* source, size_t sourceUnits, size_t sourceUnitSize, size_t /*destUnitSize*/)
+    bool CopyFilter::Process( byte* dest, byte* source, size_t sourceUnits, size_t destUnitSize)
     {
-        memcpy(dest, source, sourceUnits * sourceUnitSize);
+        memcpy(dest, source, sourceUnits * destUnitSize);
         return true;
     }
 
