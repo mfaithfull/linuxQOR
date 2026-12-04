@@ -4,3 +4,4 @@
 [~] [Finish qor_jip as a JSON-RPC over TCP library](../future/FinishQorJipAsJsonRpc/plan.md)
 [~] [Net server over named pipes](../future/NetServerOverNamedPipes/plan.md)
 [~] [Build the HTML5 DOM module](../future/BuildHtml5DomModule/plan.md)
+[~] [Build the qor_css library](../future/BuildQorCssLibrary/plan.md)

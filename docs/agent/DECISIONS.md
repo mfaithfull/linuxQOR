@@ -224,5 +224,49 @@ Decisions:
     File: ./decisions/D110.md
   - D111: HTMLElement click()/focus()/blur() become the signal fire points, replacing their empty D98 bodies; other events fire by calling the named signal member - POLICY (4 Dec 2026), html5dom
     File: ./decisions/D111.md
+  - D112: qor_css lives at src/components/data/formats/css as a CMake component following the D86 pattern; target qor_css; namespaces qor::data::{model,parser,generator}::css mirror qor_jsondata - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D112.md
+  - D113: CSS Syntax Module Level 3 is the normative source for qor_css tokenization, parsing, and serialization; CSSOM shapes the object model only - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D113.md
+  - D114: qor_css first-pass scope is stylesheet -> rules (qualified/style rules + generic at-rules) -> declarations (name, value, important); selectors and declaration values are stored as decoded raw text, not component-value lists - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D114.md
+  - D115: qor_css model text is std::u32string (D96 precedent); the generator emits ASCII-only output using CSS Syntax escape serialization for non-ASCII code points, so qor_generator's ASCIIChar states suffice - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D115.md
+  - D116: qor_css parser mirrors the qor_json parser: qor_parser grammar states over the UnicodeTextFilter code-point stream, tokens.h enum extending eToken, nodes/ adapters building the model; comments are discarded - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D116.md
+  - D117: qor_css generator mirrors the qor_json generator states over qor_generator and emits canonical CSS Syntax §9 serialization: minimal whitespace, no pretty-printing, /**/ inserted where the §9 token-adjacency table requires - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D117.md
+  - D118: qor_css model classes carry structural operator==; the round-trip gate is model == reparsed_model, the CSS Syntax §9 round-trip property - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D118.md
+  - D119: qor_css test app QORTestCSS lives at test/components/formats/css (the repo test/ tree) mirroring QORTestHTML; gate is build and run to exit 0; parse-validation fixtures first, round-trip equality fixtures last - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D119.md
+  - D120: qor_css model classes use value-semantics ownership: text and Declarations held by value, owned child rules via std::vector<std::unique_ptr<Rule>>; the json ref_of/polymorphic idiom is not used in the qor_css model; containers are move-only, copy/clone deferred until a fixture needs it - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D120.md
+  - D121: qor_css AtRule block content is two vectors (nested rules and declarations); Declaration is a standalone class, not a Rule subtype - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D121.md
+  - D122: qor_css parser is two-stage: a CssTokenizerFilter over the code-point stream and the rule grammar over the token stream; the shared ParserSink is untouched, qor_css adds ParserTokenSink over BufferContext<cssTokenValue> - refines D116 - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D122.md
+  - D123: cssTokenValue is a POD item (kind, flags, text offset+length) into a tokenizer-owned std::u32string arena; grammar states decode token text through CssTokenContext : BufferContext<cssTokenValue> - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D123.md
+  - D124: the qor_css tokenizer is a hand-written state machine inside CssTokenizerFilter (UnicodeTextFilter handler-table precedent), not embedded qor_parser grammar states; §4 reconsume is RejectItem() on the code-point context - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D124.md
+  - D125: qor_css parser error recovery is the CSS Syntax drop-rule: on a parse error inside a rule, consume tokens to the top-level ; } or EOF, discard the rule, continue; malformed input yields a model without that rule, not a fatal failure - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D125.md
+  - D126: qor_css tokenizer preserves whitespace-token characters in the arena span, so model text keeps inter-token whitespace (model text ≈ source minus comments, escapes decoded); the generator emits model text verbatim and the §9 adjacency rule applies only to hex escapes - refines D123 - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D126.md
+  - D127: qor_css generator text states use context-aware passthrough escaping: name code points, safe structural ASCII, and preserved whitespace are emitted verbatim; only characters that would break re-parsing at run level (; { } " ' \, control, non-ASCII, plus ! in value context) are escaped per §5.4; ident slots escape every non-name code point and hex-escape a leading digit - refines D117 - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D127.md
+  - D128: the qor_css test pipeline chains UnicodeTextFilter and CssTokenizerFilter with the existing qor_pipeline CopyFilter pass-through element in the element chain (StringSource -> UnicodeTextFilter -> CopyFilter -> CssTokenizerFilter -> ParserTokenSink); no new framework component - refines D122 - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D128.md
+  - D129: the qor_css test writer drives the generator through a Push pipeline GeneratorSource<generator::css::_stylesheet> -> StringSink over one shared PODBuffer<byte>, elements wired by hand (no Pipeline(Source&, Sink&) ctor); the ASCII result is widened to std::u32string for re-parsing - refines D119 - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D129.md
+  - D130: qor_pipeline CopyFilter memcpy is fixed to use the sink buffer's unit size (pass-through unit counts are equal but widths may differ); prerequisite for the D128 chain - amends D128 - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D130.md
+  - D131: the !important flag is detected by the declaration grammar's custom value-run state (trailing ! delim + case-insensitive important ident, stripped from the value text); the tokenizer stays context-free and the importantBang flag bit is dropped from D123 - refines D123, D124 - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D131.md
+  - D132: url, function and hash token arena spans include their delimiters (url span = whole url(...) text, function span = name + (, hash span includes #) so concatenated prelude/value text stays structurally faithful and the generator run-mode passthrough emits valid CSS - refines D123, D126 - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D132.md
+  - D133: qualified-rule block content is declarations only; a nested rule inside a qualified-rule block is a parse error that triggers D125 drop-rule recovery; at-rule blocks keep the D121 two vectors; CSS Nesting stays deferred - refines D114, D121 - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D133.md
 
 ---
