@@ -3,7 +3,7 @@ Type: Plan
 Title: "Event signals on EventTarget"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: EventTarget base class
     Status: Atomic

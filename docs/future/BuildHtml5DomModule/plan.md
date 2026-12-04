@@ -3,7 +3,7 @@ Type: Plan
 Title: "Build the HTML5 DOM module"
 Parent:
 Level: 0
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Module skeleton and build
     Status: Refined
@@ -97,3 +97,5 @@ Tree complete 4 Dec 2026 - every root item Refined or Deferred. To execute, pick
 5. `HtmlElementFamily/plan.md` with children `StructureTextHeadElements/`, `FormControls/`, `TablesMediaEmbeds/`.
 6. `EventSignalsOnEventTarget/plan.md` - EventTarget re-parenting and the D110 signal set.
 7. `QORTestHTMLTestApp/plan.md` - the first consumer; its build-and-run gate closes the module.
+
+Executed 4 Dec 2026: every root item run (Cursor 7). Gates green - `QORTestHTML.exe` 21/21 exit 0, `QORTestSGML.exe` 105/105 exit 0 (D101 doctype and D104 raw-text fixtures included). Deferred categories remain out of scope (D100).

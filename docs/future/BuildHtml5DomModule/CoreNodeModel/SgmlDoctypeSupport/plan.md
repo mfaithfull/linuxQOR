@@ -3,7 +3,7 @@ Type: Plan
 Title: "Sgml doctype support"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Doctype kind in document.h
     Status: Atomic

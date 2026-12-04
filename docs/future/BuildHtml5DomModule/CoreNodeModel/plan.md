@@ -3,7 +3,7 @@ Type: Plan
 Title: "Core node model"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Sgml doctype support
     Status: Refined

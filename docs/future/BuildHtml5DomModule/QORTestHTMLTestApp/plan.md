@@ -3,7 +3,7 @@ Type: Plan
 Title: "QORTestHTML test app"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Test app skeleton
     Status: Atomic

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Tables, media, and embeds"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 7
 Items:
   - Title: HTMLTableElement
     Status: Atomic

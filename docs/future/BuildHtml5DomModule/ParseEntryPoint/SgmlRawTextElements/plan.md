@@ -3,7 +3,7 @@ Type: Plan
 Title: "Sgml raw text elements"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 7
 Items:
   - Title: HtmlRawText flag in ConcreteSyntax
     Status: Atomic

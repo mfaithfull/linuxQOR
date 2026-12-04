@@ -3,7 +3,7 @@ Type: Plan
 Title: "Structure, text, and head elements"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Structural reflectors header
     Status: Atomic

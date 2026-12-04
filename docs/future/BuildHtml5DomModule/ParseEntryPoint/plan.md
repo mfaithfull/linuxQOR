@@ -3,7 +3,7 @@ Type: Plan
 Title: "Parse entry point"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Sgml raw text elements
     Status: Refined
