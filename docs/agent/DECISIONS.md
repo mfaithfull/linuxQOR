@@ -188,5 +188,41 @@ Decisions:
     File: ./decisions/D92.md
   - D93: qor_jip validates the request id member: array/object/bool id makes the request invalid, answered -32600 with id null - POLICY (2 Dec 2026), jip-jsonrpc
     File: ./decisions/D93.md
+  - D94: qor_html lives at src/components/data/formats/html as a CMake component following the D86 pattern - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D94.md
+  - D95: The qor_html DOM owns its tree structure but all contained data lives in the existing sgml model structs so the SGML emitter can serialize the DOM - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D95.md
+  - D96: DOMString in qor_html is std::u32string throughout - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D96.md
+  - D97: WebIDL attributes in qor_html are member functions, not data members - RULE (4 Dec 2026), html5dom
+    File: ./decisions/D97.md
+  - D98: qor_html core structural DOM APIs are real over the sgml model storage; behavior/presentation methods are empty first-pass bodies - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D98.md
+  - D99: DOM events surface as named qor_signals members on EventTarget; the Event class hierarchy, addEventListener and capture/bubble dispatch are deferred - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D99.md
+  - D100: qor_html first-pass scope is the core node model, the full HTML5 element family and the parse entry point; collections, CSS, traversal/selectors and Range/Selection are deferred - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D100.md
+  - D101: qor_sgml's document model gains a Doctype node kind: the builder captures <!DOCTYPE> declarations and the emitter re-emits them, so doctypes round-trip - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D101.md
+  - D102: qor_html DOM misuse - invalid tree-surgery arguments (non-child reference, cross-document node, null child) throws qor::Serious - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D102.md
+  - D103: qor_html parse failure - sgml parse_sgml returning nullopt - throws qor::Serious carrying the sgml Diagnostic message and offset - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D103.md
+  - D104: qor_sgml special-cases HTML raw-text elements (script, style, title, textarea) under HTML_PROFILE via a built-in element-declaration table, so their bodies parse and emit raw without a DTD - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D104.md
+  - D105: the qor_html element family is enumerated from MDN's current HTML element interface list (~66 interfaces incl. HTMLElement and HTMLUnknownElement); obsolete interfaces (basefont, font, frame, frameset) are excluded - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D105.md
+  - D106: trivial HTML*Element reflector classes share one header per element category under html/elements/; only substantial classes get their own file pair - refines D69 for the element family - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D106.md
+  - D107: qor_html element classes reflect only non-deprecated IDL attributes; deprecated presentational attributes are not reflected (they still round-trip via sgml storage) - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D107.md
+  - D108: qor_html first pass adds no public innerHTML/textContent; element classes needing text access use an internal helper over child Text nodes - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D108.md
+  - D109: qor_html DOM event signals are zero-argument member functions; a slot identifies the firing target via SlotBase::sender() - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D109.md
+  - D110: qor_html first-pass event signal set is minimal and placed per receiving class: HTMLElement click/focus/blur, form controls input/change, loadable elements load; Document none - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D110.md
+  - D111: HTMLElement click()/focus()/blur() become the signal fire points, replacing their empty D98 bodies; other events fire by calling the named signal member - POLICY (4 Dec 2026), html5dom
+    File: ./decisions/D111.md
 
 ---

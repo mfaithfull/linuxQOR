@@ -3,3 +3,4 @@
 [~] [Build the qor_sgml library](../future/BuildQorSgmlLibrary/plan.md)
 [~] [Finish qor_jip as a JSON-RPC over TCP library](../future/FinishQorJipAsJsonRpc/plan.md)
 [~] [Net server over named pipes](../future/NetServerOverNamedPipes/plan.md)
+[~] [Build the HTML5 DOM module](../future/BuildHtml5DomModule/plan.md)
