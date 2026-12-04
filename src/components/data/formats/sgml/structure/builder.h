@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "src/components/data/formats/sgml/config/concretesyntax.h"
+#include "src/components/data/formats/sgml/config/htmlelements.h"
 #include "src/components/data/formats/sgml/dtd/dtdmodel.h"
 #include "src/components/data/formats/sgml/entities/contentexpand.h"
 #include "src/components/data/formats/sgml/entities/entitymodel.h"
@@ -211,7 +212,12 @@ namespace qor { namespace data { namespace sgml {
             OpenElementInfo info;
             info.GI = gi;
             info.Decl = decl;
-            if(decl != nullptr) info.Matcher = std::make_unique<DeclMatcher>(*decl);
+            if(decl == nullptr && d_config.HtmlRawText)
+            {
+                info.Decl = HtmlRawTextDecl(gi);
+                info.RawText = info.Decl != nullptr;
+            }
+            if(info.Decl != nullptr) info.Matcher = std::make_unique<DeclMatcher>(*info.Decl);
             d_stack.push_back(std::move(info));
             d_lastGi = gi;
             if(d_openElems.size() == 1) d_rootSeen = true;
@@ -251,6 +257,82 @@ namespace qor { namespace data { namespace sgml {
             return true;
         }
 
+        bool CollectDeclarationBody(Scanner& scanner, std::vector<Token>& body)
+        {
+            std::size_t depth = 1;
+            for(;;)
+            {
+                const Token token = scanner.Next();
+                if(token.Kind == TokenKind::EndOfInput) return false;
+                if(scanner.HadError()) return false;
+                if(token.Kind == TokenKind::DeclOpen)
+                {
+                    ++depth;
+                    body.push_back(token);
+                    continue;
+                }
+                if(token.Kind == TokenKind::DeclClose)
+                {
+                    if(--depth == 0) return true;
+                    body.push_back(token);
+                    continue;
+                }
+                body.push_back(token);
+            }
+        }
+
+        static std::size_t SkipMisc(const std::vector<Token>& body, std::size_t pos)
+        {
+            while(pos < body.size() && (body[pos].Kind == TokenKind::Comment || body[pos].Kind == TokenKind::PI)) ++pos;
+            return pos;
+        }
+
+        static bool ParseLiteralToken(const std::vector<Token>& body, std::size_t& pos, std::u32string& text)
+        {
+            if(pos >= body.size() || body[pos].Kind != TokenKind::LitOpen) return false;
+            const DelimiterRole role = body[pos].Role;
+            ++pos;
+            if(pos >= body.size() || body[pos].Kind != TokenKind::LitClose || body[pos].Role != role) return false;
+            text = body[pos].Text;
+            ++pos;
+            return true;
+        }
+
+        static bool ParseInstanceDoctype(const std::vector<Token>& body, std::shared_ptr<DoctypeDecl>& out)
+        {
+            std::size_t pos = SkipMisc(body, 0);
+            if(pos >= body.size() || body[pos].Kind != TokenKind::Text || body[pos].Text != U"DOCTYPE") return false;
+            ++pos;
+            pos = SkipMisc(body, pos);
+            if(pos >= body.size() || body[pos].Kind != TokenKind::Text) return false;
+            auto doctype = std::make_shared<DoctypeDecl>();
+            doctype->Name = body[pos].Text;
+            ++pos;
+            pos = SkipMisc(body, pos);
+            if(pos < body.size() && body[pos].Kind == TokenKind::Text &&
+                (body[pos].Text == U"SYSTEM" || body[pos].Text == U"PUBLIC"))
+            {
+                if(body[pos].Text == U"PUBLIC")
+                {
+                    doctype->External.IsPublic = true;
+                    ++pos;
+                    pos = SkipMisc(body, pos);
+                    if(!ParseLiteralToken(body, pos, doctype->External.PublicId)) return false;
+                }
+                else
+                {
+                    ++pos;
+                }
+                pos = SkipMisc(body, pos);
+                if(pos < body.size() && body[pos].Kind == TokenKind::LitOpen)
+                {
+                    if(!ParseLiteralToken(body, pos, doctype->External.SystemId)) return false;
+                }
+            }
+            out = std::move(doctype);
+            return true;
+        }
+
         const ConcreteSyntax& d_config;
         const Dtd* d_dtd;
         const InferencePolicy* d_policy;
@@ -267,6 +349,7 @@ namespace qor { namespace data { namespace sgml {
         std::u32string d_lastGi;
         bool d_netArmed{ false };
         bool d_rootSeen{ false };
+        bool d_doctypeSeen{ false };
     };
 
     inline bool StructureBuilder::Parse(Scanner& scanner, Document& doc)
@@ -295,9 +378,27 @@ namespace qor { namespace data { namespace sgml {
             switch(token.Kind)
             {
             case TokenKind::ShunnedChar:
-            case TokenKind::DeclOpen:
             case TokenKind::DeclClose:
                 break;
+
+            case TokenKind::DeclOpen:
+            {
+                std::vector<Token> body;
+                if(!CollectDeclarationBody(scanner, body)) return Fail("unterminated declaration", offset);
+                if(!d_rootSeen && !d_doctypeSeen)
+                {
+                    std::shared_ptr<DoctypeDecl> doctype;
+                    if(ParseInstanceDoctype(body, doctype))
+                    {
+                        Node node;
+                        node.Kind = NodeKind::Doctype;
+                        node.Doctype = std::move(doctype);
+                        d_siblings.back()->push_back(std::move(node));
+                        d_doctypeSeen = true;
+                    }
+                }
+                break;
+            }
 
             case TokenKind::Comment:
                 if(!inCdata && !inIgnore) AttachLeaf(NodeKind::Comment, token.Text);
@@ -451,7 +552,7 @@ namespace qor { namespace data { namespace sgml {
             {
                 const std::u32string gi = d_stack.back().GI;
                 std::u32string raw;
-                if(!scanner.ReadDeclaredContent(gi, raw)) return Fail("unterminated declared content", offset);
+                if(!scanner.ReadDeclaredContent(gi, raw, d_stack.back().RawText)) return Fail("unterminated declared content", offset);
                 AppendText(*d_siblings.back(), NormalizeNewlines(raw));
                 if(!CloseElement(gi, offset)) return false;
             }

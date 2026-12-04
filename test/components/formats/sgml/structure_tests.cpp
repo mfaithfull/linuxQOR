@@ -80,6 +80,16 @@ namespace
         return ok;
     }
 
+    bool ParseNoDtd(const ConcreteSyntax& cfg, const std::u32string& text, Document& doc, Diagnostic& diag)
+    {
+        StructureBuilder b(cfg, nullptr, nullptr);
+        Scanner sc(cfg, &b.Hook());
+        sc.PushSource(text);
+        const bool ok = b.Parse(sc, doc);
+        diag = b.GetDiagnostic();
+        return ok;
+    }
+
     std::shared_ptr<Element> MakeElem(const std::u32string& gi,
         std::vector<std::pair<std::u32string, std::u32string>> attrs = {},
         std::vector<std::shared_ptr<Element>> kids = {})
@@ -378,3 +388,155 @@ qor_pp_test_case(structTaglvlOverflow)
     qor_pp_assert_that(ParseInstance(cfg, dtd, U"<a><b><c>x</c></b></a>", doc, diag)).isFalse();
     qor_pp_assert_that(diag.Message == "TAGLVL exceeded").isTrue();
 }
+
+qor_pp_test_case(structDoctypeCapturedAsChild)
+{
+    Document doc;
+    Diagnostic diag;
+    qor_pp_assert_that(ParseNoDtd(HTML_PROFILE, U"<!DOCTYPE html><html><p>x</p></html>", doc, diag)).isTrue();
+    qor_pp_assert_that(doc.Children.size() == 2).isTrue();
+    if(doc.Children.size() == 2)
+    {
+        qor_pp_assert_that(doc.Children[0].Kind == NodeKind::Doctype).isTrue();
+        qor_pp_assert_that(doc.Children[0].Doctype != nullptr).isTrue();
+        if(doc.Children[0].Doctype != nullptr)
+        {
+            qor_pp_assert_that(doc.Children[0].Doctype->Name == U"html").isTrue();
+            qor_pp_assert_that(doc.Children[0].Doctype->External.IsPublic).isFalse();
+        }
+        qor_pp_assert_that(doc.Children[1].Kind == NodeKind::Element).isTrue();
+    }
+}
+
+qor_pp_test_case(structDoctypePublicExternalId)
+{
+    Document doc;
+    Diagnostic diag;
+    qor_pp_assert_that(ParseNoDtd(HTML_PROFILE,
+        U"<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01//EN\" \"http://www.w3.org/TR/html4/strict.dtd\"><html>x</html>",
+        doc, diag)).isTrue();
+    qor_pp_assert_that(!doc.Children.empty() && doc.Children[0].Kind == NodeKind::Doctype).isTrue();
+    if(!doc.Children.empty() && doc.Children[0].Doctype != nullptr)
+    {
+        const DoctypeDecl& dt = *doc.Children[0].Doctype;
+        qor_pp_assert_that(dt.Name == U"html").isTrue();
+        qor_pp_assert_that(dt.External.IsPublic).isTrue();
+        qor_pp_assert_that(dt.External.PublicId == U"-//W3C//DTD HTML 4.01//EN").isTrue();
+        qor_pp_assert_that(dt.External.SystemId == U"http://www.w3.org/TR/html4/strict.dtd").isTrue();
+    }
+}
+
+qor_pp_test_case(structDoctypeSystemExternalId)
+{
+    Document doc;
+    Diagnostic diag;
+    qor_pp_assert_that(ParseNoDtd(HTML_PROFILE, U"<!DOCTYPE note SYSTEM \"Note.dtd\"><note>x</note>", doc, diag)).isTrue();
+    qor_pp_assert_that(!doc.Children.empty() && doc.Children[0].Kind == NodeKind::Doctype).isTrue();
+    if(!doc.Children.empty() && doc.Children[0].Doctype != nullptr)
+    {
+        const DoctypeDecl& dt = *doc.Children[0].Doctype;
+        qor_pp_assert_that(dt.Name == U"note").isTrue();
+        qor_pp_assert_that(dt.External.IsPublic).isFalse();
+        qor_pp_assert_that(dt.External.SystemId == U"Note.dtd").isTrue();
+    }
+}
+
+qor_pp_test_case(structSgmlDeclarationStillDiscarded)
+{
+    Document doc;
+    Diagnostic diag;
+    qor_pp_assert_that(ParseNoDtd(SGMLREF, U"<!SGML \"ISO 9070:1991\"><html>x</html>", doc, diag)).isTrue();
+    qor_pp_assert_that(doc.Children.size() == 1).isTrue();
+    if(!doc.Children.empty())
+    {
+        qor_pp_assert_that(doc.Children[0].Kind == NodeKind::Element).isTrue();
+    }
+}
+
+qor_pp_test_case(structPostRootDoctypeDiscarded)
+{
+    Document doc;
+    Diagnostic diag;
+    qor_pp_assert_that(ParseNoDtd(HTML_PROFILE, U"<html>x</html><!DOCTYPE html>", doc, diag)).isTrue();
+    qor_pp_assert_that(doc.Children.size() == 1).isTrue();
+    if(!doc.Children.empty())
+    {
+        qor_pp_assert_that(doc.Children[0].Kind == NodeKind::Element).isTrue();
+    }
+}
+
+qor_pp_test_case(structHtmlRawTextScriptBody)
+{
+    Document doc;
+    Diagnostic diag;
+    qor_pp_assert_that(ParseNoDtd(HTML_PROFILE, U"<div><script>if (a < b && c) {}</script></div>", doc, diag)).isTrue();
+    const Element* div = doc.Root();
+    qor_pp_assert_that(div != nullptr && div->GI == U"div").isTrue();
+    if(div != nullptr)
+    {
+        const Element* script = nullptr;
+        for(const Node& n : div->Children) if(n.Kind == NodeKind::Element) { script = n.Element.get(); break; }
+        qor_pp_assert_that(script != nullptr && script->GI == U"script").isTrue();
+        if(script != nullptr)
+        {
+            qor_pp_assert_that(script->Children.size() == 1).isTrue();
+            if(!script->Children.empty())
+            {
+                qor_pp_assert_that(script->Children[0].Kind == NodeKind::Text).isTrue();
+                qor_pp_assert_that(script->Children[0].Text == U"if (a < b && c) {}").isTrue();
+            }
+        }
+    }
+}
+
+qor_pp_test_case(structHtmlRawTextCaseInsensitiveEndTag)
+{
+    Document doc;
+    Diagnostic diag;
+    qor_pp_assert_that(ParseNoDtd(HTML_PROFILE, U"<div><script>p { a < b }</SCRIPT></div>", doc, diag)).isTrue();
+    const Element* div = doc.Root();
+    if(div != nullptr)
+    {
+        const Element* script = nullptr;
+        for(const Node& n : div->Children) if(n.Kind == NodeKind::Element) { script = n.Element.get(); break; }
+        qor_pp_assert_that(script != nullptr && script->GI == U"script").isTrue();
+        if(script != nullptr)
+        {
+            std::u32string text;
+            for(const Node& n : script->Children) if(n.Kind == NodeKind::Text) text += n.Text;
+            qor_pp_assert_that(text == U"p { a < b }").isTrue();
+        }
+    }
+}
+
+qor_pp_test_case(structHtmlRawTextTitleEntitiesLiteral)
+{
+    Document doc;
+    Diagnostic diag;
+    qor_pp_assert_that(ParseNoDtd(HTML_PROFILE, U"<title>a &amp; b</title>", doc, diag)).isTrue();
+    const Element* title = doc.Root();
+    qor_pp_assert_that(title != nullptr && title->GI == U"title").isTrue();
+    if(title != nullptr)
+    {
+        std::u32string text;
+        for(const Node& n : title->Children) if(n.Kind == NodeKind::Text) text += n.Text;
+        qor_pp_assert_that(text == U"a &amp; b").isTrue();
+    }
+}
+
+qor_pp_test_case(structXmlTitleNotRawText)
+{
+    Document doc;
+    Diagnostic diag;
+    qor_pp_assert_that(ParseNoDtd(XML_PROFILE, U"<title>a<b>c</b></title>", doc, diag)).isTrue();
+    const Element* title = doc.Root();
+    qor_pp_assert_that(title != nullptr).isTrue();
+    if(title != nullptr)
+    {
+        std::size_t elementKids = 0;
+        for(const Node& n : title->Children) if(n.Kind == NodeKind::Element) ++elementKids;
+        qor_pp_assert_that(elementKids == 1).isTrue();
+    }
+}
+
+

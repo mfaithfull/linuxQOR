@@ -22,6 +22,7 @@ namespace qor { namespace data { namespace sgml {
         std::u32string GI;
         const ElementDecl* Decl{ nullptr };
         std::unique_ptr<DeclMatcher> Matcher;
+        bool RawText{ false };
     };
 
     struct InferenceDecision

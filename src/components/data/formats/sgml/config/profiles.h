@@ -188,6 +188,7 @@ namespace qor { namespace data { namespace sgml {
         cs.Features.ShortTag = true;
         cs.Features.DataTag = false;
         cs.Features.Rank = false;
+        cs.HtmlRawText = true;
         return cs;
     }();
 

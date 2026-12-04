@@ -17,7 +17,7 @@ namespace qor { namespace data { namespace sgml {
 
     enum class NodeKind
     {
-        Element, Text, PI, Comment
+        Element, Text, PI, Comment, Doctype
     };
 
     struct DocumentAttribute
@@ -34,6 +34,7 @@ namespace qor { namespace data { namespace sgml {
         NodeKind Kind{ NodeKind::Text };
         std::u32string Text;
         std::shared_ptr<Element> Element;
+        std::shared_ptr<DoctypeDecl> Doctype;
     };
 
     struct Element

@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "src/components/data/formats/sgml/config/concretesyntax.h"
+#include "src/components/data/formats/sgml/config/htmlelements.h"
 #include "src/components/data/formats/sgml/dtd/dtdmodel.h"
 #include "src/components/data/formats/sgml/emit/emitoptions.h"
 #include "src/components/data/formats/sgml/emit/escape.h"
@@ -84,6 +85,9 @@ namespace qor { namespace data { namespace sgml {
                 case NodeKind::PI:
                     EmitProcessingInstruction(child.Text);
                     break;
+                case NodeKind::Doctype:
+                    if(child.Doctype) EmitDoctype(*child.Doctype);
+                    break;
                 }
             }
         }
@@ -92,6 +96,7 @@ namespace qor { namespace data { namespace sgml {
         {
             static_cast<void>(parentDecl);
             const ElementDecl* decl = FindElementDecl(d_dtd, element.GI);
+            if(decl == nullptr && d_config.HtmlRawText) decl = HtmlRawTextDecl(element.GI);
 
             if(decl != nullptr && (decl->Content == ElementDecl::DeclContent::CData ||
                 decl->Content == ElementDecl::DeclContent::RcData))
@@ -193,6 +198,34 @@ namespace qor { namespace data { namespace sgml {
             d_out += Utf8FromU32(pio);
             d_out += Utf8FromU32(text);
             d_out += Utf8FromU32(pic);
+        }
+
+        void EmitDoctype(const DoctypeDecl& doctype)
+        {
+            const std::u32string mdo = DelimiterString(d_config, DelimiterRole::MDO);
+            const std::u32string mdc = DelimiterString(d_config, DelimiterRole::MDC);
+            if(mdo.empty() || mdc.empty()) return;
+            std::u32string lit = DelimiterString(d_config, DelimiterRole::LIT);
+            if(lit.empty()) lit = U"\"";
+            d_out += Utf8FromU32(mdo);
+            d_out += "DOCTYPE ";
+            d_out += Utf8FromU32(doctype.Name);
+            if(doctype.External.IsPublic)
+            {
+                d_out += " PUBLIC ";
+                d_out += Utf8FromU32(lit + doctype.External.PublicId + lit);
+                if(!doctype.External.SystemId.empty())
+                {
+                    d_out += " ";
+                    d_out += Utf8FromU32(lit + doctype.External.SystemId + lit);
+                }
+            }
+            else if(!doctype.External.SystemId.empty())
+            {
+                d_out += " SYSTEM ";
+                d_out += Utf8FromU32(lit + doctype.External.SystemId + lit);
+            }
+            d_out += Utf8FromU32(mdc);
         }
 
         const ConcreteSyntax& d_config;

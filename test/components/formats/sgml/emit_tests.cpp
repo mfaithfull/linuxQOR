@@ -108,6 +108,14 @@ namespace
             {
                 if(a[i].Text != b[i].Text) return false;
             }
+            else if(a[i].Kind == NodeKind::Doctype)
+            {
+                if(!a[i].Doctype || !b[i].Doctype) return false;
+                if(a[i].Doctype->Name != b[i].Doctype->Name) return false;
+                if(a[i].Doctype->External.IsPublic != b[i].Doctype->External.IsPublic) return false;
+                if(a[i].Doctype->External.PublicId != b[i].Doctype->External.PublicId) return false;
+                if(a[i].Doctype->External.SystemId != b[i].Doctype->External.SystemId) return false;
+            }
             else
             {
                 if(!a[i].Element || !b[i].Element) return false;
@@ -207,6 +215,76 @@ qor_pp_test_case(emitSgmlDeclaredContentRoundTrip)
     qor_pp_assert_that(ParseDoc(SGMLREF, std::make_shared<Dtd>(dtd), DecodeUtf8(out), doc2, diag2)).isTrue();
     qor_pp_assert_that(SameDocument(doc, doc2)).isTrue();
 }
+
+qor_pp_test_case(emitDoctypeRoundTrip)
+{
+    Document doc;
+    Diagnostic diag;
+    qor_pp_assert_that(ParseDoc(HTML_PROFILE, nullptr,
+        U"<!DOCTYPE html><html><p>x</p></html>", doc, diag)).isTrue();
+
+    EmitOptions opts;
+    const std::string out = EmitDoc(doc, HTML_PROFILE, opts);
+    qor_pp_assert_that(out.find("<!DOCTYPE html>") != std::string::npos).isTrue();
+
+    Document doc2;
+    Diagnostic diag2;
+    qor_pp_assert_that(ParseDoc(HTML_PROFILE, nullptr, DecodeUtf8(out), doc2, diag2)).isTrue();
+    qor_pp_assert_that(SameDocument(doc, doc2)).isTrue();
+}
+
+qor_pp_test_case(emitDoctypeExternalIdRoundTrip)
+{
+    Document doc;
+    Diagnostic diag;
+    qor_pp_assert_that(ParseDoc(HTML_PROFILE, nullptr,
+        U"<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01//EN\" \"http://www.w3.org/TR/html4/strict.dtd\"><html>x</html>",
+        doc, diag)).isTrue();
+
+    EmitOptions opts;
+    const std::string out = EmitDoc(doc, HTML_PROFILE, opts);
+    qor_pp_assert_that(out.find("<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.01//EN\" \"http://www.w3.org/TR/html4/strict.dtd\">") != std::string::npos).isTrue();
+
+    Document doc2;
+    Diagnostic diag2;
+    qor_pp_assert_that(ParseDoc(HTML_PROFILE, nullptr, DecodeUtf8(out), doc2, diag2)).isTrue();
+    qor_pp_assert_that(SameDocument(doc, doc2)).isTrue();
+}
+
+qor_pp_test_case(emitHtmlRawTextScriptRoundTrip)
+{
+    Document doc;
+    Diagnostic diag;
+    qor_pp_assert_that(ParseDoc(HTML_PROFILE, nullptr,
+        U"<div><script>if (a < b && c) {}</script></div>", doc, diag)).isTrue();
+
+    EmitOptions opts;
+    const std::string out = EmitDoc(doc, HTML_PROFILE, opts);
+    qor_pp_assert_that(out.find("if (a < b && c) {}") != std::string::npos).isTrue();
+
+    Document doc2;
+    Diagnostic diag2;
+    qor_pp_assert_that(ParseDoc(HTML_PROFILE, nullptr, DecodeUtf8(out), doc2, diag2)).isTrue();
+    qor_pp_assert_that(SameDocument(doc, doc2)).isTrue();
+}
+
+qor_pp_test_case(emitHtmlRawTextTitleLiteralRoundTrip)
+{
+    Document doc;
+    Diagnostic diag;
+    qor_pp_assert_that(ParseDoc(HTML_PROFILE, nullptr, U"<title>a &amp; b</title>", doc, diag)).isTrue();
+
+    EmitOptions opts;
+    const std::string out = EmitDoc(doc, HTML_PROFILE, opts);
+    qor_pp_assert_that(out.find("a &amp; b") != std::string::npos).isTrue();
+
+    Document doc2;
+    Diagnostic diag2;
+    qor_pp_assert_that(ParseDoc(HTML_PROFILE, nullptr, DecodeUtf8(out), doc2, diag2)).isTrue();
+    qor_pp_assert_that(SameDocument(doc, doc2)).isTrue();
+}
+
+
 
 qor_pp_test_case(emitSgmlMinimizedOmitEndTag)
 {

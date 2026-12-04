@@ -36,6 +36,7 @@ namespace qor { namespace data { namespace sgml {
         FeatureUse Features;
         SyntaxScope Scope{ SyntaxScope::Document };
         std::string_view AppInfo{ "NONE" };
+        bool HtmlRawText{ false };
 
         constexpr bool Validate() const
         {

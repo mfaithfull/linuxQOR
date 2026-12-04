@@ -75,7 +75,7 @@ namespace qor { namespace data { namespace sgml {
 
         Token Next();
 
-        bool ReadDeclaredContent(const std::u32string& endGi, std::u32string& out);
+        bool ReadDeclaredContent(const std::u32string& endGi, std::u32string& out, bool ignoreCase = false);
 
     protected:
         enum class FrameKind
@@ -453,7 +453,7 @@ namespace qor { namespace data { namespace sgml {
         }
     }
 
-    inline bool Scanner::ReadDeclaredContent(const std::u32string& endGi, std::u32string& out)
+    inline bool Scanner::ReadDeclaredContent(const std::u32string& endGi, std::u32string& out, bool ignoreCase)
     {
         const std::u32string etago = DelimiterString(DelimiterRole::ETAGO);
         const std::u32string tagc = DelimiterString(DelimiterRole::TAGC);
@@ -478,7 +478,14 @@ namespace qor { namespace data { namespace sgml {
                 bool ok = true;
                 for(std::size_t k = 0; k < close.size(); ++k)
                 {
-                    if(src.Text[p + k] != close[k]) { ok = false; break; }
+                    char32_t c = src.Text[p + k];
+                    char32_t w = close[k];
+                    if(ignoreCase)
+                    {
+                        if(c >= U'A' && c <= U'Z') c += 32;
+                        if(w >= U'A' && w <= U'Z') w += 32;
+                    }
+                    if(c != w) { ok = false; break; }
                 }
                 if(ok) { found = p; break; }
             }
