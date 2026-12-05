@@ -3,7 +3,7 @@ Type: Plan
 Title: "CSS style attribute"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: CSSStyleDeclaration class
     Status: Atomic
@@ -56,3 +56,9 @@ Edit `elements/htmlelement.h`: `CSSStyleDeclaration style()` member (include `..
 ## Build gate qor_html
 
 Add `test/components/formats/html/style_tests.cpp` (wire into the QORTestHTML `CMakeLists.txt` + `main.cpp` factory): `setProperty`/`getPropertyValue`/`getPropertyPriority` incl. `!important`; `removeProperty` return value; `cssText` get/set round-trip; camel/dashed mapping and `cssFloat`; live semantics - `setAttribute("style", ...)` observed through an existing handle, and `style().setProperty(...)` observed through `getAttribute("style")`; empty-value removal deletes the declaration and an emptied list removes the attribute; misuse throws via try/catch + flag. Gate run (D78): build `qor_html QORTestHTML`, run `QORTestHTML.exe`. Stop condition: exit 0 with the style fixtures included.
+
+Done (5 Dec 2026): all three items landed. Gate green: QORTestHTML 43/43, exit 0 (7 style fixtures: set/get/priority incl. `!important` + `item` order/out-of-range, `removeProperty` return + emptied-list attribute removal, `cssText` round-trip + attribute-equals-`cssText` + empty clear, camel/dashed + `cssFloat`, live both directions, empty-value removal incl. no-op on missing property, misuse throws empty/space/`:`/`!`). Implementation deviations:
+
+- **Serialized form is `name:value` with `"; "` separators** - the `_declaration` generator state emits no space after the colon, so `serializeDeclarationList` output is e.g. `color:red; margin:0`. The live-semantics fixture asserts `find(U"width:10px")`, not `width: 10px`.
+- `HTMLElement::style()` returns the handle **by value** (no stored wrapper state), matching the child plan's Decisions rather than the parent's "lazily-created view" phrasing; the cache lives in the handle and re-syncs from the attribute text on every accessor.
+- `setProperty` with an empty value on a missing property is a no-op (no attribute write-back); write-back only happens when a declaration actually changed.

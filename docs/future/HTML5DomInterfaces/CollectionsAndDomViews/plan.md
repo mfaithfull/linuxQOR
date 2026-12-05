@@ -3,7 +3,7 @@ Type: Plan
 Title: "Collections and DOM views"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: NodeList live view
     Status: Atomic
@@ -79,3 +79,5 @@ Create `html/collections/domstringmap.h/.cpp` per Decisions; edit `elements/html
 ## Build gate qor_html
 
 Add `test/components/formats/html/collection_tests.cpp` (wire into the QORTestHTML `CMakeLists.txt` + `main.cpp` factory): live-semantics fixtures - `childNodes()` reflects append/remove/replace without re-fetch; `getElementsByTagName` sees a subtree insertion; `classList` add/remove/toggle round-trips through `className`; `dataset` camel/kebab mapping; out-of-range `item` null; misuse throws via try/catch + flag. Gate run (D78): build `qor_html QORTestHTML`, run `QORTestHTML.exe`. Stop condition: exit 0 with the collection fixtures included.
+
+Done (5 Dec 2026): all six items landed. Gate green: QORTestHTML 29/29, exit 0 (8 collection fixtures: NodeList live view, `getElementsByTagName` live + case-insensitive + `*` + root-excluded, `getElementsByClassName`, NamedNodeMap live + `getNamedItem` + out-of-range null, classList add/remove/toggle/replace round-trip, classList misuse throws, dataset camel/kebab + leading `_`, dataset invalid-name throws). Implementation notes: `Node::childNodesSnapshot()` ended up **public**, not private as Decisions said - the free helpers in `elements/reflect.h` (`textOf`/`setText`) and `elements/tableParts.h` (`elementIndexOf`) are not members and need it; `parse_tests.cpp`/`signal_tests.cpp` helpers moved to it too. `NamedNodeMap::item` out-of-range returns `Attr(nullptr, max)` - the null-`Attr` idiom (`ownerElement() == nullptr` marks null). `NodeList` carries a `NodeListKind` (`Children`/`Selector`) + query parameter for the Traversal plan; the `Selector` kind throws `qor::Serious` until that plan implements it. Friend wiring: `NodeList`/`HTMLCollection` are friends of `Node` (`childStorage`) and `Document` (`wrapSgmlNode`/`wrapElement`); `NamedNodeMap` is a friend of `Element` (`elementStorage`/`findAttributeIndex`).

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Range and Selection"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Range boundary and query API
     Status: Atomic
@@ -62,3 +62,11 @@ Create `html/ranges/selection.h/.cpp` per Decisions; edit `model/document.h/.cpp
 ## Build gate qor_html
 
 Add `test/components/formats/html/range_tests.cpp` (wire into the QORTestHTML `CMakeLists.txt` + `main.cpp` factory): boundary set/get + ordering normalization + cross-document/stale-point throws; `commonAncestorContainer`/`comparePoint`/`intersectsNode`; `extractContents`/`deleteContents`/`cloneContents` across partial-text and multi-element spans (results checked by DOM shape, and `extractContents` output re-inserted and `serialize`-checked); `insertNode` text split; `surroundContents` success + throw; `getSelection` single-range behavior and `toString`. Gate run (D78): build `qor_html QORTestHTML`, run `QORTestHTML.exe`. Stop condition: exit 0 with the range fixtures included.
+
+## Done
+
+Complete (5 Dec 2026): gate `QORTestHTML.exe` 66/66 exit 0.
+
+- `html/ranges/`: `range.h/.cpp` (live `(Node*, offset)` points re-validated on every accessor; `CompareHow` enum; ordering normalization on `setStart`/`setEnd`; `deleteContents`/`extractContents`/`cloneContents`/`insertNode` text-split path/`surroundContents` with the partial-non-text-node throw), `selection.h/.cpp` (single-range model: `rangeCount` 0/1, `addRange` replaces, anchor/focus derived from the stored range endpoints, `toString()` concatenates range text), `purpose.md`.
+- `Document`: `createRange()` (owned in `d_ranges`), `getSelection()` (owned member), private Range helpers `childStorageOf`/`sgmlCopyOf`/`deepCopyOf`/`fragmentChildrenOf`, `friend class Range`.
+- Deviations/fixes found while gating: `Selection` is single-range (spec multi-range model deviated, per Decisions); `Document::sgmlCopyOf` had to special-case `Element` wrappers — element wrappers carry `d_index = max()` so `constSgmlNode()` returns null for them, and the copy takes the wrapper's `d_element` shared_ptr directly (shallow, correct for move semantics; `deepCopyOf` already handled Elements); `Document::removeLeafWrapperAt` must capture the `sgml::Node` into `d_detachedNode` before the caller erases the storage entry, otherwise detached leaf data is lost.

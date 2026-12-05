@@ -3,7 +3,7 @@ Type: Plan
 Title: "Events and dispatch"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Event class
     Status: Atomic
@@ -70,3 +70,12 @@ Edit `elements/htmlelement.h` (`click`/`focus`/`blur` bodies: named signal fire,
 ## Build gate qor_html
 
 Extend `test/components/formats/html/signal_tests.cpp` (or add `event_tests.cpp` wired into the factory): capture/at-target/bubble order across a three-level path; capture-flag filtering; `stopPropagation` halts the walk; `stopImmediatePropagation` skips same-node listeners; `preventDefault` reflected in `dispatchEvent`'s return; `removeEventListener` and duplicate-registration dedup; `el->click()` reaches both a direct `qor::connect` slot and an `addEventListener` listener; existing named-signal fixtures stay green. Gate run (D78): build `qor_html QORTestHTML`, run `QORTestHTML.exe`. Stop condition: exit 0 with the event fixtures included.
+
+## Done
+
+Complete (5 Dec 2026): gate `QORTestHTML.exe` 72/72 exit 0.
+
+- `html/events/`: `event.h` (header-only `Event` + `EventPhase`; `target`/`currentTarget` are `EventTarget*`), `eventsignal.h` (header-only `EventSignal : qor::SignalBase` with `fire(Event&)` - the `activate` template forced the holder body to stay in the header, deviation from the planned `.cpp`), `eventlistener.h/.cpp` (`SlotBase`-derived, `onSlot` applies the stop-flag and phase filters then calls `handleEvent`), `eventtarget.h/.cpp` (per-type `EventSignal` registry + registration list, `addEventListener`/`removeEventListener` with `(listener, type, capture)` dedup, virtual `dispatchEvent` at-target-only default).
+- `Node::dispatchEvent`: path walk from `parentNode()` to the `Document` root - capture root->parent, at-target, bubble parent->root when `bubbles()`; `stopPropagation` halts the walk, `stopImmediatePropagation` filtered in the slot.
+- Named members keep their zero-arg signal bodies and additionally dispatch: `HTMLElement::click` (bubbles+cancelable), `focus`/`blur` (neither), `input`/`change` on input/option/select/textarea (bubbles+cancelable), `load` on img/media/script (neither).
+- Deviations: `EventListener` carries one `capture` flag (set at `addEventListener`), so the same listener object cannot be registered on one node with both capture values; `once`/`passive` out of scope.

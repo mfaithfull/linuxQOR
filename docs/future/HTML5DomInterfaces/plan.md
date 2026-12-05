@@ -3,7 +3,7 @@ Type: Plan
 Title: "HTML5 DOM interface categories"
 Parent:
 Level: 0
-Cursor: 0
+Cursor: 7
 Items:
   - Title: qor_css prerequisites
     Status: Refined
@@ -61,40 +61,44 @@ Inherited, linked not restated: D94-D111 (html5dom module: location, sgml storag
 
 Two qor_css changes the DOM categories depend on, mirroring how the sgml engine changes (D101/D104) front-loaded the html5dom tree: the exported declaration-list parse/serialize entries (D137) and the Selectors L4 subset AST + parser (D136). Child plan: `./QorCssPrerequisites/plan.md`; its gate is `QORTestCSS.exe` exit 0 with the new fixtures.
 
+Done (5 Dec 2026): child plan complete - `qor_css` exports `parseDeclarationList`/`serializeDeclarationList` and `parseSelector` over the `model/selector.h` AST; gate `QORTestCSS.exe` 37/37 exit 0.
+
 ## Collections and DOM views
 
 The live view classes (D135) in a new `html/collections/` directory: `NodeList` (backs `childNodes()`), `HTMLCollection` + `getElementsByTagName`/`getElementsByClassName` on `Document` and `Element`, `NamedNodeMap` (backs `attributes()`), `DOMTokenList` + `HTMLElement::classList`, `DOMStringMap` + `HTMLElement::dataset`. Child plan: `./CollectionsAndDomViews/plan.md`.
+
+Done (5 Dec 2026): child plan complete - the five live views landed in `html/collections/`, `childNodes()`/`attributes()` return them, `getElementsBy*` fill the CoreNodeModel deferral, `classList`/`dataset` on `HTMLElement`; gate `QORTestHTML.exe` 29/29 exit 0.
 
 ## Node text and markup
 
 `Node::textContent` get/set per spec; a `Document::parseFragment` entry (parse a string through `sgml::parse`/HTML_PROFILE into a `DocumentFragment`, `qor::Serious` on failure per D103); `Element::innerHTML` get (serialize the subtree through the sgml emit path via a scratch document) and set (parse + splice), `outerHTML` get. Lifts D108 (D134). Child plan: `./NodeTextAndMarkup/plan.md`.
 
+Done (5 Dec 2026): child plan complete - `textContent` get/set on `Node`, `Document::parseFragment` (synthetic `qorfrag` wrapper around the sgml single-root engine), `Element::innerHTML`/`outerHTML` and `DocumentFragment::innerHTML` via a private `Document::serializeSubtree`; gate `QORTestHTML.exe` 36/36 exit 0.
+
 ## CSS style attribute
 
 `html/css/cssstyledeclaration.h/.cpp`: live view (D135) over the element's `style` attribute via the D137 qor_css entries - `getPropertyValue`/`setProperty`/`removeProperty`, `length`/`item`, `cssText` get/set, camelCase<->dashed name mapping, `!important` passthrough; `HTMLElement::style` returns the wrapper's lazily-created view. `qor_html` `CMakeLists.txt` gains `qor_css`. Child plan: `./CssStyleAttribute/plan.md`.
+
+Done (5 Dec 2026): child plan complete - `CSSStyleDeclaration` live handle in `html/css/` (cached declaration vector re-parsed when the `style` attribute text changes, write-back via `serializeDeclarationList`, attribute removed when the list empties), `HTMLElement::style()` returns it by value like `classList()`; `qor_html` links `qor_css`; gate `QORTestHTML.exe` 43/43 exit 0.
 
 ## Traversal and selectors
 
 `html/traversal/`: `NodeFilter` (abstract accept callback), `NodeIterator` (next/previous), `TreeWalker` (firstChild/lastChild/nextSibling/... with filter). `html/selectors/`: matcher over the D136 qor_css AST (case-insensitive HTML tag names, id/class/attribute matching over the sgml attribute accessors) and `querySelector`/`querySelectorAll`/`matches` on `Document`/`Element`/`DocumentFragment`. Child plan: `./TraversalAndSelectors/plan.md`.
 
+Done (5 Dec 2026): child plan complete - `NodeFilter`/`NodeIterator`/`TreeWalker` in `html/traversal/` (shared `traversaldetail.h` helpers), right-to-left selector matcher + structural pseudos in `html/selectors/`, `querySelector`/`querySelectorAll`/`matches` on `Document`/`Element`/`DocumentFragment` with a live selector-kind `NodeList`; fixed a `Node::previousSibling`/`nextSibling` wrapper-parent bug the traversal fixtures exposed; gate `QORTestHTML.exe` 57/57 exit 0.
+
 ## Range and Selection
 
 `html/ranges/`: `Range` storing live `(container, offset)` boundary points with the query surface (`collapsed`, `commonAncestorContainer`, `comparePoint`, `intersectsNode`) and the mutation surface (`deleteContents`, `extractContents`, `insertNode`, `surroundContents`, `selectNode`/`selectNodeContents`, `cloneRange`); `Selection` as a single-range holder behind `Document::getSelection` (no rendering semantics). Child plan: `./RangeAndSelection/plan.md`.
+
+Done (5 Dec 2026): child plan complete - `Range` (live re-validated points, full query + mutation surface incl. text-splitting `insertNode` and the partial-non-text-node `surroundContents` throw) and single-range `Selection` in `html/ranges/`; `Document::createRange()`/`getSelection()` with private Range surgery helpers; fixed `Document::sgmlCopyOf` to take `Element` wrappers' `d_element` directly (element wrappers have no leaf `d_index`) and `removeLeafWrapperAt` to capture leaf data before erase; gate `QORTestHTML.exe` 66/66 exit 0.
 
 ## Events and dispatch
 
 The D138 hybrid: `html/events/event.h` (`Event`: type, target, currentTarget, eventPhase, bubbles, cancelable, preventDefault/stop flags), `eventlistener.h` (`SlotBase`-derived, `handleEvent` pure virtual, phase-filtered slot), per-type `EventSignal` registry on `EventTarget`, `addEventListener`/`removeEventListener`, `dispatchEvent` on `Node` walking the parent path capture->target->bubble, and the named D110/D111 members additionally running `dispatchEvent`. Child plan: `./EventsAndDispatch/plan.md`.
 
+Done (5 Dec 2026): child plan complete - `Event`/`EventPhase` in header-only `html/events/event.h`, `EventSignal : qor::SignalBase` holder with `fire(Event&)` (header-only deviation: the `activate` template forced the body out of the planned `.cpp`), `SlotBase`-derived `EventListener` whose `onSlot` applies stop-flag and phase filters before `handleEvent`, per-type `EventSignal` registry + `(listener, type, capture)` registration list on `EventTarget` with `addEventListener`/`removeEventListener` dedup, `Node::dispatchEvent` capture/at-target/bubble path walk to the `Document` root, and the named members (`click`/`focus`/`blur`, `input`/`change`, `load`) keeping their zero-arg signal bodies and additionally dispatching; gate `QORTestHTML.exe` 72/72 exit 0.
+
 ## Handoff
 
-Tree complete 4 Dec 2026 - every root item Refined. To execute, pick a root item and run its plan with `/implement` (or `/to-tickets` to fan out); each plan's items are the work order and `Cursor:` tracks execution. Deepest complete plans per item, in dependency order:
-
-1. `QorCssPrerequisites/plan.md` - the qor_css prerequisites (D137 declaration-list entries, then D136 selector AST via its child `QorCssPrerequisites/CssSelectorAst/plan.md`); gate `QORTestCSS.exe` exit 0.
-2. `CollectionsAndDomViews/plan.md` - the live views everything else returns.
-3. `NodeTextAndMarkup/plan.md` - textContent/innerHTML; `parseFragment` feeds Range later.
-4. `CssStyleAttribute/plan.md` - needs item 1 (D137 entries) and the live-view idiom from item 2.
-5. `TraversalAndSelectors/plan.md` - needs item 1 (D136 AST) and item 2 (collections as return types).
-6. `RangeAndSelection/plan.md` - needs item 2 (fragments) and item 3 (parseFragment).
-7. `EventsAndDispatch/plan.md` - independent of 2-6; last because it touches `EventTarget`/`HTMLElement` broadly.
-
-Every category's gate is build of `qor_html` (or `qor_css`) **and run** of `QORTestHTML.exe` (or `QORTestCSS.exe`) to exit 0 with the category's new fixtures, per the html5dom test-app precedent.
+Tree executed 5 Dec 2026 - all seven root items Done, root `Cursor: 7`. Gates: `QORTestCSS.exe` 37/37 exit 0 (item 1), `QORTestHTML.exe` 72/72 exit 0 (items 2-7, re-run 5 Dec 2026). Each child plan's `## Done` section records its deviations; the load-bearing ones: `EventSignal` header-only, one `capture` flag per `EventListener` registration (`once`/`passive` out of scope), `focusin`/`focusout` not implemented. Still deferred downstream: the rest of qor_css's CSSOM mutation views (D136/D137 picked up only selector parsing and the declaration-list entries) and the full Selectors L4 beyond the implemented subset.

@@ -3,7 +3,7 @@ Type: Plan
 Title: "qor_css prerequisites"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: CSS declaration-list entry
     Status: Atomic
@@ -49,6 +49,8 @@ Choices this plan locks (D136/D137 recorded in `docs/agent/DECISIONS.md`):
 
 Create `parser/states/_1/declarationlist.h/.cpp` (start state over the `_2/declarationlist` production + `nodes/` reuse), `generator/states/_declarationlist.h/.cpp` (driver over `_declaration`), and `cssparse.h/.cpp` with the two exported functions per Decisions; aggregate `cssparse.h` in `css.h`; add the three `.cpp` files to `qor_css` sources. Extend `test/components/formats/css/parse_tests.cpp` (or a new `declaration_tests.cpp`) with fixtures: plain list, `!important`, comment discard, malformed-declaration drop, empty input; and `roundtrip_tests.cpp`: `parseDeclarationList -> serializeDeclarationList -> parseDeclarationList` model equality (D118 shape).
 
+Done (5 Dec 2026): the start state is `declarationlistStart` (the `declarationlist` name is taken by `_2`); `parseDeclarationList` calls `tokenFilter.SetEOS(true)` after the pump because the hand-wired chain's EOS propagation never reaches the tokenizer's flush, so a token in progress at end of input (the trailing value of the last declaration) would otherwise be lost; `qor_css` additionally links `qor_unicodetextfilter qor_stringsource qor_parsersink qor_generatorsource qor_stringsink`. Gate green: QORTestCSS 26/26, exit 0.
+
 ## CSS selector AST
 
 Selectors Level 4 subset AST in `qor::data::model::css` plus a parser over the existing token stream and QORTestCSS fixtures. Child plan: `./CssSelectorAst/plan.md`.
@@ -56,3 +58,5 @@ Selectors Level 4 subset AST in `qor::data::model::css` plus a parser over the e
 ## Build gate qor_css
 
 Gate run (D78): `cmake -S . -B cmakebuild` then `cmake --build cmakebuild --target qor_css QORTestCSS --config Debug`, then run `cmakebuild/test/components/formats/css/Debug/QORTestCSS.exe`. Stop condition: exit 0 with the declaration-list fixtures included (selector fixtures land with the child plan's own gate).
+
+Done (5 Dec 2026): gate run after the selector AST child plan landed - `QORTestCSS.exe` 37/37, exit 0, with the declaration-list and selector fixtures both included. All three items of this plan are complete; `qor_css` exports `parseDeclarationList`/`serializeDeclarationList` (D137) and `parseSelector` over the `model/selector.h` AST (D136).

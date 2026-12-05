@@ -3,7 +3,7 @@ Type: Plan
 Title: "Node text and markup"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 4
 Items:
   - Title: textContent on Node
     Status: Atomic
@@ -62,3 +62,10 @@ Edit `model/element.h/.cpp` and `model/documentfragment.h`: `innerHTML()` get/se
 ## Build gate qor_html
 
 Add `test/components/formats/html/markup_tests.cpp` (wire into the QORTestHTML `CMakeLists.txt` + `main.cpp` factory): `textContent` get across node kinds and set replacing mixed children; `parseFragment` multi-root body and failure throw (try/catch + flag); `innerHTML` set -> document mutation visible through navigation and `serialize`; `innerHTML`/`outerHTML` get checked by **re-parse-and-compare-DOM-shape**, never markup-string comparison (user round-trip policy, 4 Dec 2026); raw-text element body round-trip. Gate run (D78): build `qor_html QORTestHTML`, run `QORTestHTML.exe`. Stop condition: exit 0 with the markup fixtures included.
+
+Done (5 Dec 2026): all four items landed. Gate green: QORTestHTML 36/36, exit 0 (7 markup fixtures: textContent get across element/document/comment, set replacing mixed children + empty-string clear + Document set throws, parseFragment multi-root + innerHTML round-trip shape + failure throw, innerHTML set mutation seen by `getElementsByTagName`/`textContent`/serialize-reparse, innerHTML get re-parse shape, outerHTML re-parse shape, raw-text script/style round-trip). Implementation deviations:
+
+- **`parseFragment` wraps the markup in a synthetic `qorfrag` root** before `sgml::parse` and unwraps the wrapper's children into the fragment - the sgml `StructureBuilder` enforces a single root ("content after root element"), so a bare multi-root body cannot parse directly. Diagnostic offsets are reported minus the wrapper prefix.
+- **Unclosed tags auto-close, they do not fail** (corrects the earlier deviation note): with `HTML_PROFILE`'s `OmitTag` and no Dtd, `StructureBuilder::EndTagOmissible` returns true for every open element, so the wrapper's `</qorfrag>` closes any unclosed inner element (`<b>oops` yields `<b>oops</b>`). Failure still occurs on scanner errors (unterminated attribute value) and end tags matching no open element. This is closer to the spec's error-recovering fragment parse than the original note claimed.
+- `textContent` get for `Element`/`Document`/`DocumentFragment` walks the `sgml::Node` storage recursively (no wrapper creation); `detail::textOf` in `reflect.h` stays as-is for the element members. Set on `Document`/`DocumentType` throws `qor::Serious`.
+- Subtree serialize is `Document::serializeSubtree` (private): copies the nodes into a scratch `sgml::Document` (elements share the `shared_ptr<sgml::Element>`), emits `HTML_PROFILE` + default `EmitOptions`. `Element` and `DocumentFragment` are friends of `Document`; `DocumentFragment::innerHTML` is inline in `documentfragment.h` (which now includes `document.h`).

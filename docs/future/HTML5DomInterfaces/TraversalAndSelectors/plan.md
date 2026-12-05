@@ -3,7 +3,7 @@ Type: Plan
 Title: "Traversal and selectors"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: NodeFilter interface
     Status: Atomic
@@ -76,3 +76,12 @@ Edit `model/document.h/.cpp`, `model/element.h/.cpp`, `model/documentfragment.h`
 ## Build gate qor_html
 
 Add `test/components/formats/html/traversal_tests.cpp` and `selector_tests.cpp` (wire into the QORTestHTML `CMakeLists.txt` + `main.cpp` factory): iterator/walker order with mask and filter (accept/skip/reject), walker `currentNode` moves and misuse throw; matcher fixtures per selector kind (tag/id/class/attribute ops + `i`, combinators, structural pseudos, `:not`/`:is`, pseudo-element never-matches); `querySelector` first-match order, `querySelectorAll` live re-query after mutation, `matches`; bad selector throws via try/catch + flag. Gate run (D78): build `qor_html QORTestHTML`, run `QORTestHTML.exe`. Stop condition: exit 0 with the traversal and selector fixtures included.
+
+## Done
+
+Complete (5 Dec 2026): gate `QORTestHTML.exe` 57/57 exit 0.
+
+- `html/traversal/`: `nodefilter.h` (header-only abstract, nested `FilterResult`, `nodeFilterShow(NodeType)`/`nodeFilterShowAll()` helpers), `nodeiterator.h/.cpp` (spec reference-node + before-reference pointer semantics; `Reject` behaves as `Skip`), `treewalker.h/.cpp` (movement methods never change `currentNode`; `currentNode(Node*)` throws `qor::Serious` for null/outside-subtree/filter-rejected), shared helpers in `traversal/traversaldetail.h` (planned `detail` header), `purpose.md`.
+- `html/selectors/`: `matcher.h/.cpp` (right-to-left compound matching; combinators `>`/descendant/`+`/`~` over wrapper navigation; attribute ops `=`,`~=`,`|=`,`^=`,`$=`,`*=` with `i`; structural pseudos `:root,:empty,:first/:last/:only-child,:first/:last/:only-of-type,:nth-child,:nth-last-child,:nth-of-type,:nth-last-of-type,:not,:is`; pseudo-elements never match), `purpose.md`.
+- `querySelector`/`querySelectorAll` on `Document`/`Element`/`DocumentFragment` + `Element::matches`; `NodeList` gained the selector query kind (live: re-parses and re-queries on every `length()`/`item()`, per D135).
+- Deviations/fixes found while gating: `Node::previousSibling`/`nextSibling` passed `this` (the sibling) instead of `d_parent` as the parent argument to `wrapSgmlNode`, which made `wrapElement` re-point a cached element wrapper's `d_parent` at its own sibling and cycle the tree - fixed in `model/node.cpp`; `detail::previousInDocumentOrder` is the preorder predecessor (previous sibling's last descendant, else the parent), not a climb-to-sibling-subtree.

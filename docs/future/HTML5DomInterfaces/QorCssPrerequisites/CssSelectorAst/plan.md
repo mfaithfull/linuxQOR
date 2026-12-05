@@ -3,7 +3,7 @@ Type: Plan
 Title: "CSS selector AST"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Selector AST model
     Status: Atomic
@@ -54,3 +54,5 @@ Create `src/components/data/formats/css/parser/selectorparser.h/.cpp`: `Selector
 ## QORTestCSS selector gate
 
 Add `test/components/formats/css/selector_tests.cpp` (wire into the QORTestCSS `CMakeLists.txt` + `main.cpp` factory): AST-shape fixtures (compound/complex/list, attribute ops + `i` flag, `an+b` forms, nested `:not`/`:is`, pseudo-element flag) and error fixtures (unknown pseudo-class, unclosed `[`, trailing combinator) via try/catch + flag (test_uri precedent). Gate run (D78): build `qor_css QORTestCSS`, run `QORTestCSS.exe`. Stop condition: exit 0 with the selector fixtures included.
+
+Done (5 Dec 2026): all three items landed. Gate green: QORTestCSS 37/37, exit 0 (11 selector fixtures incl. the error set). Implementation notes: the `an+b` sub-parser must absorb the tokenizer's sign folding - `2n+1` arrives as `dimension(2n)` + `number(+1)` (the sign joins the number when no whitespace separates them), and `3+4n` as `number(3)` + `dimension(+4n)`, so a signed number/dimension token also closes the form; the `TokenCollectorSink` (BaseParserSink subclass draining the `CssTokenContext` into a vector) needs the same `SetEOS(true)` + explicit drain as `parseDeclarationList` to catch the EOS-flushed token; out-of-class member definitions in `selectorparser.cpp` need namespace-scope type aliases (the class-scope ones are invisible in the return type).
