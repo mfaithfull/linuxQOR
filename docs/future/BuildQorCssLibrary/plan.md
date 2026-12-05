@@ -105,6 +105,8 @@ The final gate (D118): fixtures that build or parse a model, generate text, re-p
 
 Out of this effort, each its own future plan when picked up: the component-value model (typed tokens, functions, simple blocks in preludes/values), selector parsing (Selectors Level 4 AST), per-at-rule semantics (`@media`, `@import`, `@font-face`, `@keyframes`, `@supports`), comment preservation and re-emission, CSSOM mutation views (`CSSStyleDeclaration` live views, `cssRules` mutation), full spec error-recovery fidelity beyond drop-rule, and CSS Nesting.
 
+Picked up 5 Dec 2026 as the `../QorCssDeferredItems/plan.md` tree (D139-D146); the selector-AST and `CSSStyleDeclaration` halves landed earlier in the `../HTML5DomInterfaces/plan.md` tree (D136/D137), so that tree covers the component-value model, comment preservation, CSS nesting, per-at-rule semantics, the Selectors L4 completion, `cssRules` mutation with `qor_html` integration, and bounded error-recovery fidelity.
+
 ## Handoff
 
 The tree is terminal: every item is Refined (child plan written, subtree terminal) or Deferred. Execution order is the item order above (root `Cursor: 0`); each child plan holds only Atomic items with per-item stop conditions, so `/implement` (or `/to-tickets` to fan out) runs against the chosen child plan:

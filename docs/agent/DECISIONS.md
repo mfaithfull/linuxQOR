@@ -278,5 +278,21 @@ Decisions:
     File: ./decisions/D137.md
   - D138: hybrid event model: per-event-type signal registry on EventTarget; addEventListener/removeEventListener connect/disconnect SlotBase EventListener objects; dispatchEvent fires the type's signal along capture/target/bubble and the handler filters by phase; named D110/D111 members stay as fire points and also run dispatchEvent - amends D99 - POLICY (4 Dec 2026), html5dom-interfaces
     File: ./decisions/D138.md
+  - D139: the QorCssDeferredItems effort completes the seven BuildQorCssLibrary deferred categories adjusted for the HTML5DomInterfaces landings - selector work is the L4 completion beyond the D136 subset, CSSOM work is cssRules mutation (CSSStyleDeclaration landed via D137) - POLICY (5 Dec 2026), qor-css
+    File: ./decisions/D139.md
+  - D140: the qor_css component-value model keeps text canonical (D114/D126 unchanged) and adds typed ComponentValue types, exported parseComponentValues/serializeComponentValues, and lazily-derived typed views over Declaration values and rule preludes - POLICY (5 Dec 2026), qor-css
+    File: ./decisions/D140.md
+  - D141: per-at-rule semantics land as typed AtRule subclasses for @media, @import, @font-face, @keyframes, @supports; every other at-rule keeps the generic AtRule - POLICY (5 Dec 2026), qor-css
+    File: ./decisions/D141.md
+  - D142: CSS nesting - QualifiedRule gains a nested-rules vector and the qualified-rule block parses nested rules - amends D133 - POLICY (5 Dec 2026), qor-css
+    File: ./decisions/D142.md
+  - D143: comment preservation - the tokenizer emits comment tokens, the model stores comments, the generator re-emits them; the round-trip gate now preserves comments - amends D116 - POLICY (5 Dec 2026), qor-css
+    File: ./decisions/D143.md
+  - D144: Selectors L4 completion is bounded to the AST/parser additions (:where, :matches, :has, :nth-* with of S, the remaining named pseudo-classes) plus the qor_html matcher support for them - POLICY (5 Dec 2026), qor-css
+    File: ./decisions/D144.md
+  - D145: cssRules mutation - qor_css gains a model mutation API and exported parseStylesheet/serializeStylesheet; qor_html gains CSSStyleSheet and a live Document.styleSheets over <style> elements - POLICY (5 Dec 2026), qor-css
+    File: ./decisions/D145.md
+  - D146: qor_css error-recovery fidelity is bounded to spec consume-a-rule behavior at top level and in nested blocks, not every CSS Syntax §5.4.4 edge - refines D125 - POLICY (5 Dec 2026), qor-css
+    File: ./decisions/D146.md
 
 ---
