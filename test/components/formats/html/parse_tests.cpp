@@ -27,7 +27,7 @@ namespace
 
     Element* firstElementChild(Node* node)
     {
-        for(Node* child : node->childNodes())
+        for(Node* child : node->childNodesSnapshot())
         {
             if(child->nodeType() == NodeType::Element) return static_cast<Element*>(child);
         }
@@ -55,7 +55,7 @@ qor_pp_test_case(htmlParseDocumentShape)
         qor_pp_assert_that(static_cast<DocumentType*>(dt)->name() == U"html").isTrue();
     }
 
-    qor_pp_assert_that(doc->childNodes().size() >= 2).isTrue();
+    qor_pp_assert_that(doc->childNodes().length() >= 2).isTrue();
 }
 
 qor_pp_test_case(htmlParseRawTextScript)
@@ -66,7 +66,7 @@ qor_pp_test_case(htmlParseRawTextScript)
     if(root == nullptr) return;
 
     Element* body = nullptr;
-    for(Node* child : root->childNodes())
+    for(Node* child : root->childNodesSnapshot())
     {
         if(child->nodeType() == NodeType::Element && static_cast<Element*>(child)->nodeName() == U"body")
         {
@@ -78,7 +78,7 @@ qor_pp_test_case(htmlParseRawTextScript)
     if(body == nullptr) return;
 
     Element* script = nullptr;
-    for(Node* child : body->childNodes())
+    for(Node* child : body->childNodesSnapshot())
     {
         if(child->nodeType() == NodeType::Element && static_cast<Element*>(child)->nodeName() == U"script")
         {
@@ -90,7 +90,7 @@ qor_pp_test_case(htmlParseRawTextScript)
     if(script == nullptr) return;
 
     std::u32string text;
-    for(Node* child : script->childNodes())
+    for(Node* child : script->childNodesSnapshot())
     {
         if(child->nodeType() == NodeType::Text)
         {

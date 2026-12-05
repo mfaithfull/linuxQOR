@@ -164,3 +164,58 @@ qor_pp_test_case(cssParseDropRuleRecovery)
     qor_pp_assert_that(first->m_selector == U"h1").isTrue();
     qor_pp_assert_that(second->m_selector == U"h2").isTrue();
 }
+
+qor_pp_test_case(cssParseDeclarationListPlain)
+{
+    //D137: a bare declaration list parses through the exported entry.
+    auto declarations = qor::data::css::parseDeclarationList(U"color: red; margin: 0");
+    qor_pp_assert_that(declarations.size() == 2).isTrue();
+    if(declarations.size() != 2) return;
+
+    qor_pp_assert_that(declarations[0].m_name == U"color").isTrue();
+    qor_pp_assert_that(declarations[0].m_value == U"red").isTrue();
+    qor_pp_assert_that(declarations[0].m_important == false).isTrue();
+    qor_pp_assert_that(declarations[1].m_name == U"margin").isTrue();
+    qor_pp_assert_that(declarations[1].m_value == U"0").isTrue();
+}
+
+qor_pp_test_case(cssParseDeclarationListImportant)
+{
+    auto declarations = qor::data::css::parseDeclarationList(U"color: red !important");
+    qor_pp_assert_that(declarations.size() == 1).isTrue();
+    if(declarations.size() != 1) return;
+
+    qor_pp_assert_that(declarations[0].m_name == U"color").isTrue();
+    qor_pp_assert_that(declarations[0].m_value == U"red").isTrue();
+    qor_pp_assert_that(declarations[0].m_important == true).isTrue();
+}
+
+qor_pp_test_case(cssParseDeclarationListCommentsDiscarded)
+{
+    auto declarations = qor::data::css::parseDeclarationList(U"/* lead */ color: blue; /* trail */");
+    qor_pp_assert_that(declarations.size() == 1).isTrue();
+    if(declarations.size() != 1) return;
+
+    qor_pp_assert_that(declarations[0].m_name == U"color").isTrue();
+    qor_pp_assert_that(declarations[0].m_value == U"blue").isTrue();
+}
+
+qor_pp_test_case(cssParseDeclarationListMalformedDropped)
+{
+    //D125 over the list: the malformed 123: broken declaration drops, the
+    //well-formed neighbours parse.
+    auto declarations = qor::data::css::parseDeclarationList(U"color: red; 123: broken; margin: 0");
+    qor_pp_assert_that(declarations.size() == 2).isTrue();
+    if(declarations.size() != 2) return;
+
+    qor_pp_assert_that(declarations[0].m_name == U"color").isTrue();
+    qor_pp_assert_that(declarations[0].m_value == U"red").isTrue();
+    qor_pp_assert_that(declarations[1].m_name == U"margin").isTrue();
+    qor_pp_assert_that(declarations[1].m_value == U"0").isTrue();
+}
+
+qor_pp_test_case(cssParseDeclarationListEmpty)
+{
+    auto declarations = qor::data::css::parseDeclarationList(U"");
+    qor_pp_assert_that(declarations.empty()).isTrue();
+}

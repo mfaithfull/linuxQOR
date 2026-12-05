@@ -29,7 +29,7 @@ namespace
     Element* firstElementByTag(Node* node, const std::u32string& tag)
     {
         if(node == nullptr) return nullptr;
-        for(Node* child : node->childNodes())
+        for(Node* child : node->childNodesSnapshot())
         {
             if(child->nodeType() == NodeType::Element)
             {
@@ -80,14 +80,15 @@ qor_pp_test_case(htmlAttributesSnapshotAndAttrAccessors)
     qor_pp_assert_that(input != nullptr).isTrue();
     if(input == nullptr) return;
 
-    std::vector<Attr> attrs = input->attributes();
-    qor_pp_assert_that(attrs.size() == 2).isTrue();
-    if(attrs.size() != 2) return;
+    NamedNodeMap attrs = input->attributes();
+    qor_pp_assert_that(attrs.length() == 2).isTrue();
+    if(attrs.length() != 2) return;
 
     bool foundName = false;
     bool foundValue = false;
-    for(const Attr& attr : attrs)
+    for(std::size_t i = 0; i < attrs.length(); ++i)
     {
+        Attr attr = attrs[i];
         qor_pp_assert_that(attr.nodeType() == NodeType::Attribute).isTrue();
         qor_pp_assert_that(attr.ownerElement() == input).isTrue();
         qor_pp_assert_that(attr.specified()).isTrue();

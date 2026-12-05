@@ -29,7 +29,7 @@ namespace qor { namespace data { namespace html {
 
     std::u32string HTMLSelectElement::value() const
     {
-        for(Node* child : childNodes())
+        for(Node* child : childNodesSnapshot())
         {
             if(child->nodeType() != NodeType::Element) continue;
             Element* option = static_cast<Element*>(child);
@@ -49,11 +49,15 @@ namespace qor { namespace data { namespace html {
     qor_pp_signal_func HTMLSelectElement::input()
     {
         qor_pp_signal(input);
+        Event event(U"input", true, true);
+        dispatchEvent(event);
     }
 
     qor_pp_signal_func HTMLSelectElement::change()
     {
         qor_pp_signal(change);
+        Event event(U"change", true, true);
+        dispatchEvent(event);
     }
 
 }}} //qor::data::html

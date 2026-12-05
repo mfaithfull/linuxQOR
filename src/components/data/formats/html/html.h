@@ -7,6 +7,11 @@
 
 #include "src/configuration/configuration.h"
 
+#include "src/components/data/formats/html/collections/domstringmap.h"
+#include "src/components/data/formats/html/collections/domtokenlist.h"
+#include "src/components/data/formats/html/collections/htmlcollection.h"
+#include "src/components/data/formats/html/collections/namednodemap.h"
+#include "src/components/data/formats/html/collections/nodelist.h"
 #include "src/components/data/formats/html/elements/anchor.h"
 #include "src/components/data/formats/html/elements/controls.h"
 #include "src/components/data/formats/html/elements/embeds.h"

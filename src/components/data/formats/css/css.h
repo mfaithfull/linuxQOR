@@ -12,6 +12,8 @@
 #include "src/components/data/formats/css/model/qualifiedrule.h"
 #include "src/components/data/formats/css/model/atrule.h"
 #include "src/components/data/formats/css/model/stylesheet.h"
+#include "src/components/data/formats/css/model/selector.h"
+#include "src/components/data/formats/css/cssparse.h"
 
 namespace qor { namespace data { namespace css {
 

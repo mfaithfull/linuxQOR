@@ -10,6 +10,9 @@
 #include <memory>
 #include <string>
 
+#include "src/components/data/formats/html/collections/domstringmap.h"
+#include "src/components/data/formats/html/collections/domtokenlist.h"
+#include "src/components/data/formats/html/css/cssstyledeclaration.h"
 #include "src/components/data/formats/html/elements/reflect.h"
 #include "src/components/data/formats/html/model/element.h"
 
@@ -32,19 +35,40 @@ namespace qor { namespace data { namespace html {
         QOR_HTML_REFLECT_BOOL(translate, "translate")
         QOR_HTML_REFLECT_STRING(contentEditable, "contenteditable")
 
+        DOMTokenList classList() const
+        {
+            return DOMTokenList(const_cast<HTMLElement*>(this));
+        }
+
+        DOMStringMap dataset() const
+        {
+            return DOMStringMap(const_cast<HTMLElement*>(this));
+        }
+
+        CSSStyleDeclaration style() const
+        {
+            return CSSStyleDeclaration(const_cast<HTMLElement*>(this));
+        }
+
         qor_pp_signal_func click()
         {
             qor_pp_signal(click);
+            Event event(U"click", true, true);
+            dispatchEvent(event);
         }
 
         qor_pp_signal_func focus()
         {
             qor_pp_signal(focus);
+            Event event(U"focus", false, false);
+            dispatchEvent(event);
         }
 
         qor_pp_signal_func blur()
         {
             qor_pp_signal(blur);
+            Event event(U"blur", false, false);
+            dispatchEvent(event);
         }
 
     protected:

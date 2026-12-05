@@ -19,7 +19,7 @@ namespace
     {
         Element* root = doc->documentElement();
         if(root == nullptr) return nullptr;
-        for(Node* child : root->childNodes())
+        for(Node* child : root->childNodesSnapshot())
         {
             if(child->nodeType() == NodeType::Element && static_cast<Element*>(child)->nodeName() == U"body")
             {
@@ -45,8 +45,8 @@ qor_pp_test_case(htmlCreateAndAppend)
 
     qor_pp_assert_that(div->parentNode() == body).isTrue();
     qor_pp_assert_that(div->parentElement() == body).isTrue();
-    qor_pp_assert_that(body->childNodes().size() == 1).isTrue();
-    qor_pp_assert_that(div->childNodes().size() == 1).isTrue();
+    qor_pp_assert_that(body->childNodes().length() == 1).isTrue();
+    qor_pp_assert_that(div->childNodes().length() == 1).isTrue();
 }
 
 qor_pp_test_case(htmlWrapperIdentity)
@@ -56,8 +56,8 @@ qor_pp_test_case(htmlWrapperIdentity)
     qor_pp_assert_that(body != nullptr).isTrue();
     if(body == nullptr) return;
 
-    Node* first = body->childNodes().front();
-    Node* again = body->childNodes().front();
+    Node* first = body->childNodes().item(0);
+    Node* again = body->childNodes().item(0);
     qor_pp_assert_that(first == again).isTrue();
 }
 
@@ -70,18 +70,20 @@ qor_pp_test_case(htmlInsertRemoveReplace)
 
     Element* b = doc->createElement(U"b");
     body->insertBefore(b, nullptr);
-    qor_pp_assert_that(body->childNodes().size() == 3).isTrue();
+    qor_pp_assert_that(body->childNodes().length() == 3).isTrue();
 
     Node* removed = body->removeChild(b);
     qor_pp_assert_that(removed == b).isTrue();
     qor_pp_assert_that(b->parentNode() == nullptr).isTrue();
-    qor_pp_assert_that(body->childNodes().size() == 2).isTrue();
+    qor_pp_assert_that(body->childNodes().length() == 2).isTrue();
 
     Element* d = doc->createElement(U"d");
-    Node* c = body->childNodes().back();
+    NodeList kids = body->childNodes();
+    Node* c = kids[kids.length() - 1];
     Node* replaced = body->replaceChild(d, c);
     qor_pp_assert_that(replaced == c).isTrue();
-    qor_pp_assert_that(body->childNodes().back() == d).isTrue();
+    NodeList after = body->childNodes();
+    qor_pp_assert_that(after[after.length() - 1] == d).isTrue();
 }
 
 qor_pp_test_case(htmlSiblingNavigation)
@@ -91,9 +93,9 @@ qor_pp_test_case(htmlSiblingNavigation)
     qor_pp_assert_that(body != nullptr).isTrue();
     if(body == nullptr) return;
 
-    auto kids = body->childNodes();
-    qor_pp_assert_that(kids.size() == 3).isTrue();
-    if(kids.size() != 3) return;
+    NodeList kids = body->childNodes();
+    qor_pp_assert_that(kids.length() == 3).isTrue();
+    if(kids.length() != 3) return;
     qor_pp_assert_that(kids[1]->previousSibling() == kids[0]).isTrue();
     qor_pp_assert_that(kids[1]->nextSibling() == kids[2]).isTrue();
     qor_pp_assert_that(kids[0]->previousSibling() == nullptr).isTrue();
@@ -106,20 +108,20 @@ qor_pp_test_case(htmlCloneIndependence)
     Element* body = bodyOf(doc.get());
     qor_pp_assert_that(body != nullptr).isTrue();
     if(body == nullptr) return;
-    Element* div = static_cast<Element*>(body->childNodes().front());
+    Element* div = static_cast<Element*>(body->childNodes().item(0));
 
     Node* shallow = div->cloneNode(false);
     qor_pp_assert_that(shallow != nullptr).isTrue();
     if(shallow != nullptr)
     {
-        qor_pp_assert_that(shallow->childNodes().empty()).isTrue();
+        qor_pp_assert_that(shallow->childNodes().length() == 0).isTrue();
     }
 
     Node* deep = div->cloneNode(true);
     qor_pp_assert_that(deep != nullptr).isTrue();
     if(deep != nullptr)
     {
-        qor_pp_assert_that(deep->childNodes().size() == 1).isTrue();
+        qor_pp_assert_that(deep->childNodes().length() == 1).isTrue();
         qor_pp_assert_that(deep != div).isTrue();
     }
 }
@@ -136,8 +138,8 @@ qor_pp_test_case(htmlFragmentSplice)
     frag->appendChild(doc->createElement(U"span"));
     body->appendChild(frag);
 
-    qor_pp_assert_that(body->childNodes().size() == 2).isTrue();
-    qor_pp_assert_that(frag->childNodes().empty()).isTrue();
+    qor_pp_assert_that(body->childNodes().length() == 2).isTrue();
+    qor_pp_assert_that(frag->childNodes().length() == 0).isTrue();
 }
 
 qor_pp_test_case(htmlDetachedReattach)
@@ -147,14 +149,14 @@ qor_pp_test_case(htmlDetachedReattach)
     qor_pp_assert_that(body != nullptr).isTrue();
     if(body == nullptr) return;
 
-    Node* first = body->childNodes().front();
+    Node* first = body->childNodes().item(0);
     Element* div = static_cast<Element*>(body->removeChild(first));
     qor_pp_assert_that(div->parentNode() == nullptr).isTrue();
-    qor_pp_assert_that(div->childNodes().size() == 1).isTrue();
+    qor_pp_assert_that(div->childNodes().length() == 1).isTrue();
 
     body->appendChild(div);
     qor_pp_assert_that(div->parentNode() == body).isTrue();
-    qor_pp_assert_that(div->childNodes().size() == 1).isTrue();
+    qor_pp_assert_that(div->childNodes().length() == 1).isTrue();
 }
 
 qor_pp_test_case(htmlCrossDocumentAppendThrows)
@@ -166,7 +168,7 @@ qor_pp_test_case(htmlCrossDocumentAppendThrows)
     qor_pp_assert_that(bodyA != nullptr && bodyB != nullptr).isTrue();
     if(bodyA == nullptr || bodyB == nullptr) return;
 
-    Node* p = bodyA->childNodes().front();
+    Node* p = bodyA->childNodes().item(0);
 
     bool thrown = false;
     try

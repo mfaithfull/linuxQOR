@@ -32,6 +32,8 @@ namespace qor { namespace data { namespace html {
     qor_pp_signal_func HTMLMediaElement::load()
     {
         qor_pp_signal(load);
+        Event event(U"load", false, false);
+        dispatchEvent(event);
     }
 
 }}} //qor::data::html

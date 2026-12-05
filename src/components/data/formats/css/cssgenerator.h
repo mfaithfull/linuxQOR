@@ -10,5 +10,6 @@
 #include "generator/states/_qualifiedrule.h"
 #include "generator/states/_atrule.h"
 #include "generator/states/_stylesheet.h"
+#include "generator/states/_declarationlist.h"
 
 #endif//QOR_PP_H_SRC_COMPONENTS_DATA_FORMATS_CSS_CSSGENERATOR

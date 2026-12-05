@@ -7,7 +7,16 @@
 
 #include "src/configuration/configuration.h"
 
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
 #include "src/framework/event/signals/signal.h"
+
+#include "src/components/data/formats/html/events/event.h"
+#include "src/components/data/formats/html/events/eventlistener.h"
+#include "src/components/data/formats/html/events/eventsignal.h"
 
 namespace qor { namespace data { namespace html {
 
@@ -15,6 +24,25 @@ namespace qor { namespace data { namespace html {
     {
     public:
         virtual ~EventTarget() = default;
+
+        void addEventListener(const std::u32string& type, EventListener* listener, bool capture = false);
+        void removeEventListener(const std::u32string& type, EventListener* listener, bool capture = false);
+        virtual bool dispatchEvent(Event& event);
+
+    protected:
+        EventSignal* signalFor(const std::u32string& type);
+        EventSignal* findSignal(const std::u32string& type) const;
+
+    private:
+        struct Registration
+        {
+            EventListener* listener;
+            std::u32string type;
+            bool capture;
+        };
+
+        std::unordered_map<std::u32string, std::unique_ptr<EventSignal>> d_signals;
+        std::vector<Registration> d_registrations;
     };
 
 }}} //qor::data::html

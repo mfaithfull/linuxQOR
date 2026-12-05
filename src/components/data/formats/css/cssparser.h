@@ -21,5 +21,6 @@
 #include "parser/states/_2/qualifiedrule.h"
 #include "parser/states/_2/atrule.h"
 #include "parser/states/_1/stylesheet.h"
+#include "parser/states/_1/declarationlist.h"
 
 #endif//QOR_PP_H_SRC_COMPONENTS_DATA_FORMATS_CSS_PARSER_CSSPARSER

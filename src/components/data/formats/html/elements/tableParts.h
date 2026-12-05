@@ -26,7 +26,7 @@ namespace qor { namespace data { namespace html {
             if(parent == nullptr) return -1;
             long long index = 0;
             bool found = false;
-            for(Node* child : parent->childNodes())
+            for(Node* child : parent->childNodesSnapshot())
             {
                 if(child->nodeType() != NodeType::Element) continue;
                 if(child == self) { found = true; break; }

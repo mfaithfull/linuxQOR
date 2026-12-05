@@ -21,6 +21,8 @@ namespace qor { namespace data { namespace html {
 
     class Document;
     class Element;
+    class HTMLCollection;
+    class NodeList;
 
     enum class NodeType
     {
@@ -64,11 +66,15 @@ namespace qor { namespace data { namespace html {
         virtual std::optional<std::u32string> nodeValue() const;
         virtual void nodeValue(const std::u32string& value);
 
+        std::u32string textContent() const;
+        void textContent(const std::u32string& text);
+
         Node* parentNode() const;
         Element* parentElement() const;
         Node* previousSibling() const;
         Node* nextSibling() const;
-        std::vector<Node*> childNodes() const;
+        NodeList childNodes() const;
+        std::vector<Node*> childNodesSnapshot() const;
 
         Node* appendChild(Node* child);
         Node* insertBefore(Node* child, Node* reference);
@@ -79,8 +85,12 @@ namespace qor { namespace data { namespace html {
         virtual Document* ownerDocument() const;
         std::optional<std::size_t> indexOfChild(Node* child) const;
 
+        bool dispatchEvent(Event& event) override;
+
     protected:
         friend class Document;
+        friend class NodeList;
+        friend class HTMLCollection;
 
         Node(Document* owner, Node* parent);
         Node(const Node& other);

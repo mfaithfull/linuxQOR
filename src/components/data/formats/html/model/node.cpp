@@ -8,10 +8,12 @@
 
 #include "src/qor/flyers/error/error.h"
 
+#include "src/components/data/formats/html/collections/nodelist.h"
 #include "src/components/data/formats/html/model/document.h"
 #include "src/components/data/formats/html/model/documentfragment.h"
 #include "src/components/data/formats/html/model/element.h"
 #include "src/components/data/formats/html/model/node.h"
+#include "src/components/data/formats/html/model/text.h"
 
 namespace qor { namespace data { namespace html {
 
@@ -139,6 +141,68 @@ namespace qor { namespace data { namespace html {
         }
     }
 
+    namespace {
+
+        void appendDescendantText(const std::vector<sgml::Node>& nodes, std::u32string& result)
+        {
+            for(const sgml::Node& node : nodes)
+            {
+                if(node.Kind == sgml::NodeKind::Text) result += node.Text;
+                else if(node.Kind == sgml::NodeKind::Element && node.Element != nullptr)
+                {
+                    appendDescendantText(node.Element->Children, result);
+                }
+            }
+        }
+
+    }
+
+    std::u32string Node::textContent() const
+    {
+        switch(nodeType())
+        {
+        case NodeType::Text:
+        case NodeType::Comment:
+        case NodeType::ProcessingInstruction:
+            {
+                const auto value = nodeValue();
+                return value.has_value() ? *value : std::u32string{};
+            }
+        case NodeType::Element:
+        case NodeType::Document:
+        case NodeType::DocumentFragment:
+            {
+                std::u32string result;
+                const auto* storage = childStorage();
+                if(storage != nullptr) appendDescendantText(*storage, result);
+                return result;
+            }
+        default:
+            return std::u32string{};
+        }
+    }
+
+    void Node::textContent(const std::u32string& text)
+    {
+        switch(nodeType())
+        {
+        case NodeType::Text:
+        case NodeType::Comment:
+        case NodeType::ProcessingInstruction:
+            nodeValue(text);
+            return;
+        case NodeType::Element:
+        case NodeType::DocumentFragment:
+            {
+                for(Node* child : childNodesSnapshot()) removeChild(child);
+                if(!text.empty() && d_owner != nullptr) appendChild(d_owner->createTextNode(text));
+                return;
+            }
+        default:
+            throw Serious("html DOM: textContent is not settable for this node type");
+        }
+    }
+
     Node* Node::parentNode() const
     {
         return d_parent;
@@ -160,7 +224,7 @@ namespace qor { namespace data { namespace html {
         if(!index.has_value()) return nullptr;
         const auto* storage = d_parent->childStorage();
         if(storage == nullptr || *index == 0) return nullptr;
-        return d_owner->wrapSgmlNode((*storage)[*index - 1], const_cast<Node*>(this), *index - 1);
+        return d_owner->wrapSgmlNode((*storage)[*index - 1], d_parent, *index - 1);
     }
 
     Node* Node::nextSibling() const
@@ -170,10 +234,15 @@ namespace qor { namespace data { namespace html {
         if(!index.has_value()) return nullptr;
         const auto* storage = d_parent->childStorage();
         if(storage == nullptr || *index + 1 >= storage->size()) return nullptr;
-        return d_owner->wrapSgmlNode((*storage)[*index + 1], const_cast<Node*>(this), *index + 1);
+        return d_owner->wrapSgmlNode((*storage)[*index + 1], d_parent, *index + 1);
     }
 
-    std::vector<Node*> Node::childNodes() const
+    NodeList Node::childNodes() const
+    {
+        return NodeList(d_owner, const_cast<Node*>(this));
+    }
+
+    std::vector<Node*> Node::childNodesSnapshot() const
     {
         std::vector<Node*> result;
         const auto* storage = childStorage();
@@ -380,6 +449,54 @@ namespace qor { namespace data { namespace html {
             if(parent == this) return true;
         }
         return false;
+    }
+
+    bool Node::dispatchEvent(Event& event)
+    {
+        std::vector<Node*> path;
+        for(Node* current = this; current != nullptr; current = current->parentNode())
+        {
+            path.push_back(current);
+        }
+
+        event.setTarget(this);
+
+        for(std::size_t i = path.size(); i > 1; --i)
+        {
+            Node* node = path[i - 1];
+            event.setCurrentTarget(node);
+            event.setPhase(EventPhase::Capturing);
+            if(EventSignal* holder = node->findSignal(event.type()))
+            {
+                qor::activate(*holder, &EventSignal::fire, event);
+            }
+            if(event.propagationStopped()) return !event.defaultPrevented();
+        }
+
+        event.setCurrentTarget(this);
+        event.setPhase(EventPhase::AtTarget);
+        if(EventSignal* holder = findSignal(event.type()))
+        {
+            qor::activate(*holder, &EventSignal::fire, event);
+        }
+        if(event.propagationStopped()) return !event.defaultPrevented();
+
+        if(event.bubbles())
+        {
+            for(std::size_t i = 1; i < path.size(); ++i)
+            {
+                Node* node = path[i];
+                event.setCurrentTarget(node);
+                event.setPhase(EventPhase::Bubbling);
+                if(EventSignal* holder = node->findSignal(event.type()))
+                {
+                    qor::activate(*holder, &EventSignal::fire, event);
+                }
+                if(event.propagationStopped()) return !event.defaultPrevented();
+            }
+        }
+
+        return !event.defaultPrevented();
     }
 
 }}} //qor::data::html

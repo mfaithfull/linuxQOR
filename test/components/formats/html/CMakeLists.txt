@@ -2,7 +2,7 @@ set(target QORTestHTML)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 
-add_executable(${target} main.cpp parse_tests.cpp node_tests.cpp element_tests.cpp signal_tests.cpp)
+add_executable(${target} main.cpp parse_tests.cpp node_tests.cpp element_tests.cpp collection_tests.cpp markup_tests.cpp style_tests.cpp traversal_tests.cpp selector_tests.cpp range_tests.cpp event_tests.cpp signal_tests.cpp)
 
 target_compile_definitions(${target} PRIVATE CONSOLE 
 qor_pp_ver_major=${PROJECT_VERSION_MAJOR}

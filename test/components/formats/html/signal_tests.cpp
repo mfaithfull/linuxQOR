@@ -29,7 +29,7 @@ namespace
     Element* firstElementByTag(Node* node, const std::u32string& tag)
     {
         if(node == nullptr) return nullptr;
-        for(Node* child : node->childNodes())
+        for(Node* child : node->childNodesSnapshot())
         {
             if(child->nodeType() == NodeType::Element)
             {

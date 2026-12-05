@@ -8,8 +8,15 @@
 
 #include "src/qor/flyers/error/error.h"
 
+#include "src/components/data/formats/css/cssparse.h"
+#include "src/components/data/formats/html/collections/htmlcollection.h"
+#include "src/components/data/formats/html/collections/namednodemap.h"
+#include "src/components/data/formats/html/collections/nodelist.h"
 #include "src/components/data/formats/html/model/attr.h"
+#include "src/components/data/formats/html/model/document.h"
+#include "src/components/data/formats/html/model/documentfragment.h"
 #include "src/components/data/formats/html/model/element.h"
+#include "src/components/data/formats/html/selectors/matcher.h"
 
 namespace qor { namespace data { namespace html {
 
@@ -110,21 +117,72 @@ namespace qor { namespace data { namespace html {
         return findAttributeIndex(name) != std::numeric_limits<std::size_t>::max();
     }
 
-    std::vector<Attr> Element::attributes() const
+    NamedNodeMap Element::attributes() const
     {
-        std::vector<Attr> result;
-        if(d_element == nullptr) return result;
-        result.reserve(d_element->Attributes.size());
-        for(std::size_t i = 0; i < d_element->Attributes.size(); ++i)
-        {
-            result.emplace_back(const_cast<Element*>(this), i);
-        }
-        return result;
+        return NamedNodeMap(const_cast<Element*>(this));
+    }
+
+    HTMLCollection Element::getElementsByTagName(const std::u32string& name) const
+    {
+        return HTMLCollection(d_owner, const_cast<Element*>(this), HTMLCollectionKind::ByTag, name);
+    }
+
+    HTMLCollection Element::getElementsByClassName(const std::u32string& name) const
+    {
+        return HTMLCollection(d_owner, const_cast<Element*>(this), HTMLCollectionKind::ByClass, name);
+    }
+
+    std::u32string Element::innerHTML() const
+    {
+        if(d_element == nullptr) throw Serious("html DOM: Element has no storage");
+        if(d_owner == nullptr) throw Serious("html DOM: Element has no owner document");
+        return d_owner->serializeSubtree(d_element->Children);
+    }
+
+    void Element::innerHTML(const std::u32string& markup)
+    {
+        if(d_element == nullptr) throw Serious("html DOM: Element has no storage");
+        if(d_owner == nullptr) throw Serious("html DOM: Element has no owner document");
+        DocumentFragment* fragment = d_owner->parseFragment(markup);
+        for(Node* child : childNodesSnapshot()) removeChild(child);
+        d_owner->insertFragmentBefore(this, fragment, nullptr);
+    }
+
+    std::u32string Element::outerHTML() const
+    {
+        if(d_element == nullptr) throw Serious("html DOM: Element has no storage");
+        if(d_owner == nullptr) throw Serious("html DOM: Element has no owner document");
+        std::vector<sgml::Node> nodes;
+        sgml::Node node;
+        node.Kind = sgml::NodeKind::Element;
+        node.Element = d_element;
+        nodes.push_back(std::move(node));
+        return d_owner->serializeSubtree(nodes);
     }
 
     std::vector<sgml::Node>* Element::childStorage()
     {
         return d_element == nullptr ? nullptr : &d_element->Children;
+    }
+
+    Element* Element::querySelector(const std::u32string& selector) const
+    {
+        const auto selectors = css::parseSelector(selector);
+        std::vector<Node*> found;
+        detail::collectMatches(*this, selectors, found);
+        return found.empty() ? nullptr : static_cast<Element*>(found.front());
+    }
+
+    NodeList Element::querySelectorAll(const std::u32string& selector) const
+    {
+        css::parseSelector(selector);
+        return NodeList(d_owner, const_cast<Element*>(this), NodeListKind::Selector, selector);
+    }
+
+    bool Element::matches(const std::u32string& selector) const
+    {
+        const auto selectors = css::parseSelector(selector);
+        return html::matches(*this, selectors);
     }
 
     const std::vector<sgml::Node>* Element::childStorage() const

@@ -14,6 +14,7 @@ namespace qor{ namespace data{ namespace generator{ namespace css{
     class _qualifiedrule;
     class _atrule;
     class _stylesheet;
+    class _declarationlist;
 
 }}}}// namespace qor::data::generator::css
 

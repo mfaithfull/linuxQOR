@@ -105,3 +105,30 @@ qor_pp_test_case(cssRoundTripConstructedModel)
 
     qor_pp_assert_that(*reparsed == built).isTrue();
 }
+
+qor_pp_test_case(cssDeclarationListRoundTrip)
+{
+    //D137: parseDeclarationList -> serializeDeclarationList -> parseDeclarationList
+    //keeps the model equal (D118 shape).
+    auto first = qor::data::css::parseDeclarationList(U"color: red; margin: 0; padding: 1px !important");
+    std::u32string text = qor::data::css::serializeDeclarationList(first);
+    auto second = qor::data::css::parseDeclarationList(text);
+    qor_pp_assert_that(first == second).isTrue();
+}
+
+qor_pp_test_case(cssDeclarationListRoundTripEmpty)
+{
+    auto first = qor::data::css::parseDeclarationList(U"");
+    std::u32string text = qor::data::css::serializeDeclarationList(first);
+    qor_pp_assert_that(text.empty()).isTrue();
+    auto second = qor::data::css::parseDeclarationList(text);
+    qor_pp_assert_that(first == second).isTrue();
+}
+
+qor_pp_test_case(cssDeclarationListRoundTripNonAscii)
+{
+    auto first = qor::data::css::parseDeclarationList(U"caf\u00e9: na\u00efve");
+    std::u32string text = qor::data::css::serializeDeclarationList(first);
+    auto second = qor::data::css::parseDeclarationList(text);
+    qor_pp_assert_that(first == second).isTrue();
+}

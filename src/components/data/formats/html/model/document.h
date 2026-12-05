@@ -14,7 +14,9 @@
 #include <unordered_map>
 #include <vector>
 
+#include "src/components/data/formats/html/collections/nodelist.h"
 #include "src/components/data/formats/html/model/node.h"
+#include "src/components/data/formats/html/ranges/selection.h"
 #include "src/components/data/formats/sgml/emit/emitoptions.h"
 #include "src/components/data/formats/sgml/model/document.h"
 
@@ -22,9 +24,11 @@ namespace qor { namespace data { namespace html {
 
     class Comment;
     class DocumentFragment;
+    class HTMLCollection;
     class DocumentType;
     class Element;
     class ProcessingInstruction;
+    class Range;
     class Text;
 
     struct LeafKey
@@ -79,6 +83,16 @@ namespace qor { namespace data { namespace html {
             const std::u32string& publicId,
             const std::u32string& systemId) const;
         DocumentFragment* createDocumentFragment() const;
+        DocumentFragment* parseFragment(const std::u32string& markup) const;
+
+        Range* createRange();
+        Selection& getSelection();
+
+        HTMLCollection getElementsByTagName(const std::u32string& name) const;
+        HTMLCollection getElementsByClassName(const std::u32string& name) const;
+
+        Element* querySelector(const std::u32string& selector) const;
+        NodeList querySelectorAll(const std::u32string& selector) const;
 
         std::u32string serialize(const sgml::EmitOptions& options = sgml::EmitOptions{}) const;
 
@@ -88,6 +102,13 @@ namespace qor { namespace data { namespace html {
 
     private:
         friend class Node;
+        friend class NodeList;
+        friend class HTMLCollection;
+        friend class Element;
+        friend class DocumentFragment;
+        friend class Range;
+
+        std::u32string serializeSubtree(const std::vector<sgml::Node>& nodes) const;
 
         Node* wrapSgmlNode(const sgml::Node& node, Node* parent, std::size_t index) const;
         Element* wrapElement(const std::shared_ptr<sgml::Element>& element, Node* parent) const;
@@ -105,11 +126,18 @@ namespace qor { namespace data { namespace html {
         Node* cloneNodeFor(const Node* node, bool deep) const;
         std::shared_ptr<sgml::Element> cloneSgmlElement(const sgml::Element& source, bool deep) const;
 
+        std::vector<sgml::Node>* childStorageOf(Node* node) const;
+        sgml::Node sgmlCopyOf(const Node* node) const;
+        sgml::Node deepCopyOf(const Node* node) const;
+        std::vector<sgml::Node>& fragmentChildrenOf(DocumentFragment* fragment) const;
+
         sgml::Document d_sgmlDoc;
         mutable std::unordered_map<const sgml::Element*, std::unique_ptr<Element>> d_elementCache;
         mutable std::unordered_map<LeafKey, std::unique_ptr<Node>, LeafKeyHash> d_leafCache;
         mutable std::vector<std::unique_ptr<Node>> d_detachedLeaves;
         mutable std::vector<std::unique_ptr<DocumentFragment>> d_fragments;
+        std::vector<std::unique_ptr<Range>> d_ranges;
+        Selection d_selection;
     };
 
 }}} //qor::data::html

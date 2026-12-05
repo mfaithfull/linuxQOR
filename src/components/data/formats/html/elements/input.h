@@ -54,11 +54,15 @@ namespace qor { namespace data { namespace html {
         qor_pp_signal_func input()
         {
             qor_pp_signal(input);
+            Event event(U"input", true, true);
+            dispatchEvent(event);
         }
 
         qor_pp_signal_func change()
         {
             qor_pp_signal(change);
+            Event event(U"change", true, true);
+            dispatchEvent(event);
         }
     };
 

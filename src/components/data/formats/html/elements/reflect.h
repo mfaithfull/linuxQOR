@@ -152,7 +152,7 @@ namespace qor { namespace data { namespace html {
         inline std::u32string textOf(const Element& element)
         {
             std::u32string result;
-            for(Node* child : element.childNodes())
+            for(Node* child : element.childNodesSnapshot())
             {
                 if(child->nodeType() == NodeType::Text)
                 {
@@ -166,7 +166,7 @@ namespace qor { namespace data { namespace html {
         inline void setText(Element& element, const std::u32string& text)
         {
             Document* owner = element.ownerDocument();
-            for(Node* child : element.childNodes()) element.removeChild(child);
+            for(Node* child : element.childNodesSnapshot()) element.removeChild(child);
             if(owner != nullptr) element.appendChild(owner->createTextNode(text));
         }
 

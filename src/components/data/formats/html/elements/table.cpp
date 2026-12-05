@@ -19,7 +19,7 @@ namespace qor { namespace data { namespace html {
 
     Element* HTMLTableElement::caption() const
     {
-        for(Node* child : childNodes())
+        for(Node* child : childNodesSnapshot())
         {
             if(child->nodeType() != NodeType::Element) continue;
             Element* candidate = static_cast<Element*>(child);
