@@ -268,5 +268,15 @@ Decisions:
     File: ./decisions/D132.md
   - D133: qualified-rule block content is declarations only; a nested rule inside a qualified-rule block is a parse error that triggers D125 drop-rule recovery; at-rule blocks keep the D121 two vectors; CSS Nesting stays deferred - refines D114, D121 - POLICY (4 Dec 2026), qor-css
     File: ./decisions/D133.md
+  - D134: the HTML5DomInterfaces effort completes all five D100 deferred interface categories and lifts the D108 exclusion to add public textContent and innerHTML/outerHTML - POLICY (4 Dec 2026), html5dom-interfaces
+    File: ./decisions/D134.md
+  - D135: collection classes (NodeList, HTMLCollection, NamedNodeMap, DOMTokenList, DOMStringMap) are live views over the sgml storage and identity cache, replacing the D100 snapshot-vector seam - POLICY (4 Dec 2026), html5dom-interfaces
+    File: ./decisions/D135.md
+  - D136: selector parsing lives in qor_css as a Selectors Level 4 subset AST (model + parser over the existing CssTokenizerFilter token stream); qor_html querySelector/matches match the DOM against that AST - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D136.md
+  - D137: qor_css gains exported declaration-list convenience entries (parseDeclarationList / serializeDeclarationList) over the existing _2/declarationlist grammar and _declaration generator states; qor_html CSSStyleDeclaration is a live view over the style attribute through them - POLICY (4 Dec 2026), qor-css
+    File: ./decisions/D137.md
+  - D138: hybrid event model: per-event-type signal registry on EventTarget; addEventListener/removeEventListener connect/disconnect SlotBase EventListener objects; dispatchEvent fires the type's signal along capture/target/bubble and the handler filters by phase; named D110/D111 members stay as fire points and also run dispatchEvent - amends D99 - POLICY (4 Dec 2026), html5dom-interfaces
+    File: ./decisions/D138.md
 
 ---

@@ -86,6 +86,8 @@ The DOM core over sgml storage (D95): `Node`, `Element`, `Attr`, `Text`, `Commen
 
 Out of this effort (D100), each its own future plan when picked up: collections and attribute views (`NodeList`, `HTMLCollection`, `DOMTokenList`/`classList`, `DOMStringMap`/`dataset`), CSS (`CSSStyleDeclaration`, `style`), traversal and selectors (`NodeIterator`, `TreeWalker`, `NodeFilter`, `querySelector`/`matches`), Range/Selection, and the DOM `Event` class hierarchy with `addEventListener`/`removeEventListener` and capture/bubble dispatch (D99).
 
+Picked up 4 Dec 2026 as the `../HTML5DomInterfaces/plan.md` tree (D134-D138); that tree's root items cover all five categories plus public `textContent`/`innerHTML`.
+
 ## Handoff
 
 Tree complete 4 Dec 2026 - every root item Refined or Deferred. To execute, pick a root item and run its plan with `/implement` (or `/to-tickets` to fan out); each plan's items are the work order and `Cursor:` tracks execution. Deepest complete plans per item, in dependency order:
