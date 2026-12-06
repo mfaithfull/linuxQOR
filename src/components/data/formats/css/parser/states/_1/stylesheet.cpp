@@ -10,6 +10,7 @@
 #include "stylesheet.h"
 #include "../../helpers.h"
 #include "../../nodes/atrule.h"
+#include "../../nodes/comment.h"
 #include "../../nodes/qualifiedrule.h"
 #include "../../nodes/stylesheet.h"
 #include "../recovery.h"
@@ -24,18 +25,26 @@ namespace qor { namespace data { namespace parser { namespace css {
     stylesheet::stylesheet(Parser* parser)
         : stylesheet(parser,
             new_ref<AnyOneOf>(parser,
-                new_ref<AnyOneOf>(parser,
-                    new_ref<deferred<atrule>>(parser, static_cast<uint64_t>(cssToken::at_rule)),
-                    new_ref<deferred<qualifiedrule>>(parser, static_cast<uint64_t>(cssToken::qualified_rule))
-                ),
+                new_ref<CommentRule>(parser),
                 new_ref<AnyOneOf>(parser,
                     new_ref<AnyOneOf>(parser,
-                        new_ref<TokenIs>(parser, cssToken::whitespace),
-                        new_ref<TokenIs>(parser, cssToken::CDO)
+                        new_ref<deferred<atrule>>(parser, static_cast<uint64_t>(cssToken::at_rule)),
+                        new_ref<deferred<qualifiedrule>>(parser, static_cast<uint64_t>(cssToken::qualified_rule))
                     ),
                     new_ref<AnyOneOf>(parser,
-                        new_ref<TokenIs>(parser, cssToken::CDC),
-                        new_ref<recovery>(parser)
+                        new_ref<AnyOneOf>(parser,
+                            new_ref<TokenIs>(parser, cssToken::whitespace),
+                            new_ref<TokenIs>(parser, cssToken::CDO)
+                        ),
+                        new_ref<AnyOneOf>(parser,
+                            new_ref<TokenIs>(parser, cssToken::CDC),
+                            new_ref<AnyOneOf>(parser,
+                                //D146: a stray top-level '}' is a parse error to skip,
+                                //not a stylesheet failure.
+                                new_ref<TokenIs>(parser, cssToken::brace_close),
+                                new_ref<recovery>(parser)
+                            )
+                        )
                     )
                 )
             ))
@@ -80,7 +89,9 @@ namespace qor { namespace data { namespace parser { namespace css {
         while(node.IsNotNull() && node != m_node)
         {
             uint64_t token = node->GetToken();
-            if(token == static_cast<uint64_t>(cssToken::qualified_rule) || token == static_cast<uint64_t>(cssToken::at_rule))
+            if(token == static_cast<uint64_t>(cssToken::qualified_rule)
+                || token == static_cast<uint64_t>(cssToken::at_rule)
+                || token == static_cast<uint64_t>(cssToken::comment))
             {
                 ruleNodes.push_back(node);
             }
@@ -103,7 +114,12 @@ namespace qor { namespace data { namespace parser { namespace css {
                 else if(token == static_cast<uint64_t>(cssToken::at_rule))
                 {
                     auto ruleNode = (*it).AsRef<AtRuleNode>();
-                    sheet->m_rules.push_back(std::make_unique<model::css::AtRule>(std::move(*ruleNode->GetObject())));
+                    sheet->m_rules.push_back(ruleNode->TakeRule());
+                }
+                else if(token == static_cast<uint64_t>(cssToken::comment))
+                {
+                    auto ruleNode = (*it).AsRef<CommentNode>();
+                    sheet->m_rules.push_back(std::make_unique<model::css::Comment>(std::move(*ruleNode->GetObject())));
                 }
             }
 

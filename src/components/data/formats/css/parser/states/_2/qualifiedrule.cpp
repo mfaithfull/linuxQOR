@@ -2,15 +2,24 @@
 // SPDX-License-Identifier: BSL-1.0
 // doc: docs/src/components/data/formats/css/parser/states/_2/qualifiedrule.md
 
+#include <memory>
 #include <utility>
 #include <vector>
 
 #include "src/configuration/configuration.h"
 #include "qualifiedrule.h"
 #include "../../helpers.h"
+#include "../../nodes/atrule.h"
+#include "../../nodes/comment.h"
 #include "../../nodes/declaration.h"
 #include "../../nodes/qualifiedrule.h"
-#include "declarationlist.h"
+#include "../recovery.h"
+#include "../_3/declaration.h"
+#include "atrule.h"
+#include "src/components/data/parser/states/anyoneof.h"
+#include "src/components/data/parser/states/deferred.h"
+#include "src/components/data/parser/states/optional.h"
+#include "src/components/data/parser/states/zeroormore.h"
 
 namespace qor { namespace data { namespace parser { namespace css {
 
@@ -180,21 +189,48 @@ namespace qor { namespace data { namespace parser { namespace css {
         : qualifiedrule(parser,
             new_ref<preludeRun>(parser),
             new_ref<TokenIs>(parser, cssToken::brace_open),
-            new_ref<declarationlist>(parser),
+            new_ref<ZeroOrMore>(parser,
+                new_ref<Sequence>(parser,
+                    new_ref<blockEndGuard>(parser),
+                    new_ref<AnyOneOf>(parser,
+                        new_ref<Sequence>(parser,
+                            new_ref<declaration>(parser),
+                            new_ref<Optional>(parser,
+                                new_ref<TokenIs>(parser, cssToken::semicolon)
+                            )
+                        ),
+                        new_ref<AnyOneOf>(parser,
+                            new_ref<CommentRule>(parser, true),
+                            new_ref<AnyOneOf>(parser,
+                                new_ref<AnyOneOf>(parser,
+                                    new_ref<deferred<atrule>>(parser, static_cast<uint64_t>(cssToken::at_rule)),
+                                    new_ref<deferred<qualifiedrule>>(parser, static_cast<uint64_t>(cssToken::qualified_rule))
+                                ),
+                                new_ref<recovery>(parser)
+                            )
+                        )
+                    )
+                )
+            ),
+            new_ref<trailingCommentRun>(parser),
             new_ref<TokenIs>(parser, cssToken::brace_close))
     {
     }
 
     qualifiedrule::qualifiedrule(Parser* parser, ref_of<preludeRun>::type prelude, ref_of<TokenIs>::type braceOpen,
-        ref_of<ParserState>::type declarationList, ref_of<TokenIs>::type braceClose)
+        ref_of<ParserState>::type rulesLoop, ref_of<trailingCommentRun>::type trailingComment,
+        ref_of<TokenIs>::type braceClose)
         : Sequence(parser,
             new_ref<Sequence>(parser, prelude, braceOpen),
-            new_ref<Sequence>(parser, declarationList, braceClose),
+            new_ref<Sequence>(parser,
+                new_ref<Sequence>(parser, rulesLoop, trailingComment),
+                braceClose),
             static_cast<uint64_t>(cssToken::qualified_rule)),
           m_parser(parser),
           m_prelude(prelude),
           m_braceOpen(braceOpen),
-          m_declarationList(declarationList),
+          m_rulesLoop(rulesLoop),
+          m_trailingComment(trailingComment),
           m_braceClose(braceClose)
     {
     }
@@ -206,7 +242,8 @@ namespace qor { namespace data { namespace parser { namespace css {
         Sequence::Reset();
         m_prelude->Reset();
         m_braceOpen->Reset();
-        m_declarationList->Reset();
+        m_rulesLoop->Reset();
+        m_trailingComment->Reset();
         m_braceClose->Reset();
     }
 
@@ -229,6 +266,7 @@ namespace qor { namespace data { namespace parser { namespace css {
 
         auto node = m_parser->PopNode();
         std::vector<ref_of<DeclarationNode>::type> declarations;
+        std::vector<ref_of<Node>::type> ruleNodes;
 
         while(node.IsNotNull() && node != m_node)
         {
@@ -237,19 +275,47 @@ namespace qor { namespace data { namespace parser { namespace css {
             {
                 declarations.push_back(node.AsRef<DeclarationNode>());
             }
+            else if(token == static_cast<uint64_t>(cssToken::qualified_rule)
+                || token == static_cast<uint64_t>(cssToken::at_rule)
+                || token == static_cast<uint64_t>(cssToken::comment))
+            {
+                ruleNodes.push_back(node);
+            }
             node = m_parser->PopNode();
         }
 
         if(node.IsNotNull())
         {
             auto qualifiedNode = node.AsRef<QualifiedRuleNode>();
+            auto qualifiedRule = qualifiedNode->GetObject();
             CssTokenContext* context = static_cast<CssTokenContext*>(m_parser->GetContext());
 
-            qualifiedNode->GetObject()->m_selector = m_prelude->SelectorText();
+            qualifiedRule->m_selector = m_prelude->SelectorText();
+            qualifiedRule->m_trailingComment = m_trailingComment->CommentText();
 
             for(auto it = declarations.rbegin(); it != declarations.rend(); ++it)
             {
-                qualifiedNode->GetObject()->m_declarations.push_back(std::move(*(*it)->GetObject()));
+                qualifiedRule->m_declarations.push_back(std::move(*(*it)->GetObject()));
+            }
+
+            for(auto it = ruleNodes.rbegin(); it != ruleNodes.rend(); ++it)
+            {
+                uint64_t token = (*it)->GetToken();
+                if(token == static_cast<uint64_t>(cssToken::qualified_rule))
+                {
+                    auto ruleNode = (*it).AsRef<QualifiedRuleNode>();
+                    qualifiedRule->m_rules.push_back(std::make_unique<model::css::QualifiedRule>(std::move(*ruleNode->GetObject())));
+                }
+                else if(token == static_cast<uint64_t>(cssToken::at_rule))
+                {
+                    auto ruleNode = (*it).AsRef<AtRuleNode>();
+                    qualifiedRule->m_rules.push_back(ruleNode->TakeRule());
+                }
+                else if(token == static_cast<uint64_t>(cssToken::comment))
+                {
+                    auto ruleNode = (*it).AsRef<CommentNode>();
+                    qualifiedRule->m_rules.push_back(std::make_unique<model::css::Comment>(std::move(*ruleNode->GetObject())));
+                }
             }
 
             m_parser->PushNode(node);

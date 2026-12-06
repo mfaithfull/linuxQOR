@@ -91,6 +91,7 @@ namespace qor { namespace data { namespace html {
         friend class Document;
         friend class NodeList;
         friend class HTMLCollection;
+        friend class StyleSheetList;
 
         Node(Document* owner, Node* parent);
         Node(const Node& other);

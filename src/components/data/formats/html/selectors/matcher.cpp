@@ -5,6 +5,7 @@
 #include "src/configuration/configuration.h"
 
 #include <cstddef>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -174,6 +175,75 @@ namespace qor { namespace data { namespace html {
             return false;
         }
 
+        bool matchComplexAt(const Element& element, const ComplexSelector& selector, std::size_t index, const Element* subject);
+
+        bool matchDescendants(const Element& root, const ComplexSelector& selector, std::size_t index, const Element& subject)
+        {
+            for(Node* child : root.childNodesSnapshot())
+            {
+                if(child->nodeType() != NodeType::Element) continue;
+                Element* element = static_cast<Element*>(child);
+                if(matchComplexAt(*element, selector, index, &subject)) return true;
+                if(matchDescendants(*element, selector, index, subject)) return true;
+            }
+            return false;
+        }
+
+        bool matchHas(const Element& element, const SimpleSelector& simple)
+        {
+            for(const SelectorList& argument : simple.m_arguments)
+            {
+                for(const ComplexSelector& selector : argument.m_selectors)
+                {
+                    if(selector.m_compounds.empty()) continue;
+                    const std::size_t last = selector.m_compounds.size() - 1;
+                    if(selector.m_hasLeading && (selector.m_leading == SelectorCombinator::NextSibling
+                        || selector.m_leading == SelectorCombinator::SubsequentSibling))
+                    {
+                        //candidate space: subsequent siblings and their descendants.
+                        for(Element* sibling = nextElementSibling(element); sibling != nullptr; sibling = nextElementSibling(*sibling))
+                        {
+                            if(matchComplexAt(*sibling, selector, last, &element)) return true;
+                            if(matchDescendants(*sibling, selector, last, element)) return true;
+                        }
+                    }
+                    else
+                    {
+                        if(matchDescendants(element, selector, last, element)) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        std::size_t countElementSiblingsMatching(const Element& element, const SelectorList& selectors, bool backwards)
+        {
+            std::size_t count = 0;
+            for(Node* sibling = backwards ? element.previousSibling() : element.nextSibling();
+                sibling != nullptr;
+                sibling = backwards ? sibling->previousSibling() : sibling->nextSibling())
+            {
+                if(sibling->nodeType() != NodeType::Element) continue;
+                if(matches(*static_cast<Element*>(sibling), selectors)) ++count;
+            }
+            return count;
+        }
+
+        bool hasAttribute(const Element& element, const char32_t* name)
+        {
+            return element.getAttribute(name).has_value();
+        }
+
+        bool nodeNameIs(const Element& element, std::initializer_list<const char32_t*> names)
+        {
+            const std::u32string node = lowerAscii(element.nodeName());
+            for(const char32_t* name : names)
+            {
+                if(node == std::u32string(name)) return true;
+            }
+            return false;
+        }
+
         bool matchPseudoClass(const Element& element, const SimpleSelector& simple)
         {
             const std::u32string name = lowerAscii(simple.m_name);
@@ -185,10 +255,21 @@ namespace qor { namespace data { namespace html {
             if(name == U"first-of-type") return previousElementSiblingOfType(element) == nullptr;
             if(name == U"last-of-type") return nextElementSiblingOfType(element) == nullptr;
             if(name == U"only-of-type") return previousElementSiblingOfType(element) == nullptr && nextElementSiblingOfType(element) == nullptr;
-            if(name == U"nth-child") return nthMatches(countElementSiblings(element, false, true) + 1, simple.m_nth);
-            if(name == U"nth-last-child") return nthMatches(countElementSiblings(element, false, false) + 1, simple.m_nth);
-            if(name == U"nth-of-type") return nthMatches(countElementSiblings(element, true, true) + 1, simple.m_nth);
-            if(name == U"nth-last-of-type") return nthMatches(countElementSiblings(element, true, false) + 1, simple.m_nth);
+            if(name == U"nth-child" || name == U"nth-last-child"
+                || name == U"nth-of-type" || name == U"nth-last-of-type")
+            {
+                const bool last = name == U"nth-last-child" || name == U"nth-last-of-type";
+                const bool ofType = name == U"nth-of-type" || name == U"nth-last-of-type";
+                if(!simple.m_arguments.empty())
+                {
+                    //D144: :nth-*(an+b of S) indexes among the siblings
+                    //matching S; an element outside S never matches.
+                    const SelectorList& of = simple.m_arguments[0];
+                    if(!matches(element, of)) return false;
+                    return nthMatches(countElementSiblingsMatching(element, of, !last) + 1, simple.m_nth);
+                }
+                return nthMatches(countElementSiblings(element, ofType, !last) + 1, simple.m_nth);
+            }
             if(name == U"not")
             {
                 for(const SelectorList& argument : simple.m_arguments)
@@ -197,14 +278,73 @@ namespace qor { namespace data { namespace html {
                 }
                 return true;
             }
-            if(name == U"is")
+            if(name == U"is" || name == U"where" || name == U"matches")
             {
+                //D144: :where/:matches match like :is; specificity is not
+                //modeled, so the distinction is unobservable here.
                 for(const SelectorList& argument : simple.m_arguments)
                 {
                     if(matches(element, argument)) return true;
                 }
                 return false;
             }
+            if(name == U"has")
+            {
+                return matchHas(element, simple);
+            }
+            if(name == U"any-link" || name == U"link")
+            {
+                return nodeNameIs(element, {U"a", U"area", U"link"}) && hasAttribute(element, U"href");
+            }
+            if(name == U"checked")
+            {
+                if(nodeNameIs(element, {U"option"})) return hasAttribute(element, U"selected");
+                if(nodeNameIs(element, {U"input"})) return hasAttribute(element, U"checked");
+                return false;
+            }
+            if(name == U"default")
+            {
+                if(nodeNameIs(element, {U"option"})) return hasAttribute(element, U"selected");
+                if(nodeNameIs(element, {U"input"}))
+                {
+                    const auto type = element.getAttribute(U"type");
+                    if(!type.has_value()) return false;
+                    const std::u32string t = lowerAscii(*type);
+                    return (t == U"checkbox" || t == U"radio") && hasAttribute(element, U"checked");
+                }
+                return false;
+            }
+            if(name == U"disabled")
+            {
+                return nodeNameIs(element, {U"button", U"input", U"select", U"textarea", U"optgroup", U"option", U"fieldset"})
+                    && hasAttribute(element, U"disabled");
+            }
+            if(name == U"enabled")
+            {
+                return nodeNameIs(element, {U"button", U"input", U"select", U"textarea", U"optgroup", U"option", U"fieldset"})
+                    && !hasAttribute(element, U"disabled");
+            }
+            if(name == U"required")
+            {
+                return nodeNameIs(element, {U"input", U"select", U"textarea"}) && hasAttribute(element, U"required");
+            }
+            if(name == U"optional")
+            {
+                return nodeNameIs(element, {U"input", U"select", U"textarea"}) && !hasAttribute(element, U"required");
+            }
+            if(name == U"read-only")
+            {
+                return nodeNameIs(element, {U"input", U"textarea"}) && hasAttribute(element, U"readonly");
+            }
+            if(name == U"read-write")
+            {
+                return nodeNameIs(element, {U"input", U"textarea"}) && !hasAttribute(element, U"readonly");
+            }
+            //D144: the remaining accepted named pseudo-classes (:visited,
+            //:focus, :focus-visible, :focus-within, :hover, :active,
+            //:target, :valid, :invalid, :in-range, :out-of-range,
+            //:placeholder-shown, :current, :past, :future) have no state in
+            //this model and never match.
             return false;
         }
 
@@ -246,33 +386,62 @@ namespace qor { namespace data { namespace html {
             return true;
         }
 
-        bool matchComplexAt(const Element& element, const ComplexSelector& selector, std::size_t index)
+        //subject != nullptr marks a relative selector match (:has): compound 0
+        //must stand in the leading-combinator relation to subject instead of
+        //matching unconditionally.
+        bool matchComplexAt(const Element& element, const ComplexSelector& selector, std::size_t index, const Element* subject)
         {
             if(!matchCompound(element, selector.m_compounds[index])) return false;
-            if(index == 0) return true;
+            if(index == 0)
+            {
+                if(subject == nullptr) return true;
+                if(!selector.m_hasLeading || selector.m_leading == SelectorCombinator::Descendant)
+                {
+                    for(Node* ancestor = element.parentNode(); ancestor != nullptr; ancestor = ancestor->parentNode())
+                    {
+                        if(ancestor == subject) return true;
+                    }
+                    return false;
+                }
+                switch(selector.m_leading)
+                {
+                case SelectorCombinator::Child:
+                    return element.parentElement() == subject;
+                case SelectorCombinator::NextSibling:
+                    return previousElementSibling(element) == subject;
+                case SelectorCombinator::SubsequentSibling:
+                    for(Element* sibling = previousElementSibling(element); sibling != nullptr; sibling = previousElementSibling(*sibling))
+                    {
+                        if(sibling == subject) return true;
+                    }
+                    return false;
+                default:
+                    return false;
+                }
+            }
             switch(selector.m_combinators[index - 1])
             {
             case SelectorCombinator::Descendant:
                 for(Node* ancestor = element.parentNode(); ancestor != nullptr; ancestor = ancestor->parentNode())
                 {
                     if(ancestor->nodeType() == NodeType::Element &&
-                        matchComplexAt(static_cast<Element&>(*ancestor), selector, index - 1)) return true;
+                        matchComplexAt(static_cast<Element&>(*ancestor), selector, index - 1, subject)) return true;
                 }
                 return false;
             case SelectorCombinator::Child:
             {
                 Element* parent = element.parentElement();
-                return parent != nullptr && matchComplexAt(*parent, selector, index - 1);
+                return parent != nullptr && matchComplexAt(*parent, selector, index - 1, subject);
             }
             case SelectorCombinator::NextSibling:
             {
                 Element* sibling = previousElementSibling(element);
-                return sibling != nullptr && matchComplexAt(*sibling, selector, index - 1);
+                return sibling != nullptr && matchComplexAt(*sibling, selector, index - 1, subject);
             }
             case SelectorCombinator::SubsequentSibling:
                 for(Element* sibling = previousElementSibling(element); sibling != nullptr; sibling = previousElementSibling(*sibling))
                 {
-                    if(matchComplexAt(*sibling, selector, index - 1)) return true;
+                    if(matchComplexAt(*sibling, selector, index - 1, subject)) return true;
                 }
                 return false;
             }
@@ -284,7 +453,7 @@ namespace qor { namespace data { namespace html {
     bool matches(const Element& element, const ComplexSelector& selector)
     {
         if(selector.m_compounds.empty()) return false;
-        return matchComplexAt(element, selector, selector.m_compounds.size() - 1);
+        return matchComplexAt(element, selector, selector.m_compounds.size() - 1, nullptr);
     }
 
     bool matches(const Element& element, const SelectorList& selectors)

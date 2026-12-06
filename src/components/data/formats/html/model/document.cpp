@@ -14,6 +14,8 @@
 #include "src/components/data/formats/css/cssparse.h"
 #include "src/components/data/formats/html/collections/htmlcollection.h"
 #include "src/components/data/formats/html/collections/nodelist.h"
+#include "src/components/data/formats/html/collections/stylesheetlist.h"
+#include "src/components/data/formats/html/css/cssstylesheet.h"
 #include "src/components/data/formats/html/elements/elementfactory.h"
 #include "src/components/data/formats/html/model/comment.h"
 #include "src/components/data/formats/html/model/document.h"
@@ -244,6 +246,23 @@ namespace qor { namespace data { namespace html {
     HTMLCollection Document::getElementsByClassName(const std::u32string& name) const
     {
         return HTMLCollection(const_cast<Document*>(this), const_cast<Document*>(this), HTMLCollectionKind::ByClass, name);
+    }
+
+    StyleSheetList Document::styleSheets() const
+    {
+        return StyleSheetList(const_cast<Document*>(this));
+    }
+
+    CSSStyleSheet* Document::styleSheetFor(Element* element) const
+    {
+        if(element == nullptr || element->d_element == nullptr) return nullptr;
+        const sgml::Element* key = element->d_element.get();
+        auto it = d_styleSheetCache.find(key);
+        if(it != d_styleSheetCache.end()) return it->second.get();
+        auto sheet = std::make_unique<CSSStyleSheet>(element);
+        CSSStyleSheet* sheetPtr = sheet.get();
+        d_styleSheetCache.emplace(key, std::move(sheet));
+        return sheetPtr;
     }
 
     Element* Document::querySelector(const std::u32string& selector) const

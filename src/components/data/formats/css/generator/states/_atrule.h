@@ -41,7 +41,8 @@ namespace qor { namespace data { namespace generator { namespace css {
                 Name,
                 Prelude,
                 Declaration,
-                Rule
+                Rule,
+                Comment
             };
 
             Kind m_kind;

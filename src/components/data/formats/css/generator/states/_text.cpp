@@ -117,7 +117,104 @@ namespace qor { namespace data { namespace generator { namespace css {
             m_text.push_back(static_cast<byte>(codePoint));
         };
 
+        auto appendUtf8 = [this](char32_t codePoint)->void
+        {
+            uint32_t value = static_cast<uint32_t>(codePoint);
+            if(value < 0x80)
+            {
+                m_text.push_back(static_cast<byte>(value));
+            }
+            else if(value < 0x800)
+            {
+                m_text.push_back(static_cast<byte>(0xC0u | (value >> 6)));
+                m_text.push_back(static_cast<byte>(0x80u | (value & 0x3Fu)));
+            }
+            else if(value < 0x10000)
+            {
+                m_text.push_back(static_cast<byte>(0xE0u | (value >> 12)));
+                m_text.push_back(static_cast<byte>(0x80u | ((value >> 6) & 0x3Fu)));
+                m_text.push_back(static_cast<byte>(0x80u | (value & 0x3Fu)));
+            }
+            else
+            {
+                m_text.push_back(static_cast<byte>(0xF0u | (value >> 18)));
+                m_text.push_back(static_cast<byte>(0x80u | ((value >> 12) & 0x3Fu)));
+                m_text.push_back(static_cast<byte>(0x80u | ((value >> 6) & 0x3Fu)));
+                m_text.push_back(static_cast<byte>(0x80u | (value & 0x3Fu)));
+            }
+        };
+
         m_text.reserve(text.size() * 2);
+
+        if(mode == TextMode::comment)
+        {
+            if(text.empty())
+            {
+                m_length = 0;
+                Enter = [this]()->void
+                {
+                    m_result.code = qor::components::generator::Result::SUCCESS;
+                    Workflow()->PopState();
+                };
+                Resume = [this]()->void
+                {
+                };
+                return;
+            }
+
+            m_text.reserve((text.size() * 4) + 4);
+
+            bool opens = text.size() >= 2 && text[0] == U'/' && text[1] == U'*';
+            bool closes = text.size() >= 2 && text[text.size() - 2] == U'*' && text[text.size() - 1] == U'/';
+            size_t innerStart = opens ? 2 : 0;
+            size_t innerEnd = closes ? text.size() - 2 : text.size();
+
+            if(opens || !closes)
+            {
+                m_text.push_back(static_cast<byte>('/'));
+                m_text.push_back(static_cast<byte>('*'));
+            }
+
+            for(size_t index(innerStart); index < innerEnd; ++index)
+            {
+                const char32_t ch(text[index]);
+
+                if(ch == U'*' && (index + 1) < innerEnd && text[index + 1] == U'/')
+                {
+                    m_text.push_back(static_cast<byte>('*'));
+                    m_text.push_back(static_cast<byte>(' '));
+                    ++index;
+                    continue;
+                }
+
+                appendUtf8(ch);
+            }
+
+            if(!opens || closes)
+            {
+                m_text.push_back(static_cast<byte>('*'));
+                m_text.push_back(static_cast<byte>('/'));
+            }
+
+            m_length = m_text.size();
+            Enter = [this]()->void
+            {
+                if(m_position < m_length)
+                {
+                    Workflow()->PushState(new_ref<qor::components::generator::ASCIIChar>(GetGenerator(), m_text[m_position]));
+                }
+                else
+                {
+                    m_result.code = qor::components::generator::Result::SUCCESS;
+                    Workflow()->PopState();
+                }
+            };
+            Resume = [this]()->void
+            {
+                ++m_position;
+            };
+            return;
+        }
 
         for(size_t index(0); index < text.size(); ++index)
         {

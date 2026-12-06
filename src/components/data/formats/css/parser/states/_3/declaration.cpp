@@ -9,6 +9,150 @@
 
 namespace qor { namespace data { namespace parser { namespace css {
 
+    declarationIdent::declarationIdent(Parser* parser) : ParserState(parser)
+    {
+        Enter = [this]()
+        {
+            Prepare();
+            m_commentText.clear();
+            m_lastToken = cssTokenValue{};
+
+            CssTokenContext* context = static_cast<CssTokenContext*>(GetContext());
+            cssTokenValue* run = nullptr;
+            size_t count = context->UnreadCount();
+
+            if(!context->GetItems(run, count) || count == 0)
+            {
+                m_result.code = Result::MORE_DATA;
+                if(GetParser()->IsFinal())
+                {
+                    m_result.code = Result::FAILURE;
+                    m_result.length = 0;
+                    m_result.m_position = context->GetPosition();
+                    Workflow()->PopStep();
+                }
+                return;
+            }
+
+            size_t index = 0;
+            std::u32string comments;
+
+            while(index < count)
+            {
+                uint32_t kind = run[index].m_kind;
+                if(kind == static_cast<uint32_t>(cssToken::whitespace))
+                {
+                    ++index;
+                }
+                else if(kind == static_cast<uint32_t>(cssToken::comment))
+                {
+                    comments += context->Text(run[index]);
+                    ++index;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            if(index == count)
+            {
+                context->ConsumeItems(0);
+                m_result.code = Result::MORE_DATA;
+                if(GetParser()->IsFinal())
+                {
+                    m_result.code = Result::FAILURE;
+                    m_result.length = 0;
+                    m_result.m_position = context->GetPosition();
+                    Workflow()->PopStep();
+                }
+                return;
+            }
+
+            if(run[index].m_kind != static_cast<uint32_t>(cssToken::ident))
+            {
+                context->ConsumeItems(0);
+                m_result.code = Result::FAILURE;
+                m_result.length = 0;
+                m_result.m_position = context->GetPosition();
+                Workflow()->PopStep();
+                return;
+            }
+
+            size_t after = index + 1;
+            while(after < count)
+            {
+                uint32_t kind = run[after].m_kind;
+                if(kind == static_cast<uint32_t>(cssToken::whitespace)
+                    || kind == static_cast<uint32_t>(cssToken::comment))
+                {
+                    ++after;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            if(after == count)
+            {
+                context->ConsumeItems(0);
+                m_result.code = Result::MORE_DATA;
+                if(GetParser()->IsFinal())
+                {
+                    m_result.code = Result::FAILURE;
+                    m_result.length = 0;
+                    m_result.m_position = context->GetPosition();
+                    Workflow()->PopStep();
+                }
+                return;
+            }
+
+            if(run[after].m_kind != static_cast<uint32_t>(cssToken::colon))
+            {
+                context->ConsumeItems(0);
+                m_result.code = Result::FAILURE;
+                m_result.length = 0;
+                m_result.m_position = context->GetPosition();
+                Workflow()->PopStep();
+                return;
+            }
+
+            m_lastToken = run[index];
+            context->ConsumeItems(index + 1);
+
+            m_commentText = std::move(comments);
+
+            m_result.first = m_lastToken.m_kind;
+            m_result.m_position = context->GetPosition();
+            m_result.token = m_token;
+            m_result.length = index + 1;
+            m_result.code = Result::SUCCESS;
+            Workflow()->PopStep();
+        };
+    }
+
+    void declarationIdent::Reset()
+    {
+        ParserState::Reset();
+        m_commentText.clear();
+        m_lastToken = cssTokenValue{};
+    }
+
+    void declarationIdent::Emit()
+    {
+    }
+
+    const std::u32string& declarationIdent::CommentText() const
+    {
+        return m_commentText;
+    }
+
+    const cssTokenValue& declarationIdent::LastToken() const
+    {
+        return m_lastToken;
+    }
+
     valueRun::valueRun(Parser* parser) : ParserState(parser)
     {
         Enter = [this]()
@@ -153,7 +297,8 @@ namespace qor { namespace data { namespace parser { namespace css {
     bool valueRun::DetectImportant(CssTokenContext* context, size_t& cut)
     {
         size_t end = m_tokens.size();
-        while(end > 0 && m_tokens[end - 1].m_kind == static_cast<uint32_t>(cssToken::whitespace))
+        while(end > 0 && (m_tokens[end - 1].m_kind == static_cast<uint32_t>(cssToken::whitespace)
+            || m_tokens[end - 1].m_kind == static_cast<uint32_t>(cssToken::comment)))
         {
             --end;
         }
@@ -175,7 +320,8 @@ namespace qor { namespace data { namespace parser { namespace css {
         }
 
         size_t beforeIdent = identIndex;
-        while(beforeIdent > 0 && m_tokens[beforeIdent - 1].m_kind == static_cast<uint32_t>(cssToken::whitespace))
+        while(beforeIdent > 0 && (m_tokens[beforeIdent - 1].m_kind == static_cast<uint32_t>(cssToken::whitespace)
+            || m_tokens[beforeIdent - 1].m_kind == static_cast<uint32_t>(cssToken::comment)))
         {
             --beforeIdent;
         }
@@ -218,13 +364,13 @@ namespace qor { namespace data { namespace parser { namespace css {
 
     declaration::declaration(Parser* parser)
         : declaration(parser,
-            new_ref<TokenIs>(parser, cssToken::ident),
+            new_ref<declarationIdent>(parser),
             new_ref<TokenIs>(parser, cssToken::colon),
             new_ref<valueRun>(parser))
     {
     }
 
-    declaration::declaration(Parser* parser, ref_of<TokenIs>::type ident, ref_of<TokenIs>::type colon, ref_of<valueRun>::type value)
+    declaration::declaration(Parser* parser, ref_of<declarationIdent>::type ident, ref_of<TokenIs>::type colon, ref_of<valueRun>::type value)
         : Sequence(parser,
             new_ref<Sequence>(parser, ident, colon),
             value,
@@ -277,6 +423,7 @@ namespace qor { namespace data { namespace parser { namespace css {
             declarationNode->GetObject()->m_name = context->Text(m_ident->LastToken());
             declarationNode->GetObject()->m_value = m_valueRun->ValueText();
             declarationNode->GetObject()->m_important = m_valueRun->Important();
+            declarationNode->GetObject()->m_comment = m_ident->CommentText();
 
             m_parser->PushNode(node);
         }

@@ -213,3 +213,68 @@ qor_pp_test_case(htmlStyleMisuseThrows)
     }
     qor_pp_assert_that(thrownBang).isTrue();
 }
+
+qor_pp_test_case(htmlStyleSheetListLengthAndItem)
+{
+    //D145: live collection over <style> elements in document order.
+    auto doc = Document::parse(U"<html><head><style>p { color: red }</style></head>"
+        U"<body><div></div><style>q { size: 1 }</style></body></html>");
+    StyleSheetList sheets = doc->styleSheets();
+    qor_pp_assert_that(sheets.length() == 2).isTrue();
+
+    CSSStyleSheet* first = sheets.item(0);
+    qor_pp_assert_that(first != nullptr).isTrue();
+    if(first == nullptr) return;
+    qor_pp_assert_that(lowerAscii(first->ownerNode()->nodeName()) == U"style").isTrue();
+    qor_pp_assert_that(first->cssRules().size() == 1).isTrue();
+    qor_pp_assert_that(sheets.item(1)->cssRules().size() == 1).isTrue();
+    qor_pp_assert_that(sheets[1] == sheets.item(1)).isTrue();
+    qor_pp_assert_that(sheets.item(2) == nullptr).isTrue();
+
+    //identity cache: the same wrapper for the same element.
+    qor_pp_assert_that(sheets.item(0) == first).isTrue();
+}
+
+qor_pp_test_case(htmlStyleSheetInsertDeleteWriteBack)
+{
+    auto doc = Document::parse(U"<html><head><style>p { color: red }</style></head><body></body></html>");
+    StyleSheetList sheets = doc->styleSheets();
+    CSSStyleSheet* sheet = sheets.item(0);
+    qor_pp_assert_that(sheet != nullptr).isTrue();
+    if(sheet == nullptr) return;
+
+    sheet->insertRule(U"a { x: 1 }", 0);
+    qor_pp_assert_that(sheet->cssRules().size() == 2).isTrue();
+    const std::u32string afterInsert = sheet->ownerNode()->textContent();
+    qor_pp_assert_that(afterInsert.find(U"a") != std::u32string::npos).isTrue();
+    qor_pp_assert_that(afterInsert.find(U"p") != std::u32string::npos).isTrue();
+
+    sheet->deleteRule(0);
+    qor_pp_assert_that(sheet->cssRules().size() == 1).isTrue();
+    const std::u32string afterDelete = sheet->ownerNode()->textContent();
+    qor_pp_assert_that(afterDelete.find(U"a") == std::u32string::npos).isTrue();
+
+    bool thrown = false;
+    try
+    {
+        sheet->deleteRule(5);
+    }
+    catch(const qor::Serious&)
+    {
+        thrown = true;
+    }
+    qor_pp_assert_that(thrown).isTrue();
+}
+
+qor_pp_test_case(htmlStyleSheetExternalTextEditReparse)
+{
+    auto doc = Document::parse(U"<html><head><style>p { color: red }</style></head><body></body></html>");
+    StyleSheetList sheets = doc->styleSheets();
+    CSSStyleSheet* sheet = sheets.item(0);
+    qor_pp_assert_that(sheet != nullptr).isTrue();
+    if(sheet == nullptr) return;
+    qor_pp_assert_that(sheet->cssRules().size() == 1).isTrue();
+
+    sheet->ownerNode()->textContent(U"b { y: 2 } c { z: 3 }");
+    qor_pp_assert_that(sheet->cssRules().size() == 2).isTrue();
+}

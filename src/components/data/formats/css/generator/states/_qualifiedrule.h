@@ -6,6 +6,7 @@
 #define QOR_PP_H_DATA_CSS_GENERATOR_QUALIFIEDRULE
 
 #include <cstddef>
+#include <vector>
 
 #include "src/components/data/formats/css/model/qualifiedrule.h"
 #include "src/components/io/generator/generator.h"
@@ -13,10 +14,10 @@
 
 namespace qor { namespace data { namespace generator { namespace css {
 
-    //qualified-rule = selector "{" declarations "}"
+    //qualified-rule = selector "{" declarations rules "}" (D142)
     //
-    //Writes the selector, the braces and the declarations separated by
-    //semicolons. Qualified-rule blocks hold declarations only (D133).
+    //Writes the selector, the braces, the declarations separated by
+    //semicolons, then the nested rules (canonical order; declarations first).
     class qor_pp_module_interface(QOR_CSS) _qualifiedrule final : public qor::components::generator::GeneratorState
     {
     public:
@@ -26,8 +27,24 @@ namespace qor { namespace data { namespace generator { namespace css {
 
     private:
 
+        struct Step
+        {
+            enum Kind
+            {
+                Char,
+                Selector,
+                Declaration,
+                Rule,
+                Comment
+            };
+
+            Kind m_kind;
+            byte m_ch;
+            size_t m_index;
+        };
+
         qor::data::model::css::QualifiedRule* m_rule;
-        size_t m_count;
+        std::vector<Step> m_steps;
         size_t m_position;
     };
 

@@ -68,15 +68,25 @@ namespace qor { namespace data { namespace parser { namespace css {
     };
 
     //Recursive descent over the token vector + arena pair the tokenizer
-    //produces, covering the D136 subset. Syntax errors throw qor::Serious
+    //produces, covering the D136 subset completed per D144 (:where,
+    //:matches, :has with relative selector lists, :nth-* of S, the named
+    //pseudo-class acceptance set). Syntax errors throw qor::Serious
     //(caller error, not D125 drop-rule recovery).
     class SelectorParser
     {
     public:
 
         SelectorParser(const std::vector<cssTokenValue>& tokens, const std::u32string& arena)
-            : m_tokens(tokens), m_arena(arena)
+            : m_arena(arena)
         {
+            m_tokens.reserve(tokens.size());
+            for(const cssTokenValue& token : tokens)
+            {
+                if(token.m_kind != static_cast<uint32_t>(cssToken::comment))
+                {
+                    m_tokens.push_back(token);
+                }
+            }
         }
 
         model::css::SelectorList Parse();
@@ -100,7 +110,9 @@ namespace qor { namespace data { namespace parser { namespace css {
         bool AtEnd() const;
 
         SelectorList ParseSelectorList();
+        SelectorList ParseRelativeSelectorList();
         ComplexSelector ParseComplexSelector();
+        ComplexSelector ParseComplexSelector(bool allowLeading);
         CompoundSelector ParseCompound();
         SimpleSelector ParseSimpleSelector();
         SimpleSelector ParseAttribute();
@@ -108,13 +120,15 @@ namespace qor { namespace data { namespace parser { namespace css {
         Nth ParseNth();
         int32_t ParseNthB();
 
+        static bool IsNamedPseudoClass(const std::u32string& lower);
+
         static std::u32string ToLower(const std::u32string& text);
         static int32_t ParseSignedInteger(const std::u32string& text);
         static int32_t ParseANumber(const std::u32string& dimensionText);
 
         [[noreturn]] void Fail(const char* message) const;
 
-        const std::vector<cssTokenValue>& m_tokens;
+        std::vector<cssTokenValue> m_tokens;
         const std::u32string& m_arena;
         size_t m_pos = 0;
     };

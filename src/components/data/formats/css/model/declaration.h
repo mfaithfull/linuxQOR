@@ -17,8 +17,8 @@ namespace qor { namespace data{ namespace model{ namespace css {
 
         Declaration() = default;
 
-        Declaration(std::u32string name, std::u32string value, bool important)
-            : m_name(std::move(name)), m_value(std::move(value)), m_important(important)
+        Declaration(std::u32string name, std::u32string value, bool important, std::u32string comment = std::u32string())
+            : m_name(std::move(name)), m_value(std::move(value)), m_important(important), m_comment(std::move(comment))
         {
         }
 
@@ -27,6 +27,7 @@ namespace qor { namespace data{ namespace model{ namespace css {
         std::u32string m_name;
         std::u32string m_value;
         bool m_important = false;
+        std::u32string m_comment;
     };
 
 }}}}//qor::data::model::css

@@ -61,6 +61,7 @@ namespace qor { namespace data { namespace parser { namespace css {
         atrule(Parser* parser, ref_of<TokenIs>::type atKeyword, ref_of<atPreludeRun>::type prelude,
             ref_of<TokenIs>::type semicolon, ref_of<TokenIs>::type braceOpen,
             ref_of<ParserState>::type rulesLoop,
+            ref_of<trailingCommentRun>::type trailingComment,
             ref_of<TokenIs>::type braceClose);
 
         Parser* m_parser;
@@ -69,6 +70,7 @@ namespace qor { namespace data { namespace parser { namespace css {
         ref_of<TokenIs>::type m_semicolon;
         ref_of<TokenIs>::type m_braceOpen;
         ref_of<ParserState>::type m_rulesLoop;
+        ref_of<trailingCommentRun>::type m_trailingComment;
         ref_of<TokenIs>::type m_braceClose;
         ref_of<Node>::type m_node;
     };

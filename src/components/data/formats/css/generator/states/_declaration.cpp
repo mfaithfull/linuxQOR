@@ -20,24 +20,30 @@ namespace qor { namespace data { namespace generator { namespace css {
         m_declaration(declaration),
         m_position(0)
     {
-        Enter = [this]()->void
+        const size_t base = m_declaration->m_comment.empty() ? 0 : 1;
+
+        Enter = [this, base]()->void
         {
-            if(m_position == 0)
+            if(base == 1 && m_position == 0)
+            {
+                Workflow()->PushState(new_ref<qor::data::generator::css::_text>(GetGenerator(), m_declaration->m_comment, TextMode::comment));
+            }
+            else if(m_position == base)
             {
                 Workflow()->PushState(new_ref<qor::data::generator::css::_text>(GetGenerator(), m_declaration->m_name, TextMode::ident));
             }
-            else if(m_position == 1)
+            else if(m_position == (base + 1))
             {
                 Workflow()->PushState(new_ref<qor::components::generator::ASCIIChar>(GetGenerator(), static_cast<byte>(':')));
             }
-            else if(m_position == 2)
+            else if(m_position == (base + 2))
             {
                 Workflow()->PushState(new_ref<qor::data::generator::css::_text>(GetGenerator(), m_declaration->m_value, TextMode::value));
             }
             else if(m_declaration->m_important)
             {
                 static const char important[] = "!important";
-                size_t importantPosition = m_position - 3;
+                size_t importantPosition = m_position - (base + 3);
 
                 if(importantPosition < (sizeof(important) - 1))
                 {

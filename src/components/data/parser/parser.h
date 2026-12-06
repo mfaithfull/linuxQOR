@@ -43,12 +43,11 @@ namespace qor { namespace data {
 
         std::vector< ref_of<fastflow::Step>::type >& GetStateCache(uint64_t token);
     private:
+        void DumpTokenStack();
 
         void Drain();
         void InnerParse();
         int SafeParse(bool drainOnly = false);
-
-        void DumpTokenStack();
 
         bool m_inError{false};
         bool m_final{false};

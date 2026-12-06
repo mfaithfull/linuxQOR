@@ -43,6 +43,7 @@ namespace qor { namespace data { namespace parser { namespace css {
         at_rule,
         declaration_list,
         declaration,
+        comment,
     };
 
     static const std::map<const cssToken, const std::string> cssTokenNames = {{
@@ -74,7 +75,8 @@ namespace qor { namespace data { namespace parser { namespace css {
         {cssToken::qualified_rule, "qualified_rule"},
         {cssToken::at_rule, "at_rule"},
         {cssToken::declaration_list, "declaration_list"},
-        {cssToken::declaration, "declaration"}
+        {cssToken::declaration, "declaration"},
+        {cssToken::comment, "comment"}
     }};
 
 }}}}//qor::data::parser::css

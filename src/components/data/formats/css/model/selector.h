@@ -100,8 +100,10 @@ namespace qor { namespace data { namespace model { namespace css {
         std::u32string m_name;
         AttributeSelector m_attribute;
         Nth m_nth;
-        //:not() holds one ComplexSelector wrapped in a SelectorList, :is() the
-        //full list; empty for every other kind.
+        //:not() holds one ComplexSelector wrapped in a SelectorList, :is()/
+        //:where()/:matches() the full list; :has(S) the relative list
+        //(D144, leading combinator on the ComplexSelector); :nth-*(an+b of S)
+        //stores Nth plus m_arguments[0] = S; empty for every other kind.
         std::vector<SelectorList> m_arguments;
     };
 
@@ -115,7 +117,9 @@ namespace qor { namespace data { namespace model { namespace css {
     };
 
     //m_combinators has m_compounds.size() - 1 entries, the k-th sitting
-    //between compounds k and k+1.
+    //between compounds k and k+1. m_hasLeading/m_leading carry the leading
+    //combinator of a relative selector (D144: :has('> .x') and friends);
+    //unused outside relative selector lists.
     class ComplexSelector
     {
     public:
@@ -124,6 +128,8 @@ namespace qor { namespace data { namespace model { namespace css {
 
         std::vector<CompoundSelector> m_compounds;
         std::vector<SelectorCombinator> m_combinators;
+        bool m_hasLeading = false;
+        SelectorCombinator m_leading = SelectorCombinator::Descendant;
     };
 
     class SelectorList

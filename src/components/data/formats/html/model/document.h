@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "src/components/data/formats/html/collections/nodelist.h"
+#include "src/components/data/formats/html/collections/stylesheetlist.h"
 #include "src/components/data/formats/html/model/node.h"
 #include "src/components/data/formats/html/ranges/selection.h"
 #include "src/components/data/formats/sgml/emit/emitoptions.h"
@@ -23,12 +24,14 @@
 namespace qor { namespace data { namespace html {
 
     class Comment;
+    class CSSStyleSheet;
     class DocumentFragment;
     class HTMLCollection;
     class DocumentType;
     class Element;
     class ProcessingInstruction;
     class Range;
+    class StyleSheetList;
     class Text;
 
     struct LeafKey
@@ -91,6 +94,9 @@ namespace qor { namespace data { namespace html {
         HTMLCollection getElementsByTagName(const std::u32string& name) const;
         HTMLCollection getElementsByClassName(const std::u32string& name) const;
 
+        //D145: live view over the <style> elements in document order.
+        StyleSheetList styleSheets() const;
+
         Element* querySelector(const std::u32string& selector) const;
         NodeList querySelectorAll(const std::u32string& selector) const;
 
@@ -104,6 +110,7 @@ namespace qor { namespace data { namespace html {
         friend class Node;
         friend class NodeList;
         friend class HTMLCollection;
+        friend class StyleSheetList;
         friend class Element;
         friend class DocumentFragment;
         friend class Range;
@@ -113,6 +120,9 @@ namespace qor { namespace data { namespace html {
         Node* wrapSgmlNode(const sgml::Node& node, Node* parent, std::size_t index) const;
         Element* wrapElement(const std::shared_ptr<sgml::Element>& element, Node* parent) const;
         Node* wrapLeaf(const sgml::Node& node, Node* parent, std::size_t index) const;
+
+        //D145 identity cache: one CSSStyleSheet wrapper per <style> element.
+        CSSStyleSheet* styleSheetFor(Element* element) const;
 
         void adjustLeafIndices(Node* parent, std::size_t pos, int delta) const;
         void removeLeafWrapperAt(Node* parent, std::size_t index) const;
@@ -133,6 +143,7 @@ namespace qor { namespace data { namespace html {
 
         sgml::Document d_sgmlDoc;
         mutable std::unordered_map<const sgml::Element*, std::unique_ptr<Element>> d_elementCache;
+        mutable std::unordered_map<const sgml::Element*, std::unique_ptr<CSSStyleSheet>> d_styleSheetCache;
         mutable std::unordered_map<LeafKey, std::unique_ptr<Node>, LeafKeyHash> d_leafCache;
         mutable std::vector<std::unique_ptr<Node>> d_detachedLeaves;
         mutable std::vector<std::unique_ptr<DocumentFragment>> d_fragments;

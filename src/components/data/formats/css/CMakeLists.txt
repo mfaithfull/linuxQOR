@@ -2,6 +2,10 @@ set(target qor_css)
 
 add_library(${target} SHARED css.cpp parser/tokenizerfilter.cpp
     parser/selectorparser.cpp
+    parser/componentvalueparser.cpp
+    parser/atrulespecialize.cpp
+    model/componentvalue.cpp
+    model/stylesheet.cpp
     parser/states/_3/declaration.cpp
     parser/states/_2/declarationlist.cpp
     parser/states/_2/qualifiedrule.cpp
@@ -14,6 +18,7 @@ add_library(${target} SHARED css.cpp parser/tokenizerfilter.cpp
     generator/states/_atrule.cpp
     generator/states/_stylesheet.cpp
     generator/states/_declarationlist.cpp
+    generator/states/_componentvalue.cpp
     cssparse.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")

@@ -5,6 +5,8 @@
 #ifndef QOR_PP_H_DATA_CSS_PARSER_STATES_RECOVERY
 #define QOR_PP_H_DATA_CSS_PARSER_STATES_RECOVERY
 
+#include <vector>
+
 #include "src/components/data/parser/parser.h"
 #include "src/components/data/parser/state.h"
 #include "../tokenvalue.h"
@@ -12,10 +14,14 @@
 
 namespace qor { namespace data { namespace parser { namespace css {
 
-    //D125 drop-rule recovery: consume tokens to a top-level semicolon,
-    //brace_close, or EOF. A semicolon is consumed; a brace_close is left for
-    //the enclosing block unless recovery consumed nothing, in which case the
-    //enclosing list should stop instead of looping.
+    //D146 (refining D125): CSS Syntax 5.4.4 consume-a-rule. The malformed
+    //rule's prelude is consumed at nesting 0 ([-( tracked and closed); a
+    //nesting-0 ';' is consumed and the rule ends; a nesting-0 '{' switches to
+    //consuming exactly one balanced block (its matching '}' included) and the
+    //rule ends there, so the rules after it in the same block/stylesheet still
+    //parse; EOF ends it. A prelude that hits the enclosing block's '}' having
+    //consumed nothing keeps the D125 reject-and-FAILURE path so the enclosing
+    //list stops instead of looping.
     class recovery final : public ParserState
     {
     public:
@@ -30,21 +36,94 @@ namespace qor { namespace data { namespace parser { namespace css {
                 size_t nesting = 0;
                 size_t consumed = 0;
                 bool ended = false;
+                bool inBlock = false;
+                std::vector<uint32_t> openers;
 
                 while(context->GetItem(data))
                 {
                     uint32_t kind = data->m_kind;
 
-                    if(nesting == 0 && (kind == static_cast<uint32_t>(cssToken::semicolon) || kind == static_cast<uint32_t>(cssToken::brace_close)))
+                    if(inBlock)
                     {
-                        if(kind == static_cast<uint32_t>(cssToken::semicolon))
+                        if(kind == static_cast<uint32_t>(cssToken::brace_open)
+                            || kind == static_cast<uint32_t>(cssToken::bracket_open)
+                            || kind == static_cast<uint32_t>(cssToken::paren_open))
                         {
-                            context->ConsumeItem();
-                            ++consumed;
-                            ended = true;
-                            break;
+                            openers.push_back(kind);
+                        }
+                        else if((kind == static_cast<uint32_t>(cssToken::brace_close) && openers.back() == static_cast<uint32_t>(cssToken::brace_open))
+                            || (kind == static_cast<uint32_t>(cssToken::bracket_close) && openers.back() == static_cast<uint32_t>(cssToken::bracket_open))
+                            || (kind == static_cast<uint32_t>(cssToken::paren_close) && openers.back() == static_cast<uint32_t>(cssToken::paren_open)))
+                        {
+                            openers.pop_back();
+                            if(openers.empty())
+                            {
+                                context->ConsumeItem();
+                                ++consumed;
+                                ended = true;
+                                break;
+                            }
                         }
 
+                        context->ConsumeItem();
+                        ++consumed;
+                        continue;
+                    }
+
+                    if(kind == static_cast<uint32_t>(cssToken::comment))
+                    {
+                        context->RejectItem();
+                        cssTokenValue* run = nullptr;
+                        size_t count = context->UnreadCount();
+                        if(context->GetItems(run, count))
+                        {
+                            size_t index = 0;
+                            while(index < count
+                                && (run[index].m_kind == static_cast<uint32_t>(cssToken::whitespace)
+                                    || run[index].m_kind == static_cast<uint32_t>(cssToken::comment)))
+                            {
+                                ++index;
+                            }
+
+                            if(index < count && run[index].m_kind == static_cast<uint32_t>(cssToken::brace_close))
+                            {
+                                context->ConsumeItems(0);
+                                if(consumed == 0)
+                                {
+                                    m_result.code = Result::FAILURE;
+                                    m_result.length = 0;
+                                    m_result.m_position = context->GetPosition();
+                                    Workflow()->PopStep();
+                                    return;
+                                }
+
+                                ended = true;
+                                break;
+                            }
+
+                            if(index == count && !GetParser()->IsFinal())
+                            {
+                                context->ConsumeItems(0);
+                                m_result.code = Result::MORE_DATA;
+                                return;
+                            }
+
+                            context->ConsumeItems(index);
+                            consumed += index;
+                            continue;
+                        }
+                    }
+
+                    if(nesting == 0 && kind == static_cast<uint32_t>(cssToken::semicolon))
+                    {
+                        context->ConsumeItem();
+                        ++consumed;
+                        ended = true;
+                        break;
+                    }
+
+                    if(nesting == 0 && kind == static_cast<uint32_t>(cssToken::brace_close))
+                    {
                         if(consumed == 0)
                         {
                             context->RejectItem();
@@ -58,6 +137,15 @@ namespace qor { namespace data { namespace parser { namespace css {
                         context->RejectItem();
                         ended = true;
                         break;
+                    }
+
+                    if(nesting == 0 && kind == static_cast<uint32_t>(cssToken::brace_open))
+                    {
+                        context->ConsumeItem();
+                        ++consumed;
+                        inBlock = true;
+                        openers.push_back(static_cast<uint32_t>(cssToken::brace_open));
+                        continue;
                     }
 
                     if(kind == static_cast<uint32_t>(cssToken::bracket_open)

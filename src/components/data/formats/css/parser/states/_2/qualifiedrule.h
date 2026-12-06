@@ -44,7 +44,7 @@ namespace qor { namespace data { namespace parser { namespace css {
         size_t m_nesting{0};
     };
 
-    //qualified-rule = prelude '{' declaration-list '}'
+    //qualified-rule = prelude '{' mixed declarations + nested rules '}' (D142)
     class qualifiedrule final : public Sequence
     {
     public:
@@ -60,12 +60,14 @@ namespace qor { namespace data { namespace parser { namespace css {
     private:
 
         qualifiedrule(Parser* parser, ref_of<preludeRun>::type prelude, ref_of<TokenIs>::type braceOpen,
-            ref_of<ParserState>::type declarationList, ref_of<TokenIs>::type braceClose);
+            ref_of<ParserState>::type rulesLoop, ref_of<trailingCommentRun>::type trailingComment,
+            ref_of<TokenIs>::type braceClose);
 
         Parser* m_parser;
         ref_of<preludeRun>::type m_prelude;
         ref_of<TokenIs>::type m_braceOpen;
-        ref_of<ParserState>::type m_declarationList;
+        ref_of<ParserState>::type m_rulesLoop;
+        ref_of<trailingCommentRun>::type m_trailingComment;
         ref_of<TokenIs>::type m_braceClose;
         ref_of<Node>::type m_node;
     };

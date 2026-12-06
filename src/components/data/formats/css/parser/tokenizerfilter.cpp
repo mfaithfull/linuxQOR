@@ -1020,6 +1020,20 @@ namespace qor { namespace data { namespace parser { namespace css {
 
     bool CssTokenizerFilter::CommentHandler()
     {
+        if(m_inputIndex >= m_inputSize)
+        {
+            if(!m_atEOS)
+            {
+                return false;
+            }
+            if(m_arena.size() > m_tokenStart)
+            {
+                EmitToken(cssToken::comment);
+            }
+            m_commentStar = false;
+            m_nextHandler = &CssTokenizerFilter::StartToken;
+            return true;
+        }
         //current code point is '/'
         uint32_t next = PeekCodePoint(1);
         if(next == kNoCodePoint)
@@ -1040,7 +1054,8 @@ namespace qor { namespace data { namespace parser { namespace css {
             m_nextHandler = &CssTokenizerFilter::StartToken;
             return true;
         }
-        m_inputIndex += 2; //consume '/*', discarded
+        ConsumeCodePoint();
+        ConsumeCodePoint();
         for(;;)
         {
             uint32_t cp = PeekCodePoint();
@@ -1050,14 +1065,16 @@ namespace qor { namespace data { namespace parser { namespace css {
                 {
                     return false;
                 }
+                EmitToken(cssToken::comment);
                 m_commentStar = false;
                 m_nextHandler = &CssTokenizerFilter::StartToken;
-                return true; //unterminated comment at EOF: no token
+                return true; //unterminated comment at EOF: the comment runs to EOF
             }
-            m_inputIndex++;
+            ConsumeCodePoint();
             if(m_commentStar && cp == U'/')
             {
                 m_commentStar = false;
+                EmitToken(cssToken::comment);
                 m_nextHandler = &CssTokenizerFilter::StartToken;
                 return true;
             }

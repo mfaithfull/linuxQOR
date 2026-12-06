@@ -208,6 +208,108 @@ qor_pp_test_case(cssSelectorSimplePseudoClasses)
     qor_pp_assert_that(compound.m_simple[3].m_name == U"only-of-type").isTrue();
 }
 
+qor_pp_test_case(cssSelectorWhereMatchesAliases)
+{
+    //D144: :where/:matches reuse the :is argument mechanism; the stored name
+    //is the only distinction.
+    auto list = qor::data::css::parseSelector(U":where(a, b)");
+    qor_pp_assert_that(list.m_selectors.size() == 1).isTrue();
+    if(list.m_selectors.size() != 1) return;
+    const CompoundSelector& compound = list.m_selectors[0].m_compounds[0];
+    qor_pp_assert_that(compound.m_simple.size() == 1).isTrue();
+    if(compound.m_simple.size() != 1) return;
+    const SimpleSelector& where = compound.m_simple[0];
+    qor_pp_assert_that(where.m_name == U"where").isTrue();
+    qor_pp_assert_that(where.m_arguments.size() == 1).isTrue();
+    if(where.m_arguments.size() != 1) return;
+    qor_pp_assert_that(where.m_arguments[0].m_selectors.size() == 2).isTrue();
+
+    auto second = qor::data::css::parseSelector(U"c:matches(d)");
+    qor_pp_assert_that(second.m_selectors.size() == 1).isTrue();
+    if(second.m_selectors.size() != 1) return;
+    const CompoundSelector& secondCompound = second.m_selectors[0].m_compounds[0];
+    qor_pp_assert_that(secondCompound.m_simple.size() == 2).isTrue();
+    if(secondCompound.m_simple.size() != 2) return;
+    qor_pp_assert_that(secondCompound.m_simple[1].m_name == U"matches").isTrue();
+    qor_pp_assert_that(secondCompound.m_simple[1].m_arguments.size() == 1).isTrue();
+}
+
+qor_pp_test_case(cssSelectorHasRelativeShape)
+{
+    //D144: :has takes a relative selector list; the leading combinator is
+    //recorded on the ComplexSelector.
+    auto list = qor::data::css::parseSelector(U":has(> .x)");
+    qor_pp_assert_that(list.m_selectors.size() == 1).isTrue();
+    if(list.m_selectors.size() != 1) return;
+    const CompoundSelector& compound = list.m_selectors[0].m_compounds[0];
+    qor_pp_assert_that(compound.m_simple.size() == 1).isTrue();
+    if(compound.m_simple.size() != 1) return;
+    const SimpleSelector& has = compound.m_simple[0];
+    qor_pp_assert_that(has.m_name == U"has").isTrue();
+    qor_pp_assert_that(has.m_arguments.size() == 1).isTrue();
+    if(has.m_arguments.size() != 1) return;
+    const SelectorList& argument = has.m_arguments[0];
+    qor_pp_assert_that(argument.m_selectors.size() == 1).isTrue();
+    if(argument.m_selectors.size() != 1) return;
+    const ComplexSelector& relative = argument.m_selectors[0];
+    qor_pp_assert_that(relative.m_hasLeading == true).isTrue();
+    qor_pp_assert_that(relative.m_leading == SelectorCombinator::Child).isTrue();
+    qor_pp_assert_that(relative.m_compounds.size() == 1).isTrue();
+    if(relative.m_compounds.size() != 1) return;
+    qor_pp_assert_that(relative.m_compounds[0].m_simple[0].m_kind == SimpleSelectorKind::Class).isTrue();
+
+    auto plain = qor::data::css::parseSelector(U":has(.y)");
+    qor_pp_assert_that(plain.m_selectors.size() == 1).isTrue();
+    if(plain.m_selectors.size() != 1) return;
+    const SimpleSelector& plainHas = plain.m_selectors[0].m_compounds[0].m_simple[0];
+    qor_pp_assert_that(plainHas.m_arguments.size() == 1).isTrue();
+    if(plainHas.m_arguments.size() != 1) return;
+    qor_pp_assert_that(plainHas.m_arguments[0].m_selectors[0].m_hasLeading == false).isTrue();
+}
+
+qor_pp_test_case(cssSelectorNthOfArgument)
+{
+    //D144: optional "of <S>" tail on the nth pseudos.
+    auto list = qor::data::css::parseSelector(U":nth-child(2n of .x)");
+    qor_pp_assert_that(list.m_selectors.size() == 1).isTrue();
+    if(list.m_selectors.size() != 1) return;
+    const CompoundSelector& compound = list.m_selectors[0].m_compounds[0];
+    qor_pp_assert_that(compound.m_simple.size() == 1).isTrue();
+    if(compound.m_simple.size() != 1) return;
+    const SimpleSelector& nth = compound.m_simple[0];
+    qor_pp_assert_that(nth.m_nth == Nth(2, 0)).isTrue();
+    qor_pp_assert_that(nth.m_arguments.size() == 1).isTrue();
+    if(nth.m_arguments.size() != 1) return;
+    const SelectorList& of = nth.m_arguments[0];
+    qor_pp_assert_that(of.m_selectors.size() == 1).isTrue();
+    if(of.m_selectors.size() != 1) return;
+    qor_pp_assert_that(of.m_selectors[0].m_compounds.size() == 1).isTrue();
+    if(of.m_selectors[0].m_compounds.size() != 1) return;
+    qor_pp_assert_that(of.m_selectors[0].m_compounds[0].m_simple[0].m_kind == SimpleSelectorKind::Class).isTrue();
+    qor_pp_assert_that(of.m_selectors[0].m_compounds[0].m_simple[0].m_name == U"x").isTrue();
+}
+
+qor_pp_test_case(cssSelectorNamedPseudoClassSet)
+{
+    //D144: the remaining Level 4 named pseudo-classes parse as zero-argument
+    //PseudoClass entries.
+    auto list = qor::data::css::parseSelector(U":any-link:link:visited:focus:focus-visible:focus-within:hover"
+        U":active:target:checked:disabled:enabled:read-only:read-write:placeholder-shown:default:valid"
+        U":invalid:in-range:out-of-range:required:optional:current:past:future");
+    qor_pp_assert_that(list.m_selectors.size() == 1).isTrue();
+    if(list.m_selectors.size() != 1) return;
+    const CompoundSelector& compound = list.m_selectors[0].m_compounds[0];
+    qor_pp_assert_that(compound.m_simple.size() == 25).isTrue();
+    if(compound.m_simple.size() != 25) return;
+    for(const SimpleSelector& simple : compound.m_simple)
+    {
+        qor_pp_assert_that(simple.m_kind == SimpleSelectorKind::PseudoClass).isTrue();
+        qor_pp_assert_that(simple.m_arguments.empty()).isTrue();
+    }
+    qor_pp_assert_that(compound.m_simple[0].m_name == U"any-link").isTrue();
+    qor_pp_assert_that(compound.m_simple[24].m_name == U"future").isTrue();
+}
+
 qor_pp_test_case(cssSelectorStructuralEquality)
 {
     //D118: the AST compares structurally.
@@ -223,6 +325,8 @@ qor_pp_test_case(cssSelectorErrorsThrow)
     //D136: selector syntax errors are qor::Serious, not drop-rule recovery.
     const char32_t* badSelectors[] = {
         U":unknown",           //outside the subset
+        U":lang(en)",          //functional :lang stays out of scope (D144)
+        U":nth-col(2)",        //:nth-col stays out of scope (D144)
         U"a[foo",              //unclosed attribute selector
         U"a >",               //trailing combinator
         U"",                  //empty selector list

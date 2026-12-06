@@ -87,6 +87,31 @@ namespace qor { namespace data { namespace parser { namespace css {
         return lower;
     }
 
+    //D144 acceptance set: the D136 structural pseudos plus the remaining
+    //Level 4 named pseudo-classes. :lang()/:dir() and :nth-col/:nth-last-col
+    //stay out of scope.
+    bool SelectorParser::IsNamedPseudoClass(const std::u32string& lower)
+    {
+        static const std::u32string names[] = {
+            U"root", U"empty", U"first-child", U"last-child", U"only-child",
+            U"first-of-type", U"last-of-type", U"only-of-type",
+            U"any-link", U"link", U"visited", U"focus", U"focus-visible",
+            U"focus-within", U"hover", U"active", U"target", U"checked",
+            U"disabled", U"enabled", U"read-only", U"read-write",
+            U"placeholder-shown", U"default", U"valid", U"invalid",
+            U"in-range", U"out-of-range", U"required", U"optional",
+            U"current", U"past", U"future"
+        };
+        for(const std::u32string& name : names)
+        {
+            if(lower == name)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     int32_t SelectorParser::ParseSignedInteger(const std::u32string& text)
     {
         size_t index = 0;
@@ -169,9 +194,53 @@ namespace qor { namespace data { namespace parser { namespace css {
         return list;
     }
 
+    SelectorList SelectorParser::ParseRelativeSelectorList()
+    {
+        //D144: the :has() argument list - each entry may start with a
+        //combinator, recorded on the ComplexSelector.
+        SelectorList list;
+        list.m_selectors.push_back(ParseComplexSelector(true));
+        while(!AtEnd() && Kind() == static_cast<uint32_t>(cssToken::comma))
+        {
+            ++m_pos;
+            SkipWhitespace();
+            list.m_selectors.push_back(ParseComplexSelector(true));
+        }
+        return list;
+    }
+
     ComplexSelector SelectorParser::ParseComplexSelector()
     {
+        return ParseComplexSelector(false);
+    }
+
+    ComplexSelector SelectorParser::ParseComplexSelector(bool allowLeading)
+    {
         ComplexSelector complex;
+        if(allowLeading)
+        {
+            SkipWhitespace();
+            if(IsDelim(U'>'))
+            {
+                complex.m_hasLeading = true;
+                complex.m_leading = SelectorCombinator::Child;
+            }
+            else if(IsDelim(U'+'))
+            {
+                complex.m_hasLeading = true;
+                complex.m_leading = SelectorCombinator::NextSibling;
+            }
+            else if(IsDelim(U'~'))
+            {
+                complex.m_hasLeading = true;
+                complex.m_leading = SelectorCombinator::SubsequentSibling;
+            }
+            if(complex.m_hasLeading)
+            {
+                ++m_pos;
+                SkipWhitespace();
+            }
+        }
         complex.m_compounds.push_back(ParseCompound());
         for(;;)
         {
@@ -401,9 +470,7 @@ namespace qor { namespace data { namespace parser { namespace css {
             std::u32string name = Text(m_pos);
             std::u32string lower = ToLower(name);
             ++m_pos;
-            if(lower == U"root" || lower == U"empty" || lower == U"first-child"
-                || lower == U"last-child" || lower == U"only-child" || lower == U"first-of-type"
-                || lower == U"last-of-type" || lower == U"only-of-type")
+            if(IsNamedPseudoClass(lower))
             {
                 SimpleSelector simple(SimpleSelectorKind::PseudoClass);
                 simple.m_name = std::move(name);
@@ -427,6 +494,17 @@ namespace qor { namespace data { namespace parser { namespace css {
             {
                 simple.m_nth = ParseNth();
                 SkipWhitespace();
+                //D144: optional "of <S>" tail on the nth pseudos.
+                if(!AtEnd() && Kind() == static_cast<uint32_t>(cssToken::ident)
+                    && ToLower(Text(m_pos)) == U"of")
+                {
+                    ++m_pos;
+                    SkipWhitespace();
+                    SelectorList of;
+                    of.m_selectors.push_back(ParseComplexSelector());
+                    simple.m_arguments.push_back(std::move(of));
+                    SkipWhitespace();
+                }
                 if(AtEnd() || Kind() != static_cast<uint32_t>(cssToken::paren_close))
                 {
                     Fail("expected ')' after An+B argument");
@@ -445,13 +523,28 @@ namespace qor { namespace data { namespace parser { namespace css {
                 ++m_pos;
                 simple.m_arguments.push_back(std::move(argument));
             }
-            else if(lower == U"is")
+            else if(lower == U"is" || lower == U"where" || lower == U"matches")
             {
+                //D144: :where/:matches share the :is argument mechanism;
+                //specificity is not modeled, so the distinction is only the
+                //stored name.
                 SelectorList argument = ParseSelectorList();
                 SkipWhitespace();
                 if(AtEnd() || Kind() != static_cast<uint32_t>(cssToken::paren_close))
                 {
                     Fail("expected ')' after :is argument");
+                }
+                ++m_pos;
+                simple.m_arguments.push_back(std::move(argument));
+            }
+            else if(lower == U"has")
+            {
+                //D144: relative selector list - leading combinators allowed.
+                SelectorList argument = ParseRelativeSelectorList();
+                SkipWhitespace();
+                if(AtEnd() || Kind() != static_cast<uint32_t>(cssToken::paren_close))
+                {
+                    Fail("expected ')' after :has argument");
                 }
                 ++m_pos;
                 simple.m_arguments.push_back(std::move(argument));

@@ -18,7 +18,8 @@ namespace qor { namespace data { namespace generator { namespace css {
     {
         ident,
         run,
-        value
+        value,
+        comment
     };
 
     //text = context-aware escaped ASCII form of decoded model text

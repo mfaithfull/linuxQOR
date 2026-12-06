@@ -6,7 +6,9 @@ add_library(${target} SHARED
     collections/htmlcollection.cpp
     collections/namednodemap.cpp
     collections/nodelist.cpp
+    collections/stylesheetlist.cpp
     css/cssstyledeclaration.cpp
+    css/cssstylesheet.cpp
     html.cpp
     elements/anchor.cpp
     elements/elementfactory.cpp

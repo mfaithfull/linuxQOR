@@ -10,6 +10,7 @@
 #include "atrule.h"
 #include "../../helpers.h"
 #include "../../nodes/atrule.h"
+#include "../../nodes/comment.h"
 #include "../../nodes/declaration.h"
 #include "../../nodes/qualifiedrule.h"
 #include "../recovery.h"
@@ -172,11 +173,8 @@ namespace qor { namespace data { namespace parser { namespace css {
             new_ref<TokenIs>(parser, cssToken::semicolon),
             new_ref<TokenIs>(parser, cssToken::brace_open),
             new_ref<ZeroOrMore>(parser,
-                new_ref<AnyOneOf>(parser,
-                    new_ref<AnyOneOf>(parser,
-                        new_ref<deferred<qualifiedrule>>(parser, static_cast<uint64_t>(cssToken::qualified_rule)),
-                        new_ref<deferred<atrule>>(parser, static_cast<uint64_t>(cssToken::at_rule))
-                    ),
+                new_ref<Sequence>(parser,
+                    new_ref<blockEndGuard>(parser),
                     new_ref<AnyOneOf>(parser,
                         new_ref<Sequence>(parser,
                             new_ref<declaration>(parser),
@@ -184,10 +182,20 @@ namespace qor { namespace data { namespace parser { namespace css {
                                 new_ref<TokenIs>(parser, cssToken::semicolon)
                             )
                         ),
-                        new_ref<recovery>(parser)
+                        new_ref<AnyOneOf>(parser,
+                            new_ref<CommentRule>(parser, true),
+                            new_ref<AnyOneOf>(parser,
+                                new_ref<AnyOneOf>(parser,
+                                    new_ref<deferred<atrule>>(parser, static_cast<uint64_t>(cssToken::at_rule)),
+                                    new_ref<deferred<qualifiedrule>>(parser, static_cast<uint64_t>(cssToken::qualified_rule))
+                                ),
+                                new_ref<recovery>(parser)
+                            )
+                        )
                     )
                 )
             ),
+            new_ref<trailingCommentRun>(parser),
             new_ref<TokenIs>(parser, cssToken::brace_close))
     {
     }
@@ -195,6 +203,7 @@ namespace qor { namespace data { namespace parser { namespace css {
     atrule::atrule(Parser* parser, ref_of<TokenIs>::type atKeyword, ref_of<atPreludeRun>::type prelude,
         ref_of<TokenIs>::type semicolon, ref_of<TokenIs>::type braceOpen,
         ref_of<ParserState>::type rulesLoop,
+        ref_of<trailingCommentRun>::type trailingComment,
         ref_of<TokenIs>::type braceClose)
         : Sequence(parser,
             new_ref<Sequence>(parser, atKeyword, prelude),
@@ -203,7 +212,10 @@ namespace qor { namespace data { namespace parser { namespace css {
                 new_ref<Sequence>(parser,
                     braceOpen,
                     new_ref<Sequence>(parser,
-                        rulesLoop,
+                        new_ref<Sequence>(parser,
+                            rulesLoop,
+                            trailingComment
+                        ),
                         braceClose
                     )
                 )
@@ -215,6 +227,7 @@ namespace qor { namespace data { namespace parser { namespace css {
           m_semicolon(semicolon),
           m_braceOpen(braceOpen),
           m_rulesLoop(rulesLoop),
+          m_trailingComment(trailingComment),
           m_braceClose(braceClose)
     {
     }
@@ -229,6 +242,7 @@ namespace qor { namespace data { namespace parser { namespace css {
         m_semicolon->Reset();
         m_braceOpen->Reset();
         m_rulesLoop->Reset();
+        m_trailingComment->Reset();
         m_braceClose->Reset();
     }
 
@@ -251,8 +265,7 @@ namespace qor { namespace data { namespace parser { namespace css {
 
         auto node = m_parser->PopNode();
         std::vector<ref_of<DeclarationNode>::type> declarations;
-        std::vector<ref_of<QualifiedRuleNode>::type> qualifiedRules;
-        std::vector<ref_of<AtRuleNode>::type> atRules;
+        std::vector<ref_of<Node>::type> ruleNodes;
 
         while(node.IsNotNull() && node != m_node)
         {
@@ -261,13 +274,11 @@ namespace qor { namespace data { namespace parser { namespace css {
             {
                 declarations.push_back(node.AsRef<DeclarationNode>());
             }
-            else if(token == static_cast<uint64_t>(cssToken::qualified_rule))
+            else if(token == static_cast<uint64_t>(cssToken::qualified_rule)
+                || token == static_cast<uint64_t>(cssToken::at_rule)
+                || token == static_cast<uint64_t>(cssToken::comment))
             {
-                qualifiedRules.push_back(node.AsRef<QualifiedRuleNode>());
-            }
-            else if(token == static_cast<uint64_t>(cssToken::at_rule))
-            {
-                atRules.push_back(node.AsRef<AtRuleNode>());
+                ruleNodes.push_back(node);
             }
             node = m_parser->PopNode();
         }
@@ -275,25 +286,40 @@ namespace qor { namespace data { namespace parser { namespace css {
         if(node.IsNotNull())
         {
             auto atRuleNode = node.AsRef<AtRuleNode>();
-            auto atRule = atRuleNode->GetObject();
             CssTokenContext* context = static_cast<CssTokenContext*>(m_parser->GetContext());
 
-            atRule->m_name = context->Text(m_atKeyword->LastToken());
-            atRule->m_prelude = m_prelude->PreludeText();
+            std::u32string name = context->Text(m_atKeyword->LastToken());
+            std::u32string prelude = m_prelude->PreludeText();
+            atRuleNode->Specialize(name, prelude);
+            auto atRule = atRuleNode->GetObject();
+
+            atRule->m_name = std::move(name);
+            atRule->m_prelude = std::move(prelude);
+            atRule->m_trailingComment = m_trailingComment->CommentText();
 
             for(auto it = declarations.rbegin(); it != declarations.rend(); ++it)
             {
                 atRule->m_declarations.push_back(std::move(*(*it)->GetObject()));
             }
 
-            for(auto it = qualifiedRules.rbegin(); it != qualifiedRules.rend(); ++it)
+            for(auto it = ruleNodes.rbegin(); it != ruleNodes.rend(); ++it)
             {
-                atRule->m_rules.push_back(std::make_unique<model::css::QualifiedRule>(std::move(*(*it)->GetObject())));
-            }
-
-            for(auto it = atRules.rbegin(); it != atRules.rend(); ++it)
-            {
-                atRule->m_rules.push_back(std::make_unique<model::css::AtRule>(std::move(*(*it)->GetObject())));
+                uint64_t token = (*it)->GetToken();
+                if(token == static_cast<uint64_t>(cssToken::qualified_rule))
+                {
+                    auto ruleNode = (*it).AsRef<QualifiedRuleNode>();
+                    atRule->m_rules.push_back(std::make_unique<model::css::QualifiedRule>(std::move(*ruleNode->GetObject())));
+                }
+                else if(token == static_cast<uint64_t>(cssToken::at_rule))
+                {
+                    auto ruleNode = (*it).AsRef<AtRuleNode>();
+                    atRule->m_rules.push_back(ruleNode->TakeRule());
+                }
+                else if(token == static_cast<uint64_t>(cssToken::comment))
+                {
+                    auto ruleNode = (*it).AsRef<CommentNode>();
+                    atRule->m_rules.push_back(std::make_unique<model::css::Comment>(std::move(*ruleNode->GetObject())));
+                }
             }
 
             m_parser->PushNode(node);

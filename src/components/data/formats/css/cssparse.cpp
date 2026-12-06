@@ -22,10 +22,17 @@
 #include "src/components/data/formats/css/parser/tokens.h"
 #include "src/components/data/formats/css/parser/tokensink.h"
 #include "src/components/data/formats/css/parser/selectorparser.h"
+#include "src/components/data/formats/css/parser/componentvalueparser.h"
 #include "src/components/data/formats/css/parser/nodes/declaration.h"
+#include "src/components/data/formats/css/parser/nodes/stylesheet.h"
 #include "src/components/data/formats/css/parser/states/_1/declarationlist.h"
+#include "src/components/data/formats/css/parser/states/_1/stylesheet.h"
 #include "src/components/data/formats/css/generator/states/_declarationlist.h"
+#include "src/components/data/formats/css/generator/states/_componentvalue.h"
+#include "src/components/data/formats/css/generator/states/_stylesheet.h"
 #include "src/components/data/formats/css/model/declaration.h"
+#include "src/components/data/formats/css/model/componentvalue.h"
+#include "src/components/data/formats/css/model/stylesheet.h"
 #include "cssparse.h"
 
 namespace qor { namespace data { namespace css {
@@ -64,6 +71,75 @@ namespace {
             }
         }
         return utf8;
+    }
+
+    std::u32string FromUtf8(const std::string& bytes)
+    {
+        std::u32string result;
+        result.reserve(bytes.size());
+
+        for(size_t index(0); index < bytes.size(); )
+        {
+            const unsigned char lead(static_cast<unsigned char>(bytes[index]));
+
+            if(lead < 0x80u)
+            {
+                result.push_back(static_cast<char32_t>(lead));
+                ++index;
+            }
+            else if((lead & 0xE0u) == 0xC0u && (index + 1) < bytes.size())
+            {
+                const unsigned char next(static_cast<unsigned char>(bytes[index + 1]));
+                if((next & 0xC0u) == 0x80u)
+                {
+                    result.push_back(static_cast<char32_t>(((lead & 0x1Fu) << 6) | (next & 0x3Fu)));
+                    index += 2;
+                }
+                else
+                {
+                    result.push_back(static_cast<char32_t>(0xFFFDu));
+                    ++index;
+                }
+            }
+            else if((lead & 0xF0u) == 0xE0u && (index + 2) < bytes.size())
+            {
+                const unsigned char next1(static_cast<unsigned char>(bytes[index + 1]));
+                const unsigned char next2(static_cast<unsigned char>(bytes[index + 2]));
+                if((next1 & 0xC0u) == 0x80u && (next2 & 0xC0u) == 0x80u)
+                {
+                    result.push_back(static_cast<char32_t>(((lead & 0x0Fu) << 12) | ((next1 & 0x3Fu) << 6) | (next2 & 0x3Fu)));
+                    index += 3;
+                }
+                else
+                {
+                    result.push_back(static_cast<char32_t>(0xFFFDu));
+                    ++index;
+                }
+            }
+            else if((lead & 0xF8u) == 0xF0u && (index + 3) < bytes.size())
+            {
+                const unsigned char next1(static_cast<unsigned char>(bytes[index + 1]));
+                const unsigned char next2(static_cast<unsigned char>(bytes[index + 2]));
+                const unsigned char next3(static_cast<unsigned char>(bytes[index + 3]));
+                if((next1 & 0xC0u) == 0x80u && (next2 & 0xC0u) == 0x80u && (next3 & 0xC0u) == 0x80u)
+                {
+                    result.push_back(static_cast<char32_t>(((lead & 0x07u) << 18) | ((next1 & 0x3Fu) << 12) | ((next2 & 0x3Fu) << 6) | (next3 & 0x3Fu)));
+                    index += 4;
+                }
+                else
+                {
+                    result.push_back(static_cast<char32_t>(0xFFFDu));
+                    ++index;
+                }
+            }
+            else
+            {
+                result.push_back(static_cast<char32_t>(0xFFFDu));
+                ++index;
+            }
+        }
+
+        return result;
     }
 
 }//anonymous namespace
@@ -154,14 +230,7 @@ std::u32string serializeDeclarationList(const std::vector<model::css::Declaratio
     size_t pumped = 0;
     parent.PumpAll(pumped);
 
-    std::string ascii = sink.GetData();
-    std::u32string result;
-    result.reserve(ascii.size());
-    for(unsigned char ch : ascii)
-    {
-        result.push_back(static_cast<char32_t>(ch));
-    }
-    return result;
+    return FromUtf8(sink.GetData());
 }
 
 model::css::SelectorList parseSelector(const std::u32string& selector)
@@ -202,6 +271,142 @@ model::css::SelectorList parseSelector(const std::u32string& selector)
 
     qor::data::parser::css::SelectorParser parser(sink.Tokens(), tokenFilter.Arena());
     return parser.Parse();
+}
+
+std::vector<model::css::ComponentValue> parseComponentValues(const std::u32string& css)
+{
+    //D128 element chain: StringSource -> UnicodeTextFilter -> CopyFilter ->
+    //CssTokenizerFilter -> TokenCollectorSink, the parseSelector wiring (D136)
+    //reused for the hand-written ComponentValueParser (D140).
+    qor::text::components::UnicodeTextFilter textFilter;
+    qor::data::parser::css::CssTokenizerFilter tokenFilter;
+    qor::pipeline::CopyFilter copy;
+    qor::data::parser::css::TokenCollectorSink sink(tokenFilter);
+
+    textFilter.Reset(128, 128);
+    tokenFilter.Reset(128, 128);
+
+    std::string utf8 = ToUtf8(css);
+
+    qor::pipeline::Pipeline parent;
+    parent.SetFlowMode(qor::pipeline::Element::FlowMode::Push);
+
+    qor::pipeline::components::StringSource source;
+    source.SetParent(&parent);
+    source.SetBuffer(&textFilter);
+    source.SetData(utf8);
+
+    copy.SetParent(&parent);
+    copy.SetSource(&source);
+    copy.SetSink(&sink);
+
+    size_t pumped = 0;
+    copy.Pump(pumped, utf8.size());
+
+    //Flush the tokenizer's in-progress token at end of input (same reason as
+    //parseDeclarationList), then drain the collected tokens.
+    tokenFilter.SetEOS(true);
+    sink.Drain();
+
+    qor::data::parser::css::ComponentValueParser parser(sink.Tokens(), tokenFilter.Arena());
+    return parser.Parse();
+}
+
+std::u32string serializeComponentValues(const std::vector<model::css::ComponentValue>& values)
+{
+    //D129 element chain: GeneratorSource<_componentvalue> -> StringSink over
+    //one shared PODBuffer<byte>, hand-wired in the mime Push shape.
+    qor::pipeline::PODBuffer<qor::byte> buffer(1024);
+
+    qor::pipeline::components::GeneratorSource<qor::data::generator::css::_componentvalue> source(buffer, const_cast<std::vector<model::css::ComponentValue>*>(&values));
+    qor::pipeline::components::StringSink sink;
+
+    qor::pipeline::Pipeline parent;
+    parent.SetFlowMode(qor::pipeline::Element::FlowMode::Push);
+
+    source.SetParent(&parent);
+    sink.SetParent(&parent);
+
+    sink.SetBuffer(&buffer);
+
+    source.SetSink(&sink);
+    sink.SetSource(&source);
+
+    parent.SetSource(&source);
+    parent.SetSink(&sink);
+
+    size_t pumped = 0;
+    parent.PumpAll(pumped);
+
+    return FromUtf8(sink.GetData());
+}
+
+model::css::Stylesheet parseStylesheet(const std::u32string& css)
+{
+    //D128 element chain: StringSource -> UnicodeTextFilter -> CopyFilter ->
+    //CssTokenizerFilter -> ParserTokenSink<stylesheet>, the cssreader wiring
+    //moved into the library (D145) with the SetEOS(true) flush and final
+    //drain the hand-wired chain needs.
+    qor::text::components::UnicodeTextFilter textFilter;
+    qor::data::parser::css::CssTokenizerFilter tokenFilter;
+    qor::pipeline::CopyFilter copy;
+    qor::data::parser::css::ParserTokenSink<qor::data::parser::css::stylesheet> sink(tokenFilter);
+
+    textFilter.Reset(128, 128);
+    tokenFilter.Reset(128, 128);
+
+    std::string utf8 = ToUtf8(css);
+
+    qor::pipeline::Pipeline parent;
+    parent.SetFlowMode(qor::pipeline::Element::FlowMode::Push);
+
+    qor::pipeline::components::StringSource source;
+    source.SetParent(&parent);
+    source.SetBuffer(&textFilter);
+    source.SetData(utf8);
+
+    copy.SetParent(&parent);
+    copy.SetSource(&source);
+    copy.SetSink(&sink);
+
+    size_t pumped = 0;
+    copy.Pump(pumped, utf8.size());
+
+    tokenFilter.SetEOS(true);
+    sink.Parser().FinalParse();
+
+    auto sheet = sink.Parser().PopNode().AsRef<qor::data::parser::css::StylesheetNode>()->GetObject();
+    return std::move(*sheet);
+}
+
+std::u32string serializeStylesheet(const model::css::Stylesheet& sheet)
+{
+    //D129 element chain: GeneratorSource<_stylesheet> -> StringSink over one
+    //shared PODBuffer<byte>, the csswriter drive moved into the library
+    //(D145).
+    qor::pipeline::PODBuffer<qor::byte> buffer(1024);
+
+    qor::pipeline::components::GeneratorSource<qor::data::generator::css::_stylesheet> source(buffer, const_cast<model::css::Stylesheet*>(&sheet));
+    qor::pipeline::components::StringSink sink;
+
+    qor::pipeline::Pipeline parent;
+    parent.SetFlowMode(qor::pipeline::Element::FlowMode::Push);
+
+    source.SetParent(&parent);
+    sink.SetParent(&parent);
+
+    sink.SetBuffer(&buffer);
+
+    source.SetSink(&sink);
+    sink.SetSource(&source);
+
+    parent.SetSource(&source);
+    parent.SetSink(&sink);
+
+    size_t pumped = 0;
+    parent.PumpAll(pumped);
+
+    return FromUtf8(sink.GetData());
 }
 
 }}}

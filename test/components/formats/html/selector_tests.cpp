@@ -80,6 +80,78 @@ qor_pp_test_case(htmlSelectorStructural)
     qor_pp_assert_that(doc->querySelector(U"p::before") == nullptr).isTrue();
 }
 
+qor_pp_test_case(htmlSelectorHas)
+{
+    //D144: :has with descendant and leading-combinator relative selectors.
+    auto doc = Document::parse(U"<html><body><div id=\"main\"><p class=\"x\">1</p><p>2</p><span>3</span></div><div class=\"c\"><em>4</em></div></body></html>");
+    qor_pp_assert_that(doc->querySelector(U"div:has(p)") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"div:has(> p)") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"div:has(> em)") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"div:has(> span)") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"div:has(> q)") == nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"body:has(.x)") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"p:has(+ span)") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"p:has(~ span)") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"p:has(+ em)") == nullptr).isTrue();
+}
+
+qor_pp_test_case(htmlSelectorNthOf)
+{
+    //D144: :nth-*(an+b of S) indexes among the siblings matching S.
+    auto doc = Document::parse(U"<html><body><div><p class=\"x\" data-n=\"1\">1</p><p data-n=\"2\">2</p><p class=\"x\" data-n=\"3\">3</p></div></body></html>");
+    Element* second = doc->querySelector(U"p:nth-child(2 of .x)");
+    qor_pp_assert_that(second != nullptr).isTrue();
+    if(second != nullptr)
+    {
+        auto n = second->getAttribute(U"data-n");
+        qor_pp_assert_that(n.has_value() && n.value() == U"3").isTrue();
+    }
+    qor_pp_assert_that(doc->querySelector(U"p:nth-child(1 of .x)") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"p:nth-child(3 of .x)") == nullptr).isTrue();
+    Element* last = doc->querySelector(U"p:nth-last-child(1 of .x)");
+    qor_pp_assert_that(last != nullptr).isTrue();
+    if(last != nullptr)
+    {
+        auto n = last->getAttribute(U"data-n");
+        qor_pp_assert_that(n.has_value() && n.value() == U"3").isTrue();
+    }
+}
+
+qor_pp_test_case(htmlSelectorStatePseudoClasses)
+{
+    //D144: the state-backed named pseudo-classes map to attributes and
+    //element kinds.
+    auto doc = Document::parse(U"<html><body><a href=\"x\">l</a><a>n</a>"
+        U"<input type=\"checkbox\" checked><input type=\"text\" disabled><input type=\"text\">"
+        U"<textarea readonly></textarea><textarea></textarea>"
+        U"<select required></select><select><option selected>o</option></select></body></html>");
+    qor_pp_assert_that(doc->querySelector(U"a:any-link") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"a:link") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"input:checked") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"option:default") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"input:disabled") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"input:enabled") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"textarea:read-only") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"textarea:read-write") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"select:required") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"select:optional") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"div:enabled") == nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"div:disabled") == nullptr).isTrue();
+}
+
+qor_pp_test_case(htmlSelectorNeverMatchAndWhere)
+{
+    //D144: stateless pseudos parse but never match; :where/:matches match
+    //like :is.
+    auto doc = Document::parse(U"<html><body><div class=\"c\"><p>1</p></div></body></html>");
+    qor_pp_assert_that(doc->querySelector(U"p:hover") == nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"a:visited") == nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U":focus") == nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"div:where(.c, .a)") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"div:matches(.c)") != nullptr).isTrue();
+    qor_pp_assert_that(doc->querySelector(U"div:where(.a)") == nullptr).isTrue();
+}
+
 qor_pp_test_case(htmlQuerySelectorAllLive)
 {
     auto doc = Document::parse(U"<html><body><div id=\"main\"><p>1</p><p>2</p></div></body></html>");

@@ -12,6 +12,7 @@
 #include "src/components/io/generator/state.h"
 #include "src/components/io/generator/result.h"
 #include "src/components/data/formats/css/model/atrule.h"
+#include "src/components/data/formats/css/model/comment.h"
 #include "src/components/data/formats/css/model/qualifiedrule.h"
 #include "src/components/data/formats/css/model/rulemodel.h"
 #include "_atrule.h"
@@ -27,6 +28,11 @@ namespace qor { namespace data { namespace generator { namespace css {
         {
             generator->PushState(new_ref<qor::data::generator::css::_qualifiedrule>(generator,
                 static_cast<qor::data::model::css::QualifiedRule*>(rule)));
+        }
+        else if(rule->GetType() == qor::data::model::css::RuleType::comment)
+        {
+            auto comment = static_cast<qor::data::model::css::Comment*>(rule);
+            generator->PushState(new_ref<qor::data::generator::css::_text>(generator, comment->m_text, TextMode::comment));
         }
         else
         {
@@ -92,7 +98,7 @@ namespace qor { namespace data { namespace generator { namespace css {
                 addStep(Step::Declaration, index);
             }
 
-            if(!rule->m_declarations.empty() && !rule->m_rules.empty())
+            if(!rule->m_declarations.empty() && (!rule->m_rules.empty() || !rule->m_trailingComment.empty()))
             {
                 addChar(';');
             }
@@ -100,6 +106,11 @@ namespace qor { namespace data { namespace generator { namespace css {
             for(size_t index(0); index < rule->m_rules.size(); ++index)
             {
                 addStep(Step::Rule, index);
+            }
+
+            if(!rule->m_trailingComment.empty())
+            {
+                addStep(Step::Comment, 0);
             }
 
             addChar('}');
@@ -136,6 +147,11 @@ namespace qor { namespace data { namespace generator { namespace css {
                     case Step::Rule:
                     {
                         PushRuleState(GetGenerator(), m_rule->m_rules[step.m_index].get());
+                        break;
+                    }
+                    case Step::Comment:
+                    {
+                        Workflow()->PushState(new_ref<qor::data::generator::css::_text>(GetGenerator(), m_rule->m_trailingComment, TextMode::comment));
                         break;
                     }
                 }
