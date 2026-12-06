@@ -12,14 +12,16 @@ no import library and no build-time dependency on setupapi.dll. The caller must 
 deterministic "Missing library function." issue before any call). `winqor_api_kernel` is a link dependency of
 this library because `Win32ErrorHandler` (the call-site exception filter every wrapper runs under) lives there.
 
-## Surface - 39 entry points (audited 6 Dec 2026)
+## Surface - 68 entry points (audited 6 Dec 2026; INF query and INF parsing batches added same day)
 
 The scope is the **Device Info Set** category of the documented Setup API - the `SetupDi*` families for device
 information set lifecycle, enumeration, element management, properties, interfaces, driver information lists
-and class information. The remaining Setup API categories (installation, log, machine profile, queue,
-screenshot, WMI, etc.) are explicitly out of scope.
+and class information - plus the **INF query / driver store** category (`SetupGetInf*`, `SetupQueryInf*`,
+category #1 of the remaining-categories plan) and the **INF file parsing** category (`SetupOpen*InfFile`,
+`SetupCloseInfFile`, `SetupFind*Line`, `SetupGetLine*`, `SetupGet*Field`, category #2). The other Setup API
+categories (class installer, log, machine profile, queue, screenshot, WMI, etc.) remain out of scope.
 
-Declaration split over four implementation files, header grouping in `setup.h` mirrors it one-to-one:
+Declaration split over six implementation files, header grouping in `setup.h` mirrors it one-to-one:
 
 | file | count | group |
 |---|---|---|
@@ -27,6 +29,8 @@ Declaration split over four implementation files, header grouping in `setup.h` m
 | devprop.cpp | 6 | device registry properties and device instance id |
 | devinterface.cpp | 9 | device interface detail, alias, open/create/remove/delete |
 | classdriver.cpp | 12 | driver information lists and class name/GUID/description |
+| infinfo.cpp | 14 | INF query, driver store location, published name, INF file list |
+| infparse.cpp | 15 | INF file parsing - open/close, line walk, field read |
 
 Class: `qor::win::api::SetupApi` (`class qor_pp_module_interface(QOR_WINAPISETUP)`), namespace `qor::win::api`.
 No library base, no Init/Term, no QOR state: the module is a pure API surface. SDK handle and structure pointer
@@ -50,10 +54,50 @@ purpose - the SDK type is what the call expects.
   with no string parameters are wrapped once with the plain export name.
 - **`HDEVINFO` out-params are caller-allocated.** The wrappers pass `PSP_DEVINFO_DATA` /
   `PSP_DEVICE_INTERFACE_DATA` through verbatim; the caller sets `cbSize` per the SDK contract.
+- **INF query batch (6 Dec 2026): all 14 wrappers return `BOOL` -> `BoolCheck`; `returncheck.h` still
+  unchanged.** All seven entry points have separate A and W exports and are wrapped separately, matching the
+  dominant A/W pattern above; the SDK `UNICODE` macros are not used here. `SetupGetInfInformation` takes
+  `LPCVOID InfSpec` (an INF file name or a driver store path). `SetupQueryInfOriginalFileInformation` has no
+  buffer/size parameters - the caller allocates the `SP_ORIGINAL_FILE_INFO_A`/`_W` output structure. All
+  buffer-returning functions follow the existing caller-allocated-buffer policy: the caller sizes the buffer
+  and retries with `RequiredSize` on `ERROR_INSUFFICIENT_BUFFER`. `SetupGetInfDriverStoreLocation` and
+  `SetupGetInfPublishedName` are guarded in the SDK by `_SETUPAPI_VER >= _WIN32_WINNT_LONGHORN`; the project
+  targets a newer SDK so they are always declared.
 - **SDK type spellings were corrected against `setupapi.h` (SDK 10.0.26100.0) during the build**: the interface
   detail pointer typedefs are `PSP_DEVICE_INTERFACE_DETAIL_DATA_A`/`_W` (underscore before the suffix), and the
   driver info typedefs are `PSP_DRVINFO_DATA_A`/`_W` (conditional typedefs resolving to the V2 structures by
   default) and `PSP_DRVINFO_DETAIL_DATA_A`/`_W`.
+- **INF parsing batch (6 Dec 2026): five distinct return types, five check selections, `returncheck.h` still
+  unchanged.**
+  - `HINF` (2 functions - `SetupOpenInfFile`, `SetupOpenMasterInf`) -> `CheckNonZero< HINF >`. setupapi signals
+    open failure with `NULL`, not with a handle-shaped sentinel, so `CheckNonZero` is the precise check; the
+    existing `HandleCheck`/`HandleNullCheck` are typed `AutoErrorCheck<HANDLE>` and cannot bind, because the SDK
+    declares `HINF` as `PVOID` (`SetupAPI.h:120`) rather than as `HANDLE`. No new check type was needed -
+    `CheckNonZero` is already a template.
+  - `BOOL` (10 functions) -> `BoolCheck`.
+  - `LONG` (`SetupGetLineCount`) -> `TCheckFailureValue< LONG, -1 >`; the existing `CheckFailureInt<int>` is
+    typed `int` and its `Test` takes `int&`, so it does not bind a `LONG` return.
+  - `DWORD` (`SetupGetFieldCount`) -> `CheckNonZero< DWORD >`; every INF line has at least one field, so zero
+    means failure.
+  - `VOID` (`SetupCloseInfFile`) -> `Library::voidCall`, nothing to check.
+
+  `SetupOpenMasterInf` is the only no-parameter export in the library; the SDK writes it as
+  `SetupOpenMasterInf(VOID)` at `SetupAPI.h:2205`, and the wrapper declares `void` because a typedef-name as a
+  C++ parameter is not standard.
+- **Known residual, by decision: the nine AW-bound INF parsing entry points bind the `*W` export but declare
+  `PCSTR`/`PSTR` buffer parameters.** This matches the existing precedent in `devinfo.cpp` rather than
+  introducing a `qor_pp_unicode`-selected conditional typedef. `qor_pp_unicode` is 1, so `kernel32.h` sets
+  `UNICODE`/`_UNICODE` before any Windows header is parsed, and the SDK's own `#define Stem StemW` macros are
+  live while `setup.h` is compiled. Two consequences are recorded here rather than fixed: the narrow-vs-wide
+  parameter mismatch above, and the fact that the declared member names are macro-expanded, so these nine
+  members carry their `W` suffix in the mangled ABI name (`?SetupOpenInfFileW@SetupApi@...`) and their member
+  name flips if `qor_pp_unicode` ever changes. The `devinfo.cpp` exports already had exactly this shape before
+  this batch.
+- **The INF parsing family is 15 entry points backed by 24 setupapi.dll exports** - nine A/W pairs (18) plus six
+  single exports. The single exports are `SetupOpenMasterInf`, `SetupCloseInfFile`, `SetupFindNextLine`,
+  `SetupGetFieldCount`, `SetupGetIntField` and `SetupGetBinaryField`; all six take no string parameter except
+  the width-independent `PINFCONTEXT` typedef (`SetupAPI.h:126-131`, not UNICODE-conditional), so they bind the
+  bare export name under D13.
 
 ## Verification - 6 Dec 2026
 
@@ -67,3 +111,30 @@ which is the expected shape for GetProcAddress-resolved bindings.
 
 First build attempt failed with `error C2039` on `PSP_DEVICE_INTERFACE_DETAIL_DATAA`/`W` - fixed by the
 underscore-before-suffix correction above; the rebuild is green.
+
+Category #1 - INF query / driver store (6 Dec 2026): re-configure (new `infinfo.cpp` source) then the same
+build command -> exit 0, zero `error`/`warning` lines in `tmp/_tmp_setup_build.log`; 6 objects (winqor_api_setup,
+devinfo, devprop, devinterface, classdriver, infinfo) linked into
+`cmakebuild/src/platform/os/windows/api_layer/setup/Debug/winqor_api_setup.dll` (1,175,552 bytes).
+`dumpbin /exports` shows the 14 new exports as `SetupGetInfInformationA/W`,
+`SetupQueryInfFileInformationA/W`, `SetupQueryInfOriginalFileInformationA/W`, `SetupQueryInfVersionInformationA/W`,
+`SetupGetInfDriverStoreLocationA/W`, `SetupGetInfPublishedNameA/W`, `SetupGetInfFileListA/W`.
+
+Category #2 - INF file parsing (6 Dec 2026): re-configure (new `infparse.cpp` source) then the same build
+command -> zero `error`/`warning`/`LNK` lines in `tmp/_tmp_setup_build.log`; 7 objects (winqor_api_setup,
+classdriver, devinfo, devinterface, devprop, infinfo, infparse) linked into
+`cmakebuild/src/platform/os/windows/api_layer/setup/Debug/winqor_api_setup.dll` (1,216,000 bytes, up from
+1,175,552). `dumpbin /exports` reports 84 functions / 84 names = 68 `SetupApi` members (53 + 15) plus 16
+non-`SetupApi` symbols (the error-handler, issue-handler and module copy/move symbols).
+
+All 15 new members are present. The nine AW-bound ones export with their `W` suffix, confirming
+`qor_pp_useswinapiAW` resolves to the `*W` export as intended under D13: `SetupOpenInfFileW`,
+`SetupOpenAppendInfFileW`, `SetupFindFirstLineW`, `SetupFindNextMatchLineW`, `SetupGetLineByIndexW`,
+`SetupGetLineCountW`, `SetupGetLineTextW`, `SetupGetStringFieldW`, `SetupGetMultiSzFieldW`. The six single
+exports carry no suffix: `SetupOpenMasterInf`, `SetupCloseInfFile`, `SetupFindNextLine`,
+`SetupGetFieldCount`, `SetupGetIntField`, `SetupGetBinaryField`.
+
+Ordinal ranges are not a guide to insertion order - the linker sorts alphabetically within each object file and
+interleaves the objects, so the new members land at ordinals 17, 57-61 and 70-78 rather than in one contiguous
+block. (The "ordinals 56-69" recorded above for Category #1 was likewise a guess; those 14 members actually
+sit at 62-69 and 79-84.)

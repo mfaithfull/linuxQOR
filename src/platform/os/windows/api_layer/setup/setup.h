@@ -78,6 +78,41 @@ namespace qor { namespace win { namespace api {
 		 static BOOL SetupDiGetClassDescriptionA( const ::GUID* ClassGuid, PSTR ClassDescription, DWORD ClassDescriptionSize, PDWORD RequiredSize );
 		 static BOOL SetupDiGetClassDescriptionW( const ::GUID* ClassGuid, PWSTR ClassDescription, DWORD ClassDescriptionSize, PDWORD RequiredSize );
 
+		//INF query and driver store information
+
+		 static BOOL SetupGetInfInformationA( ::LPCVOID InfSpec, DWORD SearchControl, ::PSP_INF_INFORMATION ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+		 static BOOL SetupGetInfInformationW( ::LPCVOID InfSpec, DWORD SearchControl, ::PSP_INF_INFORMATION ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+		 static BOOL SetupQueryInfFileInformationA( ::PSP_INF_INFORMATION InfInformation, UINT InfIndex, PSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+		 static BOOL SetupQueryInfFileInformationW( ::PSP_INF_INFORMATION InfInformation, UINT InfIndex, PWSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+		 static BOOL SetupQueryInfOriginalFileInformationA( ::PSP_INF_INFORMATION InfInformation, UINT InfIndex, ::PSP_ALTPLATFORM_INFO AlternatePlatformInfo, ::PSP_ORIGINAL_FILE_INFO_A OriginalFileInfo );
+		 static BOOL SetupQueryInfOriginalFileInformationW( ::PSP_INF_INFORMATION InfInformation, UINT InfIndex, ::PSP_ALTPLATFORM_INFO AlternatePlatformInfo, ::PSP_ORIGINAL_FILE_INFO_W OriginalFileInfo );
+		 static BOOL SetupQueryInfVersionInformationA( ::PSP_INF_INFORMATION InfInformation, UINT InfIndex, PCSTR Key, PSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+		 static BOOL SetupQueryInfVersionInformationW( ::PSP_INF_INFORMATION InfInformation, UINT InfIndex, PCWSTR Key, PWSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+		 static BOOL SetupGetInfDriverStoreLocationA( PCSTR FileName, ::PSP_ALTPLATFORM_INFO AlternatePlatformInfo, PCSTR LocaleName, PSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+		 static BOOL SetupGetInfDriverStoreLocationW( PCWSTR FileName, ::PSP_ALTPLATFORM_INFO AlternatePlatformInfo, PCWSTR LocaleName, PWSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+		 static BOOL SetupGetInfPublishedNameA( PCSTR DriverStoreLocation, PSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+		 static BOOL SetupGetInfPublishedNameW( PCWSTR DriverStoreLocation, PWSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+		 static BOOL SetupGetInfFileListA( PCSTR DirectoryPath, DWORD InfStyle, PSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+		 static BOOL SetupGetInfFileListW( PCWSTR DirectoryPath, DWORD InfStyle, PWSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+
+		//INF file parsing
+
+		 static HINF SetupOpenInfFile( PCSTR FileName, PCSTR InfClass, DWORD InfStyle, PUINT ErrorLine );
+		 static HINF SetupOpenMasterInf( void );
+		 static BOOL SetupOpenAppendInfFile( PCSTR FileName, HINF InfHandle, PUINT ErrorLine );
+		 static VOID SetupCloseInfFile( HINF InfHandle );
+		 static BOOL SetupFindFirstLine( HINF InfHandle, PCSTR Section, PCSTR Key, PINFCONTEXT Context );
+		 static BOOL SetupFindNextLine( PINFCONTEXT ContextIn, PINFCONTEXT ContextOut );
+		 static BOOL SetupFindNextMatchLine( PINFCONTEXT ContextIn, PCSTR Key, PINFCONTEXT ContextOut );
+		 static BOOL SetupGetLineByIndex( HINF InfHandle, PCSTR Section, DWORD Index, PINFCONTEXT Context );
+		 static LONG SetupGetLineCount( HINF InfHandle, PCSTR Section );
+		 static BOOL SetupGetLineText( PINFCONTEXT Context, HINF InfHandle, PCSTR Section, PCSTR Key, PSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+		 static DWORD SetupGetFieldCount( PINFCONTEXT Context );
+		 static BOOL SetupGetStringField( PINFCONTEXT Context, DWORD FieldIndex, PSTR ReturnBuffer, DWORD ReturnBufferSize, PDWORD RequiredSize );
+		 static BOOL SetupGetIntField( PINFCONTEXT Context, DWORD FieldIndex, PINT IntegerValue );
+		 static BOOL SetupGetMultiSzField( PINFCONTEXT Context, DWORD FieldIndex, PSTR ReturnBuffer, DWORD ReturnBufferSize, LPDWORD RequiredSize );
+		 static BOOL SetupGetBinaryField( PINFCONTEXT Context, DWORD FieldIndex, PBYTE ReturnBuffer, DWORD ReturnBufferSize, LPDWORD RequiredSize );
+
     };
 
 }}}//qor::win::api

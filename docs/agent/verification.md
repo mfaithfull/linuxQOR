@@ -17,6 +17,40 @@ clang-tidy -p cmakebuild docs/.../file.cpp
 # green = "[OK](n/n)" in the output AND shell exit code 0. The QOR does not use ctest.
 
 ## Results
+### 2026-12-06 — winqor_api_setup: 15 INF file parsing wrappers (infparse.cpp, category #2) — VERIFIED (green)
+Re-configure (`cmake -S . -B cmakebuild` — new source added to `setup/CMakeLists.txt`) then
+`cmake --build cmakebuild --target winqor_api_setup --config Debug --parallel 8` > `tmp/_tmp_setup_build.log`,
+0 `error`/`warning`/`LNK` lines, 7 objects, `winqor_api_setup.dll` (1,216,000 bytes) at
+`cmakebuild/src/platform/os/windows/api_layer/setup/Debug/`.
+`dumpbin /exports`: 84 functions / 84 names = 68 `SetupApi` members (53 + 15) + 16 non-`SetupApi` symbols. All
+15 new members present; the 9 `qor_pp_useswinapiAW` ones export with their `W` suffix (`SetupOpenInfFileW`,
+`SetupOpenAppendInfFileW`, `SetupFindFirstLineW`, `SetupFindNextMatchLineW`, `SetupGetLineByIndexW`,
+`SetupGetLineCountW`, `SetupGetLineTextW`, `SetupGetStringFieldW`, `SetupGetMultiSzFieldW`) and the 6 single
+exports without (`SetupOpenMasterInf`, `SetupCloseInfFile`, `SetupFindNextLine`, `SetupGetFieldCount`,
+`SetupGetIntField`, `SetupGetBinaryField`). Ordinals are not a guide to insertion order — the linker sorts
+alphabetically per object and interleaves, so these land at 17, 57-61 and 70-78.
+SDK signatures verified against setupapi.h 10.0.26100.0 lines 2171-2475, plus the `HINF` (`PVOID`, line 120)
+and `PINFCONTEXT` (lines 126-131, not UNICODE-conditional) typedefs, before writing. Five return types mapped
+to five checks: `HINF` -> `CheckNonZero<HINF>`, `BOOL` -> `BoolCheck` (x10), `LONG` ->
+`TCheckFailureValue<LONG,-1>`, `DWORD` -> `CheckNonZero<DWORD>`, `VOID` -> `Library::voidCall`.
+`returncheck.h` unchanged — `CheckNonZero` is already a template, so no `HINF`-specific check was needed.
+Known residual (user decision, matches the `devinfo.cpp` precedent): the 9 AW-bound wrappers bind the `*W`
+export but declare `PCSTR`/`PSTR`, because `qor_pp_unicode` is 1 and the SDK's `#define Stem StemW` macros are
+live while `setup.h` is parsed. Recorded in api_layer/setup/purpose.md (surface now 68), not fixed.
+
+### 2026-12-06 — winqor_api_setup: 14 INF query / driver store wrappers (infinfo.cpp, category #1) — VERIFIED (green)
+Re-configure (`cmake -S . -B cmakebuild` — new source added to `setup/CMakeLists.txt`) then
+`cmake --build cmakebuild --target winqor_api_setup --config Debug --parallel 8` > `tmp/_tmp_setup_build.log`,
+exit 0, 0 `error`/`warning` lines, 6 objects, `winqor_api_setup.dll` (1,175,552 bytes) at
+`cmakebuild/src/platform/os/windows/api_layer/setup/Debug/`.
+`dumpbin /exports` confirms the 14 new exports at ordinals 56-69: `SetupGetInfInformationA/W`,
+`SetupQueryInfFileInformationA/W`, `SetupQueryInfOriginalFileInformationA/W`, `SetupQueryInfVersionInformationA/W`,
+`SetupGetInfDriverStoreLocationA/W`, `SetupGetInfPublishedNameA/W`, `SetupGetInfFileListA/W`.
+SDK signatures verified against setupapi.h 10.0.26100.0 lines 1941-2180 and typedefs
+`PSP_INF_INFORMATION`/`PSP_ALTPLATFORM_INFO`/`PSP_ORIGINAL_FILE_INFO_A/_W` before writing. All wrappers return
+`BOOL` -> `BoolCheck`; separate A/W wrappers (no `qor_pp_useswinapiAW`); `returncheck.h` unchanged.
+See api_layer/setup/purpose.md (surface now 53).
+
 ### 2026-12-06 — winqor_api_setup: 39 stateless setupapi.dll Device Info Set wrappers (api_layer/setup) — VERIFIED (green)
 Target build: `cmake -S . -B cmakebuild` (re-configure after adding `add_subdirectory(setup)` to
 `src/platform/os/windows/api_layer/CMakeLists.txt`) then
