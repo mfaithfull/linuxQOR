@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_sgml"
 Target: qor_sgml
 Status: current
-LastVerified: 2026-12-04
+LastVerified: 2026-12-06
 Claims: 13
 Summary: "The ISO 8879 SGML kernel as a header-only engine (35 .h, 6.5k lines) behind a one-TU dll: one ConcreteSyntax config drives scanner modes, DTD, structure and emitter; XML and HTML are constexpr profiles that static_assert their own Validate(); QORTestSGML's 8 TUs compile the headers directly and qor_html is the first target to link the library."
 Anchors:
@@ -74,7 +74,7 @@ not separate parsers - one concrete-syntax config drives every layer.
 - `qor_html` is the library's first in-tree consumer:
   `src/components/data/formats/html/CMakeLists.txt:31` links `qor_sgml`. The `QORTestSGML`
   fixture set still compiles the engine from headers without linking the dll.
-- The judge build is green: exit 0, `qor_sgml.dll` stamped 2026-12-04 under
+- The judge build is green: exit 0, `qor_sgml.dll` stamped 2026-12-06 under
   `cmakebuild/src/components/data/formats/sgml/Debug/`.
 
 ## Failure modes

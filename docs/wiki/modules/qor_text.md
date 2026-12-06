@@ -4,12 +4,15 @@ PageType: module
 Title: "qor_text"
 Target: qor_text
 Status: current
-LastVerified: 2026-11-16
+LastVerified: 2026-12-06
 Claims: 5
 Summary: "String classes for UTF-8, UTF-16 and UCS4 plus code-page encodings; qor::String is UTF8String."
 Anchors:
-  - { kind: in-tree, path: src/qor/essentials/text, symbol: qor_text, verified: 2026-11-16 }
-  - { kind: in-tree, path: src/qor/essentials/text/CMakeLists.txt, symbol: qor_text, verified: 2026-11-16 }
+  - { kind: in-tree, path: src/qor/essentials/text, symbol: qor_text, verified: 2026-12-06 }
+  - { kind: in-tree, path: src/qor/essentials/text/CMakeLists.txt, symbol: qor_text, verified: 2026-12-06 }
+  - { kind: in-tree, path: src/qor/essentials/text/CMakeLists.txt, anchor: commit:e22bfa2c1df676c76c0497874594c60af05b3270, verified: 2026-12-06 }
+Sources:
+  - hook-e22bfa2c1d-qor_text
 Judges:
   - cmake --build cmakebuild --target qor_text --parallel 8
 ---
@@ -22,9 +25,13 @@ implemented once on AbstractString via iterators; `qor::String` is UTF8String
 
 - Its QOR dependencies are `qor_module`, `qor_host` and `qor_reporting`
   (`src/qor/essentials/text/CMakeLists.txt`).
-- Each code page is its own translation unit under `codepage/codepages` - ascii, utf8, utf16, utf32,
+- Each code page is its own translation unit under `codepage/codepages` - c, ascii, utf8, utf16, utf32,
   isolatin1, isolatin2, iso8859-3, iso8859-4 - registered through `codepageregistry.cpp`
   (`src/qor/essentials/text/CMakeLists.txt`).
+- The UTF-8 lead-byte length table is shared, not local: `codepage/codepages/utf8table.h` carries
+  `constexpr uint8_t codepoint_decoded_length[256]` (`:12`), and `utf8.cpp` (`:8`),
+  `iterators/utf8iterator.h`, and downstream UTF-8 decoders such as `qor_unicodetextfilter`
+  (`textfilter.cpp:9`, read at `:347`) all include the one table.
 - The target is the parent of two subdirectories and the switch between them is one comment
   character wide (`src/qor/essentials/text/CMakeLists.txt`).
 
