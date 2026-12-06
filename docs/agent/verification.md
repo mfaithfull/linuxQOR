@@ -17,6 +17,21 @@ clang-tidy -p cmakebuild docs/.../file.cpp
 # green = "[OK](n/n)" in the output AND shell exit code 0. The QOR does not use ctest.
 
 ## Results
+### 2026-12-06 — winqor_api_setup: 39 stateless setupapi.dll Device Info Set wrappers (api_layer/setup) — VERIFIED (green)
+Target build: `cmake -S . -B cmakebuild` (re-configure after adding `add_subdirectory(setup)` to
+`src/platform/os/windows/api_layer/CMakeLists.txt`) then
+`cmake --build cmakebuild --target winqor_api_setup --config Debug --parallel 8` > `tmp/_tmp_setup_build.log`
+exit 0, 0 `error`/`warning` lines, 5 objects, `winqor_api_setup.dll` (1,140,224 bytes) at
+`cmakebuild/src/platform/os/windows/api_layer/setup/Debug/`.
+Link shape (`dumpbin /imports`): `winqor_api_kernel.dll, qor_error.dll, qor_interception.dll, qor_issue.dll,
+qor_current.dll, qor_host.dll, MSVCP140D.dll, VCRUNTIME140_1D.dll, VCRUNTIME140D.dll, ucrtbased.dll,
+KERNEL32.dll`; **no SETUPAPI.DLL import** — entry points resolve at call time through
+`qor_pp_useswinapi(AW)(setupapi, Name)` (GetModuleHandle + GetProcAddress), the designed shape.
+First attempt failed `error C2039` on `PSP_DEVICE_INTERFACE_DETAIL_DATAA/W` (SDK typedefs carry an underscore
+before the suffix: `PSP_DEVICE_INTERFACE_DETAIL_DATA_A/_W`, confirmed against SDK 10.0.26100.0 setupapi.h);
+fixed in `setup.h` + `devinterface.cpp`, rebuild green. Return checks reuse `BoolCheck` (BOOL) and
+`CheckNonZero<HDEVINFO>` (handles) — `returncheck.h` unchanged. See api_layer/setup/purpose.md.
+
 ### 2026-11-25 — qor_mime: YAML detection (step 18, application/yaml per RFC 9512) — VERIFIED (green)
 Test-first: `mime_recognises_yaml_signature` written FIRST, seen RED (`[FAIL] #18`, `[OK](18/19)`,
 exit 1, `tmp/qortestmime_step18_red.log`), then the YAML guard added in `Inspect()` (document start
