@@ -31,6 +31,11 @@
 *.out
 *.app
 
+# Vendored 3rdparty binaries are tracked on purpose (prebuilt deps like openssl/angle).
+# Negation only works because no parent directory of these files is ignored.
+!3rdparty/**/*.dll
+!3rdparty/**/*.lib
+
 #local dev stuff
 /.vs
 /.ua
