@@ -3,7 +3,7 @@ Type: Plan
 Title: "Per-at-rule semantics"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: AtRuleKind discrimination
     Status: Atomic

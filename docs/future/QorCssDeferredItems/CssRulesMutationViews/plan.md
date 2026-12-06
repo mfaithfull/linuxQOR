@@ -3,7 +3,7 @@ Type: Plan
 Title: "cssRules mutation views"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Stylesheet parse and serialize entries
     Status: Atomic

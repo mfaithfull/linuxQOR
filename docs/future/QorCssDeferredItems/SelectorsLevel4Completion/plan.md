@@ -3,7 +3,7 @@ Type: Plan
 Title: "Selectors Level 4 completion"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Selector AST additions
     Status: Atomic

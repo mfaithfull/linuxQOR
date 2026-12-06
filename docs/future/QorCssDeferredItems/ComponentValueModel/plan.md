@@ -3,7 +3,7 @@ Type: Plan
 Title: "Component value model"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: ComponentValue model types
     Status: Atomic

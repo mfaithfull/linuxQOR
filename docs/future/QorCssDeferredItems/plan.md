@@ -3,7 +3,7 @@ Type: Plan
 Title: "qor_css deferred categories"
 Parent:
 Level: 0
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Component value model
     Status: Refined

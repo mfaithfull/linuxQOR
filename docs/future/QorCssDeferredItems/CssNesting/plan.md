@@ -3,7 +3,7 @@ Type: Plan
 Title: "CSS nesting"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 4
 Items:
   - Title: QualifiedRule nested-rules member
     Status: Atomic

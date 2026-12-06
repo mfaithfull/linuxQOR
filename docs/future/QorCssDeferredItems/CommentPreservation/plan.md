@@ -3,7 +3,7 @@ Type: Plan
 Title: "Comment preservation"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Tokenizer comment tokens
     Status: Atomic

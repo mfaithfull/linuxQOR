@@ -3,7 +3,7 @@ Type: Plan
 Title: "Error recovery fidelity"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 2
 Items:
   - Title: Spec consume-a-rule recovery
     Status: Atomic
@@ -47,3 +47,7 @@ Rework `parser/states/recovery.h` per Decisions (prelude-then-balanced-block sto
 ## Recovery fixtures gate
 
 Add `test/components/formats/css/parse_tests.cpp` fixtures pinning the bounded behavior: malformed at-rule with a block at top level (following rules parse), malformed qualified rule with a block, malformed nested rule inside an `@media` block (the rest of the block parses), malformed block-less rule terminated by `;`, stray top-level `}`, unterminated block at EOF (rule dropped, model otherwise intact), malformed declaration (declaration dropped, rule kept). Gate run (D78): build `qor_css QORTestCSS`, run `QORTestCSS.exe`. Stop condition: exit 0 with the recovery fixtures included.
+
+Landed (5 Dec 2026): `QORTestCSS.exe` 94/94 exit 0, `QORTestHTML.exe` 79/79 exit 0. Recovery fixtures: `cssRecoveryMalformedNestedRuleKeepsRestOfBlock` (`@ ;` in `@media`), `cssRecoveryMalformedRuleSemicolonTerminated` (`p; q{...}`), `cssRecoveryMalformedAtRuleInBlockKeepsRest` (`p { color: red; @bad } q{...}` - malformed at-rule consumed to the enclosing `}`, rule kept), `cssRecoveryStrayTopLevelBraceClose`, `cssRecoveryUnterminatedBlockAtEof`, `cssRecoveryMalformedDeclarationKeepsRule`.
+
+Finding: the §5.4.4 *block-mode* branch of `recovery` (prelude reaching a nesting-0 `{`) is unreachable under the current grammar, because `deferred<qualifiedrule>`'s `preludeRun` claims any prelude that reaches a nesting-0 `{` (it stops there and succeeds), and `preludeRun`/`recovery` share the same nesting-0 `;`/`}` stop tokens - so a malformed rule can never pass a `;`/`}` to reach a later `{`. Consequence: inputs like `) { junk }` are accepted as a qualified rule with selector `)` (grammar leniency), not recovery. The block-mode branch is kept as defensive spec completeness; the fixtures pin the reachable consume-a-rule paths (semicolon-terminated, EOF-terminated, and the `consumed > 0` enclosing-`}` drop).
