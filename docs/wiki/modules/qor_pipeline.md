@@ -4,12 +4,12 @@ PageType: module
 Title: "qor_pipeline"
 Target: qor_pipeline
 Status: current
-LastVerified: 2026-12-03
-Claims: 15
-Summary: "Sink/Source data pipeline whose Pipeline is itself a Filter; widest gate-token surface in the tree, InlineFilter keep-alive and streaming hooks, and an Element copy path that reads an uninitialised pointer."
+LastVerified: 2026-12-06
+Claims: 17
+Summary: "Sink/Source data pipeline whose Pipeline is itself a Filter; widest gate-token surface in the tree, InlineFilter keep-alive and streaming hooks, virtual unread counts, and an Element copy path that reads an uninitialised pointer."
 Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline, symbol: qor_pipeline, verified: 2026-11-16 }
-  - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, symbol: qor_pipeline, verified: 2026-11-16 }
+  - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, symbol: qor_pipeline, verified: 2026-12-04 }
   - { kind: in-tree, path: src/framework/data/pipeline/pipeline.h, symbol: Pipeline, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/data/pipeline/element.h, symbol: Element, verified: 2026-11-16 }
   - { kind: in-tree, path: src/framework/data/pipeline/element.cpp, symbol: GetFlowMode, verified: 2026-11-16 }
@@ -21,7 +21,8 @@ Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:07a6485b94d9070fe1ead8316df67cc226907b8c, verified: 2026-11-20 }
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:fe85cade0b459f9e3f02e3b69d7f1bb308f8b921, verified: 2026-11-21 }
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:e16928a6d2586112946ce95ddd38f31642719691, verified: 2026-11-22 }
-  - { kind: in-tree, path: src/framework/data/pipeline/buffer.cpp, symbol: Buffer::GetItems, verified: 2026-11-21 }
+  - { kind: in-tree, path: src/framework/data/pipeline/buffer.cpp, symbol: Buffer::GetItems, verified: 2026-12-06 }
+  - { kind: in-tree, path: src/framework/data/pipeline/buffer.h, symbol: UnreadCount, verified: 2026-12-06 }
   - { kind: in-tree, path: src/framework/data/pipeline/buffercontext.h, symbol: ConsumeItems, verified: 2026-11-21 }
   - { kind: in-tree, path: src/framework/data/pipeline/pipeline.cpp, symbol: Pipeline::PumpAll, verified: 2026-11-21 }
   - { kind: in-tree, path: src/framework/data/pipeline/flow.h, symbol: FlowState, verified: 2026-11-19 }
@@ -31,6 +32,9 @@ Anchors:
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:eb1d9fe833ddd44ca1362cfe5b17254077903f2f, verified: 2026-11-30 }
   - { kind: in-tree, path: src/framework/data/pipeline/inlinefilter.h, symbol: InlineFilter::HasPendingOutput, verified: 2026-11-30 }
   - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:681ed64aa397aad7a460c8a046079d66fc3bbb47, verified: 2026-12-03 }
+  - { kind: in-tree, path: src/framework/data/pipeline/CMakeLists.txt, anchor: commit:4117dbb6a079de523e0d7bff3b1d91830a4132bc, verified: 2026-12-04 }
+  - { kind: in-tree, path: src/framework/data/pipeline/copyfilter.h, symbol: Process, verified: 2026-12-06 }
+  - { kind: in-tree, path: src/framework/data/pipeline/inlineprocessor.h, symbol: UnreadCount, verified: 2026-12-06 }
 Sources:
   - hook-b9c723de0c-qor_pipeline
   - hook-5fbd42562c-qor_pipeline
@@ -40,6 +44,7 @@ Sources:
   - hook-65e93f9749-qor_pipeline
   - hook-eb1d9fe833-qor_pipeline
   - hook-681ed64aa3-qor_pipeline
+  - hook-4117dbb6a0-qor_pipeline
 Judges:
   - cmake --build cmakebuild --target qor_pipeline --parallel 8
 ---
@@ -51,8 +56,8 @@ from eleven translation units - `qor_pipeline.cpp buffer.cpp element.cpp source.
 sink.cpp filter.cpp pipeline.cpp plug.cpp iosink.cpp copyfilter.cpp` - at version 0.5.0
 (`src/framework/data/pipeline/CMakeLists.txt`).
 
-- 62 of the 280 `CMakeLists.txt` under `src`, `test` and `examples` name it, behind only
-  [[qor_module]] (222) and [[qor_host]] (172). Its link line is
+- 74 of the 297 `CMakeLists.txt` under `src`, `test` and `examples` name it, behind only
+  [[qor_module]] (237) and [[qor_host]] (187). Its link line is
   `qor_module qor_thread qor_signals qor_sync qor_interception qor_error qor_log`, which
   `docs/agent/repo_map.md` copies token for token and places at layer 8 of the build order.
 - `QOR_PIPELINE` has 166 hits in 10 files in `src` - the widest gate-token surface measured in
@@ -95,14 +100,20 @@ sink.cpp filter.cpp pipeline.cpp plug.cpp iosink.cpp copyfilter.cpp` - at versio
    defaults to false, and `ProducePendingOutput()` (`:128-135`) produces nothing; a filter that
    streams a response larger than its buffer overrides both so the session can drain the next
    chunk without reading again from the source.
-- The buffer can now be read without draining it. `Buffer::UnreadCount` and `Buffer::GetItems`
-  (`src/framework/data/pipeline/buffer.cpp:147-162`, declared `buffer.h:41-46`) clamp the
+- The buffer can be read without draining it. `Buffer::UnreadCount` (`buffer.h:42`, body
+  `buffer.cpp:147-150`) and `Buffer::GetItems` (`buffer.h:47`, body `buffer.cpp:152-162`) clamp the
   requested count by the unread total and open the read reservation through `ReadRequest`;
   `BufferContext::GetItems` (`buffercontext.h:39-49`) hands back the contiguous run - the comment
   at `:35-38` warns the run is cut short at the ring wrap - `UnreadCount` (`:51-54`) forwards to
   the buffer, and `ConsumeItems` (`:59-65`) takes ownership of part of the most recent
   reservation through `ReadAcknowledge` and advances `m_position`, releasing back anything
   reserved but not consumed.
+- `Buffer::UnreadCount` is virtual (`buffer.h:42`), and `InlineProcessor::UnreadCount` overrides it
+  to report the sink buffer (`inlineprocessor.h:59-62`), so a composed inline processor answers the
+  unread count of the side the reader sees rather than the base buffer.
+- `CopyFilter::Process` takes the destination unit size (`copyfilter.h:18`), and `Copy` passes
+  `sinkBuffer->GetUnitSize()` when it calls it (`copyfilter.cpp:31`); the copy length is therefore
+  `sourceUnits * destUnitSize` (`copyfilter.cpp:46-49`).
 - `Pipeline::PumpAll` pumps silently: the loop (`pipeline.cpp:216-237`) calls
   `Filter::Pump` while `ShouldContinue` holds and totals the per-pass units into `unitsPumped`
   (`:233`); the stderr trace `commit:fe85cade0b` had added with its `<cstdio>` include is gone
