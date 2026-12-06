@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "src/components/data/formats/css/model/selector.h"
+#include "src/components/data/formats/html/model/ascii.h"
 #include "src/components/data/formats/html/model/element.h"
 #include "src/components/data/formats/html/model/node.h"
 #include "src/components/data/formats/html/selectors/matcher.h"
@@ -20,28 +21,8 @@ namespace qor { namespace data { namespace html {
 
         using namespace qor::data::model::css;
 
-        char32_t asciiLower(char32_t c)
-        {
-            if(c >= U'A' && c <= U'Z') return c + (U'a' - U'A');
-            return c;
-        }
-
-        std::u32string lowerAscii(const std::u32string& text)
-        {
-            std::u32string result = text;
-            for(char32_t& c : result) c = asciiLower(c);
-            return result;
-        }
-
-        bool asciiEquals(const std::u32string& left, const std::u32string& right)
-        {
-            if(left.size() != right.size()) return false;
-            for(std::size_t i = 0; i < left.size(); ++i)
-            {
-                if(asciiLower(left[i]) != asciiLower(right[i])) return false;
-            }
-            return true;
-        }
+        using detail::asciiEquals;
+        using detail::lowerAscii;
 
         bool startsWith(const std::u32string& text, const std::u32string& prefix)
         {
@@ -63,22 +44,17 @@ namespace qor { namespace data { namespace html {
             return caseSensitive ? left == right : asciiEquals(left, right);
         }
 
-        bool isAsciiSpace(char32_t c)
-        {
-            return c == U' ' || c == U'\t' || c == U'\n' || c == U'\r' || c == U'\f';
-        }
-
         bool hasToken(const std::u32string& text, const std::u32string& token, bool caseSensitive)
         {
-            std::size_t pos = 0;
-            while(pos < text.size())
+            if(!caseSensitive)
             {
-                while(pos < text.size() && isAsciiSpace(text[pos])) ++pos;
-                const std::size_t start = pos;
-                while(pos < text.size() && !isAsciiSpace(text[pos])) ++pos;
-                if(pos > start && compareText(text.substr(start, pos - start), token, caseSensitive)) return true;
+                for(const std::u32string& candidate : detail::splitAsciiTokens(text))
+                {
+                    if(asciiEquals(candidate, token)) return true;
+                }
+                return false;
             }
-            return false;
+            return detail::containsAsciiToken(text, token);
         }
 
         Element* previousElementSibling(const Element& element)

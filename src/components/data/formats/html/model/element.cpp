@@ -12,6 +12,7 @@
 #include "src/components/data/formats/html/collections/htmlcollection.h"
 #include "src/components/data/formats/html/collections/namednodemap.h"
 #include "src/components/data/formats/html/collections/nodelist.h"
+#include "src/components/data/formats/html/model/ascii.h"
 #include "src/components/data/formats/html/model/attr.h"
 #include "src/components/data/formats/html/model/document.h"
 #include "src/components/data/formats/html/model/documentfragment.h"
@@ -22,21 +23,7 @@ namespace qor { namespace data { namespace html {
 
     namespace {
 
-        char32_t asciiLower(char32_t c)
-        {
-            if(c >= U'A' && c <= U'Z') return c + (U'a' - U'A');
-            return c;
-        }
-
-        bool asciiEquals(const std::u32string& left, const std::u32string& right)
-        {
-            if(left.size() != right.size()) return false;
-            for(std::size_t i = 0; i < left.size(); ++i)
-            {
-                if(asciiLower(left[i]) != asciiLower(right[i])) return false;
-            }
-            return true;
-        }
+        using detail::asciiEquals;
 
     }
 
@@ -175,7 +162,8 @@ namespace qor { namespace data { namespace html {
 
     NodeList Element::querySelectorAll(const std::u32string& selector) const
     {
-        css::parseSelector(selector);
+        //the NodeList constructor parses the selector once (and throws on
+        //syntax errors), so no separate validation pass is needed.
         return NodeList(d_owner, const_cast<Element*>(this), NodeListKind::Selector, selector);
     }
 

@@ -10,6 +10,7 @@
 #include "src/components/io/generator/generator.h"
 #include "src/components/io/generator/state.h"
 #include "src/components/io/generator/result.h"
+#include "src/qor/essentials/text/codepage/codepages/utf8.h"
 #include "_text.h"
 
 namespace qor { namespace data { namespace generator { namespace css {
@@ -119,28 +120,20 @@ namespace qor { namespace data { namespace generator { namespace css {
 
         auto appendUtf8 = [this](char32_t codePoint)->void
         {
-            uint32_t value = static_cast<uint32_t>(codePoint);
-            if(value < 0x80)
+            static const qor::UTF8CodePage codePage;
+
+            qor::CodePoint value(codePoint);
+            char8_t space[4];
+            char8_t* out = space;
+            size_t available(sizeof(space));
+
+            if(codePage.Encode(value, out, available))
             {
-                m_text.push_back(static_cast<byte>(value));
-            }
-            else if(value < 0x800)
-            {
-                m_text.push_back(static_cast<byte>(0xC0u | (value >> 6)));
-                m_text.push_back(static_cast<byte>(0x80u | (value & 0x3Fu)));
-            }
-            else if(value < 0x10000)
-            {
-                m_text.push_back(static_cast<byte>(0xE0u | (value >> 12)));
-                m_text.push_back(static_cast<byte>(0x80u | ((value >> 6) & 0x3Fu)));
-                m_text.push_back(static_cast<byte>(0x80u | (value & 0x3Fu)));
-            }
-            else
-            {
-                m_text.push_back(static_cast<byte>(0xF0u | (value >> 18)));
-                m_text.push_back(static_cast<byte>(0x80u | ((value >> 12) & 0x3Fu)));
-                m_text.push_back(static_cast<byte>(0x80u | ((value >> 6) & 0x3Fu)));
-                m_text.push_back(static_cast<byte>(0x80u | (value & 0x3Fu)));
+                const size_t consumed(sizeof(space) - available);
+                for(size_t index(0); index < consumed; ++index)
+                {
+                    m_text.push_back(static_cast<byte>(space[index]));
+                }
             }
         };
 

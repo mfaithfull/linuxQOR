@@ -19,27 +19,27 @@ namespace qor { namespace data { namespace parser { namespace css {
         hash,
         string,
         bad_string,
-        url,//25
+        url,//24
         bad_url,
         function,
         number,
         percentage,
-        dimension,//30
+        dimension,//29
         whitespace,
         CDO,
         CDC,
         colon,
-        semicolon,//35
+        semicolon,//34
         comma,
         bracket_open,
         bracket_close,
         paren_open,
-        paren_close,//40
+        paren_close,//39
         brace_open,
         brace_close,
         delim,
         stylesheet,
-        qualified_rule,//45
+        qualified_rule,//44
         at_rule,
         declaration_list,
         declaration,

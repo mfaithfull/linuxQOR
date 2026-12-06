@@ -9,13 +9,12 @@
 #include "src/configuration/configuration.h"
 #include "qualifiedrule.h"
 #include "../../helpers.h"
-#include "../../nodes/atrule.h"
-#include "../../nodes/comment.h"
 #include "../../nodes/declaration.h"
 #include "../../nodes/qualifiedrule.h"
 #include "../recovery.h"
 #include "../_3/declaration.h"
 #include "atrule.h"
+#include "rulehelpers.h"
 #include "src/components/data/parser/states/anyoneof.h"
 #include "src/components/data/parser/states/deferred.h"
 #include "src/components/data/parser/states/optional.h"
@@ -23,13 +22,13 @@
 
 namespace qor { namespace data { namespace parser { namespace css {
 
-    preludeRun::preludeRun(Parser* parser) : ParserState(parser)
+    preludeRun::preludeRun(Parser* parser) : preludeRunBase(parser)
     {
         Enter = [this]()
         {
             Prepare();
             m_tokens.clear();
-            m_selectorText.clear();
+            m_text.clear();
             m_nesting = 0;
             CssTokenContext* context = static_cast<CssTokenContext*>(GetContext());
 
@@ -131,60 +130,6 @@ namespace qor { namespace data { namespace parser { namespace css {
         };
     }
 
-    void preludeRun::Reset()
-    {
-        ParserState::Reset();
-        m_tokens.clear();
-        m_selectorText.clear();
-        m_nesting = 0;
-    }
-
-    void preludeRun::Emit()
-    {
-    }
-
-    const std::u32string& preludeRun::SelectorText() const
-    {
-        return m_selectorText;
-    }
-
-    bool preludeRun::IsWhitespaceCodePoint(char32_t codePoint)
-    {
-        return codePoint == U' ' || codePoint == U'\t' || codePoint == U'\n' || codePoint == U'\r' || codePoint == U'\f';
-    }
-
-    void preludeRun::TrimText(std::u32string& text)
-    {
-        size_t start = 0;
-        while(start < text.size() && IsWhitespaceCodePoint(text[start]))
-        {
-            ++start;
-        }
-
-        size_t end = text.size();
-        while(end > start && IsWhitespaceCodePoint(text[end - 1]))
-        {
-            --end;
-        }
-
-        if(start != 0 || end != text.size())
-        {
-            text = text.substr(start, end - start);
-        }
-    }
-
-    void preludeRun::FinalizePrelude(CssTokenContext* context)
-    {
-        std::u32string text;
-        for(size_t index = 0; index < m_tokens.size(); ++index)
-        {
-            text += context->Text(m_tokens[index]);
-        }
-
-        TrimText(text);
-        m_selectorText = std::move(text);
-    }
-
     qualifiedrule::qualifiedrule(Parser* parser)
         : qualifiedrule(parser,
             new_ref<preludeRun>(parser),
@@ -264,59 +209,20 @@ namespace qor { namespace data { namespace parser { namespace css {
             return;
         }
 
-        auto node = m_parser->PopNode();
         std::vector<ref_of<DeclarationNode>::type> declarations;
         std::vector<ref_of<Node>::type> ruleNodes;
-
-        while(node.IsNotNull() && node != m_node)
-        {
-            uint64_t token = node->GetToken();
-            if(token == static_cast<uint64_t>(cssToken::declaration))
-            {
-                declarations.push_back(node.AsRef<DeclarationNode>());
-            }
-            else if(token == static_cast<uint64_t>(cssToken::qualified_rule)
-                || token == static_cast<uint64_t>(cssToken::at_rule)
-                || token == static_cast<uint64_t>(cssToken::comment))
-            {
-                ruleNodes.push_back(node);
-            }
-            node = m_parser->PopNode();
-        }
+        auto node = CollectRuleChildren(m_parser, m_node, declarations, ruleNodes);
 
         if(node.IsNotNull())
         {
             auto qualifiedNode = node.AsRef<QualifiedRuleNode>();
             auto qualifiedRule = qualifiedNode->GetObject();
-            CssTokenContext* context = static_cast<CssTokenContext*>(m_parser->GetContext());
 
             qualifiedRule->m_selector = m_prelude->SelectorText();
             qualifiedRule->m_trailingComment = m_trailingComment->CommentText();
 
-            for(auto it = declarations.rbegin(); it != declarations.rend(); ++it)
-            {
-                qualifiedRule->m_declarations.push_back(std::move(*(*it)->GetObject()));
-            }
-
-            for(auto it = ruleNodes.rbegin(); it != ruleNodes.rend(); ++it)
-            {
-                uint64_t token = (*it)->GetToken();
-                if(token == static_cast<uint64_t>(cssToken::qualified_rule))
-                {
-                    auto ruleNode = (*it).AsRef<QualifiedRuleNode>();
-                    qualifiedRule->m_rules.push_back(std::make_unique<model::css::QualifiedRule>(std::move(*ruleNode->GetObject())));
-                }
-                else if(token == static_cast<uint64_t>(cssToken::at_rule))
-                {
-                    auto ruleNode = (*it).AsRef<AtRuleNode>();
-                    qualifiedRule->m_rules.push_back(ruleNode->TakeRule());
-                }
-                else if(token == static_cast<uint64_t>(cssToken::comment))
-                {
-                    auto ruleNode = (*it).AsRef<CommentNode>();
-                    qualifiedRule->m_rules.push_back(std::make_unique<model::css::Comment>(std::move(*ruleNode->GetObject())));
-                }
-            }
+            AttachDeclarations(qualifiedRule->m_declarations, declarations);
+            AttachNestedRules(qualifiedRule->m_rules, ruleNodes);
 
             m_parser->PushNode(node);
         }
@@ -324,15 +230,7 @@ namespace qor { namespace data { namespace parser { namespace css {
 
     void qualifiedrule::Fail()
     {
-        #ifndef NDEBUG
-        std::string tokenName = GetTokenName(GetToken());
-        log::debug("...Didn't find a {0}.", tokenName);
-        #endif
-        if(m_parser->HasNodes() && m_parser->TopNode() == m_node)
-        {
-            m_parser->PopNode();
-        }
-        m_node = ref_of<Node>::type();
+        RuleFail(*this, m_node);
     }
 
 }}}}//qor::data::parser::css

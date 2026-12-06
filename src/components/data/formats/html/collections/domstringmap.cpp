@@ -7,16 +7,14 @@
 #include "src/qor/flyers/error/error.h"
 
 #include "src/components/data/formats/html/collections/domstringmap.h"
+#include "src/components/data/formats/html/model/ascii.h"
 #include "src/components/data/formats/html/model/element.h"
 
 namespace qor { namespace data { namespace html {
 
     namespace {
 
-        bool isAsciiSpace(char32_t c)
-        {
-            return c == U' ' || c == U'\t' || c == U'\n' || c == U'\r' || c == U'\f';
-        }
+        using detail::isAsciiSpace;
 
         std::u32string attributeName(const std::u32string& name)
         {

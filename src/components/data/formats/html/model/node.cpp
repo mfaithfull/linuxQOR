@@ -275,6 +275,7 @@ namespace qor { namespace data { namespace html {
         {
             throw Serious("html DOM: insertBefore cannot insert this node type");
         }
+        if(child == reference) return child;
 
         auto* storage = childStorage();
         if(storage == nullptr) throw Serious("html DOM: insertBefore target cannot have children");
@@ -301,10 +302,6 @@ namespace qor { namespace data { namespace html {
             {
                 const auto childIndex = indexOfChild(child);
                 if(!childIndex.has_value()) throw Serious("html DOM: insertBefore child index is invalid");
-                if(reference != nullptr && *childIndex == insertPos)
-                {
-                    throw Serious("html DOM: insertBefore cannot insert a child before itself");
-                }
                 if(reference != nullptr && *childIndex < insertPos) --insertPos;
                 removeChild(child);
             }
@@ -363,7 +360,6 @@ namespace qor { namespace data { namespace html {
             throw Serious("html DOM: replaceChild requires a child of this node");
         }
         if(newChild == nullptr) throw Serious("html DOM: replaceChild requires a new child");
-        if(newChild == oldChild) return oldChild;
 
         insertBefore(newChild, oldChild);
         removeChild(oldChild);

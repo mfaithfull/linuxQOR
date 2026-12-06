@@ -384,6 +384,8 @@ namespace qor { namespace data { namespace parser { namespace css {
             }
             else if(IsDelim(U'~') || IsDelim(U'|') || IsDelim(U'^') || IsDelim(U'$') || IsDelim(U'*'))
             {
+                //Invariant: the token at m_pos is a single-char delim, so
+                //m_textOffset indexes exactly one arena code point.
                 char32_t op = m_arena[m_tokens[m_pos].m_textOffset];
                 ++m_pos;
                 if(AtEnd() || !IsDelim(U'='))
@@ -405,8 +407,12 @@ namespace qor { namespace data { namespace parser { namespace css {
         if(attribute.m_match != AttributeMatch::Exists)
         {
             SkipWhitespace();
+            //Spec allows ident, string or numeric values (e.g. [colspan=2]).
             if(AtEnd() || (Kind() != static_cast<uint32_t>(cssToken::ident)
-                && Kind() != static_cast<uint32_t>(cssToken::string)))
+                && Kind() != static_cast<uint32_t>(cssToken::string)
+                && Kind() != static_cast<uint32_t>(cssToken::number)
+                && Kind() != static_cast<uint32_t>(cssToken::dimension)
+                && Kind() != static_cast<uint32_t>(cssToken::percentage)))
             {
                 Fail("expected an attribute value");
             }

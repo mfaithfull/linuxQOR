@@ -24,9 +24,25 @@ namespace qor { namespace data { namespace html {
                     if(range.intersectsNode(child))
                     {
                         const std::u32string data = static_cast<Text*>(child)->data();
-                        if(child == range.startContainer()) out += data.substr(range.startOffset());
-                        else if(child == range.endContainer()) out += data.substr(0, range.endOffset());
-                        else out += data;
+                        if(child == range.startContainer())
+                        {
+                            if(child == range.endContainer())
+                            {
+                                out += data.substr(range.startOffset(), range.endOffset() - range.startOffset());
+                            }
+                            else
+                            {
+                                out += data.substr(range.startOffset());
+                            }
+                        }
+                        else if(child == range.endContainer())
+                        {
+                            out += data.substr(0, range.endOffset());
+                        }
+                        else
+                        {
+                            out += data;
+                        }
                     }
                 }
                 else

@@ -8,32 +8,16 @@
 
 #include "src/components/data/formats/css/cssparse.h"
 #include "src/components/data/formats/html/css/cssstyledeclaration.h"
+#include "src/components/data/formats/html/model/ascii.h"
 #include "src/components/data/formats/html/model/element.h"
 
 namespace qor { namespace data { namespace html {
 
     namespace {
 
-        char32_t asciiLower(char32_t c)
-        {
-            if(c >= U'A' && c <= U'Z') return c + (U'a' - U'A');
-            return c;
-        }
-
-        bool asciiEquals(const std::u32string& left, const std::u32string& right)
-        {
-            if(left.size() != right.size()) return false;
-            for(std::size_t i = 0; i < left.size(); ++i)
-            {
-                if(asciiLower(left[i]) != asciiLower(right[i])) return false;
-            }
-            return true;
-        }
-
-        bool isAsciiSpace(char32_t c)
-        {
-            return c == U' ' || c == U'\t' || c == U'\n' || c == U'\r' || c == U'\f';
-        }
+        using detail::asciiEquals;
+        using detail::asciiLower;
+        using detail::isAsciiSpace;
 
         std::u32string dashedName(const std::u32string& name)
         {

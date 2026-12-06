@@ -4,6 +4,7 @@
 
 #include "src/configuration/configuration.h"
 
+#include <utility>
 #include <vector>
 
 #include "src/qor/flyers/error/error.h"
@@ -19,7 +20,8 @@ namespace qor { namespace data { namespace html {
         : d_owner(nullptr),
           d_anchor(nullptr),
           d_kind(NodeListKind::Children),
-          d_query()
+          d_selectors(),
+          d_collected(false)
     {
     }
 
@@ -27,7 +29,8 @@ namespace qor { namespace data { namespace html {
         : d_owner(owner),
           d_anchor(anchor),
           d_kind(NodeListKind::Children),
-          d_query()
+          d_selectors(),
+          d_collected(false)
     {
     }
 
@@ -35,8 +38,17 @@ namespace qor { namespace data { namespace html {
         : d_owner(owner),
           d_anchor(anchor),
           d_kind(kind),
-          d_query(query)
+          d_selectors(std::make_shared<model::css::SelectorList>(css::parseSelector(query))),
+          d_collected(false)
     {
+    }
+
+    void NodeList::collect() const
+    {
+        if(d_collected) return;
+        d_collected = true;
+        if(d_owner == nullptr || d_anchor == nullptr || d_kind != NodeListKind::Selector) return;
+        detail::collectMatches(*d_anchor, *d_selectors, d_matches);
     }
 
     std::size_t NodeList::length() const
@@ -44,10 +56,8 @@ namespace qor { namespace data { namespace html {
         if(d_owner == nullptr || d_anchor == nullptr) return 0;
         if(d_kind == NodeListKind::Selector)
         {
-            const auto selectors = css::parseSelector(d_query);
-            std::vector<Node*> found;
-            detail::collectMatches(*d_anchor, selectors, found);
-            return found.size();
+            collect();
+            return d_matches.size();
         }
         return d_anchor->childStorageSize();
     }
@@ -57,11 +67,9 @@ namespace qor { namespace data { namespace html {
         if(d_owner == nullptr || d_anchor == nullptr) return nullptr;
         if(d_kind == NodeListKind::Selector)
         {
-            const auto selectors = css::parseSelector(d_query);
-            std::vector<Node*> found;
-            detail::collectMatches(*d_anchor, selectors, found);
-            if(index >= found.size()) return nullptr;
-            return found[index];
+            collect();
+            if(index >= d_matches.size()) return nullptr;
+            return d_matches[index];
         }
         const auto* storage = d_anchor->childStorage();
         if(storage == nullptr || index >= storage->size()) return nullptr;

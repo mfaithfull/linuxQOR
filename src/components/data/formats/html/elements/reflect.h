@@ -12,6 +12,7 @@
 #include <sstream>
 #include <string>
 
+#include "src/components/data/formats/html/model/ascii.h"
 #include "src/components/data/formats/html/model/document.h"
 #include "src/components/data/formats/html/model/element.h"
 #include "src/components/data/formats/html/model/node.h"
@@ -25,16 +26,6 @@ namespace qor { namespace data { namespace html {
         {
             std::u32string result;
             for(const char* p = text; *p != '\0'; ++p) result.push_back(static_cast<char32_t>(static_cast<unsigned char>(*p)));
-            return result;
-        }
-
-        inline std::u32string lowerAscii(const std::u32string& text)
-        {
-            std::u32string result = text;
-            for(char32_t& c : result)
-            {
-                if(c >= U'A' && c <= U'Z') c += 32;
-            }
             return result;
         }
 

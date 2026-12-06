@@ -9,6 +9,7 @@
 #include "src/qor/flyers/error/error.h"
 
 #include "src/components/data/formats/html/collections/htmlcollection.h"
+#include "src/components/data/formats/html/model/ascii.h"
 #include "src/components/data/formats/html/model/document.h"
 #include "src/components/data/formats/html/model/element.h"
 
@@ -16,40 +17,7 @@ namespace qor { namespace data { namespace html {
 
     namespace {
 
-        char32_t asciiLower(char32_t c)
-        {
-            if(c >= U'A' && c <= U'Z') return c + (U'a' - U'A');
-            return c;
-        }
-
-        bool asciiEquals(const std::u32string& left, const std::u32string& right)
-        {
-            if(left.size() != right.size()) return false;
-            for(std::size_t i = 0; i < left.size(); ++i)
-            {
-                if(asciiLower(left[i]) != asciiLower(right[i])) return false;
-            }
-            return true;
-        }
-
-        bool isAsciiSpace(char32_t c)
-        {
-            return c == U' ' || c == U'\t' || c == U'\n' || c == U'\r' || c == U'\f';
-        }
-
-        std::vector<std::u32string> splitTokens(const std::u32string& text)
-        {
-            std::vector<std::u32string> tokens;
-            std::size_t pos = 0;
-            while(pos < text.size())
-            {
-                while(pos < text.size() && isAsciiSpace(text[pos])) ++pos;
-                const std::size_t start = pos;
-                while(pos < text.size() && !isAsciiSpace(text[pos])) ++pos;
-                if(pos > start) tokens.push_back(text.substr(start, pos - start));
-            }
-            return tokens;
-        }
+        using detail::asciiEquals;
 
     }
 
@@ -82,7 +50,7 @@ namespace qor { namespace data { namespace html {
         {
             const auto value = element->getAttribute(U"class");
             if(!value.has_value()) return false;
-            for(const std::u32string& token : splitTokens(*value))
+            for(const std::u32string& token : detail::splitAsciiTokens(*value))
             {
                 if(token == d_name) return true;
             }

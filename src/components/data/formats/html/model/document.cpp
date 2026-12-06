@@ -275,7 +275,8 @@ namespace qor { namespace data { namespace html {
 
     NodeList Document::querySelectorAll(const std::u32string& selector) const
     {
-        css::parseSelector(selector);
+        //the NodeList constructor parses the selector once (and throws on
+        //syntax errors), so no separate validation pass is needed.
         return NodeList(const_cast<Document*>(this), const_cast<Document*>(this), NodeListKind::Selector, selector);
     }
 

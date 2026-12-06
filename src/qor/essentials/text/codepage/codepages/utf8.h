@@ -1,8 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/codepage/codepages/utf8.md
 
 #ifndef QOR_PP_H_TEXT_CODEPAGE_UTF8
 #define QOR_PP_H_TEXT_CODEPAGE_UTF8
+
+#include <string>
 
 #include "../codepage.h"
 
@@ -19,6 +22,10 @@ namespace qor{
 		qor_pp_module_interface(QOR_TEXT) virtual bool Encode(const CodePoint & codePoint, char8_t*& space, size_t& available) const override;
 		qor_pp_module_interface(QOR_TEXT) virtual CodePoint Decode(const char8_t*& chars, size_t& available) const override;
     };
+
+	qor_pp_module_interface(QOR_TEXT) std::string ToUtf8(const std::u32string& text);
+
+	qor_pp_module_interface(QOR_TEXT) std::u32string FromUtf8(const std::string& bytes);
 
 	template<>
 	struct charset_of<Mib::UTF8>

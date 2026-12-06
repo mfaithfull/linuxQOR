@@ -5,6 +5,7 @@
 #ifndef QOR_PP_H_DATA_CSS_PARSER_HELPERS
 #define QOR_PP_H_DATA_CSS_PARSER_HELPERS
 
+#include <cstddef>
 #include <string>
 
 #include "src/qor/flyers/error/error.h"
@@ -14,6 +15,35 @@
 #include "tokens.h"
 
 namespace qor { namespace data { namespace parser { namespace css {
+
+    //CSS whitespace per the spec grammar (B4): space, tab, newline, carriage
+    //return and form feed.
+    inline bool IsCssWhitespace(char32_t codePoint)
+    {
+        return codePoint == U' ' || codePoint == U'\t' || codePoint == U'\n' || codePoint == U'\r' || codePoint == U'\f';
+    }
+
+    //Trims leading and trailing CSS whitespace in place; only re-allocates when
+    //something was actually removed.
+    inline void TrimText(std::u32string& text)
+    {
+        size_t start = 0;
+        while(start < text.size() && IsCssWhitespace(text[start]))
+        {
+            ++start;
+        }
+
+        size_t end = text.size();
+        while(end > start && IsCssWhitespace(text[end - 1]))
+        {
+            --end;
+        }
+
+        if(start != 0 || end != text.size())
+        {
+            text = text.substr(start, end - start);
+        }
+    }
 
     inline std::string GetTokenName(uint64_t token)
     {

@@ -19,15 +19,6 @@ namespace qor { namespace data { namespace html {
         virtual ~EventListener() = default;
 
         virtual void handleEvent(Event& event) = 0;
-
-        bool capture() const { return d_capture; }
-
-        void onSlot(Event& event);
-
-    protected:
-        friend class EventTarget;
-
-        bool d_capture = false;
     };
 
 }}} //qor::data::html

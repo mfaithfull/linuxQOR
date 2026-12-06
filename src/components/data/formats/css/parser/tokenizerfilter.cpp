@@ -17,7 +17,13 @@ namespace qor { namespace data { namespace parser { namespace css {
         {
             return codePoint - U'a' + 10;
         }
-        return codePoint - U'A' + 10;
+        if(codePoint >= U'A' && codePoint <= U'F')
+        {
+            return codePoint - U'A' + 10;
+        }
+        //Contract: callers guard with IsHexDigit; out-of-range input yields 0
+        //rather than an unchecked wrap.
+        return 0;
     }
 
     CssTokenizerFilter::CssTokenizerFilter() : pipeline::InlineProcessor<cssTokenValue, uint32_t>(256, 256),
@@ -181,7 +187,8 @@ namespace qor { namespace data { namespace parser { namespace css {
     bool CssTokenizerFilter::IsIdentStart(uint32_t codePoint)
     {
         return (codePoint >= U'a' && codePoint <= U'z') || (codePoint >= U'A' && codePoint <= U'Z')
-            || codePoint == U'_' || codePoint >= 0x0080;
+            || codePoint == U'_' || (codePoint >= 0x00A0 && codePoint <= 0xD7FF)
+            || codePoint >= 0xE000;
     }
 
     bool CssTokenizerFilter::IsIdentCodePoint(uint32_t codePoint)

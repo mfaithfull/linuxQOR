@@ -14,33 +14,23 @@
 #include "../../tokenvalue.h"
 #include "../../tokens.h"
 #include "../tokenmatch.h"
+#include "preluderun.h"
 
 namespace qor { namespace data { namespace parser { namespace css {
 
     //Consumes at-rule prelude tokens up to a top-level brace_open or semicolon,
     //leaving the terminator unconsumed. A top-level brace_close or EOF fails.
-    class atPreludeRun final : public ParserState
+    class atPreludeRun final : public preludeRunBase
     {
     public:
 
         atPreludeRun(Parser* parser);
         virtual ~atPreludeRun() noexcept = default;
 
-        virtual void Reset() override;
-        virtual void Emit() override;
-
-        const std::u32string& PreludeText() const;
-
-    private:
-
-        static bool IsWhitespaceCodePoint(char32_t codePoint);
-        static void TrimText(std::u32string& text);
-
-        void FinalizePrelude(CssTokenContext* context);
-
-        std::vector<cssTokenValue> m_tokens;
-        std::u32string m_preludeText;
-        size_t m_nesting{0};
+        const std::u32string& PreludeText() const
+        {
+            return m_text;
+        }
     };
 
     //at-rule = at-keyword prelude [ '{' block '}' | ';' ]

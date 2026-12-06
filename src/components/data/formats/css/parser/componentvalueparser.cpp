@@ -4,6 +4,7 @@
 
 #include "src/configuration/configuration.h"
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -96,7 +97,12 @@ namespace qor { namespace data { namespace parser { namespace css {
             int exponent = 0;
             while(pos < text.size() && text[pos] >= U'0' && text[pos] <= U'9')
             {
-                exponent = exponent * 10 + static_cast<int>(text[pos] - U'0');
+                //Saturate after a few digits: beyond ~1e9 the accumulated int
+                //would overflow (UB) and the double result is clamped anyway.
+                if(exponent < 100000)
+                {
+                    exponent = exponent * 10 + static_cast<int>(text[pos] - U'0');
+                }
                 ++pos;
             }
             if(pos == exponentDigits)
@@ -106,12 +112,7 @@ namespace qor { namespace data { namespace parser { namespace css {
             }
             else
             {
-                double power = 1.0;
-                for(int index = 0; index < exponent; ++index)
-                {
-                    power *= 10.0;
-                }
-                value = exponentSign > 0 ? value * power : value / power;
+                value = exponentSign > 0 ? value * std::pow(10.0, exponent) : value / std::pow(10.0, exponent);
             }
         }
 

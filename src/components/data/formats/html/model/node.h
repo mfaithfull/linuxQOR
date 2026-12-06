@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "src/components/data/formats/html/events/eventtarget.h"
+#include "src/components/data/formats/html/model/ascii.h"
 #include "src/components/data/formats/sgml/model/document.h"
 
 namespace qor { namespace data { namespace html {
@@ -38,19 +39,14 @@ namespace qor { namespace data { namespace html {
 
     namespace detail {
 
-        inline bool isProcessingInstructionSpace(char32_t c)
-        {
-            return c == U' ' || c == U'\t' || c == U'\n' || c == U'\r' || c == U'\f';
-        }
-
         inline std::pair<std::u32string, std::u32string> splitProcessingInstruction(const std::u32string& text)
         {
             std::size_t pos = 0;
-            while(pos < text.size() && isProcessingInstructionSpace(text[pos])) ++pos;
+            while(pos < text.size() && isAsciiSpace(text[pos])) ++pos;
             const std::size_t targetStart = pos;
-            while(pos < text.size() && !isProcessingInstructionSpace(text[pos])) ++pos;
+            while(pos < text.size() && !isAsciiSpace(text[pos])) ++pos;
             const std::u32string target = text.substr(targetStart, pos - targetStart);
-            while(pos < text.size() && isProcessingInstructionSpace(text[pos])) ++pos;
+            while(pos < text.size() && isAsciiSpace(text[pos])) ++pos;
             return { target, text.substr(pos) };
         }
 

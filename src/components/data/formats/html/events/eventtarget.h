@@ -34,11 +34,25 @@ namespace qor { namespace data { namespace html {
         EventSignal* findSignal(const std::u32string& type) const;
 
     private:
+        class RegistrationSlot : public qor::SlotBase
+        {
+        public:
+            RegistrationSlot(EventListener* listener, bool capture)
+                : d_listener(listener), d_capture(capture) {}
+
+            void onSlot(Event& event);
+
+        private:
+            EventListener* d_listener;
+            bool d_capture;
+        };
+
         struct Registration
         {
             EventListener* listener;
             std::u32string type;
             bool capture;
+            std::unique_ptr<RegistrationSlot> slot;
         };
 
         std::unordered_map<std::u32string, std::unique_ptr<EventSignal>> d_signals;

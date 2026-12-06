@@ -39,13 +39,11 @@ namespace qor { namespace data{ namespace model{ namespace css {
         std::u32string m_trailingComment;
         AtRuleKind m_kind = AtRuleKind::Generic;
 
-        //D145 mutation API over the nested rule vector (D120/D141). Out-of-range
-        //index and a null rule throw qor::Serious (caller error).
+        //D145 mutation API over the nested rule vector (D120/D141), shared
+        //through the rulemodel detail helpers.
         void insertRule(std::unique_ptr<Rule> rule, std::size_t index)
         {
-            if(rule == nullptr) throw qor::Serious("css mutation: null rule");
-            if(index > m_rules.size()) throw qor::Serious("css mutation: rule index out of range");
-            m_rules.insert(m_rules.begin() + index, std::move(rule));
+            detail::insertRule(m_rules, std::move(rule), index);
         }
 
         void appendRule(std::unique_ptr<Rule> rule)
@@ -55,8 +53,7 @@ namespace qor { namespace data{ namespace model{ namespace css {
 
         void deleteRule(std::size_t index)
         {
-            if(index >= m_rules.size()) throw qor::Serious("css mutation: rule index out of range");
-            m_rules.erase(m_rules.begin() + index);
+            detail::deleteRule(m_rules, index);
         }
 
         void clearRules()
@@ -73,11 +70,7 @@ namespace qor { namespace data{ namespace model{ namespace css {
             if(m_name != o.m_name || m_prelude != o.m_prelude) return false;
             if(m_declarations != o.m_declarations) return false;
             if(m_trailingComment != o.m_trailingComment) return false;
-            if(m_rules.size() != o.m_rules.size()) return false;
-            for(std::size_t index = 0; index < m_rules.size(); ++index)
-            {
-                if(!(*m_rules[index] == *o.m_rules[index])) return false;
-            }
+            if(!detail::rulesEqual(m_rules, o.m_rules)) return false;
             return true;
         }
     };

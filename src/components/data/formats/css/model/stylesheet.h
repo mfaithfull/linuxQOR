@@ -30,21 +30,14 @@ namespace qor { namespace data{ namespace model{ namespace css {
 
         bool operator==(const Stylesheet& other) const
         {
-            if(m_rules.size() != other.m_rules.size()) return false;
-            for(std::size_t index = 0; index < m_rules.size(); ++index)
-            {
-                if(!(*m_rules[index] == *other.m_rules[index])) return false;
-            }
-            return true;
+            return detail::rulesEqual(m_rules, other.m_rules);
         }
 
-        //D145 mutation API over the rule vector (D120 ownership). Out-of-range
-        //index and a null rule throw qor::Serious (caller error).
+        //D145 mutation API over the rule vector (D120 ownership), shared
+        //through the rulemodel detail helpers.
         void insertRule(std::unique_ptr<Rule> rule, std::size_t index)
         {
-            if(rule == nullptr) throw qor::Serious("css mutation: null rule");
-            if(index > m_rules.size()) throw qor::Serious("css mutation: rule index out of range");
-            m_rules.insert(m_rules.begin() + index, std::move(rule));
+            detail::insertRule(m_rules, std::move(rule), index);
         }
 
         void appendRule(std::unique_ptr<Rule> rule)
@@ -54,8 +47,7 @@ namespace qor { namespace data{ namespace model{ namespace css {
 
         void deleteRule(std::size_t index)
         {
-            if(index >= m_rules.size()) throw qor::Serious("css mutation: rule index out of range");
-            m_rules.erase(m_rules.begin() + index);
+            detail::deleteRule(m_rules, index);
         }
 
         void clearRules()

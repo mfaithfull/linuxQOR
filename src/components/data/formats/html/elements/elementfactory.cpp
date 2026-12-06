@@ -27,6 +27,7 @@
 #include "src/components/data/formats/html/elements/table.h"
 #include "src/components/data/formats/html/elements/tableParts.h"
 #include "src/components/data/formats/html/elements/textarea.h"
+#include "src/components/data/formats/html/model/ascii.h"
 
 namespace qor { namespace data { namespace html {
 
@@ -38,7 +39,7 @@ namespace qor { namespace data { namespace html {
             result.reserve(gi.size());
             for(char32_t c : gi)
             {
-                if(c >= U'A' && c <= U'Z') c += 32;
+                c = detail::asciiLower(c);
                 result.push_back(c <= static_cast<char32_t>(127) ? static_cast<char>(c) : '?');
             }
             return result;

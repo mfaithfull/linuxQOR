@@ -31,4 +31,5 @@ qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 
 target_link_libraries(${target} qor_module qor_host qor_current qor_sync qor_injection 
 qor_workflow qor_pipeline qor_parser qor_issue qor_error qor_log qor_generator 
-qor_unicodetextfilter qor_stringsource qor_parsersink qor_generatorsource qor_stringsink)
+qor_unicodetextfilter qor_stringsource qor_parsersink qor_generatorsource qor_stringsink
+qor_text)

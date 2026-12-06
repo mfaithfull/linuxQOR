@@ -320,6 +320,8 @@ namespace qor { namespace data { namespace parser { namespace css {
         }
 
         size_t beforeIdent = identIndex;
+        //Spec grammar: <whitespace>* '!' <whitespace>* "important" — the skip
+        //loops above/below cover both whitespace runs.
         while(beforeIdent > 0 && (m_tokens[beforeIdent - 1].m_kind == static_cast<uint32_t>(cssToken::whitespace)
             || m_tokens[beforeIdent - 1].m_kind == static_cast<uint32_t>(cssToken::comment)))
         {

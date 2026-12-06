@@ -18,6 +18,8 @@
 #include "src/components/data/pipeline/sources/generatorsource/generatorsource.h"
 #include "src/components/data/pipeline/sinks/stringsink/stringsink.h"
 #include "src/components/data/pipeline/filters/unicodetextfilter/textfilter.h"
+#include "src/qor/flyers/error/error.h"
+#include "src/qor/essentials/text/codepage/codepages/utf8.h"
 #include "src/components/data/formats/css/parser/tokenizerfilter.h"
 #include "src/components/data/formats/css/parser/tokens.h"
 #include "src/components/data/formats/css/parser/tokensink.h"
@@ -36,113 +38,6 @@
 #include "cssparse.h"
 
 namespace qor { namespace data { namespace css {
-
-namespace {
-
-    //UTF-8 encode (1-4 byte sequences) so the UnicodeTextFilter lead-byte
-    //handlers see the same octets a file source would deliver (D128 chain).
-    std::string ToUtf8(const std::u32string& text)
-    {
-        std::string utf8;
-        for(char32_t ch : text)
-        {
-            uint32_t codePoint = static_cast<uint32_t>(ch);
-            if(codePoint < 0x80)
-            {
-                utf8.push_back(static_cast<char>(codePoint));
-            }
-            else if(codePoint < 0x800)
-            {
-                utf8.push_back(static_cast<char>(0xC0 | (codePoint >> 6)));
-                utf8.push_back(static_cast<char>(0x80 | (codePoint & 0x3F)));
-            }
-            else if(codePoint < 0x10000)
-            {
-                utf8.push_back(static_cast<char>(0xE0 | (codePoint >> 12)));
-                utf8.push_back(static_cast<char>(0x80 | ((codePoint >> 6) & 0x3F)));
-                utf8.push_back(static_cast<char>(0x80 | (codePoint & 0x3F)));
-            }
-            else
-            {
-                utf8.push_back(static_cast<char>(0xF0 | (codePoint >> 18)));
-                utf8.push_back(static_cast<char>(0x80 | ((codePoint >> 12) & 0x3F)));
-                utf8.push_back(static_cast<char>(0x80 | ((codePoint >> 6) & 0x3F)));
-                utf8.push_back(static_cast<char>(0x80 | (codePoint & 0x3F)));
-            }
-        }
-        return utf8;
-    }
-
-    std::u32string FromUtf8(const std::string& bytes)
-    {
-        std::u32string result;
-        result.reserve(bytes.size());
-
-        for(size_t index(0); index < bytes.size(); )
-        {
-            const unsigned char lead(static_cast<unsigned char>(bytes[index]));
-
-            if(lead < 0x80u)
-            {
-                result.push_back(static_cast<char32_t>(lead));
-                ++index;
-            }
-            else if((lead & 0xE0u) == 0xC0u && (index + 1) < bytes.size())
-            {
-                const unsigned char next(static_cast<unsigned char>(bytes[index + 1]));
-                if((next & 0xC0u) == 0x80u)
-                {
-                    result.push_back(static_cast<char32_t>(((lead & 0x1Fu) << 6) | (next & 0x3Fu)));
-                    index += 2;
-                }
-                else
-                {
-                    result.push_back(static_cast<char32_t>(0xFFFDu));
-                    ++index;
-                }
-            }
-            else if((lead & 0xF0u) == 0xE0u && (index + 2) < bytes.size())
-            {
-                const unsigned char next1(static_cast<unsigned char>(bytes[index + 1]));
-                const unsigned char next2(static_cast<unsigned char>(bytes[index + 2]));
-                if((next1 & 0xC0u) == 0x80u && (next2 & 0xC0u) == 0x80u)
-                {
-                    result.push_back(static_cast<char32_t>(((lead & 0x0Fu) << 12) | ((next1 & 0x3Fu) << 6) | (next2 & 0x3Fu)));
-                    index += 3;
-                }
-                else
-                {
-                    result.push_back(static_cast<char32_t>(0xFFFDu));
-                    ++index;
-                }
-            }
-            else if((lead & 0xF8u) == 0xF0u && (index + 3) < bytes.size())
-            {
-                const unsigned char next1(static_cast<unsigned char>(bytes[index + 1]));
-                const unsigned char next2(static_cast<unsigned char>(bytes[index + 2]));
-                const unsigned char next3(static_cast<unsigned char>(bytes[index + 3]));
-                if((next1 & 0xC0u) == 0x80u && (next2 & 0xC0u) == 0x80u && (next3 & 0xC0u) == 0x80u)
-                {
-                    result.push_back(static_cast<char32_t>(((lead & 0x07u) << 18) | ((next1 & 0x3Fu) << 12) | ((next2 & 0x3Fu) << 6) | (next3 & 0x3Fu)));
-                    index += 4;
-                }
-                else
-                {
-                    result.push_back(static_cast<char32_t>(0xFFFDu));
-                    ++index;
-                }
-            }
-            else
-            {
-                result.push_back(static_cast<char32_t>(0xFFFDu));
-                ++index;
-            }
-        }
-
-        return result;
-    }
-
-}//anonymous namespace
 
 std::vector<model::css::Declaration> parseDeclarationList(const std::u32string& css)
 {
@@ -375,7 +270,16 @@ model::css::Stylesheet parseStylesheet(const std::u32string& css)
     tokenFilter.SetEOS(true);
     sink.Parser().FinalParse();
 
-    auto sheet = sink.Parser().PopNode().AsRef<qor::data::parser::css::StylesheetNode>()->GetObject();
+    auto root = sink.Parser().PopNode();
+    if(root.IsNull())
+    {
+        throw qor::Serious("css stylesheet: parser left no root node");
+    }
+    auto sheet = root.AsRef<qor::data::parser::css::StylesheetNode>()->GetObject();
+    if(sheet.IsNull())
+    {
+        throw qor::Serious("css stylesheet: root node carries no object");
+    }
     return std::move(*sheet);
 }
 

@@ -6,6 +6,7 @@
 #include <cmath>
 #include "textfilter.h"
 #include "src/qor/essentials/text/iterators/utf8iterator.h"
+#include "src/qor/essentials/text/codepage/codepages/utf8table.h"
 
 namespace qor{ namespace text { namespace components {
 

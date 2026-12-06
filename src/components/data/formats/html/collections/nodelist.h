@@ -8,8 +8,11 @@
 #include "src/configuration/configuration.h"
 
 #include <cstddef>
+#include <memory>
 #include <string>
+#include <vector>
 
+#include "src/components/data/formats/css/model/selector.h"
 #include "src/components/data/formats/html/model/node.h"
 
 namespace qor { namespace data { namespace html {
@@ -40,10 +43,16 @@ namespace qor { namespace data { namespace html {
 
         NodeList(Document* owner, Node* anchor, NodeListKind kind, const std::u32string& query);
 
+        //parses d_query once and collects the matches once, giving the
+        //static-snapshot semantics the spec requires (A13/B6).
+        void collect() const;
+
         Document* d_owner;
         Node* d_anchor;
         NodeListKind d_kind;
-        std::u32string d_query;
+        std::shared_ptr<const model::css::SelectorList> d_selectors;
+        mutable std::vector<Node*> d_matches;
+        mutable bool d_collected;
     };
 
 }}} //qor::data::html

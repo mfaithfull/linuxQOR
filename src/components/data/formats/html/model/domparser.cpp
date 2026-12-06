@@ -8,6 +8,7 @@
 #include <string>
 
 #include "src/qor/flyers/error/error.h"
+#include "src/qor/essentials/text/codepage/codepages/utf8.h"
 
 #include "src/components/data/formats/html/model/domparser.h"
 
@@ -17,8 +18,7 @@ namespace qor { namespace data { namespace html {
     {
         if(mimeType != U"text/html")
         {
-            std::string utf8MimeType(mimeType.begin(), mimeType.end());
-            throw Serious("html DOM: DOMParser::parseFromString only supports text/html, got " + utf8MimeType);
+            throw Serious("html DOM: DOMParser::parseFromString only supports text/html, got " + qor::ToUtf8(mimeType));
         }
         return Document::parse(source);
     }

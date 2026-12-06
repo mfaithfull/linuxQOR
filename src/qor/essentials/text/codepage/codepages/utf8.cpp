@@ -1,9 +1,11 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/codepage/codepages/utf8.md
 
 #include "src/configuration/configuration.h"
 
 #include "utf8.h"
+#include "utf8table.h"
 
 namespace
 {
@@ -15,58 +17,6 @@ namespace
 	constexpr uint8_t ReplacementCharacterStringLength = 3;
 	constexpr uint32_t MaxBasicLatin = 0x007F;
 	constexpr uint32_t MaxBasicMultilingualPlane = 0xFFFF;
-
-    const uint8_t codepoint_decoded_length[256] = 
-    {   /* Basic Latin */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x00 - 0x07 */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x08 - 0x0F */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x10 - 0x17 */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x18 - 0x1F */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x20 - 0x27 */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x28 - 0x2F */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x30 - 0x37 */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x38 - 0x3F */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x40 - 0x47 */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x48 - 0x4F */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x50 - 0x57 */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x58 - 0x5F */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x60 - 0x67 */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x68 - 0x6F */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x70 - 0x77 */
-        1, 1, 1, 1, 1, 1, 1, 1, /* 0x78 - 0x7F */
-
-        /* Malformed continuation byte */
-        0, 0, 0, 0, 0, 0, 0, 0, /* 0x80 - 0x87 */
-        0, 0, 0, 0, 0, 0, 0, 0, /* 0x88 - 0x8F */
-        0, 0, 0, 0, 0, 0, 0, 0, /* 0x90 - 0x97 */
-        0, 0, 0, 0, 0, 0, 0, 0, /* 0x98 - 0x9F */
-        0, 0, 0, 0, 0, 0, 0, 0, /* 0xA0 - 0xA7 */
-        0, 0, 0, 0, 0, 0, 0, 0, /* 0xA8 - 0xAF */
-        0, 0, 0, 0, 0, 0, 0, 0, /* 0xB0 - 0xB7 */
-        0, 0, 0, 0, 0, 0, 0, 0, /* 0xB8 - 0xBF */
-
-        /* Two bytes */
-        2, 2, 2, 2, 2, 2, 2, 2, /* 0xC0 - 0xC7 */
-        2, 2, 2, 2, 2, 2, 2, 2, /* 0xC8 - 0xCF */
-        2, 2, 2, 2, 2, 2, 2, 2, /* 0xD0 - 0xD7 */
-        2, 2, 2, 2, 2, 2, 2, 2, /* 0xD8 - 0xDF */
-
-        /* Three bytes */
-        3, 3, 3, 3, 3, 3, 3, 3, /* 0xE0 - 0xE7 */
-        3, 3, 3, 3, 3, 3, 3, 3, /* 0xE8 - 0xEF */
-
-        /* Four bytes */
-        4, 4, 4, 4, 4, 4, 4, 4, /* 0xF0 - 0xF7 */
-
-        /* Five bytes */
-        5, 5, 5, 5,             /* 0xF8 - 0xFB */
-
-        /* Six bytes */
-        6, 6,                   /* 0xFC - 0xFD */
-
-        /* Invalid */
-        7, 7                    /* 0xFE - 0xFF */
-    };
 
 	static const unsigned char SequenceMask[7] = 
 	{
@@ -254,16 +204,75 @@ namespace qor
 					}
 				}
 
-				// Check for overlong sequences and surrogate pairs
+			// Check for overlong sequences and surrogate pairs
 
-				if (cp < SequenceMinimum[decoded_length] || cp > MaxLegalUnicode || (cp >= SurrogateHighStart && cp <= SurrogateLowEnd))
-				{
-					cp = ReplacementCodePoint;
-				}
+			if (cp < SequenceMinimum[decoded_length] || cp > MaxLegalUnicode || (cp >= SurrogateHighStart && cp <= SurrogateLowEnd))
+			{
+				cp = ReplacementCodePoint;
 			}
 		}
-		--available;
-		return CodePoint(cp);
 	}
+	--available;
+	return CodePoint(cp);
+}
+
+std::string ToUtf8(const std::u32string& text)
+{
+	static const UTF8CodePage codePage;
+
+	std::string utf8;
+	utf8.reserve(text.size());
+
+	for(char32_t ch : text)
+	{
+		CodePoint codePoint(static_cast<uint32_t>(ch));
+		char8_t space[4];
+		char8_t* out = space;
+		size_t available(sizeof(space));
+
+		if(codePage.Encode(codePoint, out, available))
+		{
+			const size_t consumed(sizeof(space) - available);
+			utf8.append(reinterpret_cast<const char*>(space), consumed);
+		}
+	}
+
+	return utf8;
+}
+
+std::u32string FromUtf8(const std::string& bytes)
+{
+	static const UTF8CodePage codePage;
+
+	std::u32string result;
+	result.reserve(bytes.size());
+
+	const char8_t* chars(reinterpret_cast<const char8_t*>(bytes.data()));
+	const char8_t* end(chars + bytes.size());
+
+	while(chars < end)
+	{
+		const char8_t* start(chars);
+		size_t available(static_cast<size_t>(end - chars));
+
+		const uint8_t decodedLength(codepoint_decoded_length[static_cast<uint8_t>(*chars)]);
+		if(decodedLength > 0 && decodedLength < 7 && decodedLength > available)
+		{
+			result.push_back(static_cast<char32_t>(ReplacementCodePoint));
+			++chars;
+			continue;
+		}
+
+		CodePoint cp = codePage.Decode(chars, available);
+		result.push_back(cp.UChar());
+
+		if(chars <= start)
+		{
+			++chars;
+		}
+	}
+
+	return result;
+}
 
 }//qor

@@ -14,34 +14,24 @@
 #include "../../tokenvalue.h"
 #include "../../tokens.h"
 #include "../tokenmatch.h"
+#include "preluderun.h"
 
 namespace qor { namespace data { namespace parser { namespace css {
 
     //Consumes qualified-rule prelude tokens up to a top-level brace_open,
     //leaving the brace_open unconsumed. A top-level semicolon or brace_close
     //before the brace_open fails the rule.
-    class preludeRun final : public ParserState
+    class preludeRun final : public preludeRunBase
     {
     public:
 
         preludeRun(Parser* parser);
         virtual ~preludeRun() noexcept = default;
 
-        virtual void Reset() override;
-        virtual void Emit() override;
-
-        const std::u32string& SelectorText() const;
-
-    private:
-
-        static bool IsWhitespaceCodePoint(char32_t codePoint);
-        static void TrimText(std::u32string& text);
-
-        void FinalizePrelude(CssTokenContext* context);
-
-        std::vector<cssTokenValue> m_tokens;
-        std::u32string m_selectorText;
-        size_t m_nesting{0};
+        const std::u32string& SelectorText() const
+        {
+            return m_text;
+        }
     };
 
     //qualified-rule = prelude '{' mixed declarations + nested rules '}' (D142)

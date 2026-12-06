@@ -152,8 +152,10 @@ qor_pp_test_case(htmlSelectorNeverMatchAndWhere)
     qor_pp_assert_that(doc->querySelector(U"div:where(.a)") == nullptr).isTrue();
 }
 
-qor_pp_test_case(htmlQuerySelectorAllLive)
+qor_pp_test_case(htmlQuerySelectorAllSnapshot)
 {
+    //A13/B6: querySelectorAll returns a static snapshot; later DOM changes
+    //are not reflected (Selectors spec: the list is not live).
     auto doc = Document::parse(U"<html><body><div id=\"main\"><p>1</p><p>2</p></div></body></html>");
     NodeList ps = doc->querySelectorAll(U"p");
     qor_pp_assert_that(ps.length() == 2).isTrue();
@@ -163,8 +165,8 @@ qor_pp_test_case(htmlQuerySelectorAllLive)
     qor_pp_assert_that(div != nullptr).isTrue();
     if(div == nullptr) return;
     div->appendChild(doc->createElement(U"p"));
-    qor_pp_assert_that(ps.length() == 3).isTrue();
-    qor_pp_assert_that(ps.item(2) != nullptr).isTrue();
+    qor_pp_assert_that(ps.length() == 2).isTrue();
+    qor_pp_assert_that(ps.item(2) == nullptr).isTrue();
 }
 
 qor_pp_test_case(htmlElementMatchesAndScopedQuery)

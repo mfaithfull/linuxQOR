@@ -112,14 +112,18 @@ namespace qor { namespace data { namespace html {
             Node* branch = branchUnder(common, b);
             const auto index = common->indexOfChild(branch);
             if(!index.has_value()) throw Serious("html DOM: Range point branch is invalid");
-            return ao <= *index ? -1 : 1;
+            if(ao < *index) return -1;
+            if(ao > *index) return 1;
+            return (b == branch && bo == 0) ? 0 : -1;
         }
         if(common == b)
         {
             Node* branch = branchUnder(common, a);
             const auto index = common->indexOfChild(branch);
             if(!index.has_value()) throw Serious("html DOM: Range point branch is invalid");
-            return *index < bo ? -1 : 1;
+            if(*index < bo) return -1;
+            if(*index > bo) return 1;
+            return (a == branch && ao == 0) ? 0 : 1;
         }
         const auto indexA = common->indexOfChild(branchUnder(common, a));
         const auto indexB = common->indexOfChild(branchUnder(common, b));
@@ -245,6 +249,18 @@ namespace qor { namespace data { namespace html {
 
     void Range::detach()
     {
+        d_start = Point{ d_owner, 0 };
+        d_end = Point{ d_owner, 0 };
+
+        std::vector<std::unique_ptr<Range>>& ranges = d_owner->d_ranges;
+        for(auto it = ranges.begin(); it != ranges.end(); ++it)
+        {
+            if(it->get() == this)
+            {
+                ranges.erase(it);
+                break;
+            }
+        }
     }
 
     namespace {
@@ -271,9 +287,11 @@ namespace qor { namespace data { namespace html {
             }
             else
             {
+                //snapshot once: removal from the tail keeps the remaining
+                //snapshot entries valid (A26).
+                const std::vector<Node*> kids = container->childNodesSnapshot();
                 for(std::size_t i = d_end.offset; i > d_start.offset; --i)
                 {
-                    std::vector<Node*> kids = container->childNodesSnapshot();
                     container->removeChild(kids[i - 1]);
                 }
             }
@@ -294,9 +312,9 @@ namespace qor { namespace data { namespace html {
             {
                 auto* storage = d_owner->childStorageOf(d_start.container);
                 const std::size_t count = storage == nullptr ? 0 : storage->size();
+                const std::vector<Node*> kids = d_start.container->childNodesSnapshot();
                 for(std::size_t i = count; i > d_start.offset; --i)
                 {
-                    std::vector<Node*> kids = d_start.container->childNodesSnapshot();
                     d_start.container->removeChild(kids[i - 1]);
                 }
             }
@@ -309,19 +327,20 @@ namespace qor { namespace data { namespace html {
             }
             else
             {
-                for(std::size_t i = 0; i < d_end.offset; ++i)
+                //snapshot once: removal does not shift snapshot entries (A26).
+                const std::vector<Node*> kids = d_end.container->childNodesSnapshot();
+                for(std::size_t i = 0; i < d_end.offset && i < kids.size(); ++i)
                 {
-                    std::vector<Node*> kids = d_end.container->childNodesSnapshot();
-                    d_end.container->removeChild(kids[0]);
+                    d_end.container->removeChild(kids[i]);
                 }
             }
         }
 
         std::size_t lo = branchStart != nullptr ? *common->indexOfChild(branchStart) + 1 : d_start.offset;
         std::size_t hi = branchEnd != nullptr ? *common->indexOfChild(branchEnd) : d_end.offset;
+        const std::vector<Node*> kids = common->childNodesSnapshot();
         for(std::size_t i = hi; i > lo; --i)
         {
-            std::vector<Node*> kids = common->childNodesSnapshot();
             common->removeChild(kids[i - 1]);
         }
     }
@@ -346,10 +365,11 @@ namespace qor { namespace data { namespace html {
             }
             else
             {
-                for(std::size_t i = d_start.offset; i < d_end.offset; ++i)
+                //snapshot once: removal does not shift snapshot entries (A26).
+                const std::vector<Node*> kids = container->childNodesSnapshot();
+                for(std::size_t i = d_start.offset; i < d_end.offset && i < kids.size(); ++i)
                 {
-                    std::vector<Node*> kids = container->childNodesSnapshot();
-                    Node* child = kids[d_start.offset];
+                    Node* child = kids[i];
                     out.push_back(d_owner->sgmlCopyOf(child));
                     container->removeChild(child);
                 }
@@ -377,10 +397,11 @@ namespace qor { namespace data { namespace html {
             {
                 auto* storage = d_owner->childStorageOf(d_start.container);
                 const std::size_t count = storage == nullptr ? 0 : storage->size();
-                for(std::size_t i = d_start.offset; i < count; ++i)
+                //snapshot once: removal does not shift snapshot entries (A26).
+                const std::vector<Node*> kids = d_start.container->childNodesSnapshot();
+                for(std::size_t i = d_start.offset; i < count && i < kids.size(); ++i)
                 {
-                    std::vector<Node*> kids = d_start.container->childNodesSnapshot();
-                    Node* child = kids[d_start.offset];
+                    Node* child = kids[i];
                     out.push_back(d_owner->sgmlCopyOf(child));
                     d_start.container->removeChild(child);
                 }
@@ -389,10 +410,11 @@ namespace qor { namespace data { namespace html {
 
         std::size_t lo = branchStart != nullptr ? *common->indexOfChild(branchStart) + 1 : d_start.offset;
         std::size_t hi = branchEnd != nullptr ? *common->indexOfChild(branchEnd) : d_end.offset;
-        for(std::size_t i = lo; i < hi; ++i)
+        //snapshot once: removal does not shift snapshot entries (A26).
+        const std::vector<Node*> kids = common->childNodesSnapshot();
+        for(std::size_t i = lo; i < hi && i < kids.size(); ++i)
         {
-            std::vector<Node*> kids = common->childNodesSnapshot();
-            Node* child = kids[lo];
+            Node* child = kids[i];
             out.push_back(d_owner->sgmlCopyOf(child));
             common->removeChild(child);
         }
@@ -410,10 +432,11 @@ namespace qor { namespace data { namespace html {
             }
             else
             {
-                for(std::size_t i = 0; i < d_end.offset; ++i)
+                //snapshot once: removal does not shift snapshot entries (A26).
+                const std::vector<Node*> kids = d_end.container->childNodesSnapshot();
+                for(std::size_t i = 0; i < d_end.offset && i < kids.size(); ++i)
                 {
-                    std::vector<Node*> kids = d_end.container->childNodesSnapshot();
-                    Node* child = kids[0];
+                    Node* child = kids[i];
                     out.push_back(d_owner->sgmlCopyOf(child));
                     d_end.container->removeChild(child);
                 }
@@ -514,6 +537,15 @@ namespace qor { namespace data { namespace html {
         }
         validatePoint(d_start);
 
+        const bool wasCollapsed = collapsed();
+
+        std::vector<Node*> inserted;
+        if(node->nodeType() == NodeType::DocumentFragment) inserted = node->childNodesSnapshot();
+        else inserted.push_back(node);
+
+        Node* reference = nullptr;
+        Node* parent = nullptr;
+
         if(isCharacterData(d_start.container))
         {
             Node* container = d_start.container;
@@ -521,38 +553,59 @@ namespace qor { namespace data { namespace html {
             const std::u32string tail = data.substr(d_start.offset);
             container->nodeValue(data.substr(0, d_start.offset));
 
-            Node* tailNode = nullptr;
-            switch(container->nodeType())
+            if(!tail.empty())
             {
-            case NodeType::Text:
-                tailNode = d_owner->createTextNode(tail);
-                break;
-            case NodeType::Comment:
-                tailNode = d_owner->createComment(tail);
-                break;
-            default:
+                switch(container->nodeType())
                 {
-                    const auto split = detail::splitProcessingInstruction(tail);
-                    tailNode = d_owner->createProcessingInstruction(split.first, split.second);
+                case NodeType::Text:
+                    reference = d_owner->createTextNode(tail);
+                    break;
+                case NodeType::Comment:
+                    reference = d_owner->createComment(tail);
+                    break;
+                default:
+                    {
+                        const auto split = detail::splitProcessingInstruction(tail);
+                        reference = d_owner->createProcessingInstruction(split.first, split.second);
+                    }
+                    break;
                 }
-                break;
             }
 
-            Node* parent = container->parentNode();
+            parent = container->parentNode();
             if(parent == nullptr) throw Serious("html DOM: insertNode container must be attached");
-            parent->insertBefore(tailNode, container->nextSibling());
-            parent->insertBefore(node, tailNode);
 
-            if(d_end.container == container)
+            if(d_end.container == container && d_end.offset > d_start.offset)
             {
-                d_end.offset += isCharacterData(node) ? nodeData(node).size() : 1;
+                d_end = Point{ reference, d_end.offset - d_start.offset };
             }
+
+            if(reference != nullptr) parent->insertBefore(reference, container->nextSibling());
+            parent->insertBefore(node, reference);
         }
         else
         {
-            std::vector<Node*> kids = d_start.container->childNodesSnapshot();
-            Node* reference = d_start.offset < kids.size() ? kids[d_start.offset] : nullptr;
-            d_start.container->insertBefore(node, reference);
+            parent = d_start.container;
+            std::vector<Node*> kids = parent->childNodesSnapshot();
+            reference = d_start.offset < kids.size() ? kids[d_start.offset] : nullptr;
+            if(node == reference) reference = node->nextSibling();
+            parent->insertBefore(node, reference);
+        }
+
+        if(wasCollapsed)
+        {
+            std::size_t newOffset = parent->childNodesSnapshot().size();
+            if(!inserted.empty())
+            {
+                const auto lastIndex = parent->indexOfChild(inserted.back());
+                if(lastIndex.has_value()) newOffset = *lastIndex + 1;
+            }
+            else if(reference != nullptr)
+            {
+                const auto refIndex = parent->indexOfChild(reference);
+                if(refIndex.has_value()) newOffset = *refIndex;
+            }
+            d_end = Point{ parent, newOffset };
         }
     }
 

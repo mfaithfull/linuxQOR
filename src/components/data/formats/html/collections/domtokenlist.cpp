@@ -9,29 +9,18 @@
 #include "src/qor/flyers/error/error.h"
 
 #include "src/components/data/formats/html/collections/domtokenlist.h"
+#include "src/components/data/formats/html/model/ascii.h"
 #include "src/components/data/formats/html/model/element.h"
 
 namespace qor { namespace data { namespace html {
 
     namespace {
 
-        bool isAsciiSpace(char32_t c)
-        {
-            return c == U' ' || c == U'\t' || c == U'\n' || c == U'\r' || c == U'\f';
-        }
+        using detail::isAsciiSpace;
 
         std::vector<std::u32string> splitTokens(const std::u32string& text)
         {
-            std::vector<std::u32string> tokens;
-            std::size_t pos = 0;
-            while(pos < text.size())
-            {
-                while(pos < text.size() && isAsciiSpace(text[pos])) ++pos;
-                const std::size_t start = pos;
-                while(pos < text.size() && !isAsciiSpace(text[pos])) ++pos;
-                if(pos > start) tokens.push_back(text.substr(start, pos - start));
-            }
-            return tokens;
+            return detail::splitAsciiTokens(text);
         }
 
         void validateToken(const std::u32string& token)
@@ -114,13 +103,22 @@ namespace qor { namespace data { namespace html {
     {
         validateToken(token);
         if(d_element == nullptr) throw Serious("html DOM: DOMTokenList has no element");
-        std::vector<std::u32string> tokens = splitTokens(d_element->getAttribute(U"class").value_or(std::u32string{}));
+        const auto attribute = d_element->getAttribute(U"class");
+        if(!attribute.has_value()) return;
+        std::vector<std::u32string> tokens = splitTokens(*attribute);
         std::vector<std::u32string> kept;
         kept.reserve(tokens.size());
+        bool removed = false;
         for(const std::u32string& candidate : tokens)
         {
-            if(candidate != token) kept.push_back(candidate);
+            if(candidate == token)
+            {
+                removed = true;
+                continue;
+            }
+            kept.push_back(candidate);
         }
+        if(!removed) return;
         d_element->setAttribute(U"class", joinTokens(kept));
     }
 
