@@ -105,7 +105,7 @@ std::u32string serializeDeclarationList(const std::vector<model::css::Declaratio
     //one shared PODBuffer<byte>, hand-wired in the mime Push shape.
     qor::pipeline::PODBuffer<qor::byte> buffer(1024);
 
-    qor::pipeline::components::GeneratorSource<qor::data::generator::css::_declarationlist> source(buffer, const_cast<std::vector<model::css::Declaration>*>(&declarations));
+    qor::pipeline::components::GeneratorSource<qor::data::generator::css::_declarationlist> source(buffer, &declarations);
     qor::pipeline::components::StringSink sink;
 
     qor::pipeline::Pipeline parent;
@@ -213,7 +213,7 @@ std::u32string serializeComponentValues(const std::vector<model::css::ComponentV
     //one shared PODBuffer<byte>, hand-wired in the mime Push shape.
     qor::pipeline::PODBuffer<qor::byte> buffer(1024);
 
-    qor::pipeline::components::GeneratorSource<qor::data::generator::css::_componentvalue> source(buffer, const_cast<std::vector<model::css::ComponentValue>*>(&values));
+    qor::pipeline::components::GeneratorSource<qor::data::generator::css::_componentvalue> source(buffer, &values);
     qor::pipeline::components::StringSink sink;
 
     qor::pipeline::Pipeline parent;
@@ -290,7 +290,7 @@ std::u32string serializeStylesheet(const model::css::Stylesheet& sheet)
     //(D145).
     qor::pipeline::PODBuffer<qor::byte> buffer(1024);
 
-    qor::pipeline::components::GeneratorSource<qor::data::generator::css::_stylesheet> source(buffer, const_cast<model::css::Stylesheet*>(&sheet));
+    qor::pipeline::components::GeneratorSource<qor::data::generator::css::_stylesheet> source(buffer, &sheet);
     qor::pipeline::components::StringSink sink;
 
     qor::pipeline::Pipeline parent;

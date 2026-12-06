@@ -16,10 +16,12 @@ namespace qor { namespace data { namespace html {
     {
     }
 
+    //D98: first-pass empty body.
     void HTMLInputElement::select()
     {
     }
 
+    //D98: first-pass stub; validity is not checked, always true.
     bool HTMLInputElement::checkValidity()
     {
         return true;

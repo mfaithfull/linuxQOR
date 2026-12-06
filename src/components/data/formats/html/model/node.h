@@ -30,11 +30,11 @@ namespace qor { namespace data { namespace html {
         Element = 1,
         Attribute = 2,
         Text = 3,
+        ProcessingInstruction = 7,
         Comment = 8,
         Document = 9,
         DocumentType = 10,
-        DocumentFragment = 11,
-        ProcessingInstruction = 7
+        DocumentFragment = 11
     };
 
     namespace detail {

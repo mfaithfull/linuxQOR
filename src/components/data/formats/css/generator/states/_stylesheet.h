@@ -21,12 +21,12 @@ namespace qor { namespace data { namespace generator { namespace css {
     {
     public:
 
-        _stylesheet(qor::components::generator::Generator* generator, qor::data::model::css::Stylesheet* stylesheet);
+        _stylesheet(qor::components::generator::Generator* generator, const qor::data::model::css::Stylesheet* stylesheet);
         virtual ~_stylesheet() noexcept;
 
     private:
 
-        qor::data::model::css::Stylesheet* m_stylesheet;
+        const qor::data::model::css::Stylesheet* m_stylesheet;
         size_t m_count;
         size_t m_position;
     };

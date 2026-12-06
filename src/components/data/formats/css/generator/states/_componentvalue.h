@@ -29,7 +29,7 @@ namespace qor { namespace data { namespace generator { namespace css {
     {
     public:
 
-        _componentvalue(qor::components::generator::Generator* generator, std::vector<qor::data::model::css::ComponentValue>* values);
+        _componentvalue(qor::components::generator::Generator* generator, const std::vector<qor::data::model::css::ComponentValue>* values);
         _componentvalue(qor::components::generator::Generator* generator, const qor::data::model::css::ComponentValue* component);
         virtual ~_componentvalue() noexcept;
 

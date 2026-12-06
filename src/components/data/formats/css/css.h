@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: BSL-1.0
 // doc: docs/src/components/data/formats/css/css.md
 
-#ifndef QOR_PP_H_COMPONENTS_DATA_FORMATS_CSS_CSS
-#define QOR_PP_H_COMPONENTS_DATA_FORMATS_CSS_CSS
+#ifndef QOR_PP_H_SRC_COMPONENTS_DATA_FORMATS_CSS_CSS
+#define QOR_PP_H_SRC_COMPONENTS_DATA_FORMATS_CSS_CSS
 
 #include "src/configuration/configuration.h"
 
@@ -26,4 +26,4 @@ namespace qor { namespace data { namespace css {
 
 }}}
 
-#endif//QOR_PP_H_COMPONENTS_DATA_FORMATS_CSS_CSS
+#endif//QOR_PP_H_SRC_COMPONENTS_DATA_FORMATS_CSS_CSS

@@ -46,7 +46,12 @@ namespace qor { namespace data { namespace html {
         QOR_HTML_REFLECT_STRING(type, "type")
         QOR_HTML_REFLECT_STRING(integrity, "integrity")
         QOR_HTML_REFLECT_STRING(crossOrigin, "crossorigin")
-        void load() { qor_pp_signal(load); }
+        qor_pp_signal_func load()
+        {
+            qor_pp_signal(load);
+            Event event(U"load", false, false);
+            dispatchEvent(event);
+        }
     };
 
     class qor_pp_module_interface(QOR_HTML) HTMLTitleElement : public HTMLElement
@@ -65,7 +70,12 @@ namespace qor { namespace data { namespace html {
             : HTMLElement(owner, std::move(element), parent) { }
         QOR_HTML_REFLECT_STRING(media, "media")
         QOR_HTML_REFLECT_BOOL(disabled, "disabled")
-        void load() { qor_pp_signal(load); }
+        qor_pp_signal_func load()
+        {
+            qor_pp_signal(load);
+            Event event(U"load", false, false);
+            dispatchEvent(event);
+        }
     };
 
 }}} //qor::data::html

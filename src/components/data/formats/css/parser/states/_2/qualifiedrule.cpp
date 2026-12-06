@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: BSL-1.0
 // doc: docs/src/components/data/formats/css/parser/states/_2/qualifiedrule.md
 
+#include "src/configuration/configuration.h"
+
 #include <memory>
 #include <utility>
 #include <vector>
 
-#include "src/configuration/configuration.h"
 #include "qualifiedrule.h"
 #include "../../helpers.h"
 #include "../../nodes/declaration.h"

@@ -16,15 +16,18 @@ namespace qor { namespace data { namespace html {
     {
     }
 
+    //D100: the elements collection is deferred; the length is always 0.
     long long HTMLFormElement::length() const
     {
         return 0;
     }
 
+    //D98: first-pass empty body.
     void HTMLFormElement::submit()
     {
     }
 
+    //D98: first-pass empty body.
     void HTMLFormElement::reset()
     {
     }

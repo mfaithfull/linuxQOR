@@ -142,18 +142,6 @@ namespace qor { namespace data { namespace parser { namespace css {
         return codePoint;
     }
 
-    void CssTokenizerFilter::Reconsume()
-    {
-        if(m_inputIndex > 0)
-        {
-            m_inputIndex--;
-            if(m_arena.size() > m_tokenStart)
-            {
-                m_arena.pop_back();
-            }
-        }
-    }
-
     void CssTokenizerFilter::EmitToken(cssToken kind, uint32_t flags)
     {
         cssTokenValue& token = m_space[m_writeCount++];
@@ -418,8 +406,6 @@ namespace qor { namespace data { namespace parser { namespace css {
         return true;
     }
 
-    //Skeleton placeholders: replaced by the section 4 handlers in the
-    //following plan items.
     bool CssTokenizerFilter::IdentHandler()
     {
         for(;;)

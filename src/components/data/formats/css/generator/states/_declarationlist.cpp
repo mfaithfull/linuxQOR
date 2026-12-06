@@ -16,7 +16,7 @@
 
 namespace qor { namespace data { namespace generator { namespace css {
 
-    _declarationlist::_declarationlist(qor::components::generator::Generator* generator, std::vector<qor::data::model::css::Declaration>* declarations) :
+    _declarationlist::_declarationlist(qor::components::generator::Generator* generator, const std::vector<qor::data::model::css::Declaration>* declarations) :
         qor::components::generator::GeneratorState(generator),
         m_declarations(declarations),
         m_count(declarations->size()),

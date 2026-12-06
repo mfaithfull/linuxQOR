@@ -14,7 +14,6 @@ add_library(${target} SHARED
     elements/elementfactory.cpp
     elements/form.cpp
     elements/htmlelement.cpp
-    elements/img.cpp
     elements/input.cpp
     elements/media.cpp
     elements/option.cpp

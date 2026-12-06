@@ -19,11 +19,7 @@ namespace qor { namespace data { namespace html {
 
     class Element;
 
-    //D145: live (D135) handle over a <style> element's rules. The cached
-    //Stylesheet re-parses when the element's text changes (the
-    //CSSStyleDeclaration invalidation precedent); insertRule/deleteRule mutate
-    //the model and write back through serializeStylesheet into the element
-    //text. <link> sheets are out of scope (no fetching).
+    //D145: live handle over a <style> element's rules.
     class qor_pp_module_interface(QOR_HTML) CSSStyleSheet
     {
     public:

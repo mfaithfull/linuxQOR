@@ -11,11 +11,6 @@
 
 namespace qor { namespace data { namespace html {
 
-    NamedNodeMap::NamedNodeMap()
-        : d_element(nullptr)
-    {
-    }
-
     NamedNodeMap::NamedNodeMap(Element* element)
         : d_element(element)
     {

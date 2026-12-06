@@ -22,26 +22,26 @@
 
 namespace qor { namespace data { namespace generator { namespace css {
 
-    void PushRuleState(qor::components::generator::Generator* generator, qor::data::model::css::Rule* rule)
+    void PushRuleState(qor::components::generator::Generator* generator, const qor::data::model::css::Rule* rule)
     {
         if(rule->GetType() == qor::data::model::css::RuleType::qualified)
         {
             generator->PushState(new_ref<qor::data::generator::css::_qualifiedrule>(generator,
-                static_cast<qor::data::model::css::QualifiedRule*>(rule)));
+                static_cast<const qor::data::model::css::QualifiedRule*>(rule)));
         }
         else if(rule->GetType() == qor::data::model::css::RuleType::comment)
         {
-            auto comment = static_cast<qor::data::model::css::Comment*>(rule);
+            auto comment = static_cast<const qor::data::model::css::Comment*>(rule);
             generator->PushState(new_ref<qor::data::generator::css::_text>(generator, comment->m_text, TextMode::comment));
         }
         else
         {
             generator->PushState(new_ref<qor::data::generator::css::_atrule>(generator,
-                static_cast<qor::data::model::css::AtRule*>(rule)));
+                static_cast<const qor::data::model::css::AtRule*>(rule)));
         }
     }
 
-    _atrule::_atrule(qor::components::generator::Generator* generator, qor::data::model::css::AtRule* rule) :
+    _atrule::_atrule(qor::components::generator::Generator* generator, const qor::data::model::css::AtRule* rule) :
         qor::components::generator::GeneratorState(generator),
         m_rule(rule),
         m_nameText(rule->m_name),

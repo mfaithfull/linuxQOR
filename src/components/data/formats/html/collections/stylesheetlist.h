@@ -16,10 +16,7 @@ namespace qor { namespace data { namespace html {
     class Element;
     class Node;
 
-    //D145: live (D135) collection over the <style> elements in document order
-    //(the HTMLCollection traversal precedent), each mapped to the Document's
-    //per-element cached CSSStyleSheet wrapper (identity-cache precedent).
-    //<link> sheets are out of scope (no fetching).
+    //D145: live collection over the document's <style> elements.
     class qor_pp_module_interface(QOR_HTML) StyleSheetList
     {
     public:

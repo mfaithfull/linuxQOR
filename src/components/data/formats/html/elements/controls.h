@@ -28,8 +28,18 @@ namespace qor { namespace data { namespace html {
         QOR_HTML_REFLECT_STRING(formTarget, "formtarget")
         QOR_HTML_REFLECT_STRING(formMethod, "formmethod")
         QOR_HTML_REFLECT_STRING(formAction, "formaction")
-        void input() { qor_pp_signal(input); }
-        void change() { qor_pp_signal(change); }
+        qor_pp_signal_func input()
+        {
+            qor_pp_signal(input);
+            Event event(U"input", true, true);
+            dispatchEvent(event);
+        }
+        qor_pp_signal_func change()
+        {
+            qor_pp_signal(change);
+            Event event(U"change", true, true);
+            dispatchEvent(event);
+        }
     };
 
     class qor_pp_module_interface(QOR_HTML) HTMLOptGroupElement : public HTMLElement

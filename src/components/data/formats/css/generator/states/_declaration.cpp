@@ -15,7 +15,7 @@
 
 namespace qor { namespace data { namespace generator { namespace css {
 
-    _declaration::_declaration(qor::components::generator::Generator* generator, qor::data::model::css::Declaration* declaration) :
+    _declaration::_declaration(qor::components::generator::Generator* generator, const qor::data::model::css::Declaration* declaration) :
         qor::components::generator::GeneratorState(generator),
         m_declaration(declaration),
         m_position(0)

@@ -20,7 +20,7 @@ namespace qor { namespace data { namespace html {
     {
     public:
         TreeWalker();
-        TreeWalker(Document* owner, Node* root, std::uint32_t whatToShow = 0xFFFFFFFFu, NodeFilter* filter = nullptr);
+        TreeWalker(Document* owner, Node* root, std::uint32_t whatToShow = nodeFilterShowAll(), NodeFilter* filter = nullptr);
 
         Node* currentNode() const;
         void currentNode(Node* node);

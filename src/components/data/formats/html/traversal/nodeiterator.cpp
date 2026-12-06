@@ -13,7 +13,7 @@ namespace qor { namespace data { namespace html {
     NodeIterator::NodeIterator()
         : d_owner(nullptr),
           d_root(nullptr),
-          d_whatToShow(0xFFFFFFFFu),
+          d_whatToShow(nodeFilterShowAll()),
           d_filter(nullptr),
           d_reference(nullptr),
           d_beforeReference(true)

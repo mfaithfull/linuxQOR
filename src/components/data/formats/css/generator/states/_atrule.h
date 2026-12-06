@@ -17,7 +17,7 @@
 namespace qor { namespace data { namespace generator { namespace css {
 
     //Pushes the generator state for a rule, selected by its model type.
-    void PushRuleState(qor::components::generator::Generator* generator, qor::data::model::css::Rule* rule);
+    void PushRuleState(qor::components::generator::Generator* generator, const qor::data::model::css::Rule* rule);
 
     //at-rule = "@" name prelude (";" | "{" declarations rules "}")
     //
@@ -28,7 +28,7 @@ namespace qor { namespace data { namespace generator { namespace css {
     {
     public:
 
-        _atrule(qor::components::generator::Generator* generator, qor::data::model::css::AtRule* rule);
+        _atrule(qor::components::generator::Generator* generator, const qor::data::model::css::AtRule* rule);
         virtual ~_atrule() noexcept;
 
     private:
@@ -50,7 +50,7 @@ namespace qor { namespace data { namespace generator { namespace css {
             size_t m_index;
         };
 
-        qor::data::model::css::AtRule* m_rule;
+        const qor::data::model::css::AtRule* m_rule;
         std::u32string m_nameText;
         std::vector<Step> m_steps;
         size_t m_position;

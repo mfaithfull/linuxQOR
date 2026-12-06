@@ -28,10 +28,12 @@ namespace qor { namespace data { namespace html {
         return nullptr;
     }
 
+    //D98: first-pass empty body.
     void HTMLTableElement::createTBody()
     {
     }
 
+    //D98: first-pass empty body.
     void HTMLTableElement::deleteRow()
     {
     }

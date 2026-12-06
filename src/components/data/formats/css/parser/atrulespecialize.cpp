@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: BSL-1.0
 // doc: docs/src/components/data/formats/css/parser/atrulespecialize.md
 
+#include "src/configuration/configuration.h"
+
 #include "atrulespecialize.h"
 
 #include <cstddef>

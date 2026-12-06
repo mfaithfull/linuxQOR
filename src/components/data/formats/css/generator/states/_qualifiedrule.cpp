@@ -18,7 +18,7 @@
 
 namespace qor { namespace data { namespace generator { namespace css {
 
-    _qualifiedrule::_qualifiedrule(qor::components::generator::Generator* generator, qor::data::model::css::QualifiedRule* rule) :
+    _qualifiedrule::_qualifiedrule(qor::components::generator::Generator* generator, const qor::data::model::css::QualifiedRule* rule) :
         qor::components::generator::GeneratorState(generator),
         m_rule(rule),
         m_steps(),

@@ -20,7 +20,6 @@ namespace qor { namespace data { namespace html {
     class qor_pp_module_interface(QOR_HTML) NamedNodeMap
     {
     public:
-        NamedNodeMap();
         explicit NamedNodeMap(Element* element);
 
         std::size_t length() const;

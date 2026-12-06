@@ -24,7 +24,12 @@ namespace qor { namespace data { namespace html {
         QOR_HTML_REFLECT_STRING(type, "type")
         QOR_HTML_REFLECT_INT(width, "width", 0)
         QOR_HTML_REFLECT_INT(height, "height", 0)
-        void load() { qor_pp_signal(load); }
+        qor_pp_signal_func load()
+        {
+            qor_pp_signal(load);
+            Event event(U"load", false, false);
+            dispatchEvent(event);
+        }
     };
 
     class qor_pp_module_interface(QOR_HTML) HTMLObjectElement : public HTMLElement
@@ -38,7 +43,12 @@ namespace qor { namespace data { namespace html {
         QOR_HTML_REFLECT_INT(height, "height", 0)
         QOR_HTML_REFLECT_STRING(name, "name")
         QOR_HTML_REFLECT_STRING(useMap, "usemap")
-        void load() { qor_pp_signal(load); }
+        qor_pp_signal_func load()
+        {
+            qor_pp_signal(load);
+            Event event(U"load", false, false);
+            dispatchEvent(event);
+        }
     };
 
     class qor_pp_module_interface(QOR_HTML) HTMLIFrameElement : public HTMLElement
@@ -54,7 +64,12 @@ namespace qor { namespace data { namespace html {
         QOR_HTML_REFLECT_STRING(sandbox, "sandbox")
         QOR_HTML_REFLECT_STRING(allow, "allow")
         QOR_HTML_REFLECT_BOOL(allowFullscreen, "allowfullscreen")
-        void load() { qor_pp_signal(load); }
+        qor_pp_signal_func load()
+        {
+            qor_pp_signal(load);
+            Event event(U"load", false, false);
+            dispatchEvent(event);
+        }
     };
 
     class qor_pp_module_interface(QOR_HTML) HTMLMapElement : public HTMLElement
@@ -92,9 +107,15 @@ namespace qor { namespace data { namespace html {
         HTMLDialogElement(Document* owner, std::shared_ptr<sgml::Element> element, Node* parent)
             : HTMLElement(owner, std::move(element), parent) { }
         QOR_HTML_REFLECT_BOOL(open_, "open")
-        QOR_HTML_REFLECT_STRING(returnValue, "returnvalue")
+        const std::u32string& returnValue() const { return d_returnValue; }
+        void returnValue(const std::u32string& value) { d_returnValue = value; }
+        //D98: first-pass empty body.
         void showModal() { }
+        //D98: first-pass empty body.
         void close() { }
+
+    private:
+        std::u32string d_returnValue;
     };
 
     class qor_pp_module_interface(QOR_HTML) HTMLSlotElement : public HTMLElement

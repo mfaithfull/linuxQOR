@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: BSL-1.0
 // doc: docs/src/components/data/formats/css/cssparse.md
 
-#ifndef QOR_PP_H_COMPONENTS_DATA_FORMATS_CSS_CSSPARSE
-#define QOR_PP_H_COMPONENTS_DATA_FORMATS_CSS_CSSPARSE
+#ifndef QOR_PP_H_SRC_COMPONENTS_DATA_FORMATS_CSS_CSSPARSE
+#define QOR_PP_H_SRC_COMPONENTS_DATA_FORMATS_CSS_CSSPARSE
 
 #include <string>
 #include <vector>
@@ -52,4 +52,4 @@ namespace qor { namespace data { namespace css {
 
 }}}
 
-#endif//QOR_PP_H_COMPONENTS_DATA_FORMATS_CSS_CSSPARSE
+#endif//QOR_PP_H_SRC_COMPONENTS_DATA_FORMATS_CSS_CSSPARSE

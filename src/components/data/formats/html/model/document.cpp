@@ -239,7 +239,8 @@ namespace qor { namespace data { namespace html {
         return d_selection;
     }
 
-    HTMLCollection Document::getElementsByTagName(const std::u32string& name) const    {
+    HTMLCollection Document::getElementsByTagName(const std::u32string& name) const
+    {
         return HTMLCollection(const_cast<Document*>(this), const_cast<Document*>(this), HTMLCollectionKind::ByTag, name);
     }
 
@@ -605,7 +606,8 @@ namespace qor { namespace data { namespace html {
     }
 
     std::shared_ptr<sgml::Element> Document::cloneSgmlElement(const sgml::Element& source, bool deep) const
-    {        auto clone = std::make_shared<sgml::Element>();
+    {
+        auto clone = std::make_shared<sgml::Element>();
         clone->GI = source.GI;
         clone->Attributes = source.Attributes;
         if(deep)

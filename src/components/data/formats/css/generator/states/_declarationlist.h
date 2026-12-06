@@ -22,12 +22,12 @@ namespace qor { namespace data { namespace generator { namespace css {
     {
     public:
 
-        _declarationlist(qor::components::generator::Generator* generator, std::vector<qor::data::model::css::Declaration>* declarations);
+        _declarationlist(qor::components::generator::Generator* generator, const std::vector<qor::data::model::css::Declaration>* declarations);
         virtual ~_declarationlist() noexcept;
 
     private:
 
-        std::vector<qor::data::model::css::Declaration>* m_declarations;
+        const std::vector<qor::data::model::css::Declaration>* m_declarations;
         size_t m_count;
         size_t m_index;
         size_t m_phase;

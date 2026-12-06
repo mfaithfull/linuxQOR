@@ -22,7 +22,7 @@ namespace qor { namespace data { namespace generator { namespace css {
     {
     public:
 
-        _qualifiedrule(qor::components::generator::Generator* generator, qor::data::model::css::QualifiedRule* rule);
+        _qualifiedrule(qor::components::generator::Generator* generator, const qor::data::model::css::QualifiedRule* rule);
         virtual ~_qualifiedrule() noexcept;
 
     private:
@@ -43,7 +43,7 @@ namespace qor { namespace data { namespace generator { namespace css {
             size_t m_index;
         };
 
-        qor::data::model::css::QualifiedRule* m_rule;
+        const qor::data::model::css::QualifiedRule* m_rule;
         std::vector<Step> m_steps;
         size_t m_position;
     };

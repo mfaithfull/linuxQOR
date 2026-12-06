@@ -20,7 +20,7 @@ namespace qor { namespace data { namespace html {
     {
     public:
         NodeIterator();
-        NodeIterator(Document* owner, Node* root, std::uint32_t whatToShow = 0xFFFFFFFFu, NodeFilter* filter = nullptr);
+        NodeIterator(Document* owner, Node* root, std::uint32_t whatToShow = nodeFilterShowAll(), NodeFilter* filter = nullptr);
 
         Node* nextNode();
         Node* previousNode();

@@ -15,7 +15,7 @@
 
 namespace qor { namespace data { namespace generator { namespace css {
 
-    _stylesheet::_stylesheet(qor::components::generator::Generator* generator, qor::data::model::css::Stylesheet* stylesheet) :
+    _stylesheet::_stylesheet(qor::components::generator::Generator* generator, const qor::data::model::css::Stylesheet* stylesheet) :
         qor::components::generator::GeneratorState(generator),
         m_stylesheet(stylesheet),
         m_count(stylesheet->m_rules.size()),

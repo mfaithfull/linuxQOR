@@ -225,7 +225,7 @@ namespace qor { namespace data { namespace generator { namespace css {
         }
     }
 
-    _componentvalue::_componentvalue(qor::components::generator::Generator* generator, std::vector<ComponentValue>* values) :
+    _componentvalue::_componentvalue(qor::components::generator::Generator* generator, const std::vector<ComponentValue>* values) :
         qor::components::generator::GeneratorState(generator),
         m_plan(),
         m_index(0)

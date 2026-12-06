@@ -80,6 +80,7 @@ namespace qor { namespace data { namespace html {
             {"col", &ElementFactory::makeWrapper<HTMLTableColElement>},
             {"colgroup", &ElementFactory::makeWrapper<HTMLTableColElement>},
             {"data", &ElementFactory::makeWrapper<HTMLDataElement>},
+            {"datalist", &ElementFactory::makeWrapper<HTMLDataListElement>},
             {"dd", &ElementFactory::makeWrapper<HTMLElement>},
             {"del", &ElementFactory::makeWrapper<HTMLModElement>},
             {"details", &ElementFactory::makeWrapper<HTMLDetailsElement>},

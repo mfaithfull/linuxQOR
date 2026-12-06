@@ -12,6 +12,6 @@
 
 qor::Module& ThisModule(void)
 {
-	static qor::Module QORModule("Querysoft Open Runtime: HTML Module", qor_pp_module_ver_string );
-	return QORModule;
+    static qor::Module QORModule("Querysoft Open Runtime: HTML Module", qor_pp_module_ver_string );
+    return QORModule;
 }

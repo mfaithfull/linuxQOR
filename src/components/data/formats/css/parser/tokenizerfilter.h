@@ -44,7 +44,6 @@ namespace qor { namespace data { namespace parser { namespace css {
             return (index < m_inputSize) ? m_data[index] : kNoCodePoint;
         }
         uint32_t ConsumeCodePoint();
-        void Reconsume();
 
         void EmitToken(cssToken kind, uint32_t flags = 0);
         void TrimTrailingWhitespace();
