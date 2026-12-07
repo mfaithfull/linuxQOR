@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the class install and registry key group"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Wrap the class install and class registry key rows
     Status: Atomic
@@ -45,6 +45,8 @@ Add seven `SetupApi` members to `setup.h` and define them in `classdriver.cpp`, 
 
 Binding notes: `SetupDiInstallClassA/W` and `SetupDiInstallClassExA/W` are the separate-member A/W pairs, each bound with the bare explicit name; all four return `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). `SetupDiOpenClassRegKey` is a single export bound with the bare single name and returns `HKEY` (`CheckReturn< HKEY, CheckNonZero< HKEY > >::TType`); `SetupDiOpenClassRegKeyExA/W` are the separate-member A/W pairs, also `HKEY`-returning. No out-params; the `Ex` variants' `::HSPFILEQ` and reserved params pass through verbatim. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 7 rows, and the seven names appear verbatim in `setup.h`.
 
+Executed 7 Dec 2026 (all three leaves, single census/build pass): the seven names appear verbatim in `setup.h` under a new `//Class install and class registry keys` group; definitions appended to `classdriver.cpp`. SDK signatures verified against 10.0.26100.0.
+
 ## Wrap the device interface registry key rows
 
 Add four `SetupApi` members to `setup.h` and define them in `devinterface.cpp`, following the house pattern and the parent's separate-member A/W decision. Census rows (`setupapi.h` line + declaration):
@@ -53,6 +55,8 @@ Add four `SetupApi` members to `setup.h` and define them in `devinterface.cpp`, 
 
 Binding notes: `SetupDiCreateDeviceInterfaceRegKeyA/W` are the separate-member A/W pairs and return `HKEY` per the SDK header despite the Create naming (`CheckReturn< HKEY, CheckNonZero< HKEY > >::TType`, see ## Decisions); `SetupDiOpenDeviceInterfaceRegKey` is a single export, also `HKEY`-returning; `SetupDiDeleteDeviceInterfaceRegKey` is a single export returning `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). Bind the real declaration names, never the `SetupDi...InterfaceDeviceRegKey...` backward-compatibility aliases. No out-params; the `::HINF`/section-name params of the Create pair pass through verbatim. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 4 rows, and the four names appear verbatim in `setup.h`.
 
+Executed 7 Dec 2026 (all three leaves, single census/build pass): the four names appear verbatim in `setup.h` under a new `//Device interface registry keys` group; definitions appended to `devinterface.cpp`. The two Create rows return `HKEY` per the SDK as the ## Decisions note warned; bound `CheckNonZero< HKEY >`.
+
 ## Wrap the device registry key rows
 
 Add four `SetupApi` members to `setup.h` and define them in `devinfo.cpp`, following the house pattern and the parent's separate-member A/W decision. Census rows (`setupapi.h` line + declaration):
@@ -60,3 +64,5 @@ Add four `SetupApi` members to `setup.h` and define them in `devinfo.cpp`, follo
 6203 SetupDiCreateDevRegKeyA, 6217 SetupDiCreateDevRegKeyW, 6238 SetupDiOpenDevRegKey, 6251 SetupDiDeleteDevRegKey.
 
 Binding notes: `SetupDiCreateDevRegKeyA/W` are the separate-member A/W pairs and return `HKEY` per the SDK header despite the Create naming (`CheckReturn< HKEY, CheckNonZero< HKEY > >::TType`, see ## Decisions); `SetupDiOpenDevRegKey` is a single export, also `HKEY`-returning; `SetupDiDeleteDevRegKey` is a single export returning `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). The `::PSP_DEVINFO_DATA` in-param is caller-allocated by the caller with `cbSize` set per the SDK contract and passed through verbatim; the `::HINF`/section-name params of the Create pair pass through verbatim. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 4 rows, and the four names appear verbatim in `setup.h`.
+
+Executed 7 Dec 2026 (all three leaves, single census/build pass): the four names appear verbatim in `setup.h` under a new `//Device registry keys` group; definitions appended to `devinfo.cpp`. Combined stop condition printed: census re-run shows `DeviceInfoSet = 57` (72 -> 57 across the three leaves) and total remaining 205, zero uncatalogued; `cmake --build cmakebuild --target winqor_api_setup --config Debug --parallel 8` -> exit 0, zero `error`/`warning`/`LNK` lines in `tmp/_tmp_setup_build_regkeys.log`. This subtree is terminal and closed; the parent plan's Cursor advances past item 4.

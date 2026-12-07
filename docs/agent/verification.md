@@ -17,6 +17,28 @@ clang-tidy -p cmakebuild docs/.../file.cpp
 # green = "[OK](n/n)" in the output AND shell exit code 0. The QOR does not use ctest.
 
 ## Results
+### 2026-12-07 — winqor_api_setup: integration of all 11 batch sources, export verification — VERIFIED (green)
+The eleven batch sources (`filequeue.cpp`, `infsection.cpp`, `oemcabinet.cpp`, `infsource.cpp`, `sourcelist.cpp`,
+`errdialogs.cpp`, `infutils.cpp`, `diskspace.cpp`, `filelog.cpp`, `apilog.cpp`, `backuprestore.cpp`) added to
+`setup/CMakeLists.txt`; `cmake cmakebuild` re-configured, then
+`cmake --build cmakebuild --target winqor_api_setup --config Debug --parallel 8` >
+`tmp/_tmp_setup_item6_build.log` → exit 0, 0 `error`/`warning`/`LNK` lines, 18 objects,
+`winqor_api_setup.dll` (1,784,320 bytes) at
+`cmakebuild/src/platform/os/windows/api_layer/setup/Debug/`.
+`dumpbin /exports` (`tmp/_tmp_setup_item6_exports.log`): **328 functions / 328 names** = 312 `SetupApi` members
++ 16 non-`SetupApi` symbols. Census-driven expectation was 84 existing + 246 new = 330, or 328 without the two
+header-inline variadic template members (`SetupWriteTextLog`, `SetupWriteTextLogError`) — measured 328, and the
+difference is exactly those two: uninstantiated member templates emit no export symbol (`wsprintfT` precedent).
+Spot-checks: one export each for `SetupCreateDiskSpaceListA`, `SetupQueryFileLogW`, `SetupLogFileA`,
+`SetupSetNonInteractiveMode`, `SetupGetBackupInformationW`, `SetupPrepareQueueForRestoreA`,
+`SetupInitializeFileLogW`, `SetupOpenLog`, `SetupCloseLog`, `SetupGetThreadLogToken`,
+`SetupWriteTextLogInfLine`; zero for the two variadic names.
+Final census re-run (`docs/future/FinishWinqorApiSetup/census.ps1`): `units=8`,
+`declared = 334 - wrapped 326 + remaining 8 + uncatalogued 0` — the 8 remaining are the deferred deprecated rows
+only (`InstallHinfSectionA/W`, `SetupDiDrawMiniIcon`, `SetupDiGetWizardPage`,
+`SetupDiGetClassDevPropertySheetsA/W`, `SetupConfigureWmiFromInfSectionA/W`). Every census row is owned by
+exactly one leaf; the FinishWinqorApiSetup plan tree is complete.
+
 ### 2026-12-06 — winqor_api_setup: 15 INF file parsing wrappers (infparse.cpp, category #2) — VERIFIED (green)
 Re-configure (`cmake -S . -B cmakebuild` — new source added to `setup/CMakeLists.txt`) then
 `cmake --build cmakebuild --target winqor_api_setup --config Debug --parallel 8` > `tmp/_tmp_setup_build.log`,

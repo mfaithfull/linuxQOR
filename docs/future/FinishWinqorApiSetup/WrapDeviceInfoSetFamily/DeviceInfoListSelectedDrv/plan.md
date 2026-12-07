@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the device info list and selected device/driver group"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 2
 Items:
   - Title: Wrap the device info list queries and element management rows
     Status: Atomic
@@ -30,15 +30,17 @@ Inherited from the parent plan (`../plan.md`, Level 1, "Wrap the device info set
 
 - The 11 rows split into two leaves by sub-family: the device info list queries and element management rows (5) and the selected driver/device rows (6); each leaf is at or under the 10-unit budget and owns its census rows exclusively.
 - All 11 members land in `src/platform/os/windows/api_layer/setup/devinfo.cpp` (the device information set lifecycle, enumeration and element management source) with declarations in `setup.h`; no new `.cpp` source is created, so no new `// doc:` line or `CMakeLists.txt` entry is needed from this subtree - build wiring stays root item 6 ("Integrate the build and verify the exports").
-- `SetupDiGetDeviceInfoListClass` returns `DWORD` (a class mask, not a `BOOL`), so it binds no `BoolCheck`; it is a plain `Library::Call` with a `DWORD` return and no return check beyond the existing `Win32ErrorHandler` context - the first `DWORD`-returning member in this family, recorded here so the next `DWORD` row does not re-derive it.
+- `SetupDiGetDeviceInfoListClass` returns `BOOL`, not `DWORD` (corrected 7 Dec 2026 during leaf 1 execution: the original note here claimed a `DWORD` class-mask return, but SDK 10.0.26100.0 `setupapi.h:5124` declares `BOOL WINAPI SetupDiGetDeviceInfoListClass( _In_ HDEVINFO, _Out_ LPGUID )` - the class GUID is an out-param, the return is the usual `BOOL`). It binds `CheckReturn< BOOL, BoolCheck >` like every other row in this leaf; no `DWORD`-returning member exists in this sub-family after all.
 
 ## Wrap the device info list queries and element management rows
 
-Add six `SetupApi` members to `setup.h` and define them in `devinfo.cpp`, following the house pattern and the parent's separate-member A/W decision. Census rows (`setupapi.h` line + declaration):
+Add five `SetupApi` members to `setup.h` and define them in `devinfo.cpp`, following the house pattern and the parent's separate-member A/W decision. Census rows (`setupapi.h` line + declaration):
 
 5124 SetupDiGetDeviceInfoListClass, 5132 SetupDiGetDeviceInfoListDetailA, 5140 SetupDiGetDeviceInfoListDetailW, 5517 SetupDiRegisterDeviceInfo, 5549 SetupDiCancelDriverInfoSearch.
 
-Binding notes: `SetupDiGetDeviceInfoListDetailA/W` are the separate-member A/W pair, each bound with the bare explicit name. `SetupDiGetDeviceInfoListClass` returns `DWORD` per the ## Decisions note. `SetupDiRegisterDeviceInfo` returns `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). `SetupDiCancelDriverInfoSearch` returns `BOOL`. All out-params (`PSP_DEVINFO_LIST_DETAIL_CLASSA/W`, `PSP_DEVINFO_DATA`) are caller-allocated; the caller sets `cbSize`. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 5 rows, and the five names appear verbatim in `setup.h`.
+Binding notes: `SetupDiGetDeviceInfoListDetailA/W` are the separate-member A/W pair, each bound with the bare explicit name. `SetupDiGetDeviceInfoListClass` returns `BOOL` per the corrected ## Decisions note (SDK `setupapi.h:5124`), so it binds `CheckReturn< BOOL, BoolCheck >` like the rest. `SetupDiRegisterDeviceInfo` returns `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). `SetupDiCancelDriverInfoSearch` returns `BOOL`. All out-params (`LPGUID`, `PSP_DEVINFO_LIST_DETAIL_DATA_A/W`, `PSP_DEVINFO_DATA`) are caller-allocated; the caller sets `cbSize`. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 5 rows, and the five names appear verbatim in `setup.h`.
+
+Executed 7 Dec 2026 - stop condition printed: the census re-run prints `DeviceInfoSet = 101` (down from 106) and total remaining 249 (down from 254), zero uncatalogued; the five names appear verbatim in `setup.h` (three under a new `//Device information list queries` comment group, two appended to `//Device information element management`). `cmake --build cmakebuild --target winqor_api_setup --config Debug --parallel 8` (after a re-configure; the pre-existing `cmakebuild` tree was stale) -> exit 0, zero `error`/`warning`/`LNK` lines in `tmp/_tmp_setup_build_leaf1.log`; `dumpbin /exports` reports 89 names (84 + these 5), all five present with explicit `_A`/`_W`/single spellings - no stem-macro expansion. Build wiring and the purpose.md surface update stay root item 6.
 
 ## Wrap the selected driver and selected device rows
 
@@ -47,3 +49,5 @@ Add six `SetupApi` members to `setup.h` and define them in `devinfo.cpp`, follow
 5586 SetupDiGetSelectedDriverA, 5595 SetupDiGetSelectedDriverW, 5611 SetupDiSetSelectedDriverA, 5620 SetupDiSetSelectedDriverW, 7278 SetupDiGetSelectedDevice, 7287 SetupDiSetSelectedDevice.
 
 Binding notes: `SetupDiGetSelectedDriverA/W` and `SetupDiSetSelectedDriverA/W` are the separate-member A/W pairs, each bound with the bare explicit name. `SetupDiGetSelectedDevice`/`SetupDiSetSelectedDevice` are single exports bound with the bare single name. All return `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). Out-params (`PSP_DRVINFO_DATA_A/W`, `PSP_DEVINFO_DATA`) are caller-allocated; the caller sets `cbSize`. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 6 rows, and the six names appear verbatim in `setup.h`.
+
+Executed 7 Dec 2026 - stop condition printed: the census re-run prints `DeviceInfoSet = 95` (down from 101) and total remaining 243 (down from 249), zero uncatalogued; the six names appear verbatim in `setup.h` under a new `//Selected device and driver` comment group (after `//Driver information list`), definitions appended to `devinfo.cpp`. `cmake --build cmakebuild --target winqor_api_setup --config Debug --parallel 8` -> exit 0, zero `error`/`warning`/`LNK` lines in `tmp/_tmp_setup_build_leaf2.log` (the single grep hit was the filename `qor_error.dll`); `dumpbin /exports` reports 95 names (89 + these 6), all six present with explicit `_A`/`_W`/single spellings - no stem-macro expansion. This subtree is terminal and closed; the parent plan's Cursor advances past item 1.

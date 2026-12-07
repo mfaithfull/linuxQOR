@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the class info and class name/GUID group"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 2
 Items:
   - Title: Wrap the INF class lookup and class info list rows
     Status: Atomic
@@ -40,6 +40,8 @@ Add five `SetupApi` members to `setup.h` and define them in `classdriver.cpp`, f
 
 Binding notes: `SetupDiGetINFClassA/W` and `SetupDiBuildClassInfoListExA/W` are separate-member A/W pairs, each bound with the bare explicit name. `SetupDiBuildClassInfoList` is a single export bound with the bare single name. All five return `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). Out-params (`PSP_INFCLASS_A/W`, `PDWORD`, `PSP_CLASSINFO*` buffers) are caller-allocated; the caller sets `Size`/`cbSize` per the SDK contract. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 5 rows, and the five names appear verbatim in `setup.h`.
 
+Executed 7 Dec 2026 (with leaf 2, single census/build pass): census re-run prints `DeviceInfoSet = 84` (95 -> 84 across both leaves) and total remaining 232, zero uncatalogued; the five names appear verbatim in `setup.h` under a new `//INF class lookup and class information list` group, definitions appended to `classdriver.cpp`. SDK signatures verified against 10.0.26100.0 (`SetupDiBuildClassInfoList(Ex)` take `LPGUID ClassGuidList`, not `PSP_CLASSINFO_*` as the binding note guessed - the verbatim SDK signature wins). Build `cmake --build cmakebuild --target winqor_api_setup --config Debug --parallel 8` -> exit 0, zero `error`/`warning`/`LNK` lines in `tmp/_tmp_setup_build_classinfo.log`.
+
 ## Wrap the class description and class name/GUID Ex rows
 
 Add six `SetupApi` members to `setup.h` and define them in `classdriver.cpp`, following the house pattern and the parent's separate-member A/W decision. Census rows (`setupapi.h` line + declaration):
@@ -47,3 +49,5 @@ Add six `SetupApi` members to `setup.h` and define them in `classdriver.cpp`, fo
 5863 SetupDiGetClassDescriptionExA, 5875 SetupDiGetClassDescriptionExW, 7106 SetupDiClassNameFromGuidExA, 7118 SetupDiClassNameFromGuidExW, 7166 SetupDiClassGuidsFromNameExA, 7179 SetupDiClassGuidsFromNameExW.
 
 Binding notes: all six are separate-member A/W pairs, each bound with the bare explicit name. All six return `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). Out-params (`PCHAR`/`PWCHAR` description and class-name buffers, `::GUID*` arrays) are caller-allocated with explicit size parameters; the caller sets buffer sizes per the SDK contract. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 6 rows, and the six names appear verbatim in `setup.h`.
+
+Executed 7 Dec 2026 (with leaf 1, single census/build pass): the six names appear verbatim in `setup.h` under a new `//Class information Ex (machine-qualified)` group, definitions appended to `classdriver.cpp`; all six are six-parameter `BOOL` members with the `MachineName`/`Reserved` tail per SDK 10.0.26100.0. Combined stop condition printed: `DeviceInfoSet = 84`, total 232. This subtree is terminal and closed; the parent plan's Cursor advances past item 2.

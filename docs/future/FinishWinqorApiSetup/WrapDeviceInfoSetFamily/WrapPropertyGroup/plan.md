@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the property group"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Wrap the device and device interface property rows
     Status: Atomic
@@ -46,6 +46,8 @@ Add six `SetupApi` members to `setup.h` and define them in `devprop.cpp` and `de
 
 Binding notes: all six rows return `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). `SetupDiGetDevicePropertyKeys` and `SetupDiGetDeviceInterfacePropertyKeys` are single exports bound with the bare single name. `SetupDiGetDevicePropertyW` / `SetupDiSetDevicePropertyW` are the wide-only device property getters/setters, bound with the explicit `...W` name; `SetupDiGetDeviceInterfacePropertyW` / `SetupDiSetDeviceInterfacePropertyW` are the wide-only device interface property getters/setters, also bound with the explicit `...W` name. The `DEVPROPKEY` array out-param and `PBYTE` buffer out-param are caller-allocated; the `PDWORD` type/size out-params are caller-allocated; the `::PSP_DEVINFO_DATA` / `::PSP_DEVICE_INTERFACE_DATA` in-params are caller-allocated with `cbSize` set. Landing files: the three device rows (6307, 6323, 6341) go in `devprop.cpp` - the device property source, already holding `SetupDiGetDeviceRegistryPropertyA/W` and `SetupDiSetDeviceRegistryPropertyA/W`; the three device interface rows (6358, 6374, 6392) go in `devinterface.cpp` - the device interface source, already holding the detail/alias/open/create/remove/delete members. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 6 rows, and the six names appear verbatim in `setup.h`.
 
+Executed 7 Dec 2026 (all three leaves, single census/build pass): the six names appear verbatim in `setup.h` - the three device rows appended to the `//Device property` group, the three interface rows appended to the `//Device interface management` group; definitions appended to `devprop.cpp` and `devinterface.cpp`. SDK signatures verified against 10.0.26100.0; all six `BOOL`.
+
 ## Wrap the class property rows
 
 Add six `SetupApi` members to `setup.h` and define them in `classdriver.cpp`, following the house pattern and the parent's wide-only decision. Census rows (`setupapi.h` line + declaration):
@@ -54,6 +56,8 @@ Add six `SetupApi` members to `setup.h` and define them in `classdriver.cpp`, fo
 
 Binding notes: all six rows return `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). `SetupDiGetClassPropertyKeys` and `SetupDiGetClassPropertyKeysExW` are single exports bound with the bare single name; `SetupDiGetClassPropertyW`, `SetupDiGetClassPropertyExW`, `SetupDiSetClassPropertyW`, `SetupDiSetClassPropertyExW` are the wide-only class property getters/setters, bound with the explicit `...W` name. The `DEVPROPKEY` array out-param and `PBYTE` buffer out-param are caller-allocated; the `PDWORD` type/size out-params are caller-allocated; the `CONST GUID*` in-param passes through verbatim. Landing file: all six rows go in `classdriver.cpp` - the class-shaped source, already holding `SetupDiClassNameFromGuidA/W`, `SetupDiClassGuidsFromNameA/W`, `SetupDiGetClassDescriptionA/W` and the driver info list, and the sibling group's class install / class registry key rows. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 6 rows, and the six names appear verbatim in `setup.h`.
 
+Executed 7 Dec 2026 (all three leaves, single census/build pass): the six names appear verbatim in `setup.h` under a new `//Class property` group; definitions appended to `classdriver.cpp`. All six `BOOL`, wide-only bindings use the explicit `...W` names.
+
 ## Wrap the class registry and custom device property rows
 
 Add six `SetupApi` members to `setup.h` and define them in `devprop.cpp`, following the house pattern and the parent's separate-member A/W decision. Census rows (`setupapi.h` line + declaration):
@@ -61,3 +65,5 @@ Add six `SetupApi` members to `setup.h` and define them in `devprop.cpp`, follow
 6635 SetupDiGetClassRegistryPropertyA, 6650 SetupDiGetClassRegistryPropertyW, 6702 SetupDiSetClassRegistryPropertyA, 6714 SetupDiSetClassRegistryPropertyW, 7559 SetupDiGetCustomDevicePropertyA, 7574 SetupDiGetCustomDevicePropertyW.
 
 Binding notes: all six rows return `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). `SetupDiGetClassRegistryPropertyA/W` and `SetupDiSetClassRegistryPropertyA/W` are the separate-member A/W pairs, each bound with the bare explicit name per the parent decision; `SetupDiGetCustomDevicePropertyA/W` are the separate-member A/W pairs for the custom device property getter, also bound with the bare explicit name. The `PBYTE` buffer out-param is caller-allocated; the `PDWORD` type/size out-params are caller-allocated; the `CONST GUID*` and `PCSTR`/`PCWSTR` in-params pass through verbatim. The `::HDEVINFO` and `::PSP_DEVINFO_DATA` in-params of the custom property pair are caller-allocated with `cbSize` set and passed through verbatim. Landing file: all six rows go in `devprop.cpp` - the property source of this library, already holding `SetupDiGetDeviceRegistryPropertyA/W` and `SetupDiSetDeviceRegistryPropertyA/W` (the registry-property siblings of the class registry pair) plus leaf 1's three device property rows; the class registry pair and the custom device property pair are both property-API shaped and stay together here rather than splitting the GUID-keyed pair away from its device-keyed sibling. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 6 rows, and the six names appear verbatim in `setup.h`.
+
+Executed 7 Dec 2026 (all three leaves, single census/build pass): the six names appear verbatim in `setup.h` under a new `//Class registry and custom device property` group; definitions appended to `devprop.cpp`. Combined stop condition printed: census re-run shows `DeviceInfoSet = 39` (57 -> 39 across the three leaves) and total remaining 187, zero uncatalogued; `cmake --build cmakebuild --target winqor_api_setup --config Debug --parallel 8` -> exit 0, zero `error`/`warning`/`LNK` lines in `tmp/_tmp_setup_build_propgroup.log`. This subtree is terminal and closed; the parent plan's Cursor advances past item 5.

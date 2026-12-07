@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the hardware profile, icon and image list group"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Wrap the hardware profile list and friendly name rows
     Status: Atomic
@@ -46,6 +46,8 @@ Add seven `SetupApi` members to `setup.h` and define them in `devinfo.cpp`, foll
 
 Binding notes: all seven rows return `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). `SetupDiGetHwProfileList` is a single export bound with the bare single name. `SetupDiGetHwProfileListExA/W` and `SetupDiGetHwProfileFriendlyNameA/W` are the separate-member A/W pairs, each bound with the bare explicit name per the parent decision; `SetupDiGetHwProfileFriendlyNameExA/W` is the separate-member A/W pair for the Ex friendly-name getter, also bound with the bare explicit names. The `PDWORD` profile-list out-param is caller-allocated with `HwProfileListSize`/`RequiredSize` and the optional `CurrentlyActiveIndex` out-param; the `PSTR`/`PWSTR` friendly-name out-param is caller-allocated with `FriendlyNameSize`; the `DWORD HwProfile` in-param and the optional `PCSTR`/`PCWSTR` `MachineName` and `Reserved` in-params pass through verbatim. Landing file: all seven rows go in `devinfo.cpp` - the device-info catch-all source, which already holds the device info list, selected device/driver, device install/state and device registry key members; no hardware-profile-shaped source exists, and a new source file is not warranted for seven `BOOL` rows. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 7 rows, and the seven names appear verbatim in `setup.h`.
 
+Executed 7 Dec 2026 (all three leaves, single census/build pass): the seven names appear verbatim in `setup.h` under a new `//Hardware profile` group; definitions appended to `devinfo.cpp`. SDK signatures verified against 10.0.26100.0.
+
 ## Wrap the class and device icon and bitmap index rows
 
 Add three `SetupApi` members to `setup.h` and define them in `classdriver.cpp`, following the house pattern. Census rows (`setupapi.h` line + declaration):
@@ -54,6 +56,8 @@ Add three `SetupApi` members to `setup.h` and define them in `classdriver.cpp`, 
 
 Binding notes: all three rows return `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). All three are single exports bound with the bare single name. The `HICON*` out-params of `SetupDiLoadClassIcon` and `SetupDiLoadDeviceIcon` are optional caller-allocated out-params passed through verbatim; the `PINT` `MiniIconIndex`/`ImageIndex` out-params are caller-allocated; the `CONST GUID*`, `::HDEVINFO`, `::PSP_DEVINFO_DATA` (with `cbSize` set) and `UINT cxIcon`/`cyIcon` in-params pass through verbatim. Landing file: all three rows go in `classdriver.cpp` - the class-shaped source, which already holds the class name/GUID, class description, class install and class property members; `SetupDiLoadClassIcon` and `SetupDiGetClassBitmapIndex` are GUID-keyed class rows and `SetupDiLoadDeviceIcon` is their device-side sibling, so the three stay together. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 3 rows, and the three names appear verbatim in `setup.h`.
 
+Executed 7 Dec 2026 (all three leaves, single census/build pass): the three names appear verbatim in `setup.h` under a new `//Class icon and image list` group; definitions appended to `classdriver.cpp`. `SetupDiLoadDeviceIcon` verified six-parameter per SDK (incl. `Flags`).
+
 ## Wrap the class image list lifecycle rows
 
 Add five `SetupApi` members to `setup.h` and define them in `classdriver.cpp`, following the house pattern and the parent's separate-member decision. Census rows (`setupapi.h` line + declaration):
@@ -61,3 +65,5 @@ Add five `SetupApi` members to `setup.h` and define them in `classdriver.cpp`, f
 6948 SetupDiGetClassImageList, 6956 SetupDiGetClassImageListExA, 6965 SetupDiGetClassImageListExW, 6981 SetupDiGetClassImageIndex, 6991 SetupDiDestroyClassImageList.
 
 Binding notes: all five rows return `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). `SetupDiGetClassImageList`, `SetupDiGetClassImageIndex` and `SetupDiDestroyClassImageList` are single exports bound with the bare single name; `SetupDiGetClassImageListExA/W` are the separate-member A/W pair, each bound with the bare explicit name per the parent decision. The `::PSP_CLASSIMAGELIST_DATA` out-param is caller-allocated by the caller with `cbSize` set per the SDK contract; the same structure in-param of the index and destroy rows is the caller-held structure returned by the list getters, passed through verbatim; the optional `PCSTR`/`PCWSTR` `MachineName` and `Reserved` in-params pass through verbatim. Landing file: all five rows go in `classdriver.cpp` - the class-shaped source, which already holds the class name/GUID, class description, class install and class property members plus leaf 2's icon rows; the image list is the class-icon container, so the lifecycle stays with its icon siblings. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 5 rows, and the five names appear verbatim in `setup.h`.
+
+Executed 7 Dec 2026 (all three leaves, single census/build pass): the five names appear verbatim in `setup.h` in the same `//Class icon and image list` group; definitions appended to `classdriver.cpp`. Combined stop condition printed: census re-run shows `DeviceInfoSet = 24` (39 -> 24 across the three leaves; the 24 are the 20 InstallParamsOemActualSections rows plus the 4 deferred) and total remaining 172, zero uncatalogued; `cmake --build cmakebuild --target winqor_api_setup --config Debug --parallel 8` -> exit 0, zero `error`/`warning`/`LNK` lines in `tmp/_tmp_setup_build_hwprofile.log`.

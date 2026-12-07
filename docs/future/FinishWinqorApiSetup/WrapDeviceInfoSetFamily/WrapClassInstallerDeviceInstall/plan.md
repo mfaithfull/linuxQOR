@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the class installer and device install/state group"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 2
 Items:
   - Title: Wrap the device interface rows
     Status: Atomic
@@ -41,6 +41,8 @@ Add two `SetupApi` members to `setup.h` and define them in `devinterface.cpp`, f
 
 Binding notes: both are single exports bound with the bare explicit name; both return `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). Out-params (`::PSP_DEVINFO_DATA`, `::PSP_DEVICE_INTERFACE_DATA`) are caller-allocated; the caller sets `cbSize`. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 2 rows, and the two names appear verbatim in `setup.h`.
 
+Executed 7 Dec 2026 (with leaf 2, single census/build pass): the two names appear verbatim in `setup.h` appended to the `//Device interface management` group; definitions appended to `devinterface.cpp`. SDK signatures verified against 10.0.26100.0 - `SetupDiSetDeviceInterfaceDefault` carries the four-parameter tail (`Flags`, `Reserved`) the binding note did not mention; wrapped verbatim.
+
 ## Wrap the class installer and device selection/install-state rows
 
 Add ten `SetupApi` members to `setup.h` and define them in `devinfo.cpp`, following the house pattern. Census rows (`setupapi.h` line + declaration):
@@ -48,3 +50,5 @@ Add ten `SetupApi` members to `setup.h` and define them in `devinfo.cpp`, follow
 5894 SetupDiCallClassInstaller, 5907 SetupDiSelectDevice, 5919 SetupDiSelectBestCompatDrv, 5931 SetupDiInstallDevice, 5943 SetupDiInstallDriverFiles, 5955 SetupDiRegisterCoDeviceInstallers, 5967 SetupDiRemoveDevice, 5979 SetupDiUnremoveDevice, 5989 SetupDiRestartDevices, 6002 SetupDiChangeState.
 
 Binding notes: all ten are single exports bound with the bare explicit name; all ten return `BOOL` (`CheckReturn<BOOL, BoolCheck>::TType`). Out-params are `::PSP_DEVINFO_DATA`, caller-allocated; the caller sets `cbSize`. `SetupDiSelectDevice`/`SetupDiSelectBestCompatDrv` take `_Inout_opt_` device data - passed through verbatim. Stop condition: `../../census.ps1` re-run prints the DeviceInfoSet remaining count reduced by these 10 rows, and the ten names appear verbatim in `setup.h`.
+
+Executed 7 Dec 2026 (with leaf 1, single census/build pass): the ten names appear verbatim in `setup.h` under a new `//Class installer and device install/state` group (after `//Selected device and driver`); definitions appended to `devinfo.cpp`. `SetupDiCallClassInstaller` binds `::DI_FUNCTION InstallFunction` verbatim (SDK `devcfg.h` typedef, reached through `setupapi.h`). Combined stop condition printed: census re-run shows `DeviceInfoSet = 72` (84 -> 72 across both leaves) and total remaining 220, zero uncatalogued. `cmake --build cmakebuild --target winqor_api_setup --config Debug --parallel 8` -> exit 0, zero `error`/`warning`/`LNK` lines in `tmp/_tmp_setup_build_classinstall.log` (first attempt failed: the batch initially dropped the `::TType bResult = Library::Call<...>` form on these ten - fixed and rebuilt green; census counts were unaffected). This subtree is terminal and closed; the parent plan's Cursor advances past item 3.
