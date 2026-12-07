@@ -12,25 +12,42 @@ no import library and no build-time dependency on setupapi.dll. The caller must 
 deterministic "Missing library function." issue before any call). `winqor_api_kernel` is a link dependency of
 this library because `Win32ErrorHandler` (the call-site exception filter every wrapper runs under) lives there.
 
-## Surface - 68 entry points (audited 6 Dec 2026; INF query and INF parsing batches added same day)
+## Surface - 314 entry points (audited 6 Dec 2026; INF query, INF parsing, DeviceInfoSet, queue/install, source/dialog/directory and space/log batches added 6-7 Dec 2026)
 
-The scope is the **Device Info Set** category of the documented Setup API - the `SetupDi*` families for device
-information set lifecycle, enumeration, element management, properties, interfaces, driver information lists
-and class information - plus the **INF query / driver store** category (`SetupGetInf*`, `SetupQueryInf*`,
-category #1 of the remaining-categories plan) and the **INF file parsing** category (`SetupOpen*InfFile`,
-`SetupCloseInfFile`, `SetupFind*Line`, `SetupGetLine*`, `SetupGet*Field`, category #2). The other Setup API
-categories (class installer, log, machine profile, queue, screenshot, WMI, etc.) remain out of scope.
+The scope is the full documented Setup API surface the census tracked: the **Device Info Set** category - the
+`SetupDi*` families for device information set lifecycle, enumeration, element management, properties,
+interfaces, driver information lists, class information, class installer and device install - plus the **INF
+query / driver store** and **INF file parsing** categories, plus the **file queue**, **INF section install**,
+**file install**, **OEM INF / cabinet / reboot**, **INF source files**, **source list**, **error dialogs**,
+**directory and source info**, **INF utilities**, **disk space**, **file log**, **API log / thread text log**,
+**backup / restore** and **non-interactive** categories. Eight census declarations stay deliberately unwrapped
+as deprecated/legacy (marked `Deferred` in the child plans): `InstallHinfSectionA/W`, `SetupDiDrawMiniIcon`,
+`SetupDiGetWizardPage`, `SetupDiGetClassDevPropertySheetsA/W`, `SetupConfigureWmiFromInfSectionA/W`. The
+screenshot/WMI/legacy machine-profile families outside the census remain out of scope.
 
-Declaration split over six implementation files, header grouping in `setup.h` mirrors it one-to-one:
+Declaration split over seventeen implementation files plus two header-inline variadic template members in
+`setup.h` (`SetupWriteTextLog`, `SetupWriteTextLogError`), header grouping in `setup.h` mirrors the split:
 
 | file | count | group |
 |---|---|---|
-| devinfo.cpp | 12 | device info set lifecycle, enumeration, element management |
-| devprop.cpp | 6 | device registry properties and device instance id |
-| devinterface.cpp | 9 | device interface detail, alias, open/create/remove/delete |
-| classdriver.cpp | 12 | driver information lists and class name/GUID/description |
+| devinfo.cpp | 64 | device info set lifecycle, enumeration, element management, reg keys, selected device/driver, actual sections |
+| devprop.cpp | 15 | device registry properties, device instance id, wide-only device property API |
+| devinterface.cpp | 18 | device interface detail, alias, open/create/remove/delete, interface properties |
+| classdriver.cpp | 44 | driver information lists, class name/GUID/description, class installer and device install/remove/restart/change-state, icons and image lists, hardware profiles, class property API, install params, OEM source |
 | infinfo.cpp | 14 | INF query, driver store location, published name, INF file list |
 | infparse.cpp | 15 | INF file parsing - open/close, line walk, field read |
+| filequeue.cpp | 34 | file queue lifecycle, copy, delete/rename, commit/scan/callbacks |
+| infsection.cpp | 12 | INF-section-driven installs (from-inf-section, files, services) |
+| oemcabinet.cpp | 8 | OEM INF copy/uninstall, cabinet iteration, reboot prompt |
+| infsource.cpp | 18 | compression info, decompress-or-copy, source file location/size/target path |
+| sourcelist.cpp | 13 | source list set/add/remove/query/free, `SetupPromptForDisk` |
+| errdialogs.cpp | 8 | copy/rename/delete/backup error dialogs |
+| infutils.cpp | 4 | directory ids and source info, INF section enumeration and verification |
+| diskspace.cpp | 23 | disk space list lifecycle, queries, adjust/add, remove |
+| filelog.cpp | 9 | setup file log init/log/query/remove |
+| apilog.cpp | 7 | API log open/close/error and thread text log (minus the two variadic members) |
+| backuprestore.cpp | 6 | backup information, restore queue, non-interactive mode |
+| setup.h (inline) | 2 | `SetupWriteTextLog`, `SetupWriteTextLogError` - header-inline variadic templates |
 
 Class: `qor::win::api::SetupApi` (`class qor_pp_module_interface(QOR_WINAPISETUP)`), namespace `qor::win::api`.
 No library base, no Init/Term, no QOR state: the module is a pure API surface. SDK handle and structure pointer
@@ -43,7 +60,8 @@ purpose - the SDK type is what the call expects.
   `CheckReturn<BOOL, BoolCheck>::TType` (raises on `FALSE`); `HDEVINFO` ->
   `CheckReturn<HDEVINFO, CheckNonZero<HDEVINFO>>::TType` (raises on `INVALID_HANDLE_VALUE`/zero, which is how
   the three handle-returning functions signal failure). No new check types were needed.
-- **A/W strategy: `qor_pp_useswinapiAW` where the SDK offers a macro variant, separate wrappers otherwise.**
+- **A/W strategy: `qor_pp_useswinapiAW` where the SDK offers a macro variant, separate wrappers otherwise**
+  (this describes the original 68-member batch only; see the next bullet for the 246-member batches).
   `SetupDiGetClassDevs`, `SetupDiGetClassDevsEx` and `SetupDiCreateDeviceInfoListEx` take string parameters and
   have SDK-selected A/W macro exports, so they are wrapped once each with `qor_pp_useswinapiAW` and resolve per
   `qor_pp_unicode`. Every other A/W pair in scope (`SetupDiCreateDeviceInfo`, `SetupDiOpenDeviceInfo`,
@@ -98,6 +116,19 @@ purpose - the SDK type is what the call expects.
   `SetupGetFieldCount`, `SetupGetIntField` and `SetupGetBinaryField`; all six take no string parameter except
   the width-independent `PINFCONTEXT` typedef (`SetupAPI.h:126-131`, not UNICODE-conditional), so they bind the
   bare export name under D13.
+- **A/W strategy for the 246-member batches (6-7 Dec 2026): every A/W pair is a separate member with explicit
+  `_A`/`_W` names, bound with the bare `qor_pp_useswinapi` spelling; single exports bind the bare name.** This
+  supersedes the `qor_pp_useswinapiAW` approach above for all new wrappers (D13; the INF-query batch precedent):
+  stem macros exist for every pair but are never bound, so no member name is macro-expanded and no ABI name
+  flips with `qor_pp_unicode`. The only exception in shape is the two SDK variadic members `SetupWriteTextLog`
+  and `SetupWriteTextLogError`, which are header-inline variadic template members declared AND defined in
+  `setup.h` (a one-TU definition yields LNK2019 per tail shape), bodies call `Library::voidCall` with the full
+  argument pack, and - being uninstantiated - emit no DLL export symbol (the `wsprintfT` precedent).
+  `returncheck.h` stayed unchanged across all batches: `BOOL` -> `BoolCheck`, handle returns (`HDEVINFO`,
+  `HINF`, `HDSKSPC`, `HSPFILELOG`) -> `CheckNonZero`, `LONG` -> `TCheckFailureValue< LONG, -1 >`,
+  `DWORD` field count -> `CheckNonZero< DWORD >`, `VOID` -> `Library::voidCall`, and `SP_LOG_TOKEN`
+  (`SetupGetThreadLogToken`) is a raw `Library::Call` pass-through because `LOGTOKEN_UNSPECIFIED` 0 is a
+  legitimate "unset" value, not a failure sentinel.
 
 ## Verification - 6 Dec 2026
 
@@ -138,3 +169,27 @@ Ordinal ranges are not a guide to insertion order - the linker sorts alphabetica
 interleaves the objects, so the new members land at ordinals 17, 57-61 and 70-78 rather than in one contiguous
 block. (The "ordinals 56-69" recorded above for Category #1 was likewise a guess; those 14 members actually
 sit at 62-69 and 79-84.)
+
+## Verification - 7 Dec 2026 (integration: all eleven new sources wired, exports verified)
+
+The eleven batch sources (`filequeue.cpp`, `infsection.cpp`, `oemcabinet.cpp`, `infsource.cpp`, `sourcelist.cpp`,
+`errdialogs.cpp`, `infutils.cpp`, `diskspace.cpp`, `filelog.cpp`, `apilog.cpp`, `backuprestore.cpp`) were added
+to `setup/CMakeLists.txt`; `cmake cmakebuild` re-configured, then
+`cmake --build cmakebuild --target winqor_api_setup --config Debug --parallel 8` -> exit 0, zero
+`error`/`warning`/`LNK` lines (`tmp/_tmp_setup_item6_build.log`); 18 objects linked into
+`cmakebuild/src/platform/os/windows/api_layer/setup/Debug/winqor_api_setup.dll` (1,784,320 bytes).
+
+`dumpbin /exports` reports **328 functions / 328 names** (measured, `tmp/_tmp_setup_item6_exports.log`):
+312 `SetupApi` members plus 16 non-`SetupApi` symbols. The census-driven expectation was 84 existing exports +
+246 new wrappers = 330, or 328 if the two header-inline variadic template members (`SetupWriteTextLog`,
+`SetupWriteTextLogError`) are not exported - and 328 is what measured: the difference is exactly those two
+uninstantiated member templates, which emit no DLL export symbol (the `wsprintfT` precedent recorded in the
+space/log plan's D20). Spot-checks confirm one export each for `SetupCreateDiskSpaceListA`,
+`SetupQueryFileLogW`, `SetupLogFileA`, `SetupSetNonInteractiveMode`, `SetupGetBackupInformationW`,
+`SetupPrepareQueueForRestoreA`, `SetupInitializeFileLogW`, `SetupOpenLog`, `SetupCloseLog`,
+`SetupGetThreadLogToken` and `SetupWriteTextLogInfLine`, and zero exports for the two variadic names.
+
+Final census re-run (`docs/future/FinishWinqorApiSetup/census.ps1`): 8 remaining declarations - the deferred
+deprecated rows only (`InstallHinfSectionA/W`, `SetupDiDrawMiniIcon`, `SetupDiGetWizardPage`,
+`SetupDiGetClassDevPropertySheetsA/W`, `SetupConfigureWmiFromInfSectionA/W`), zero uncatalogued; every census
+row is owned by exactly one leaf of the plan tree.

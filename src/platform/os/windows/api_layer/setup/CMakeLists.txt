@@ -2,12 +2,23 @@ project(QOR VERSION 0.5.0 DESCRIPTION "QOR Win32 Setup API Module" LANGUAGES CXX
 set(target winqor_api_setup)
 
 add_library(${target} SHARED winqor_api_setup.cpp
+apilog.cpp
+backuprestore.cpp
 classdriver.cpp
 devinfo.cpp
 devinterface.cpp
 devprop.cpp
+diskspace.cpp
+errdialogs.cpp
+filelog.cpp
+filequeue.cpp
 infinfo.cpp
-infparse.cpp)
+infparse.cpp
+infsection.cpp
+infsource.cpp
+infutils.cpp
+oemcabinet.cpp
+sourcelist.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")

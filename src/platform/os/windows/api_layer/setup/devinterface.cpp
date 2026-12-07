@@ -111,4 +111,103 @@ namespace qor { namespace win { namespace api {
         return bResult;
     }
 
+    //SetupDiInstallDeviceInterfaces installs all device interfaces for a device information element.
+    //No A/W variants. Returns BOOL, checked with BoolCheck.
+    BOOL SetupApi::SetupDiInstallDeviceInterfaces( HDEVINFO DeviceInfoSet, ::PSP_DEVINFO_DATA DeviceInfoData )
+    {
+        qor_pp_fcontext;
+        Win32ErrorHandler _;
+        qor_pp_useswinapi(setupapi, SetupDiInstallDeviceInterfaces );
+        CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call< BOOL, HDEVINFO, ::PSP_DEVINFO_DATA >(pFunc, DeviceInfoSet, DeviceInfoData);
+        return bResult;
+    }
+
+    //SetupDiSetDeviceInterfaceDefault marks a device interface as the default for its interface class.
+    //Reserved is reserved for future use and must be NULL. Returns BOOL, checked with BoolCheck.
+    BOOL SetupApi::SetupDiSetDeviceInterfaceDefault( HDEVINFO DeviceInfoSet, ::PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData, DWORD Flags, ::PVOID Reserved )
+    {
+        qor_pp_fcontext;
+        Win32ErrorHandler _;
+        qor_pp_useswinapi(setupapi, SetupDiSetDeviceInterfaceDefault );
+        CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call< BOOL, HDEVINFO, ::PSP_DEVICE_INTERFACE_DATA, DWORD, ::PVOID >(pFunc, DeviceInfoSet, DeviceInterfaceData, Flags, Reserved);
+        return bResult;
+    }
+
+    //SetupDiCreateDeviceInterfaceRegKey creates the registry key for a device interface.
+    //A/W variants are separate exports; both are wrapped. Reserved must be zero. InfHandle/InfSectionName are optional.
+    //Returns HKEY per the SDK despite the Create naming, checked with CheckNonZero.
+    HKEY SetupApi::SetupDiCreateDeviceInterfaceRegKeyA( HDEVINFO DeviceInfoSet, ::PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData, DWORD Reserved, REGSAM samDesired, ::HINF InfHandle, PCSTR InfSectionName )
+    {
+        qor_pp_fcontext;
+        Win32ErrorHandler _;
+        qor_pp_useswinapi(setupapi, SetupDiCreateDeviceInterfaceRegKeyA );
+        CheckReturn< HKEY, CheckNonZero< HKEY > >::TType hResult = Library::Call< HKEY, HDEVINFO, ::PSP_DEVICE_INTERFACE_DATA, DWORD, REGSAM, ::HINF, PCSTR >(pFunc, DeviceInfoSet, DeviceInterfaceData, Reserved, samDesired, InfHandle, InfSectionName);
+        return hResult;
+    }
+
+    HKEY SetupApi::SetupDiCreateDeviceInterfaceRegKeyW( HDEVINFO DeviceInfoSet, ::PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData, DWORD Reserved, REGSAM samDesired, ::HINF InfHandle, PCWSTR InfSectionName )
+    {
+        qor_pp_fcontext;
+        Win32ErrorHandler _;
+        qor_pp_useswinapi(setupapi, SetupDiCreateDeviceInterfaceRegKeyW );
+        CheckReturn< HKEY, CheckNonZero< HKEY > >::TType hResult = Library::Call< HKEY, HDEVINFO, ::PSP_DEVICE_INTERFACE_DATA, DWORD, REGSAM, ::HINF, PCWSTR >(pFunc, DeviceInfoSet, DeviceInterfaceData, Reserved, samDesired, InfHandle, InfSectionName);
+        return hResult;
+    }
+
+    //SetupDiOpenDeviceInterfaceRegKey opens the registry key for a device interface.
+    //Single export. Reserved must be zero. Returns HKEY, checked with CheckNonZero.
+    HKEY SetupApi::SetupDiOpenDeviceInterfaceRegKey( HDEVINFO DeviceInfoSet, ::PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData, DWORD Reserved, REGSAM samDesired )
+    {
+        qor_pp_fcontext;
+        Win32ErrorHandler _;
+        qor_pp_useswinapi(setupapi, SetupDiOpenDeviceInterfaceRegKey );
+        CheckReturn< HKEY, CheckNonZero< HKEY > >::TType hResult = Library::Call< HKEY, HDEVINFO, ::PSP_DEVICE_INTERFACE_DATA, DWORD, REGSAM >(pFunc, DeviceInfoSet, DeviceInterfaceData, Reserved, samDesired);
+        return hResult;
+    }
+
+    //SetupDiDeleteDeviceInterfaceRegKey deletes the registry key for a device interface.
+    //Single export. Reserved must be zero. Returns BOOL, checked with BoolCheck.
+    BOOL SetupApi::SetupDiDeleteDeviceInterfaceRegKey( HDEVINFO DeviceInfoSet, ::PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData, DWORD Reserved )
+    {
+        qor_pp_fcontext;
+        Win32ErrorHandler _;
+        qor_pp_useswinapi(setupapi, SetupDiDeleteDeviceInterfaceRegKey );
+        CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call< BOOL, HDEVINFO, ::PSP_DEVICE_INTERFACE_DATA, DWORD >(pFunc, DeviceInfoSet, DeviceInterfaceData, Reserved);
+        return bResult;
+    }
+
+    //SetupDiGetDeviceInterfacePropertyKeys retrieves the property keys supported for a device interface.
+    //Single export. Returns BOOL, checked with BoolCheck. PropertyKeyArray is caller-allocated.
+    BOOL SetupApi::SetupDiGetDeviceInterfacePropertyKeys( HDEVINFO DeviceInfoSet, ::PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData, ::DEVPROPKEY* PropertyKeyArray, DWORD PropertyKeyCount, PDWORD RequiredPropertyKeyCount, DWORD Flags )
+    {
+        qor_pp_fcontext;
+        Win32ErrorHandler _;
+        qor_pp_useswinapi(setupapi, SetupDiGetDeviceInterfacePropertyKeys );
+        CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call< BOOL, HDEVINFO, ::PSP_DEVICE_INTERFACE_DATA, ::DEVPROPKEY*, DWORD, PDWORD, DWORD >(pFunc, DeviceInfoSet, DeviceInterfaceData, PropertyKeyArray, PropertyKeyCount, RequiredPropertyKeyCount, Flags);
+        return bResult;
+    }
+
+    //SetupDiGetDeviceInterfacePropertyW retrieves a device interface property. Wide-only API; binds the explicit ...W name.
+    //Returns BOOL, checked with BoolCheck. PropertyBuffer is caller-allocated; on ERROR_INSUFFICIENT_BUFFER,
+    //RequiredSize receives the needed buffer size.
+    BOOL SetupApi::SetupDiGetDeviceInterfacePropertyW( HDEVINFO DeviceInfoSet, ::PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData, const ::DEVPROPKEY* PropertyKey, ::DEVPROPTYPE* PropertyType, PBYTE PropertyBuffer, DWORD PropertyBufferSize, PDWORD RequiredSize, DWORD Flags )
+    {
+        qor_pp_fcontext;
+        Win32ErrorHandler _;
+        qor_pp_useswinapi(setupapi, SetupDiGetDeviceInterfacePropertyW );
+        CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call< BOOL, HDEVINFO, ::PSP_DEVICE_INTERFACE_DATA, const ::DEVPROPKEY*, ::DEVPROPTYPE*, PBYTE, DWORD, PDWORD, DWORD >(pFunc, DeviceInfoSet, DeviceInterfaceData, PropertyKey, PropertyType, PropertyBuffer, PropertyBufferSize, RequiredSize, Flags);
+        return bResult;
+    }
+
+    //SetupDiSetDeviceInterfacePropertyW sets a device interface property. Wide-only API; binds the explicit ...W name.
+    //Returns BOOL, checked with BoolCheck.
+    BOOL SetupApi::SetupDiSetDeviceInterfacePropertyW( HDEVINFO DeviceInfoSet, ::PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData, const ::DEVPROPKEY* PropertyKey, ::DEVPROPTYPE PropertyType, const PBYTE PropertyBuffer, DWORD PropertyBufferSize, DWORD Flags )
+    {
+        qor_pp_fcontext;
+        Win32ErrorHandler _;
+        qor_pp_useswinapi(setupapi, SetupDiSetDeviceInterfacePropertyW );
+        CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call< BOOL, HDEVINFO, ::PSP_DEVICE_INTERFACE_DATA, const ::DEVPROPKEY*, ::DEVPROPTYPE, const PBYTE, DWORD, DWORD >(pFunc, DeviceInfoSet, DeviceInterfaceData, PropertyKey, PropertyType, PropertyBuffer, PropertyBufferSize, Flags);
+        return bResult;
+    }
+
 }}} //qor::win::api
