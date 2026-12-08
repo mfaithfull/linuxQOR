@@ -326,5 +326,7 @@ Decisions:
     File: ./decisions/D161.md
   - D162: DriverStoreOemMediaMgr cut - the icon loaders take out-parameters (LoadClassIcon yields the Icon ref + mini-icon index, LoadDeviceIcon the Icon ref + width/height, both Icon(h, own=false) per D150); the string-out and status-return members fold per the established marshalling precedent (PromptForDisk -> bool + wstring out, the compression-info PWSTR* -> wstring, CopyOEMInf -> wstring return + optional component out, UINT/INT status -> bool with the success predicate read from the SDK docs at edit time); PSP_INF_INFORMATION becomes an InfInformation value descriptor in types.h; OriginalFileInfo and BackupQueueParams mirrors land in structures.h and FileCompressionInfo in types.h under the scaffold; IterateCabinet takes the FileQueueProgress bridge via a duplicated file-local thunk (D159 §1 precedent); the 58 members cut into 4 items (scaffold, DriverStore 14 over-cap recorded, OemMedia 13 over-cap recorded, DeviceManager 31 in seven Level-2 family slices); every member compile-verified only - POLICY (7 Dec 2026), winqor-devices
     File: ./decisions/D162.md
+  - D163: winqor_devices first attempt lost to a git wipe (uncommitted files erased by misused git commands); all cursors reset to 0, orphan debris and dangling wiring reverted, restart from the committed plan state with commit-at-every-closed-item and no destructive git against uncommitted work - RULE (8 Dec 2026), winqor-devices
+    File: ./decisions/D163.md
 
 ---
