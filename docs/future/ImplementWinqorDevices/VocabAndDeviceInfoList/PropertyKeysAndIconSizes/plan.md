@@ -3,7 +3,7 @@ Type: Plan
 Title: "Add property keys and icon sizes to constants.h"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Add the structures.h include and the DEVPKEY_Device_* keys
     Status: Atomic
@@ -33,9 +33,31 @@ property/interface/class members and the phase-7 icon loaders can name keys port
 
 ## Resume
 
-Cursor 0 - all six items `Atomic`, none executed. This plan is terminal; the parent item
-(`../plan.md` item 2) is `Refined`. Execute in cursor order: item 1 wires the `structures.h` include the
-later items' `DevPropKey` rows need and lays the 114 `DEVPKEY_Device_*` keys.
+Cursor 6 - all six `Atomic` items executed 8 Dec 2026. `constants.h` now carries all 201 `devpkey.h` keys
+as `static constexpr DevPropKey` rows plus the three icon sizes, inside `qor::platform::win`, with the
+`structures.h` include wired at the top. The plan is terminal and executed; the parent item
+(`../plan.md` item 2) is `Refined` and its next action is item 3 (the scaffold).
+
+Execution findings the parent must carry:
+
+1. **The plan's family counts were wrong.** Measured from `devpkey.h` (SDK 10.0.26100.0):
+   `DEVPKEY_Device_*` 114, `DEVPKEY_DeviceContainer_*` 50, `DEVPKEY_DeviceClass_*` 20,
+   `DEVPKEY_DeviceInterface_*` 7, `DEVPKEY_DeviceInterfaceClass_*` 2, misc 8 - total 201. The plan's
+   "Container 52 / Class 18" split is off by two each way; the total 201 holds and the SDK file is
+   authoritative.
+2. **Three name collisions, disambiguated.** Flattening `DEVPKEY_Device_ContainerModelName`,
+   `..._ContainerManufacturer` and `..._ContainerIcon` to PascalCase collides with
+   `DEVPKEY_DeviceContainer_ModelName`, `..._Manufacturer`, `..._Icon`. Resolved by preserving the SDK
+   underscore boundary on the three Device-family keys: `DevPropKeyDevice_ContainerModelName`,
+   `DevPropKeyDevice_ContainerManufacturer`, `DevPropKeyDevice_ContainerIcon`. The plan's "no
+   per-family disambiguation is needed" claim was wrong; the build gate would have caught it.
+3. **`DEVPKEY_NAME` -> `DevPropKeyName`** (PascalCase per the plan's example, not all-caps); the `DHP`
+   acronym in `DEVPKEY_Device_DHP_Rebalance_Policy` stays uppercase.
+4. **The build gate is real for `constants.h`** (unlike `structures.h`): `winqor_common` compiles
+   `handles/handle.cpp`, which includes `constants.h`, so `msbuild winqor_common.vcxproj` is a genuine
+   gate. Green after every item.
+5. **Fidelity verified:** a script re-derived all 201 rows from `devpkey.h` and diffed them against the
+   landed rows - 201/201 match, zero mismatches.
 
 ## Context
 

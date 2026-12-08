@@ -16,6 +16,11 @@ are held as `qor::platform::win::PrimitiveHandle` (`src/platform/os/windows/comm
 |---|---|---|
 | winqor_devices.cpp | 1 | module bootstrap |
 | regkey.h / regkey.cpp | 1 | `RegKey` RAII close-handle over `HKEY` |
+| types.h | 2 | `RegProperty` and `FileQueueProgress` composite std-library types |
+| deviceinfolist.h / deviceinfolist.cpp | 2 | `DeviceInfoList` RAII anchor over `HDEVINFO`, marshalling helpers |
+| deviceinfo.h | 2 | `DeviceInfo` non-owning descriptor |
+| deviceinterface.h | 2 | `DeviceInterface` non-owning descriptor |
+| driverinfo.h | 2 | `DriverInfo` non-owning descriptor |
 
 ## Compile definition
 
@@ -26,5 +31,6 @@ are held as `qor::platform::win::PrimitiveHandle` (`src/platform/os/windows/comm
 - `qor_module`, `qor_error` - QOR core
 - `winqor_common` - `PrimitiveHandle` (`handle.h`)
 - `winqor_api_registry` - `RegistryApi::RegCloseKey` (the close-only advapi32 wrapper, D148)
+- `winqor_api_setup` - `SetupApi` members (phase 2 onward; every family slice calls them from this target)
 
-Later phases add `winqor_api_setup` (phase 2), `winqor_gui` (phase 7, owner-window parameters per D149).
+Later phases add `winqor_gui` (phase 7, owner-window parameters per D149; phase 4 lands the link first).

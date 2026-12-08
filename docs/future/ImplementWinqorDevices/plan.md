@@ -37,11 +37,16 @@ with every leaf closing on a clean build and a green read-only test run.
 ## Resume
 
 Cursor 1 - item 1 (`./ApiRegistryAndRegKey/plan.md`) executed 8 Dec 2026 (child cursor 3; commits
-`07859d44` and `aa6fca85`). Item 2 (`./VocabAndDeviceInfoList/plan.md`) is in progress at cursor 1: its
+`07859d44` and `aa6fca85`). Item 2 (`./VocabAndDeviceInfoList/plan.md`) is in progress at cursor 3: its
 item 1, the `structures.h` vocabulary, closed 8 Dec 2026 via `./PortableStructsAndEnums/plan.md` (all five
-`Atomic` items - cursor 5 there). Item 2's next action is item 2, `./PropertyKeysAndIconSizes/plan.md`
-(six `Atomic` items: all 201 `devpkey.h` keys as `constexpr DevPropKey` rows plus the three icon sizes,
-D153). Items 3-7 remain `Refined` with terminal subtrees, unchanged:
+`Atomic` items - cursor 5 there), its item 2, the `constants.h` vocabulary, closed 8 Dec 2026 via
+`./PropertyKeysAndIconSizes/plan.md` (all six `Atomic` items - cursor 6 there: all 201 `devpkey.h` keys as
+`constexpr DevPropKey` rows plus the three icon sizes), and its item 3, the scaffold
+(`DeviceInfoList`/`DeviceInfo`/`DeviceInterface`/`DriverInfo` + `types.h`), closed 8 Dec 2026 - the six
+files plus the CMakeLists/`winqor_devices.cpp`/`purpose.md` edits landed, `winqor_devices.dll` builds exit
+0, and the five headers' includes are portable (no system, no `winqor_api*`). Item 2's next action is
+item 4, the list core / element / property slices (`./ListCoreElementProperty/plan.md`). Items 3-7 remain
+`Refined` with terminal subtrees, unchanged:
 item 3 `./InfFileAndInfLine/plan.md` (D158 §5, one recorded over-cap slice of 12); item 4
 `./QueueAndDiskSpaceList/plan.md` (D159 §5, FileQueue 33 in four slices, DiskSpaceList 23 in three);
 item 5 `./FileLogAndClassImageList/plan.md` (D160 §4, three `Atomic`); item 6
@@ -57,11 +62,18 @@ Carried findings from item 1 and item 2's item 1:
 - **`cmakebuild` must be regenerated after any `CMakeLists.txt` change** (`cmake -B cmakebuild -S .
   -DCMAKE_BUILD_TYPE=Debug`): `QOR.sln` lacked `winqor_devices`, so `msbuild winqor_devices.vcxproj`
   failed MSB1009 until regeneration.
-- **Pre-existing defect, not a regression:** `QORTestDevices.exe` exits 3, printing only the first three
-  case names with no summary - the fourth, `liveReadOnlyOpenOfClassRegKey` (test_regkey.cpp:43), aborts the
-  run, suspected `RegCloseKey` on the bogus handle `0x1234` in `moveConstructorNullsSource`. Reproduced with
-  `structures.h` stashed, so it predates this work. It contradicts item 1's recorded "exits 0 with all
-  cases passing" and needs its own diagnosis.
+- **Resolved 8 Dec 2026:** the `QORTestDevices.exe` exit-3 abort (suspected `RegCloseKey` on the bogus
+  handle `0x1234` in `moveConstructorNullsSource`) is fixed - the test now detaches the sentinel handle
+  (`test_regkey.cpp:40`) instead of letting the destructor hand it to `RegCloseKey`. Rebuilt and run: exit 0,
+  4/4 cases pass. Item 1's recorded "exits 0 with all cases passing" now holds, and the read-only test gate
+  for the phase-2 slices is clear.
+- **`constants.h` devpkey mirror (item 2's item 2, 8 Dec 2026):** all 201 `devpkey.h` keys landed as
+  `constexpr DevPropKey` rows plus the three icon sizes. Three PascalCase collisions
+  (`DEVPKEY_Device_Container{ModelName,Manufacturer,Icon}` vs `DEVPKEY_DeviceContainer_*`) were
+  disambiguated by keeping the SDK underscore boundary on the Device-family keys
+  (`DevPropKeyDevice_ContainerModelName` etc.) - later phases naming these constants must use the
+  disambiguated forms. The `constants.h` build gate is real (`winqor_common` compiles
+  `handles/handle.cpp`, which includes it).
 
 ## Context
 

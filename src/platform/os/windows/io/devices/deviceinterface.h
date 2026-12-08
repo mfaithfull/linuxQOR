@@ -1,0 +1,53 @@
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/io/devices/deviceinterface.md
+
+#ifndef QOR_PP_H_OS_WINDOWS_IO_DEVICES_DEVICEINTERFACE
+#define QOR_PP_H_OS_WINDOWS_IO_DEVICES_DEVICEINTERFACE
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+#include "src/qor/essentials/datastructures/guid.h"
+#include "src/platform/os/windows/common/structures.h"
+#include "regkey.h"
+#include "types.h"
+
+namespace qor { namespace io { namespace win { namespace devices {
+
+	class DeviceInfoList;
+
+	//Non-owning descriptor of one interface of a device; the native struct it was
+	//returned with is kept by the owning list's .cpp.
+	class qor_pp_module_interface(QOR_WINDOWSDEVICES) DeviceInterface
+	{
+	public:
+
+		DeviceInterface(DeviceInfoList& list, size_t deviceIndex, size_t interfaceIndex);
+
+		qor::GUID InterfaceClass() const;
+		qor::platform::win::DeviceInterfaceDetail GetDetail() const;
+
+		RegProperty GetProperty(const qor::platform::win::DevPropKey& key) const;
+		bool SetProperty(const qor::platform::win::DevPropKey& key, const RegProperty& property, unsigned long flags);
+		std::vector<qor::platform::win::DevPropKey> GetPropertyKeys();
+
+		DeviceInterface Alias(const qor::GUID& interfaceClassGuid) const;
+		bool SetDefault(unsigned long flags);
+		bool Remove();
+
+		RegKey CreateRegKey(unsigned long samDesired);
+		RegKey OpenRegKey(unsigned long samDesired);
+		bool DeleteRegKey();
+
+	private:
+
+		DeviceInfoList* m_list;
+		size_t m_deviceIndex;
+		size_t m_interfaceIndex;
+	};
+
+}}}}//qor::io::win::devices
+
+#endif//QOR_PP_H_OS_WINDOWS_IO_DEVICES_DEVICEINTERFACE

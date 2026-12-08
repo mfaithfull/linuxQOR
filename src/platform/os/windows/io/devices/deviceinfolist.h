@@ -1,0 +1,57 @@
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/io/devices/deviceinfolist.md
+
+#ifndef QOR_PP_H_OS_WINDOWS_IO_DEVICES_DEVICEINFOLIST
+#define QOR_PP_H_OS_WINDOWS_IO_DEVICES_DEVICEINFOLIST
+
+#include <string>
+
+#include "src/qor/essentials/datastructures/guid.h"
+#include "src/platform/os/windows/common/handles/handle.h"
+#include "src/platform/os/windows/common/structures.h"
+
+namespace qor { namespace io { namespace win { namespace devices {
+
+	class qor_pp_module_interface(QOR_WINDOWSDEVICES) DeviceInfoList
+	{
+	public:
+
+		DeviceInfoList();
+		DeviceInfoList(const qor::GUID& classGuid, const std::wstring& machineName);
+
+		static DeviceInfoList GetClassDevs(const qor::GUID* classGuid, const std::wstring* enumerator, qor::platform::win::DeviceScanFlags flags, const std::wstring* machineName);
+
+		DeviceInfoList(const DeviceInfoList&) = delete;
+		DeviceInfoList& operator=(const DeviceInfoList&) = delete;
+
+		DeviceInfoList(DeviceInfoList&& src) noexcept;
+		DeviceInfoList& operator=(DeviceInfoList&& src) noexcept;
+
+		~DeviceInfoList();
+
+		void* Detach();
+
+		operator bool() const;
+		bool IsNull() const;
+
+		void* ptr() const
+		{
+			return m_handle.ptr();
+		}
+
+		void** pptr()
+		{
+			return m_handle.pptr();
+		}
+
+	private:
+
+		explicit DeviceInfoList(void* h);
+
+		qor::platform::win::PrimitiveHandle m_handle;
+	};
+
+}}}}//qor::io::win::devices
+
+#endif//QOR_PP_H_OS_WINDOWS_IO_DEVICES_DEVICEINFOLIST

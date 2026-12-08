@@ -7,6 +7,11 @@
 #include <buildnumber.h>
 #endif
 #include "src/qor/module/module.h"
+#include "deviceinfolist.h"
+#include "deviceinfo.h"
+#include "deviceinterface.h"
+#include "driverinfo.h"
+#include "types.h"
 
 qor::Module& ThisModule(void)
 {
