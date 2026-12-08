@@ -38,6 +38,13 @@ namespace qor { namespace io { namespace win { namespace devices {
 
 		qor::platform::win::DeviceInfoListDetail Detail();
 
+		DeviceInfo CreateDevice(const std::wstring& name, const qor::GUID& classGuid, const std::wstring& description, qor::platform::win::DeviceCreateFlags flags, qor::ref_of<qor::platform::win::Window>::type owner = {});
+		DeviceInfo OpenDevice(const std::wstring& instanceId, qor::platform::win::DeviceOpenFlags flags, qor::ref_of<qor::platform::win::Window>::type owner = {});
+		DeviceInfo FindByInstanceId(const std::wstring& instanceId);
+		bool DeleteDevice(DeviceInfo& device);
+		bool RegisterDevice(DeviceInfo& device, qor::platform::win::DeviceRegisterFlags flags);
+		bool CancelDriverInfoSearch();
+
 		DeviceInfoList(const DeviceInfoList&) = delete;
 		DeviceInfoList& operator=(const DeviceInfoList&) = delete;
 

@@ -4,7 +4,8 @@ include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 
 add_executable(${target} test_main.cpp
   test_regkey.cpp
-  test_devicelist.cpp)
+  test_devicelist.cpp
+  test_deviceelements.cpp)
 
 target_compile_definitions(${target} PRIVATE CONSOLE
 qor_pp_ver_major=${PROJECT_VERSION_MAJOR}

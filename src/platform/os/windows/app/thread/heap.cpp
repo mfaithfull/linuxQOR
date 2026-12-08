@@ -1,6 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
-
+// doc: docs/src/platform/os/windows/app/thread/heap.md
 #include "src/configuration/configuration.h"
 
 #include "src/qor/flyers/error/error.h"
@@ -12,7 +12,9 @@ namespace qor{ namespace win{
 
     ThreadHeap::ThreadHeap()
     {
+        const DWORD savedError = ::GetLastError();
         m_handle = api::Kernel32::HeapCreate(HEAP_NO_SERIALIZE, 0, 0);
+        ::SetLastError(savedError);
     }
 
     ThreadHeap::~ThreadHeap() noexcept

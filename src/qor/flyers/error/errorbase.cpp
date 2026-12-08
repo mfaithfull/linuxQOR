@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/flyers/error/errorbase.md
 
 #include "src/configuration/configuration.h"
 
@@ -8,7 +9,7 @@
 #include "error.h"
 #include "handler.h"
 
-namespace qor{ 
+namespace qor{
 
     ErrorBase::ErrorBase(const std::string& message, Severity severity) : Issue<SeverityWhat>()
     {

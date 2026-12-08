@@ -180,6 +180,131 @@ namespace qor { namespace io { namespace win { namespace devices {
 		return detail;
 	}
 
+	DeviceInfo DeviceInfoList::CreateDevice(const std::wstring& name, const qor::GUID& classGuid, const std::wstring& description, qor::platform::win::DeviceCreateFlags flags, qor::ref_of<qor::platform::win::Window>::type owner)
+	{
+		::HWND hwndParent = nullptr;
+		if (owner.IsNotNull())
+		{
+			hwndParent = static_cast<::HWND>(owner->GetHandle().ptr());
+		}
+		//::GUID and qor::GUID are field-for-field identical layout.
+		::GUID nativeClassGuid = *reinterpret_cast<const ::GUID*>(&classGuid);
+		::SP_DEVINFO_DATA devInfoData{};
+		InitCbSize(devInfoData);
+		if (qor::win::api::SetupApi::SetupDiCreateDeviceInfoW(
+			static_cast<HDEVINFO>(m_handle.ptr()), name.c_str(), &nativeClassGuid,
+			description.c_str(), hwndParent, static_cast<DWORD>(flags), &devInfoData))
+		{
+			//Find the index of the newly created device by enumerating.
+			size_t index = 0;
+			::SP_DEVINFO_DATA enumData;
+			while (EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), index, enumData))
+			{
+				if (enumData.DevInst == devInfoData.DevInst &&
+					enumData.ClassGuid.Data1 == devInfoData.ClassGuid.Data1 &&
+					enumData.ClassGuid.Data2 == devInfoData.ClassGuid.Data2 &&
+					enumData.ClassGuid.Data3 == devInfoData.ClassGuid.Data3 &&
+					std::memcmp(enumData.ClassGuid.Data4, devInfoData.ClassGuid.Data4, 8) == 0)
+				{
+					return DeviceInfo(*this, index);
+				}
+				++index;
+			}
+		}
+		return DeviceInfo();
+	}
+
+	DeviceInfo DeviceInfoList::OpenDevice(const std::wstring& instanceId, qor::platform::win::DeviceOpenFlags flags, qor::ref_of<qor::platform::win::Window>::type owner)
+	{
+		::HWND hwndParent = nullptr;
+		if (owner.IsNotNull())
+		{
+			hwndParent = static_cast<::HWND>(owner->GetHandle().ptr());
+		}
+		::SP_DEVINFO_DATA devInfoData{};
+		InitCbSize(devInfoData);
+		if (qor::win::api::SetupApi::SetupDiOpenDeviceInfoW(
+			static_cast<HDEVINFO>(m_handle.ptr()), instanceId.c_str(), hwndParent,
+			static_cast<DWORD>(flags), &devInfoData))
+		{
+			//Find the index of the opened device by enumerating.
+			size_t index = 0;
+			::SP_DEVINFO_DATA enumData;
+			while (EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), index, enumData))
+			{
+				if (enumData.DevInst == devInfoData.DevInst &&
+					enumData.ClassGuid.Data1 == devInfoData.ClassGuid.Data1 &&
+					enumData.ClassGuid.Data2 == devInfoData.ClassGuid.Data2 &&
+					enumData.ClassGuid.Data3 == devInfoData.ClassGuid.Data3 &&
+					std::memcmp(enumData.ClassGuid.Data4, devInfoData.ClassGuid.Data4, 8) == 0)
+				{
+					return DeviceInfo(*this, index);
+				}
+				++index;
+			}
+		}
+		return DeviceInfo();
+	}
+
+	DeviceInfo DeviceInfoList::FindByInstanceId(const std::wstring& instanceId)
+	{
+		size_t index = 0;
+		::SP_DEVINFO_DATA devInfoData;
+		while (EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), index, devInfoData))
+		{
+			wchar_t buffer[256];
+			DWORD requiredSize = 0;
+			if (qor::win::api::SetupApi::SetupDiGetDeviceInstanceIdW(
+				static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData, buffer,
+				static_cast<DWORD>(sizeof(buffer)), &requiredSize))
+			{
+				if (instanceId == buffer)
+				{
+					return DeviceInfo(*this, index);
+				}
+			}
+			++index;
+		}
+		return DeviceInfo();
+	}
+
+	bool DeviceInfoList::DeleteDevice(DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiDeleteDeviceInfo(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	bool DeviceInfoList::RegisterDevice(DeviceInfo& device, qor::platform::win::DeviceRegisterFlags flags)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiRegisterDeviceInfo(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData,
+			static_cast<DWORD>(flags), nullptr, nullptr, nullptr) != FALSE;
+	}
+
+	bool DeviceInfoList::CancelDriverInfoSearch()
+	{
+		return qor::win::api::SetupApi::SetupDiCancelDriverInfoSearch(
+			static_cast<HDEVINFO>(m_handle.ptr())) != FALSE;
+	}
+
 	void* DeviceInfoList::Detach()
 	{
 		void* h = m_handle.ptr();

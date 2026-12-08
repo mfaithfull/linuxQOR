@@ -10,12 +10,21 @@
 #include <vector>
 
 #include "src/qor/essentials/datastructures/guid.h"
+#include "src/qor/flyers/error/defaulterrorhandler.h"
 #include "src/platform/os/windows/common/structures.h"
 #include "types.h"
 
 namespace qor { namespace io { namespace win { namespace devices {
 
 	class DeviceInfoList;
+
+    class ExpectedBufferLengthHandler : public qor::IssueHandler<qor::ErrorBase>
+    {
+    public:
+
+        virtual bool Handle(const qor::ErrorBase& error);
+
+    };
 
 	//Non-owning descriptor of one device node; the native struct it was returned with
 	//is kept by the owning list's .cpp, and this descriptor holds the index into it.
