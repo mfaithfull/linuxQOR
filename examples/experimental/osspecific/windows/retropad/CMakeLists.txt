@@ -7,13 +7,13 @@ set_target_properties(${target} PROPERTIES WIN32_EXECUTABLE true)
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 
-target_compile_definitions(${target} PRIVATE WINDOWS UNICODE _UNICODE 
+target_compile_definitions(${target} PRIVATE WINDOWS UNICODE _UNICODE
 qor_pp_ver_major=${PROJECT_VERSION_MAJOR}
 qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
 qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 
-target_link_libraries(${target} qor_module qor_host qor_compiler qor_platform qor_application 
-qor_log qor_pipeline qor_asyncioservice qor_property qor_signals winqor_api_kernel winqor_api_shell winqor_common winqor_gui
+target_link_libraries(${target} qor_module qor_host qor_compiler qor_platform qor_application
+qor_log qor_pipeline qor_asyncioservice qor_signals winqor_api_kernel winqor_api_shell winqor_common winqor_gui
 user32 gdi32 comdlg32 comctl32 shell32)
 
 add_custom_command(

@@ -6,13 +6,12 @@ include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 target_compile_definitions(${target} PRIVATE  qor_pp_ver_project=${PROJECT_VERSION})
 
 if(CMAKE_SYSTEM_NAME MATCHES Linux)
-target_link_libraries(${target} qor_module qor_host qor_compiler qor_platform qor_application qor_egl qor_opengles qor_renderer qor_canvas 
+target_link_libraries(${target} qor_module qor_host qor_compiler qor_platform qor_application qor_egl qor_opengles qor_renderer qor_canvas
 qor_widgets qor_layout linqor_egl linqor_opengles)
 endif()
 
 if(CMAKE_SYSTEM_NAME MATCHES Windows)
-target_link_libraries(${target} qor_module qor_host qor_compiler qor_platform qor_application qor_log qor_pipeline qor_asyncioservice qor_property
-qor_egl qor_role qor_thread qor_widgets qor_layout winqor_thread winqor_egl qor_opengles qor_canvas qor_renderer winqor_opengles)
+target_link_libraries(${target} qor_module qor_host qor_compiler qor_platform qor_application qor_log qor_pipeline qor_asyncioservice qor_egl qor_role qor_thread qor_widgets qor_layout winqor_thread winqor_egl qor_opengles qor_canvas qor_renderer winqor_opengles)
 endif()
 
 if (WIN32)

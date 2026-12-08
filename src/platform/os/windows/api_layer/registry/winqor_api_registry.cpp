@@ -24,6 +24,22 @@ qor::Module& ThisModule(void)
 
 namespace qor { namespace win { namespace api {
 
+	//advapi32 is loaded by the process on most installs, but the binding resolves
+	//through GetModuleHandle, so load it explicitly the same way winqor_api_setup
+	//loads setupapi - the link line alone is stripped by the linker.
+	namespace
+	{
+		struct AdvApi32Loader
+		{
+			AdvApi32Loader()
+			{
+				::LoadLibrary(TEXT("advapi32"));
+			}
+		};
+
+		const AdvApi32Loader advApi32Loader;
+	}
+
 	//RegCloseKey closes an open registry key handle. The SDK declares it at winreg.h:244 as
 	//LSTATUS APIENTRY RegCloseKey(_In_ HKEY hKey); LSTATUS signals success with ERROR_SUCCESS (0),
 	//so the return is checked with TSuccessCheck<LSTATUS> (D163), not BoolCheck - BoolCheck passes

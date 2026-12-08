@@ -9,9 +9,6 @@
 using namespace qor::io::win::devices;
 using namespace qor::win::api;
 
-// Define GUID_DEVCLASS_USB and KEY_READ locally to minimize system header exposure
-// GUID_DEVCLASS_USB: {a5dcbf10-6530-11d2-901f-00c04fb951ed}
-static const GUID GUID_DEVCLASS_USB_LOCAL = {0xa5dcbf10, 0x6530, 0x11d2, {0x90, 0x1f, 0x00, 0xc0, 0x4f, 0xb9, 0x51, 0xed}};
 // KEY_READ: 0x20019 (from winreg.h)
 static const unsigned long KEY_READ_LOCAL = 0x20019;
 
@@ -38,11 +35,17 @@ qor_pp_test_case(moveConstructorNullsSource)
     void* movedPtr = moved.ptr();
     qor_pp_assert_that(movedPtr != nullptr).isTrue();
     qor_pp_assert_that(original.IsNull()).isTrue();
+    //0x1234 is a sentinel, not a real key, so it is released here rather than
+    //left for the destructor to hand to RegCloseKey.
+    moved.Detach();
 }
 
 qor_pp_test_case(liveReadOnlyOpenOfClassRegKey)
 {
-    HKEY hKey = SetupApi::SetupDiOpenClassRegKey(&GUID_DEVCLASS_USB_LOCAL, KEY_READ_LOCAL);
+    //NULL opens the machine-wide top-level class key, present on every Windows
+    //install. A specific class GUID need not be installed on a given machine, and
+    //D151 has tests assert shape, not the presence of specific devices.
+    HKEY hKey = SetupApi::SetupDiOpenClassRegKey(nullptr, KEY_READ_LOCAL);
     bool notNull = (hKey != nullptr);
     qor_pp_assert_that(notNull).isTrue();
     RegKey key(hKey);

@@ -26,9 +26,10 @@ namespace qor { namespace io { namespace win { namespace devices {
 	{
 		if (this != &src)
 		{
-			if (m_handle.ptr() != nullptr)
+			void* released = Detach();
+			if (released != nullptr)
 			{
-				qor::win::api::RegistryApi::RegCloseKey(static_cast<HKEY>(m_handle.ptr()));
+				qor::win::api::RegistryApi::RegCloseKey(static_cast<HKEY>(released));
 			}
 			*m_handle.pptr() = *src.m_handle.pptr();
 			*src.m_handle.pptr() = nullptr;
@@ -36,11 +37,17 @@ namespace qor { namespace io { namespace win { namespace devices {
 		return *this;
 	}
 
+	//Detach first, then close: the handle is cleared before the close call, so a
+	//RegCloseKey that raises cannot leave a non-null PrimitiveHandle behind. A
+	//PrimitiveHandle that dies non-null raises a warning (handle.cpp:47-53), and with
+	//no issue handler on the stack that escalates warning -> continuable -> serious ->
+	//throw; thrown while another exception is already unwinding, that is terminate.
 	RegKey::~RegKey()
 	{
-		if (m_handle.ptr() != nullptr)
+		void* released = Detach();
+		if (released != nullptr)
 		{
-			qor::win::api::RegistryApi::RegCloseKey(static_cast<HKEY>(m_handle.ptr()));
+			qor::win::api::RegistryApi::RegCloseKey(static_cast<HKEY>(released));
 		}
 	}
 

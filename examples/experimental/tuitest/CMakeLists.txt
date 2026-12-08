@@ -5,7 +5,7 @@ add_executable(${target} main.cpp)
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 
-target_compile_definitions(${target} PRIVATE CONSOLE 
+target_compile_definitions(${target} PRIVATE CONSOLE
 qor_pp_ver_major=${PROJECT_VERSION_MAJOR}
 qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
 qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
@@ -16,8 +16,7 @@ linqor_termscreen linqor_thread)
 endif()
 
 if(CMAKE_SYSTEM_NAME MATCHES Windows)
-target_link_libraries(${target} qor_module qor_host qor_compiler qor_platform qor_application qor_log qor_pipeline qor_asyncioservice qor_property
-qor_role qor_thread winqor_thread qor_tui winqor_termscreen)
+target_link_libraries(${target} qor_module qor_host qor_compiler qor_platform qor_application qor_log qor_pipeline qor_asyncioservice qor_role qor_thread winqor_thread qor_tui winqor_termscreen)
 endif()
 
 if (WIN32)
