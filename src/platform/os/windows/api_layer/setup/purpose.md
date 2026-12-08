@@ -129,6 +129,13 @@ purpose - the SDK type is what the call expects.
   `DWORD` field count -> `CheckNonZero< DWORD >`, `VOID` -> `Library::voidCall`, and `SP_LOG_TOKEN`
   (`SetupGetThreadLogToken`) is a raw `Library::Call` pass-through because `LOGTOKEN_UNSPECIFIED` 0 is a
   legitimate "unset" value, not a failure sentinel.
+- **Enumeration stop is a normal FALSE: `SetupDiEnumDeviceInfo`/`SetupDiEnumDeviceInterfaces` return the raw
+  BOOL (8 Dec 2026).** Both return FALSE past the last element/interface as the normal enumeration stop, not
+  a failure, so `CheckReturn<BOOL, BoolCheck>` was misapplied - it raised on the normal FALSE and (the
+  per-call `Win32ErrorHandler` declining `Continuable`/`Serious`) escalated to a `throw qor::Serious`. The
+  `CheckReturn` was removed from both members and they return the raw `Library::Call` BOOL, the same
+  pass-through shape as `SetupGetThreadLogToken` above. Every other `BOOL` member keeps `BoolCheck`, where a
+  FALSE is a genuine failure.
 
 ## Verification - 6 Dec 2026
 

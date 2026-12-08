@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the list core, element management and property families"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 1
 Items:
   - Title: Wrap the list core - lifecycle, enumeration and list queries
     Status: Atomic
@@ -25,9 +25,38 @@ tests.
 
 ## Resume
 
-Cursor 0 - all three items `Atomic`, none executed. This plan is terminal; the parent item becomes
-`Refined` when the tree records its completion. Execute in cursor order: slice 1 lands the `winqor_gui`
-link (D149/D154 §2) and the live-test pattern the later slices reuse.
+Cursor 1 - slice 1 (the list core: lifecycle, enumeration, list queries) executed 8 Dec 2026. The ten SDK
+members (`setup.h:28-43`) are wrapped behind `DeviceInfoList` - the two constructors, `static GetClassDevs`,
+`DeviceCount`, `At`, `EnumInterface`, `ListClass`, `Detail` - the `winqor_gui` link landed per D149/D154 §2,
+and `test/devices/test_devicelist.cpp` adds the four D151-legal cases. `winqor_devices.dll` and
+`QORTestDevices.exe` build exit 0; the executable exits 0 with all 8 cases passing (4 reg-key + 4
+device-list). Items 2-3 remain `Atomic`, not executed. This plan is terminal; the parent item becomes
+`Refined` when the tree records its completion. Next action: slice 2 (element management + custom device
+property).
+
+Slice-1 execution findings the later slices and the parent must carry:
+
+1. **The enumeration stop is a normal `FALSE`, so the api_layer's `CheckReturn` was misapplied - fixed at
+   the api_layer, not folded in the wrapper.** `SetupDiEnumDeviceInfo`/`SetupDiEnumDeviceInterfaces`
+   return FALSE past the last element/interface, which is a normal enumeration stop, not an error. The
+   api_layer wrapped them in `CheckReturn<BOOL, BoolCheck>`, which raised on that FALSE; the api_layer's
+   own `Win32ErrorHandler` (pushed per call, `errorhandler.cpp:74-85`) declines `Continuable`/`Serious`, so
+   it escalated to a `throw qor::Serious` and the test's `TestIssueHandler` was shadowed and never reached.
+   Fixed by removing the `CheckReturn` from both members (`devinfo.cpp:77-96`) and returning the raw
+   `Library::Call` BOOL, so the wrappers receive a clean BOOL with no issue raised and `deviceinfolist.cpp`
+   carries no try/catch. The rule for later slices: `CheckReturn` is misapplied wherever a FALSE is a normal
+   outcome; where an actual error IS expected, the `DeviceInfoList` function puts a suitable error handler
+   on the stack to deal with it before it escalates to an exception.
+2. **`DeviceCount()` is an enumeration loop, not `SetupDiGetDeviceInfoListDetail`.** The plan named the
+   detail call, but `SP_DEVINFO_LIST_DETAIL_DATA_W` carries no element count, so `DeviceCount()` counts via
+   `SetupDiEnumDeviceInfo` - the same source `At(i)` uses - which is what test case (b) requires for
+   count/enumeration consistency.
+3. **The portable `DeviceInfoListDetail` is field-copied, not reinterpreted.** Its `MaxMachineNameLen`
+   (263) is not layout-identical to the native `MAX_MACHINE_NAME_LEN`, so `Detail()` copies field by field
+   from a native `::SP_DEVINFO_LIST_DETAIL_DATA_W` rather than `reinterpret_cast`.
+4. **`DeviceInfo::ClassGuid()` re-enumerates over the owning list's handle** (`deviceinfo.cpp`), because the
+   descriptor holds no native struct of its own (design §4.2). With the api_layer returning the raw BOOL, a
+   valid index yields TRUE and a past-the-end index yields FALSE -> `qor::null_guid`, with no issue raised.
 
 ## Context
 

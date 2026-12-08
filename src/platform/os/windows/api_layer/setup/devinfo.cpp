@@ -75,25 +75,25 @@ namespace qor { namespace win { namespace api {
     }
 
     //SetupDiEnumDeviceInfo returns a SP_DEVINFO_DATA structure specifying a device information element.
-    //Returns BOOL, checked with BoolCheck. Returns FALSE when MemberIndex is beyond the last element.
+    //Returns FALSE when MemberIndex is beyond the last element - a normal enumeration stop, not an
+    //error - so the raw BOOL is returned; a BoolCheck would raise on the normal FALSE.
     BOOL SetupApi::SetupDiEnumDeviceInfo( HDEVINFO DeviceInfoSet, DWORD MemberIndex, ::PSP_DEVINFO_DATA DevInfoData )
     {
         qor_pp_fcontext;
         Win32ErrorHandler _;
         qor_pp_useswinapi(setupapi, SetupDiEnumDeviceInfo );
-        CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call< BOOL, HDEVINFO, DWORD, ::PSP_DEVINFO_DATA >(pFunc, DeviceInfoSet, MemberIndex, DevInfoData);
-        return bResult;
+        return Library::Call< BOOL, HDEVINFO, DWORD, ::PSP_DEVINFO_DATA >(pFunc, DeviceInfoSet, MemberIndex, DevInfoData);
     }
 
     //SetupDiEnumDeviceInterfaces enumerates device interfaces in a device information set.
-    //Returns BOOL, checked with BoolCheck.
+    //Returns FALSE past the last interface - a normal enumeration stop, not an error - so the raw
+    //BOOL is returned; a BoolCheck would raise on the normal FALSE.
     BOOL SetupApi::SetupDiEnumDeviceInterfaces( HDEVINFO DeviceInfoSet, ::PSP_DEVINFO_DATA DevInfoData, const ::GUID* InterfaceClassGuid, DWORD MemberIndex, ::PSP_DEVICE_INTERFACE_DATA DeviceInterfaceData )
     {
         qor_pp_fcontext;
         Win32ErrorHandler _;
         qor_pp_useswinapi(setupapi, SetupDiEnumDeviceInterfaces );
-        CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call< BOOL, HDEVINFO, ::PSP_DEVINFO_DATA, const ::GUID*, DWORD, ::PSP_DEVICE_INTERFACE_DATA >(pFunc, DeviceInfoSet, DevInfoData, InterfaceClassGuid, MemberIndex, DeviceInterfaceData);
-        return bResult;
+        return Library::Call< BOOL, HDEVINFO, ::PSP_DEVINFO_DATA, const ::GUID*, DWORD, ::PSP_DEVICE_INTERFACE_DATA >(pFunc, DeviceInfoSet, DevInfoData, InterfaceClassGuid, MemberIndex, DeviceInterfaceData);
     }
 
     //SetupDiCreateDeviceInfo creates a new device information element and adds it to the set.

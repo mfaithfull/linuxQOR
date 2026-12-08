@@ -5,11 +5,17 @@
 #ifndef QOR_PP_H_OS_WINDOWS_IO_DEVICES_DEVICEINFOLIST
 #define QOR_PP_H_OS_WINDOWS_IO_DEVICES_DEVICEINFOLIST
 
+#include <cstddef>
 #include <string>
 
 #include "src/qor/essentials/datastructures/guid.h"
+#include "src/qor/memory/reference/reference.h"
 #include "src/platform/os/windows/common/handles/handle.h"
 #include "src/platform/os/windows/common/structures.h"
+#include "deviceinfo.h"
+#include "deviceinterface.h"
+
+namespace qor { namespace platform { namespace win { class Window; } } }
 
 namespace qor { namespace io { namespace win { namespace devices {
 
@@ -20,7 +26,17 @@ namespace qor { namespace io { namespace win { namespace devices {
 		DeviceInfoList();
 		DeviceInfoList(const qor::GUID& classGuid, const std::wstring& machineName);
 
-		static DeviceInfoList GetClassDevs(const qor::GUID* classGuid, const std::wstring* enumerator, qor::platform::win::DeviceScanFlags flags, const std::wstring* machineName);
+		static DeviceInfoList GetClassDevs(const qor::GUID* classGuid, const std::wstring* enumerator, qor::platform::win::DeviceScanFlags flags, const std::wstring* machineName, qor::ref_of<qor::platform::win::Window>::type owner = {});
+
+		size_t DeviceCount();
+
+		DeviceInfo At(size_t index);
+
+		DeviceInterface EnumInterface(const DeviceInfo& device, const qor::GUID& interfaceClassGuid, size_t index);
+
+		qor::GUID ListClass();
+
+		qor::platform::win::DeviceInfoListDetail Detail();
 
 		DeviceInfoList(const DeviceInfoList&) = delete;
 		DeviceInfoList& operator=(const DeviceInfoList&) = delete;

@@ -24,7 +24,18 @@ namespace qor { namespace io { namespace win { namespace devices {
 	{
 	public:
 
-		DeviceInterface(DeviceInfoList& list, size_t deviceIndex, size_t interfaceIndex);
+		DeviceInterface() : m_list(nullptr), m_deviceIndex(0), m_interfaceIndex(0)
+		{
+		}
+
+		DeviceInterface(DeviceInfoList& list, size_t deviceIndex, size_t interfaceIndex) : m_list(&list), m_deviceIndex(deviceIndex), m_interfaceIndex(interfaceIndex)
+		{
+		}
+
+		bool IsNull() const
+		{
+			return m_list == nullptr;
+		}
 
 		qor::GUID InterfaceClass() const;
 		qor::platform::win::DeviceInterfaceDetail GetDetail() const;

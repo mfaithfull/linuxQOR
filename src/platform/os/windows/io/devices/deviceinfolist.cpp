@@ -7,6 +7,7 @@
 #include <string>
 
 #include "deviceinfolist.h"
+#include "src/platform/os/windows/ui/gui/window.h"
 
 //Windows specific headers must be last to prevent contaminating generic headers with Windows specific types and definitions
 #include "src/platform/os/windows/api_layer/setup/setup.h"
@@ -27,11 +28,20 @@ namespace qor { namespace io { namespace win { namespace devices {
 	template <typename T>
 	static void InitCbSize(T& data)
 	{
-		data.cbSize = sizeof(T);
+		data.cbSize = static_cast<decltype(data.cbSize)>(sizeof(T));
+	}
+
+	//SetupDiEnumDeviceInfo returns FALSE past the last element - a normal enumeration stop, not an
+	//error - and the api_layer returns the raw BOOL for it, so this is a clean false with no issue
+	//raised. This is the enumeration stop At, DeviceCount and EnumInterface share.
+	static bool EnumDeviceInfoAt(HDEVINFO deviceInfoSet, size_t index, ::SP_DEVINFO_DATA& devInfoData)
+	{
+		InitCbSize(devInfoData);
+		return qor::win::api::SetupApi::SetupDiEnumDeviceInfo(deviceInfoSet, static_cast<DWORD>(index), &devInfoData) != FALSE;
 	}
 
 	DeviceInfoList::DeviceInfoList()
-		: m_handle(qor::win::api::SetupApi::SetupDiCreateDeviceInfoListEx(nullptr, nullptr, nullptr, nullptr))
+		: m_handle(qor::win::api::SetupApi::SetupDiCreateDeviceInfoList(nullptr, nullptr))
 	{
 	}
 
@@ -79,12 +89,95 @@ namespace qor { namespace io { namespace win { namespace devices {
 		}
 	}
 
-	DeviceInfoList DeviceInfoList::GetClassDevs(const qor::GUID* classGuid, const std::wstring* enumerator, qor::platform::win::DeviceScanFlags flags, const std::wstring* machineName)
+	DeviceInfoList DeviceInfoList::GetClassDevs(const qor::GUID* classGuid, const std::wstring* enumerator, qor::platform::win::DeviceScanFlags flags, const std::wstring* machineName, qor::ref_of<qor::platform::win::Window>::type owner)
 	{
+		::HWND hwndParent = nullptr;
+		if (owner.IsNotNull())
+		{
+			hwndParent = static_cast<::HWND>(owner->GetHandle().ptr());
+		}
 		return DeviceInfoList(qor::win::api::SetupApi::SetupDiGetClassDevsEx(
 			reinterpret_cast<const ::GUID*>(classGuid), WideSetupParam(enumerator),
-			nullptr, static_cast<DWORD>(flags), nullptr,
+			hwndParent, static_cast<DWORD>(flags), nullptr,
 			WideSetupParam(machineName), nullptr));
+	}
+
+	size_t DeviceInfoList::DeviceCount()
+	{
+		size_t count = 0;
+		::SP_DEVINFO_DATA devInfoData;
+		while (EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), count, devInfoData))
+		{
+			++count;
+		}
+		return count;
+	}
+
+	DeviceInfo DeviceInfoList::At(size_t index)
+	{
+		::SP_DEVINFO_DATA devInfoData;
+		if (EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), index, devInfoData))
+		{
+			return DeviceInfo(*this, index);
+		}
+		return DeviceInfo();
+	}
+
+	DeviceInterface DeviceInfoList::EnumInterface(const DeviceInfo& device, const qor::GUID& interfaceClassGuid, size_t index)
+	{
+		if (device.IsNull())
+		{
+			return DeviceInterface();
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			return DeviceInterface();
+		}
+		::SP_DEVICE_INTERFACE_DATA interfaceData;
+		InitCbSize(interfaceData);
+		//::GUID and qor::GUID are field-for-field identical layout.
+		::GUID nativeInterfaceClassGuid = *reinterpret_cast<const ::GUID*>(&interfaceClassGuid);
+		//SetupDiEnumDeviceInterfaces returns FALSE past the last interface - a normal enumeration
+		//stop - and the api_layer returns the raw BOOL for it, so this is a clean null with no issue.
+		if (qor::win::api::SetupApi::SetupDiEnumDeviceInterfaces(
+			deviceInfoSet, &devInfoData, &nativeInterfaceClassGuid,
+			static_cast<DWORD>(index), &interfaceData))
+		{
+			return DeviceInterface(*this, device.Index(), index);
+		}
+		return DeviceInterface();
+	}
+
+	qor::GUID DeviceInfoList::ListClass()
+	{
+		::GUID classGuid;
+		if (qor::win::api::SetupApi::SetupDiGetDeviceInfoListClass(
+			static_cast<HDEVINFO>(m_handle.ptr()), &classGuid))
+		{
+			return *reinterpret_cast<const qor::GUID*>(&classGuid);
+		}
+		return qor::null_guid;
+	}
+
+	qor::platform::win::DeviceInfoListDetail DeviceInfoList::Detail()
+	{
+		qor::platform::win::DeviceInfoListDetail detail{};
+		detail.cbSize = sizeof(detail);
+		::SP_DEVINFO_LIST_DETAIL_DATA_W detailData{};
+		InitCbSize(detailData);
+		if (qor::win::api::SetupApi::SetupDiGetDeviceInfoListDetailW(
+			static_cast<HDEVINFO>(m_handle.ptr()), &detailData))
+		{
+			detail.ClassGuid = *reinterpret_cast<const qor::GUID*>(&detailData.ClassGuid);
+			detail.RemoteMachineHandle = detailData.RemoteMachineHandle;
+			for (size_t i = 0; i < static_cast<size_t>(qor::platform::win::MaxMachineNameLen); ++i)
+			{
+				detail.RemoteMachineName[i] = detailData.RemoteMachineName[i];
+			}
+		}
+		return detail;
 	}
 
 	void* DeviceInfoList::Detach()

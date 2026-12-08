@@ -47,8 +47,12 @@ the 28 members, cut pinned by D154). Item 5 is `Refined`: its child `./Interface
 is terminal (four `Atomic` family slices over the 22 interface and reg-key members, cut pinned by D155).
 Item 6 is `Refined`: its child `./DriverParamsInstallerOem/plan.md` is terminal (five `Atomic` family
 slices over the 36 driver/params/installer/OEM members, cut pinned by D156). Every item of this plan is
-now terminal; the root item records that completion. Next action: item 4 (the list core / element /
-property slices), which consumes the scaffold. Item 3's execution findings, carried up: (1) the descriptor
+now terminal; the root item records that completion. Item 4 is in progress at its child
+`./ListCoreElementProperty/plan.md` cursor 1: slice 1 (the list core, `setup.h:28-43`) executed 8 Dec 2026 -
+the ten members wrapped behind `DeviceInfoList`, the `winqor_gui` link landed (D149/D154 §2), and
+`test_devicelist.cpp` adds the four D151-legal cases; `winqor_devices.dll` and `QORTestDevices.exe` build
+exit 0 and the executable exits 0 with all 8 cases passing. Next action: item 4 slice 2 (element management
++ custom device property). Item 3's execution findings, carried up: (1) the descriptor
 headers declare the design §4.2 surface but define nothing - each descriptor holds a `DeviceInfoList*`
 plus its index and the native struct stays in the list's `.cpp`, so the family slices implement the
 methods; (2) the AW-bound `setup.h` members declare `PCSTR` buffers while `qor_pp_unicode` binds their

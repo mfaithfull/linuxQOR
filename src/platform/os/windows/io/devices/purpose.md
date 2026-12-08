@@ -32,5 +32,8 @@ are held as `qor::platform::win::PrimitiveHandle` (`src/platform/os/windows/comm
 - `winqor_common` - `PrimitiveHandle` (`handle.h`)
 - `winqor_api_registry` - `RegistryApi::RegCloseKey` (the close-only advapi32 wrapper, D148)
 - `winqor_api_setup` - `SetupApi` members (phase 2 onward; every family slice calls them from this target)
+- `winqor_gui` - owner-window `hwndParent` parameters (D149); landed by item 4 slice 1, the first slice
+  wrapping an `hwndParent` member (`GetClassDevs`), per D154 §2
 
-Later phases add `winqor_gui` (phase 7, owner-window parameters per D149; phase 4 lands the link first).
+Later phases keep using `winqor_gui` for the owner-window parameters; phase 7 is where it becomes
+load-bearing for the DeviceManager class-install actions.

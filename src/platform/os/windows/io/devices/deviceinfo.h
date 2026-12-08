@@ -23,7 +23,23 @@ namespace qor { namespace io { namespace win { namespace devices {
 	{
 	public:
 
-		DeviceInfo(DeviceInfoList& list, size_t index);
+		DeviceInfo() : m_list(nullptr), m_index(0)
+		{
+		}
+
+		DeviceInfo(DeviceInfoList& list, size_t index) : m_list(&list), m_index(index)
+		{
+		}
+
+		bool IsNull() const
+		{
+			return m_list == nullptr;
+		}
+
+		size_t Index() const
+		{
+			return m_index;
+		}
 
 		qor::GUID ClassGuid() const;
 		std::wstring InstanceId() const;
