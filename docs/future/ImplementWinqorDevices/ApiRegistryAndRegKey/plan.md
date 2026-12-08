@@ -3,7 +3,7 @@ Type: Plan
 Title: "Build winqor_api_registry and RegKey"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 1
 Items:
   - Title: Scaffold the winqor_api_registry library
     Status: Atomic
@@ -23,8 +23,10 @@ Stand up the close-only advapi32 api_layer library and the portable `RegKey` RAI
 
 ## Resume
 
-Cursor 0 - all three items `Atomic`, none executed. This plan is terminal; the parent item becomes
-`Refined` when the tree records its completion.
+Cursor 1 - item 0 (Scaffold the winqor_api_registry library) closed 8 Dec 2026: `winqor_api_registry.dll`
+builds green (zero error/warning/LNK lines) and `dumpbin /exports` prints `RegCloseKey` (mangled with a `J`
+return type, confirming the D163 `LSTATUS` correction). Next: item 1 (Scaffold the winqor_devices target with
+RegKey). This plan is terminal; the parent item becomes `Refined` when the tree records its completion.
 
 ## Context
 
@@ -60,10 +62,11 @@ One pass creating four files and one wiring edit (5 units):
    docs/src/platform/os/windows/api_layer/registry/registry.md`, includes `../kernel/kernel32.h` and
    `<windows.h>` (api_layer is the one place SDK types are allowed); class
    `qor::win::api::RegistryApi` with `qor_pp_module_interface(QOR_WINAPIREGISTRY)` and a single member
-   `static BOOL RegCloseKey(HKEY hKey);`.
+   `static LSTATUS RegCloseKey(HKEY hKey);`.
 2. `src/platform/os/windows/api_layer/registry/winqor_api_registry.cpp` - module bootstrap plus the
-   `RegCloseKey` definition: `qor_pp_useswinapi(advapi32, RegCloseKey)` binding, `CheckReturn<BOOL,
-   BoolCheck>` per the setup house pattern; license header and `// doc:` line.
+   `RegCloseKey` definition: `qor_pp_useswinapi(advapi32, RegCloseKey)` binding, `CheckReturn<LSTATUS,
+   TSuccessCheck<LSTATUS>>` per the setup house pattern (D163: the SDK returns `LSTATUS`, success is `0`, so
+   `BoolCheck` would invert the test); license header and `// doc:` line.
 3. `src/platform/os/windows/api_layer/registry/CMakeLists.txt` - mirrors `setup/CMakeLists.txt`:
    `set(target winqor_api_registry)`, `add_library(${target} SHARED winqor_api_registry.cpp)`,
    `target_compile_definitions(${target} PRIVATE QOR_WINAPIREGISTRY ...)` plus the version defines,
