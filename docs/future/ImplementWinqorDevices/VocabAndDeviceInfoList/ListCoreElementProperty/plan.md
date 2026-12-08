@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the list core, element management and property families"
 Parent: ../plan.md
 Level: 2
-Cursor: 1
+Cursor: 2
 Items:
   - Title: Wrap the list core - lifecycle, enumeration and list queries
     Status: Atomic
@@ -25,14 +25,23 @@ tests.
 
 ## Resume
 
-Cursor 1 - slice 1 (the list core: lifecycle, enumeration, list queries) executed 8 Dec 2026. The ten SDK
-members (`setup.h:28-43`) are wrapped behind `DeviceInfoList` - the two constructors, `static GetClassDevs`,
-`DeviceCount`, `At`, `EnumInterface`, `ListClass`, `Detail` - the `winqor_gui` link landed per D149/D154 §2,
-and `test/devices/test_devicelist.cpp` adds the four D151-legal cases. `winqor_devices.dll` and
-`QORTestDevices.exe` build exit 0; the executable exits 0 with all 8 cases passing (4 reg-key + 4
-device-list). Items 2-3 remain `Atomic`, not executed. This plan is terminal; the parent item becomes
-`Refined` when the tree records its completion. Next action: slice 2 (element management + custom device
-property).
+Cursor 2 - slice 2 (element management + custom device property) executed 8 Dec 2026. The nine SDK
+members (`setup.h:47-53` element management, `:180-181` custom device property) are wrapped behind
+`DeviceInfoList` (`CreateDevice`, `OpenDevice`, `FindByInstanceId`, `DeleteDevice`, `RegisterDevice`,
+`CancelDriverInfoSearch`) and `DeviceInfo` (`GetCustomProperty`). The api_layer's `CheckReturn<BOOL,
+BoolCheck>` is RETAINED on `SetupDiGetCustomDevicePropertyA/W` (`devprop.cpp:157-176`) - FALSE is an error and
+is not folded - and `DeviceInfo::GetCustomProperty` pushes an `ExpectedBufferLengthHandler` that swallows the
+two recoverable outcomes (`ERROR_INSUFFICIENT_BUFFER` 122 -> resize and retry, `ERROR_INVALID_DATA` 13 ->
+absent property), sizing the buffer through a `RequiredSize` probe rather than a fixed one.
+`Win32ErrorHandler` forwards to its parent handler when it cannot resolve the error. A root-cause fix in
+`qor_error` made `ErrorBase` construction transparent to `GetLastError`: the diagnostic `Where`/`When` build
+was clobbering the raised error's code from 13 to 6 before any handler ran. `test/devices/test_deviceelements.cpp`
+adds three D151-legal cases: absent custom property returns `RegNone`, null-list custom property returns
+`RegNone`, and the mutating members are compile-verified via address-of. `winqor_devices.dll`, `qor_error.dll`
+and `QORTestDevices.exe` build exit 0; the executable exits 0 with all 11 cases passing (4 reg-key + 4
+device-list + 3 device-elements). Item 3 (device properties family) remains `Atomic`, not executed. This
+plan is terminal; the parent item becomes `Refined` when the tree records its completion. Next action:
+slice 3 (device properties family).
 
 Slice-1 execution findings the later slices and the parent must carry:
 
@@ -57,6 +66,34 @@ Slice-1 execution findings the later slices and the parent must carry:
 4. **`DeviceInfo::ClassGuid()` re-enumerates over the owning list's handle** (`deviceinfo.cpp`), because the
    descriptor holds no native struct of its own (design §4.2). With the api_layer returning the raw BOOL, a
    valid index yields TRUE and a past-the-end index yields FALSE -> `qor::null_guid`, with no issue raised.
+
+Slice-2 execution findings the later slices and the parent must carry:
+
+1. **`CheckReturn<BOOL, BoolCheck>` is retained on `SetupDiGetCustomDevicePropertyA/W` - FALSE is an error and
+   is not folded into the wrapper.** `DeviceInfo::GetCustomProperty` (`deviceinfo.cpp`) pushes an
+   `ExpectedBufferLengthHandler` that returns true (swallows the issue) only for `ERROR_INSUFFICIENT_BUFFER`
+   (122) or `ERROR_INVALID_DATA` (13) on a `Continuable` error; every other failure propagates.
+   `Win32ErrorHandler` (`errorhandler.cpp`) forwards to its parent `IssueHandler<ErrorBase>` when it cannot
+   resolve the error, so the `ExpectedBufferLengthHandler` is reached. Rule for later slices: where a FALSE is
+   a recoverable outcome, put the matching handler on the stack in the wrapper; do not remove the api_layer's
+   check.
+2. **`DeviceInfo::GetCustomProperty` sizes the buffer through a `RequiredSize` probe, not a fixed buffer.** It
+   re-enumerates over the owning list's handle (same pattern as `ClassGuid()`), calls
+   `SetupDiGetCustomDevicePropertyW` with a null buffer to obtain `RequiredSize`; `RequiredSize == 0` means the
+   property is absent -> `RegNone`, otherwise the buffer is resized to `RequiredSize` and the property is read
+   and decoded by `RegPropertyType` (RegNone=0, RegSz=1, RegExpandSz=2, RegBinary=3, RegDword=4, RegQword=11).
+3. **Root-cause fix: `ThreadHeap::ThreadHeap()` must be transparent to `GetLastError` (`heap.cpp`).** The
+    `ICurrentThread` thread-singleton is constructed on the first error raise; its ctor builds `ThreadHeap`,
+    which calls `api::Kernel32::HeapCreate(HEAP_NO_SERIALIZE, 0, 0)`. `HeapCreate` succeeds (returns a valid
+    handle) but clobbers `GetLastError` from 13 (`ERROR_INVALID_DATA`, the real absent-property code) to 6
+    (`ERROR_INVALID_HANDLE`) before any handler ran, so the handlers saw the wrong code. Fixed by saving and
+    restoring `GetLastError` around the `HeapCreate` call in `ThreadHeap::ThreadHeap()` (platform code only;
+    no Win32 in `ErrorBase`/`Where`/`qor::CurrentThread`). General rule: any Win32 call that can clobber
+    last-error on success must save/restore it in platform code; cross-platform code stays Win32-free.
+4. **The mutating members (CreateDevice, OpenDevice, DeleteDevice, RegisterDevice, CancelDriverInfoSearch) are
+   compile-verified via address-of in `test_deviceelements.cpp`**, never executed, per D151. The three D151-legal
+   test cases are: absent custom property returns `RegNone`, null-list custom property returns `RegNone`, and
+   the compile-verification case.
 
 ## Context
 
