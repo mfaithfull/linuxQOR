@@ -3,7 +3,7 @@ Type: Plan
 Title: "Establish the shared vocabulary and the DeviceInfoList anchor"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 1
 Items:
   - Title: Add the portable structs and enums to structures.h
     Status: Refined
@@ -33,9 +33,8 @@ marshalling pattern every later phase copies.
 
 ## Resume
 
-Cursor 0 - nothing executed. Item 1 (the `structures.h` vocabulary) is `Refined`: its child
-`./PortableStructsAndEnums/plan.md` is terminal (five `Atomic` items, each one edit-pass against
-`structures.h` - the fifth, the three install-params struct mirrors, added by D157). Item 2
+Cursor 1 - item 1 (the `structures.h` vocabulary) executed 8 Dec 2026 via its terminal child
+`./PortableStructsAndEnums/plan.md` (all five `Atomic` items closed; cursor 5 there). Item 2
 (`constants.h`) is `Refined`: its child `./PropertyKeysAndIconSizes/plan.md` is terminal (six `Atomic`
 items - all 201 `devpkey.h` keys as `constexpr DevPropKey` rows plus the three icon sizes, scope pinned
 by D153). Item 3 is `Atomic`. Item 4 is `Refined`: its child `./ListCoreElementProperty/plan.md` is
@@ -43,8 +42,11 @@ terminal (three `Atomic` family slices over the 28 members, cut pinned by D154).
 child `./InterfaceFamiliesRegKeys/plan.md` is terminal (four `Atomic` family slices over the 22 interface
 and reg-key members, cut pinned by D155). Item 6 is `Refined`: its child `./DriverParamsInstallerOem/
 plan.md` is terminal (five `Atomic` family slices over the 36 driver/params/installer/OEM members, cut
-pinned by D156). Every item of this plan is now terminal; the root item records that completion. Execute
-in cursor order: items 1-2 (vocabulary) gate item 3 (scaffold), which gates items 4-6 (the family slices).
+pinned by D156). Every item of this plan is now terminal; the root item records that completion. Next
+action: item 2 (`./PropertyKeysAndIconSizes/plan.md`), which gates item 3 (scaffold), which gates
+items 4-6 (the family slices). Item 1's execution finding, carried up: "`winqor_common` builds clean" is a
+vacuous gate for `structures.h` (no `winqor_common` TU includes it) - real gates are a standalone `cl /Zs`
+check, a `sizeof`/`offsetof` static-assert TU against the SDK, and `winqor_console`.
 
 ## Context
 

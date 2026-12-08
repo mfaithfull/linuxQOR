@@ -3,7 +3,7 @@ Type: Plan
 Title: "Build winqor_api_registry and RegKey"
 Parent: ../plan.md
 Level: 1
-Cursor: 1
+Cursor: 3
 Items:
   - Title: Scaffold the winqor_api_registry library
     Status: Atomic
@@ -23,10 +23,13 @@ Stand up the close-only advapi32 api_layer library and the portable `RegKey` RAI
 
 ## Resume
 
-Cursor 1 - item 0 (Scaffold the winqor_api_registry library) closed 8 Dec 2026: `winqor_api_registry.dll`
-builds green (zero error/warning/LNK lines) and `dumpbin /exports` prints `RegCloseKey` (mangled with a `J`
-return type, confirming the D163 `LSTATUS` correction). Next: item 1 (Scaffold the winqor_devices target with
-RegKey). This plan is terminal; the parent item becomes `Refined` when the tree records its completion.
+Cursor 3 - all three items closed 8 Dec 2026. Item 0 (Scaffold the winqor_api_registry library):
+`winqor_api_registry.dll` builds green, `dumpbin /exports` prints `RegCloseKey`. Item 1 (Scaffold the
+winqor_devices target with RegKey): `winqor_devices.dll` builds green with `RegKey` RAII class (move-only,
+destructor closes via `RegistryApi::RegCloseKey`), `regkey.h` includes only `handle.h` (portable-header rule
+satisfied). Item 2 (Add the read-only RegKey smoke test): `QORTestDevices.exe` builds green with four test
+cases (default null, detach on null, move nulls source, live read-only open of USB class reg key). This plan
+is terminal; the parent item becomes `Refined` when the tree records its completion.
 
 ## Context
 

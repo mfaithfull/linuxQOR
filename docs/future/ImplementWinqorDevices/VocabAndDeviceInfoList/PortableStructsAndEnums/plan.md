@@ -3,7 +3,7 @@ Type: Plan
 Title: "Add the portable structs and enums to structures.h"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Add the length constants and the four list/interface structs
     Status: Atomic
@@ -30,10 +30,26 @@ scaffold (parent item 3) can consume them.
 
 ## Resume
 
-Cursor 0 - all five items `Atomic`, none executed. This plan is terminal; the parent item becomes
-`Refined` when the tree records its completion. Execute in cursor order: item 1 lays the length constants
-and the `qor::GUID` include that the item 1-2 structs reference. Item 5 (added by D157 at the item-6
-refinement) needs item 1's `MaxPathName`, so it executes last.
+Cursor 5 - all five `Atomic` items executed (8 Dec 2026). `structures.h` now carries the four length
+constants (`LineLen` 256, `MaxPathName` 260, `MaxMachineNameLen` 263, `MaxDevicePathLen` 512), the eight
+simple structs (items 1-2), the 15 mirror enums (items 3-4), and the three install-params mirrors (item 5),
+all inside `namespace qor{platform{win{`, with the `// doc:` line and the `guid.h` include wired at the top.
+
+Two execution findings the parent must carry:
+
+1. **The stop condition in every item body is vacuous.** None of `winqor_common`'s three TUs
+   (`winq_common.cpp`, `handles/handle.cpp`, `stringconv.cpp`) includes `structures.h`, so "`winqor_common`
+   builds clean" cannot detect an error in this file. The gates actually used: a standalone `cl /Zs`
+   syntax-check TU that includes `structures.h`; a static-assert TU checking `sizeof`/`offsetof` against every
+   SDK `_W`/`V2`/`V3` struct and every enumerator value against the SDK headers; and `winqor_console`, whose
+   TUs do include `structures.h`. All three green.
+2. **Enumerator prefixes resolved at build time, not from the plan's prose.** The `DeviceInterfaceFlags`
+   `Default` (`SPINT_DEFAULT`) collided with `DeviceScanFlags::Default` (`DIGCF_DEFAULT`), so the whole
+   `SPINT_*` family took the `Interface*` prefix (`InterfaceActive`/`InterfaceDefault`/`InterfaceRemoved`).
+   `RegPropertyType` is fully `Reg*`-prefixed; the rest follow the D152 §1 families (`Create*`, `Open*`,
+   `Copy*`, `QueueScan*`, `FileLog*`, `FindDups`, `NoAdd`).
+
+Next in cursor order: the parent's item 2, `./PropertyKeysAndIconSizes/plan.md`.
 
 ## Context
 

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Implement winqor_devices"
 Parent:
 Level: 0
-Cursor: 0
+Cursor: 1
 Items:
   - Title: Build winqor_api_registry and RegKey
     Status: Refined
@@ -36,38 +36,32 @@ with every leaf closing on a clean build and a green read-only test run.
 
 ## Resume
 
-Cursor 0 - nothing executed yet. Item 1 is `Refined` (child `./ApiRegistryAndRegKey/plan.md` is terminal,
-all three items `Atomic`). Item 2 is `Refined` (child `./VocabAndDeviceInfoList/plan.md` is terminal - all
-six of its items: item 1 the `structures.h` vocabulary, five `Atomic` items (the fifth, the three
-install-params struct mirrors, added by D157); item 2 `constants.h`, six `Atomic` items (all 201
-`devpkey.h` keys + the three icon sizes, D153); item 3 `Atomic`; item 4 three `Atomic` family slices
-(D154); item 5 four `Atomic` family slices (D155); item 6 five `Atomic` family slices over the 36
-driver/params/installer/OEM members (D156), child
-`./VocabAndDeviceInfoList/DriverParamsInstallerOem/plan.md`). Item 3 is `Refined` (child
-`./InfFileAndInfLine/plan.md` is terminal - item 1 the scaffold `Atomic`, items 2-3 refined into
-terminal Level-2 children (D158 §5: parse/readers 25 members in four `Atomic` slices,
-install/source-resolution 24 in three, the one recorded over-cap slice of 12), item 4 the reg-key
-overloads `Atomic`, closing the D155 §2 deferral). Item 4 is `Refined` (child
-`./QueueAndDiskSpaceList/plan.md` is terminal - item 1 the scaffold `Atomic`, items 2-3 refined into
-terminal Level-2 children (D159 §5: FileQueue families 33 members in four `Atomic` slices - lifecycle 7,
-copy 8, delete/rename 8, commit/scan/callbacks + uninstall 10 the largest recorded over-cap slice;
-DiskSpaceList families 23 in three - lifecycle/queries 9, adjust/add 8, remove 6), the over-cap slices
-recorded per D159 §5). Item 5 is `Refined` (child `./FileLogAndClassImageList/plan.md` is terminal -
-all three items `Atomic`, cut locked by D160 §4: scaffold, FileLog families 9 over-cap recorded,
-ClassImageList families 6). Item 6 is `Refined` (child `./ClassInfoSrcListApiLog/plan.md` is terminal -
-item 1 the scaffold `Atomic`, item 2 refined into the terminal Level-2 child
-`./ClassInfoSrcListApiLog/ClassInfoFamilies/plan.md` (D161 §5: four `Atomic` slices over 30 members,
-the 12-member Ex fold recorded over-cap), items 3-4 `Atomic` (SourceList 11 and ApiLog 9, both recorded
-over-cap)). Item 7 is `Refined` (child `./DriverStoreOemMediaMgr/plan.md` is terminal - item 1 the
-scaffold `Atomic`, items 2-3 `Atomic` (DriverStore 14 and OemMedia 13, both recorded over-cap), item 4
-refined into the terminal Level-2 child `./DriverStoreOemMediaMgr/DeviceManagerFamilies/plan.md`
-(D162 §6: seven `Atomic` family slices over 31 members, the 8-member error-dialog slice recorded
-over-cap)). The tree is terminal. Next action: execute the tree in cursor order - item 1
-(`./ApiRegistryAndRegKey/plan.md`), item 2 (`./VocabAndDeviceInfoList/plan.md`), item 3's subtree
-(`./InfFileAndInfLine/plan.md`, itself in cursor order), item 4's subtree
-(`./QueueAndDiskSpaceList/plan.md`, itself in cursor order), item 5
-(`./FileLogAndClassImageList/plan.md`), item 6's subtree (`./ClassInfoSrcListApiLog/plan.md`, itself in
-cursor order), then item 7's subtree (`./DriverStoreOemMediaMgr/plan.md`, itself in cursor order).
+Cursor 1 - item 1 (`./ApiRegistryAndRegKey/plan.md`) executed 8 Dec 2026 (child cursor 3; commits
+`07859d44` and `aa6fca85`). Item 2 (`./VocabAndDeviceInfoList/plan.md`) is in progress at cursor 1: its
+item 1, the `structures.h` vocabulary, closed 8 Dec 2026 via `./PortableStructsAndEnums/plan.md` (all five
+`Atomic` items - cursor 5 there). Item 2's next action is item 2, `./PropertyKeysAndIconSizes/plan.md`
+(six `Atomic` items: all 201 `devpkey.h` keys as `constexpr DevPropKey` rows plus the three icon sizes,
+D153). Items 3-7 remain `Refined` with terminal subtrees, unchanged:
+item 3 `./InfFileAndInfLine/plan.md` (D158 §5, one recorded over-cap slice of 12); item 4
+`./QueueAndDiskSpaceList/plan.md` (D159 §5, FileQueue 33 in four slices, DiskSpaceList 23 in three);
+item 5 `./FileLogAndClassImageList/plan.md` (D160 §4, three `Atomic`); item 6
+`./ClassInfoSrcListApiLog/plan.md` (D161 §5-§6, four slices plus SourceList 11 and ApiLog 9);
+item 7 `./DriverStoreOemMediaMgr/plan.md` (D162 §6, seven slices over 31 DeviceManager members).
+The tree is terminal.
+
+Carried findings from item 1 and item 2's item 1:
+
+- **"`winqor_common` builds clean" is a vacuous gate for `structures.h`** - none of its three TUs includes
+  the header. Real gates: a standalone `cl /Zs` check TU, a `sizeof`/`offsetof` static-assert TU against the
+  SDK, and `winqor_console` (its TUs do include `structures.h`). All green.
+- **`cmakebuild` must be regenerated after any `CMakeLists.txt` change** (`cmake -B cmakebuild -S .
+  -DCMAKE_BUILD_TYPE=Debug`): `QOR.sln` lacked `winqor_devices`, so `msbuild winqor_devices.vcxproj`
+  failed MSB1009 until regeneration.
+- **Pre-existing defect, not a regression:** `QORTestDevices.exe` exits 3, printing only the first three
+  case names with no summary - the fourth, `liveReadOnlyOpenOfClassRegKey` (test_regkey.cpp:43), aborts the
+  run, suspected `RegCloseKey` on the bogus handle `0x1234` in `moveConstructorNullsSource`. Reproduced with
+  `structures.h` stashed, so it predates this work. It contradicts item 1's recorded "exits 0 with all
+  cases passing" and needs its own diagnosis.
 
 ## Context
 

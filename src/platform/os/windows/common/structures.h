@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/common/structures.md
 
 #ifndef QOR_PP_H_OS_WINDOWS_COMMON_STRUCTURES
 #define QOR_PP_H_OS_WINDOWS_COMMON_STRUCTURES
 
 #include "src/platform/compiler/compiler.h"
 #include "src/platform/os/windows/ui/gui/view/drawing/rect.h"
+#include "src/qor/essentials/datastructures/guid.h"
 
 struct ImageDOSHeader
 {												// DOS .EXE header
@@ -590,6 +592,251 @@ namespace qor{ namespace platform { namespace win {
     {
         unsigned long  dwSize;
         int   bVisible;
+    };
+
+    constexpr int LineLen = 256;
+    constexpr int MaxPathName = 260;
+    constexpr int MaxMachineNameLen = 263;
+    constexpr int MaxDevicePathLen = 512;
+
+    struct DeviceInfoData
+    {
+        unsigned long       cbSize;
+        qor::GUID           ClassGuid;
+        unsigned long       DevInst;
+        unsigned long long  Reserved;
+    };
+
+    struct DeviceInterfaceData
+    {
+        unsigned long       cbSize;
+        qor::GUID           InterfaceClassGuid;
+        unsigned long       Flags;
+        unsigned long long  Reserved;
+    };
+
+    struct DeviceInfoListDetail
+    {
+        unsigned long       cbSize;
+        qor::GUID           ClassGuid;
+        void*               RemoteMachineHandle;
+        TCHAR               RemoteMachineName[MaxMachineNameLen];
+    };
+
+    struct DeviceInterfaceDetail
+    {
+        unsigned long       cbSize;
+        TCHAR               DevicePath[MaxDevicePathLen];
+    };
+
+    struct DevPropKey
+    {
+        qor::GUID           FmtId;
+        unsigned long       Pid;
+    };
+
+    struct DriverInfoData
+    {
+        unsigned long       cbSize;
+        unsigned long       DriverType;
+        unsigned long long  Reserved;
+        TCHAR               Description[LineLen];
+        TCHAR               MfgName[LineLen];
+        TCHAR               ProviderName[LineLen];
+        FileTime            DriverDate;
+        unsigned long long  DriverVersion;
+    };
+
+    struct DriverInfoDetail
+    {
+        unsigned long       cbSize;
+        FileTime            InfDate;
+        unsigned long       CompatIDsOffset;
+        unsigned long       CompatIDsLength;
+        unsigned long long  Reserved;
+        TCHAR               SectionName[LineLen];
+        TCHAR               InfFileName[MaxPathName];
+        TCHAR               DrvDescription[LineLen];
+        TCHAR               HardwareID[MaxDevicePathLen];
+    };
+
+    struct AlternatePlatformInfo
+    {
+        unsigned long       cbSize;
+        unsigned long       Platform;
+        unsigned long       MajorVersion;
+        unsigned long       MinorVersion;
+        unsigned short      ProcessorArchitecture;
+        union
+        {
+            unsigned short  Reserved;
+            unsigned short  Flags;
+        };
+        unsigned long       FirstValidatedMajorVersion;
+        unsigned long       FirstValidatedMinorVersion;
+        unsigned char       ProductType;
+        unsigned short      SuiteMask;
+        unsigned long       BuildNumber;
+    };
+
+    enum RegPropertyType
+    {
+        RegNone                     = 0,
+        RegSz                       = 1,
+        RegExpandSz                 = 2,
+        RegBinary                   = 3,
+        RegDword                    = 4,
+        RegDwordBigEndian           = 5,
+        RegLink                     = 6,
+        RegMultiSz                  = 7,
+        RegResourceList             = 8,
+        RegFullResourceDescriptor   = 9,
+        RegResourceRequirementsList = 10,
+        RegQword                    = 11
+    };
+
+    enum DeviceScanFlags
+    {
+        Default         = 0x00000001,
+        Present         = 0x00000002,
+        AllClasses      = 0x00000004,
+        Profile         = 0x00000008,
+        DeviceInterface = 0x00000010
+    };
+
+    enum DeviceCreateFlags
+    {
+        CreateGenerateId        = 0x00000001,
+        CreateInheritClassDrvs  = 0x00000002
+    };
+
+    enum DeviceOpenFlags
+    {
+        OpenInheritClassDrvs  = 0x00000002,
+        OpenCancelRemove      = 0x00000004
+    };
+
+    enum DeviceInterfaceOpenFlags
+    {
+        NoAdd  = 0x00000001
+    };
+
+    enum DeviceRegisterFlags
+    {
+        FindDups  = 0x00000001
+    };
+
+    enum DeviceInterfaceFlags
+    {
+        InterfaceActive   = 0x00000001,
+        InterfaceDefault  = 0x00000002,
+        InterfaceRemoved  = 0x00000004
+    };
+
+    enum DriverType
+    {
+        NoDriver       = 0x00000000,
+        ClassDriver    = 0x00000001,
+        CompatDriver   = 0x00000002
+    };
+
+    enum CopyStyle
+    {
+        CopyWarnIfSkip                 = 0x00000001,
+        CopyNoSkip                     = 0x00000002,
+        CopyNoVersionCheck             = 0x00000004,
+        CopyForceFileInUse             = 0x00000008,
+        CopyNoOverwrite                = 0x00000010,
+        CopyNoVersionDialog            = 0x00000020,
+        CopyOverwriteOlderOnly         = 0x00000040,
+        CopyProtectedWindowsDriverFile = 0x00000100,
+        CopyReplaceOnly                = 0x00000400,
+        CopyNoDecomp                   = 0x00000800,
+        CopyReplaceBootFile            = 0x00001000,
+        CopyNoPrune                    = 0x00002000,
+        CopyInUseTryRename             = 0x00004000
+    };
+
+    enum InfStyle
+    {
+        None          = 0x00000000,
+        OldNt         = 0x00000001,
+        Win4          = 0x00000002,
+        CacheEnable   = 0x00000010,
+        CacheDisable  = 0x00000020,
+        CacheIgnore   = 0x00000040
+    };
+
+    enum FileQueueScanFlags
+    {
+        QueueScanFilePresence               = 0x00000001,
+        QueueScanFileValidity               = 0x00000002,
+        QueueScanUseCallback                = 0x00000004,
+        QueueScanUseCallbackEx              = 0x00000008,
+        QueueScanInformUser                 = 0x00000010,
+        QueueScanPruneCopyQueue             = 0x00000020,
+        QueueScanUseCallbackSignerInfo      = 0x00000040,
+        QueueScanPruneDelRen                = 0x00000080,
+        QueueScanFilePresenceWithoutSource  = 0x00000100,
+        QueueScanFileComparison             = 0x00000200,
+        QueueScanActivateDrp                = 0x00000400,
+        QueueScanUseOemCatalogs             = 0x00000800
+    };
+
+    enum FileLogFlags
+    {
+        FileLogSystemLog  = 0x00000001,
+        FileLogForceNew   = 0x00000002,
+        FileLogQueryOnly  = 0x00000004
+    };
+
+    enum LogSeverity
+    {
+        Information   = 0x00000000,
+        Warning       = 0x00000001,
+        Error         = 0x00000002,
+        FatalError    = 0x00000003,
+        Maximum       = 0x00000004
+    };
+
+    enum DiskSpaceOperation
+    {
+        Reserved  = 0
+    };
+
+    enum DiskSpaceListFlags
+    {
+        IgnoreDisk               = 0x00000001,
+        DisallowNegativeAdjust   = 0x00000002
+    };
+
+    struct DeviceInstallParams
+    {
+        unsigned long       cbSize;
+        unsigned long       Flags;
+        unsigned long       FlagsEx;
+        void*               hwndParent;
+        void*               InstallMsgHandler;
+        void*               InstallMsgHandlerContext;
+        void*               FileQueue;
+        unsigned long long  ClassInstallReserved;
+        unsigned long       Reserved;
+        TCHAR               DriverPath[MaxPathName];
+    };
+
+    struct ClassInstallParams
+    {
+        unsigned long       cbSize;
+        unsigned long       InstallFunction;
+    };
+
+    struct DriverInstallParams
+    {
+        unsigned long       cbSize;
+        unsigned long       Rank;
+        unsigned long       Flags;
+        unsigned long long  PrivateData;
+        unsigned long       Reserved;
     };
 
 }}}//qor::platform::win
