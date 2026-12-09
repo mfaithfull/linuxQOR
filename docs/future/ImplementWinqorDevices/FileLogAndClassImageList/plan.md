@@ -3,7 +3,7 @@ Type: Plan
 Title: "Implement FileLog and ClassImageList"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Scaffold FileLog and ClassImageList
     Status: Atomic
@@ -24,9 +24,29 @@ Wrap the 15 `SetupApi` members of the file log (9) and class icon/image list (6)
 
 ## Resume
 
-Cursor 0 - none of the three items executed. All three are `Atomic` (cut locked by D160 §4); this plan
-is terminal and the parent item is `Refined`. Execute in cursor order: the scaffold first (the slices
-consume its surface and its vocabulary), then the two family slices.
+Cursor 3 - all three items executed 9 Dec 2026 (phase 5). Item 1 (scaffold `Atomic`) landed the `FileLogInfo`
+enum mirror and the `SPFILELOG_OEMFILE` enumerator (appended to the phase-2 `FileLogFlags` as `FileLogOemFile`,
+sharing the `0x00000001` value the SDK gives it) in `common/structures.h`, `filelog.h`/`classimagelist.h` (the
+full design §4.7/§4.8 surfaces declared with the `SingletonInstancer` wiring and the `TheFileLog()`/
+`TheClassImageList()` accessors), the `filelog.cpp`/`classimagelist.cpp` skeletons, and the
+`io/devices/CMakeLists.txt` + `purpose.md` wiring; `winqor_devices` built exit 0 with zero error lines and the
+two headers' includes portable (no system, no `winqor_api*` header). Item 2 (FileLog families, 9 members
+`:433-441`) landed the hybrid `Initialize`/`Shutdown` (D160 §1 - the static `Initialize` fixes the parameters,
+otherwise the constructor self-initializes with `qor_setupapi.log` under `std::filesystem::temp_directory_path()`
+and flags 0), `WriteLog`, `RemoveEntry` and the two-pass `Query` in `filelog.cpp`; all compile-verified only
+(D160 §5 - the writers write and `Query` needs an entry the D151 rule cannot create). Item 3 (ClassImageList
+families, 6 members `:197-202`) landed the lazy `TheClassImageList()` init over `SetupDiGetClassImageList`,
+`IndexOf` and `BitmapIndex` in `classimagelist.cpp` (the `SP_CLASSIMAGELIST_DATA` owned by the singleton but held
+opaquely as `void*`; the Ex/Destroy members owned-not-exposed per D160 §2 - destroy is never called), plus the
+D160 §5 live test `test/devices/test_classimagelist.cpp` (`TheClassImageList()` initializes without error, shape
+assertion only) wired into `test/devices/CMakeLists.txt`.
+
+Phase-5 member cut confirmed: 15 members, every member owned exactly once (D147). FileLog 9 and ClassImageList
+6 (the family's two icon loaders `:195-196` remain with `DeviceManager` in phase 7). The one D151-legal live test
+landed (ClassImageList init); everything else is compile-verified. `winqor_devices.dll` and
+`QORTestDevices.exe` build exit 0 and the executable exits 0 with all 57 cases passing (56 carried + the new
+ClassImageList init case). One naming deviation is recorded: design §4.7 names the write verb `LogFile`, the plan
+names it `WriteLog`; the plan's name landed. The subtree below this node is terminal.
 
 ## Context
 

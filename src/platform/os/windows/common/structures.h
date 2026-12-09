@@ -787,7 +787,18 @@ namespace qor{ namespace platform { namespace win {
     {
         FileLogSystemLog  = 0x00000001,
         FileLogForceNew   = 0x00000002,
-        FileLogQueryOnly  = 0x00000004
+        FileLogQueryOnly  = 0x00000004,
+        FileLogOemFile    = 0x00000001  //SPFILELOG_OEMFILE - the SetupLogFile flag, deferred from phase 2 to phase 5 (D160 section 3)
+    };
+
+    enum FileLogInfo
+    {
+        FileLogSourceFilename   = 0,
+        FileLogChecksum         = 1,
+        FileLogDiskTagfile      = 2,
+        FileLogDiskDescription  = 3,
+        FileLogOtherInfo        = 4,
+        FileLogMax              = 5
     };
 
     enum LogSeverity

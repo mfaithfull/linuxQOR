@@ -25,6 +25,8 @@ are held as `qor::platform::win::PrimitiveHandle` (`src/platform/os/windows/comm
 | inffile.h / inffile.cpp | 3 | `InfFile` RAII anchor over `HINF` |
 | filequeue.h / filequeue.cpp | 4 | `FileQueue` RAII anchor over `HSPFILEQ` |
 | diskspace.h / diskspace.cpp | 4 | `DiskSpaceList` RAII anchor over `HDSKSPC` |
+| filelog.h / filelog.cpp | 5 | `FileLog` singleton over `HSPFILELOG`, hybrid init (D160 §1) |
+| classimagelist.h / classimagelist.cpp | 5 | `ClassImageList` singleton facade over the OS-owned `SP_CLASSIMAGELIST_DATA` |
 
 ## Compile definition
 
