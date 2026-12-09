@@ -3,28 +3,28 @@ Type: Plan
 Title: "Wrap the DeviceManager families"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Wrap the hardware profile families
-    Status: Atomic
+    Status: Executed
     Content:
   - Title: Wrap the icon loaders
-    Status: Atomic
+    Status: Executed
     Content:
   - Title: Wrap the error dialogs
-    Status: Atomic
+    Status: Executed
     Content:
   - Title: Wrap the disk prompt
-    Status: Atomic
+    Status: Executed
     Content:
   - Title: Wrap the class install actions
-    Status: Atomic
+    Status: Executed
     Content:
   - Title: Wrap the platform path override
-    Status: Atomic
+    Status: Executed
     Content:
   - Title: Wrap the backup and non-interactive members
-    Status: Atomic
+    Status: Executed
     Content:
 ---
 
@@ -37,9 +37,29 @@ family slices, all compile-verified only (D162 §7).
 
 ## Resume
 
-Cursor 0 - all seven items `Atomic`, none executed. This plan is terminal; the parent item is `Refined`.
-Execute in cursor order (the `setup.h` family order): slices 1-7 as listed. No live tests land in this
-plan (D162 §7); every stop condition is build-only.
+Cursor 7 - all seven items executed. Item 1 (hardware profile): `GetHwProfileList` over
+`SetupDiGetHwProfileList`/`SetupDiGetHwProfileListExW` (PDWORD array, RequiredSize in DWORDs, the
+currently-active index out; Ex fold per D161 §1) and `GetHwProfileFriendlyName` over
+`SetupDiGetHwProfileFriendlyNameW`/`SetupDiGetHwProfileFriendlyNameExW` (wide string, RequiredSize in
+characters). Item 2 (icon loaders): `LoadClassIcon` over `SetupDiLoadClassIcon` and `LoadDeviceIcon` over
+`SetupDiLoadDeviceIcon` - the D162 §1 out-parameters (`ref_of<Icon>::type&`, `int&`), the device resolved by
+re-enumerating the owning list's handle at the descriptor's index (the deviceinfo.cpp shape), and both
+constructing `Icon(h, /*own=*/false)` via `new_ref` (D150). Item 3 (error dialogs, 8 members): the four
+dialogs fold the DPROMPT_* UINT to bool with the success predicate `== DPROMPT_SUCCESS` (the raw
+pass-through binding at errdialogs.cpp, D162 §2); `CopyError` runs the path-buffer retry as two raw passes
+(the probe populates PathRequiredSize under ExpectedBufferLengthHandler, the filled pass reports the final
+DPROMPT_* value and the path out is the filled buffer). Item 4 (disk prompt): `PromptForDisk` over
+`SetupPromptForDiskW` - the D162 §2 signature, the same two-raw-pass path-buffer retry folded into the
+`std::wstring&` path out and the UINT status to bool. Item 5 (class install actions): `InstallClass` over
+`SetupDiInstallClassW` (the `const FileQueue&` borrow through its native-handle accessor) with the Ex pair
+folded as an optional interface-class-GUID parameter per D161 §1. Item 6 (platform path override):
+`SetPlatformPathOverride` over `SetupSetPlatformPathOverrideW` - the process-global override the pair moved
+here from the phase-4 family per D147. Item 7 (backup and non-interactive): `GetBackupInformation` over
+`SetupGetBackupInformationW` (the BackupQueueParams mirror marshalled with cbSize from the SDK sizeof, the
+V2 shape in this build), `PrepareQueueForRestore` over `SetupPrepareQueueForRestoreW` (the `const
+FileQueue&` borrow), and `SetNonInteractiveMode`/`GetNonInteractiveMode` over :477-478 folded to bool.
+`winqor_devices` builds exit 0 with zero error lines. The plan is complete. No live tests land in this plan
+(D162 §7); every stop condition was build-only.
 
 ## Context
 

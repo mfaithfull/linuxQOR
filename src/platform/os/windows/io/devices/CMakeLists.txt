@@ -1,7 +1,7 @@
 project(QOR VERSION 0.5.0 DESCRIPTION "QOR Windows Devices Module" LANGUAGES CXX)
 set(target winqor_devices)
 
-add_library(${target} SHARED winqor_devices.cpp regkey.cpp deviceinfolist.cpp deviceinfo.cpp deviceinterface.cpp driverinfo.cpp inffile.cpp filequeue.cpp diskspace.cpp filelog.cpp classimagelist.cpp classinfo.cpp sourcelist.cpp apilog.cpp)
+add_library(${target} SHARED winqor_devices.cpp regkey.cpp deviceinfolist.cpp deviceinfo.cpp deviceinterface.cpp driverinfo.cpp inffile.cpp filequeue.cpp diskspace.cpp filelog.cpp classimagelist.cpp classinfo.cpp sourcelist.cpp apilog.cpp driverstore.cpp oemmedia.cpp devicemanager.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")

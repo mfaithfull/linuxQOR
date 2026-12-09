@@ -3,19 +3,18 @@ Type: Plan
 Title: "Implement DriverStore, OemMedia and DeviceManager"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Scaffold DriverStore, OemMedia and DeviceManager
-    Status: Atomic
-    Content:
+    Status: Executed
   - Title: Wrap DriverStore
-    Status: Atomic
+    Status: Executed
     Content:
   - Title: Wrap OemMedia
-    Status: Atomic
+    Status: Executed
     Content:
   - Title: Wrap DeviceManager
-    Status: Refined
+    Status: Executed
     Content: ./DeviceManagerFamilies/plan.md
 ---
 
@@ -28,10 +27,21 @@ process-global).
 
 ## Resume
 
-Cursor 0 - none of the four items executed. Item 4 is `Refined` into a terminal child (all seven
-`Atomic` family slices, cut locked by D162 §6); items 1-3 are `Atomic`. Execute in cursor order: the
-scaffold first (the slices consume its vocabulary), then the DriverStore and OemMedia slices, then the
-DeviceManager child.
+Cursor 4 - all four items executed. Item 3 (Wrap OemMedia) landed the six wide-only verbs over the 13
+`:340-343`/`:345-347`/`:349-354` members: `CopyOEMInf` (the `DestinationInfFileName` caller buffer folded
+into a `std::wstring` return, the component out into the optional `std::wstring*`, D162 §2),
+`UninstallOEMInf`, `IterateCabinet` (the `FileQueueProgress` bridge through the duplicated file-local thunk,
+null progress passes null - D162 §5 / D159 §1), `PromptReboot` (the `const FileQueue&` borrow, nullable
+`Window` owner, the `INT` status folded to `bool` with the success predicate `!= -1` - the api_layer's
+`TCheckFailureValue<INT,-1>` binding excludes exactly that sentinel), and
+`GetFileCompressionInfo`/`DecompressOrCopyFile` (the Ex caller-buffer form the primary path, the non-Ex
+`PWSTR*` out folded into `ActualSourceFileName`, the `DWORD` status `== NO_ERROR`). Item 4 (Wrap
+DeviceManager) executed through its terminal child `./DeviceManagerFamilies/plan.md` (cursor 7 there): all
+seven `Atomic` family slices landed - hardware profile 7, icon loaders 2 (the `Icon(h, /*own=*/false)`
+loaders, D150/D162 §1), error dialogs 8 (DPROMPT_SUCCESS predicate, D162 §2), disk prompt 2 (the two-raw-pass
+path-buffer retry), class install actions 4 (the Ex fold, D161 §1), platform path override 2, backup and
+non-interactive 6 (the `BackupQueueParams` mirror marshalled with cbSize from the SDK sizeof, the V2 shape).
+`winqor_devices` builds exit 0 with zero error lines after every slice. The plan is complete.
 
 ## Context
 

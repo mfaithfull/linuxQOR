@@ -868,6 +868,27 @@ namespace qor{ namespace platform { namespace win {
     };
 
 
+    // OriginalFileInfo: portable mirror of the SDK SP_ORIGINAL_FILE_INFO_W (D162 section 4; D159 section 3 /
+    // D157 precedent). Field set copied from SDK 10.0.26100.0 at edit time; cbSize takes no default
+    // initializer - the .cpp sets it from sizeof(SDK struct).
+    struct OriginalFileInfo
+    {
+        unsigned long       cbSize;
+        TCHAR               OriginalInfName[MaxPathName];
+        TCHAR               OriginalCatalogName[MaxPathName];
+    };
+
+    // BackupQueueParams: portable mirror of the SDK SP_BACKUP_QUEUE_PARAMS_W, which resolves to the V2 shape
+    // in this build (USE_SP_BACKUP_QUEUE_PARAMS_V1 is not defined). Field set copied from SDK 10.0.26100.0 at
+    // edit time; the V1 compatibility shape is not mirrored.
+    struct BackupQueueParams
+    {
+        unsigned long       cbSize;
+        TCHAR               FullInfPath[MaxPathName];
+        long                FilenameOffset;
+        TCHAR               ReinstallInstance[MaxPathName];
+    };
+
     struct InfContext
     {
         void*               Inf;

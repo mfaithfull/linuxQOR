@@ -16,7 +16,7 @@ are held as `qor::platform::win::PrimitiveHandle` (`src/platform/os/windows/comm
 |---|---|---|
 | winqor_devices.cpp | 1 | module bootstrap |
 | regkey.h / regkey.cpp | 1 | `RegKey` RAII close-handle over `HKEY` |
-| types.h | 2 | `RegProperty` and `FileQueueProgress` composite std-library types; `InfClassInfo` added by phase 6 (D161 §2) |
+| types.h | 2 | `RegProperty` and `FileQueueProgress` composite std-library types; `InfClassInfo` added by phase 6 (D161 §2); `FileCompressionInfo` and the `InfInformation` value descriptor added by phase 7 (D162 §3/§4) |
 | deviceinfolist.h / deviceinfolist.cpp | 2 | `DeviceInfoList` RAII anchor over `HDEVINFO`, marshalling helpers |
 | deviceinfo.h | 2 | `DeviceInfo` non-owning descriptor |
 | deviceinterface.h | 2 | `DeviceInterface` non-owning descriptor |
@@ -30,6 +30,9 @@ are held as `qor::platform::win::PrimitiveHandle` (`src/platform/os/windows/comm
 | classinfo.h / classinfo.cpp | 6 | `ClassInfo` stateless statics over the class-information families, Ex fold (D161 §1) |
 | sourcelist.h / sourcelist.cpp | 6 | `SourceList` stateless statics over the process-global source list, Query+Free fold (D161 §3) |
 | apilog.h / apilog.cpp | 6 | `ApiLog` stateless statics over the process-global API log, `std::format` writers (D161 §4) |
+| driverstore.h / driverstore.cpp | 7 | `DriverStore` stateless statics over the INF query and driver-store family; builds the `InfInformation` value descriptor (D162 §3) |
+| oemmedia.h / oemmedia.cpp | 7 | `OemMedia` stateless statics over the OEM INF, cabinet, reboot, compression and decompress families (D162 §2/§5) |
+| devicemanager.h / devicemanager.cpp | 7 | `DeviceManager` stateless statics over the seven remaining families; the load-bearing `winqor_gui` owner-window parameters (D149) and the `Icon(h, own=false)` loaders (D150/D162 §1) |
 
 ## Compile definition
 

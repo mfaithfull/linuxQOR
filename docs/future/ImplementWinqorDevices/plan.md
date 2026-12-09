@@ -3,7 +3,7 @@ Type: Plan
 Title: "Implement winqor_devices"
 Parent:
 Level: 0
-Cursor: 6
+Cursor: 7
 Items:
   - Title: Build winqor_api_registry and RegKey
     Status: Refined
@@ -36,7 +36,7 @@ with every leaf closing on a clean build and a green read-only test run.
 
 ## Resume
 
-Cursor 5 - items 1-5 executed. Item 1 (`./ApiRegistryAndRegKey/plan.md`) executed 8 Dec 2026 (child cursor 3; commits
+Cursor 7 - items 1-7 executed; the tree is complete (314 of 314 members wrapped). Item 1 (`./ApiRegistryAndRegKey/plan.md`) executed 8 Dec 2026 (child cursor 3; commits
 `07859d44` and `aa6fca85`). Item 2 (`./VocabAndDeviceInfoList/plan.md`) executed 9 Dec 2026 via all six items:
 
 **Item 2 execution summary (9 Dec 2026):**
@@ -126,10 +126,28 @@ namespaces ("missing a namespace closing brace at Ln 65") - corrected to `}}}}` 
 `QORTestDevices.exe` build exit 0 and the executable exits 0 with all 60 cases passing (57 carried + the three
 new phase-6 live cases).
 
-Item 7 remains `Refined` with its terminal subtree, unchanged:
-`./DriverStoreOemMediaMgr/plan.md` (D162 §6, seven slices over 31 DeviceManager members).
-The tree is terminal. Next action: item 7 (`DriverStore`, `OemMedia` and `DeviceManager`), via its child
-`./DriverStoreOemMediaMgr/plan.md`.
+**Item 7 (Implement DriverStore, OemMedia and DeviceManager) executed 9 Dec 2026** via its terminal child
+`./DriverStoreOemMediaMgr/plan.md` (cursor 4 there): item 1 the scaffold (the two `structures.h` mirrors -
+`OriginalFileInfo` and `BackupQueueParams` - the two `types.h` values - `FileCompressionInfo` and the
+`InfInformation` descriptor - the three header pairs and `.cpp` skeletons, the CMake/`purpose.md` wiring);
+item 2 the DriverStore families (14 members `:241-254` - the seven wide-only verbs and the three
+`InfInformation` value methods routing back through the `DriverStore` statics per D162 §3); item 3 the
+OemMedia families (13 members `:340-343`/`:345-347`/`:349-354` - `CopyOEMInf` with the caller buffer folded
+into a `std::wstring` return and the component out into the optional `std::wstring*`, `IterateCabinet` with
+the `FileQueueProgress` bridge through the duplicated file-local thunk per D162 §5, `PromptReboot` with the
+`INT` status folded to `bool` with the `!= -1` predicate, and the compression-info pair filling one
+`FileCompressionInfo`); item 4 the DeviceManager families via `./DriverStoreOemMediaMgr/DeviceManagerFamilies/plan.md`
+(cursor 7 there - all seven `Atomic` family slices over 31 members: hardware profile 7, icon loaders 2 with
+the `Icon(h, /*own=*/false)` out-parameter loaders per D150/D162 §1, error dialogs 8 with the DPROMPT_SUCCESS
+predicate and the two-raw-pass path-buffer retry in `CopyError`, disk prompt 2 with the same retry, class
+install actions 4 with the Ex fold per D161 §1, platform path override 2, backup and non-interactive 6 with
+the `BackupQueueParams` mirror marshalled with cbSize from the SDK sizeof - the V2 shape in this build).
+`winqor_devices.dll` builds exit 0 with zero error lines after every slice. No new test cases land in this
+phase (D162 §7 - all 58 members are mutating, interactive, or process-global).
+
+**Phase totals after item 7**: 314 of 314 members wrapped (254 + 58) - the full measured surface. Every
+item of the tree is `Refined`/`Executed` and the tree is complete; the goal is met with `winqor_devices.dll`
+building exit 0 and `QORTestDevices.exe` building exit 0 with all 60 cases passing (no phase-7 cases landed).
 
 Carried findings from item 1 and item 2's item 1:
 
