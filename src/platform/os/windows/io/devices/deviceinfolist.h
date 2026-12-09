@@ -15,6 +15,7 @@
 #include "regkey.h"
 #include "deviceinfo.h"
 #include "deviceinterface.h"
+#include "driverinfo.h"
 
 namespace qor { namespace platform { namespace win { class Window; } } }
 
@@ -61,6 +62,33 @@ namespace qor { namespace io { namespace win { namespace devices {
 		bool DeleteDevice(DeviceInfo& device);
 		bool RegisterDevice(DeviceInfo& device, qor::platform::win::DeviceRegisterFlags flags);
 		bool CancelDriverInfoSearch();
+
+		bool BuildDriverInfoList(DeviceInfo& device, qor::platform::win::DriverType type);
+		bool DestroyDriverInfoList(DeviceInfo& device, qor::platform::win::DriverType type);
+		DriverInfo EnumDriverInfo(const DeviceInfo& device, qor::platform::win::DriverType type, size_t index);
+		qor::platform::win::DriverInfoDetail GetDriverInfoDetail(const DeviceInfo& device, const DriverInfo& driver);
+
+		DriverInfo GetSelectedDriver(const DeviceInfo& device);
+		void SetSelectedDriver(const DeviceInfo& device, const DriverInfo& driver);
+		DeviceInfo GetSelectedDevice(const DeviceInfo& device);
+		void SetSelectedDevice(const DeviceInfo& device);
+
+		std::vector<unsigned char> GetClassInstallParams(const DeviceInfo& device, unsigned long installFunction);
+		void SetClassInstallParams(const DeviceInfo& device, const std::vector<unsigned char>& classInstallParams);
+
+		bool CallClassInstaller(unsigned long installFunction, const DeviceInfo& device);
+		bool SelectDevice(const DeviceInfo& device);
+		bool SelectBestCompatDrv(const DeviceInfo& device);
+		bool InstallDevice(const DeviceInfo& device);
+		bool InstallDriverFiles(const DeviceInfo& device);
+		bool RegisterCoDeviceInstallers(const DeviceInfo& device);
+		bool RemoveDevice(const DeviceInfo& device);
+		bool UnremoveDevice(const DeviceInfo& device);
+		bool RestartDevices(const DeviceInfo& device);
+		bool ChangeState(const DeviceInfo& device);
+
+		bool AskForOEMDisk(const DeviceInfo& device);
+		bool SelectOEMDrv(qor::ref_of<qor::platform::win::Window>::type owner, const DeviceInfo& device);
 
 		DeviceInfoList(const DeviceInfoList&) = delete;
 		DeviceInfoList& operator=(const DeviceInfoList&) = delete;

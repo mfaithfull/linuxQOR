@@ -37,7 +37,7 @@ namespace qor { namespace win { namespace api {
         qor_pp_fcontext;
         Win32ErrorHandler _;
         qor_pp_useswinapiAW(setupapi, SetupOpenInfFile );
-        CheckReturn< HINF, CheckNonZero< HINF > >::TType hResult = Library::Call< HINF, PCSTR, PCSTR, DWORD, PUINT >(pFunc, FileName, InfClass, InfStyle, ErrorLine);
+        CheckReturn< HINF, HandleCheck >::TType hResult = Library::Call< HINF, PCSTR, PCSTR, DWORD, PUINT >(pFunc, FileName, InfClass, InfStyle, ErrorLine);
         return hResult;
     }
 

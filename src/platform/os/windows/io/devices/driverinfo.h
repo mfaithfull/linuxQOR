@@ -21,7 +21,28 @@ namespace qor { namespace io { namespace win { namespace devices {
 	{
 	public:
 
-		DriverInfo(DeviceInfoList& list, size_t deviceIndex, size_t driverIndex);
+		DriverInfo() : m_list(nullptr), m_deviceIndex(0), m_driverIndex(0)
+		{
+		}
+
+		DriverInfo(DeviceInfoList& list, size_t deviceIndex, size_t driverIndex) : m_list(&list), m_deviceIndex(deviceIndex), m_driverIndex(driverIndex)
+		{
+		}
+
+		bool IsNull() const
+		{
+			return m_list == nullptr;
+		}
+
+		size_t DeviceIndex() const
+		{
+			return m_deviceIndex;
+		}
+
+		size_t DriverIndex() const
+		{
+			return m_driverIndex;
+		}
 
 		std::wstring Provider() const;
 		std::wstring DriverDate() const;

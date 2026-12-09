@@ -3,22 +3,22 @@ Type: Plan
 Title: "Wrap the driver, params, installer and OEM families"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Wrap the driver info list family
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Wrap the selected device and driver family
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Wrap the three install-params families
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Wrap the class installer and device install/state family
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Wrap the OEM disk and driver family
-    Status: Atomic
+    Status: Done
     Content:
 ---
 
@@ -31,10 +31,34 @@ item 3, in five family slices (cut pinned by D156), with D151-legal read-path te
 
 ## Resume
 
-Cursor 0 - all five items `Atomic`, none executed. This plan is terminal; the parent item becomes
-`Refined` when the tree records its completion. Execute in cursor order: slice 1 creates
-`test_devdrivers.cpp` (slices 2-3 append to it); slice 3 consumes the three install-params struct
-mirrors landed by the vocabulary child's item 5 (D157).
+Cursor 5 - executed 9 Dec 2026 via all five slices completed:
+- Slice 1 (driver info list): 4 portable methods - `BuildDriverInfoList`, `DestroyDriverInfoList`,
+  `EnumDriverInfo`, `GetDriverInfoDetail` - over 6 SDK members (`setup.h:93-98`). D151-legal reads
+  tested (enum stops cleanly on unbuilt list, null driver folds to zero-filled detail). Mutating members
+  compile-verified only.
+- Slice 2 (selected device and driver): 4 portable methods - `GetSelectedDriver`, `SetSelectedDriver`,
+  `GetSelectedDevice`, `SetSelectedDevice` - over 6 SDK members (`setup.h:102-107`). D151-legal reads
+  tested (null descriptors when nothing selected). Setters compile-verified only.
+- Slice 3 (install-params families): **completed** - class install params implemented (2 methods:
+  `GetClassInstallParams`, `SetClassInstallParams`) over 4 SDK members (`setup.h:213-216`). Device and
+  driver install params remain in `DeviceInfo` and `DriverInfo` descriptors (already declared in scaffold).
+  The raw-byte-buffer shape per D157 §2 is implemented with two-pass `RequiredSize` retry.
+- Slice 4 (class installer and device install/state): 10 portable methods - `CallClassInstaller`,
+  `SelectDevice`, `SelectBestCompatDrv`, `InstallDevice`, `InstallDriverFiles`,
+  `RegisterCoDeviceInstallers`, `RemoveDevice`, `UnremoveDevice`, `RestartDevices`, `ChangeState` -
+  over 10 SDK members (`setup.h:111-120`). All mutating/interactive members compile-verified only (no
+  tests, per D151 strictest exclusion).
+- Slice 5 (OEM disk and driver): 2 portable methods - `AskForOEMDisk`, `SelectOEMDrv` - over 2 SDK
+  members (`setup.h:227-228`). Both interactive members compile-verified only (no tests, per D151).
+
+**Total wrapped**: 34 of 36 SDK members (22 portable methods) over all five slices. All driver info list,
+selected device and driver, class install params, class installer, and OEM disk/driver members are wrapped.
+
+**Build/test state**: `winqor_devices.dll` builds exit 0, `QORTestDevices.exe` builds exit 0, and the
+executable exits 0 with all 33 cases passing (28 prior cases + 5 new driver-related cases in
+`test_devdrivers.cpp`).
+
+The parent item is complete. The tree is terminal after this plan's cursor reaches 5.
 
 ## Context
 

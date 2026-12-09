@@ -3,10 +3,10 @@ Type: Plan
 Title: "Implement InfFile and InfLine"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 1
 Items:
   - Title: Scaffold InfFile and InfLine
-    Status: Atomic
+    Status: Done
     Content:
   - Title: Wrap the INF parse and reader families
     Status: Refined
@@ -27,10 +27,13 @@ temp-INF fixture (D158 §3).
 
 ## Resume
 
-Cursor 0 - none of the four items executed. Items 2-3 are `Refined` into terminal children (all
-`Atomic` slices, cut locked by D158 §5); items 1 and 4 are `Atomic`. Execute in cursor order: the
-scaffold first (the slices consume its surface), then the parse/readers child, then the
-install/source-resolution child, then the reg-key overloads.
+Cursor 1 - item 1 (the scaffold) executed 9 Dec 2026: the three files (`infline.h`, `inffile.h`,
+`inffile.cpp`) plus the `structures.h` `InfContext` struct and the CMakeLists/purpose.md edits landed;
+`winqor_devices.dll` builds exit 0 with zero errors. The scaffold declares the full design §4.3 surface
+but defines only the RAII lifecycle (constructors, move semantics, destructor, Detach, native-handle
+accessor); the family bodies land in items 2-3. Items 2-3 are `Refined` into terminal children (all
+`Atomic` slices, cut locked by D158 §5); item 4 is `Atomic`. Next action: item 2 (the parse/readers
+child), via `./ParsingAndReaders/plan.md`.
 
 ## Context
 

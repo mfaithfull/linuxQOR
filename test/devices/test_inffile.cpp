@@ -1,0 +1,257 @@
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+
+#include "src/configuration/configuration.h"
+#include "src/qor/tdd/tdd.h"
+#include "src/platform/os/windows/io/devices/inffile.h"
+#include "src/platform/os/windows/io/devices/infline.h"
+#include "src/platform/os/windows/api_layer/setup/setup.h"
+
+#include <cstdio>
+#include <string>
+#include <vector>
+#include <filesystem>
+#include <string.h>
+
+using namespace qor::io::win::devices;
+
+//Fixture helper: write a synthetic INF to a temp path, delete on scope exit
+class InfFileFixture
+{
+public:
+	InfFileFixture()
+	{
+		m_path = (std::filesystem::current_path() / "qor_test_inf.inf").string();
+		m_content = 
+			"[Version]\n"
+			"Signature=\"$Windows NT$\"\n"
+			"[TestSection]\n"
+			"Key1=Value1\n"
+			"Key2=Value2\n"
+			"Key3=Value3\n"
+			"Key1=Value1Duplicate\n"
+			"MultiSz=Val1,Val2,Val3\n"
+			"BinaryField=01,02,03,04\n"
+			"\n"
+			"[AnotherSection]\n"
+			"Key4=Value4\n";
+		
+		FILE* file = nullptr;
+		fopen_s(&file, m_path.c_str(), "w");
+		if (file != nullptr)
+		{
+			fputs(m_content.c_str(), file);
+			fclose(file);
+		}
+	}
+
+	~InfFileFixture()
+	{
+		std::remove(m_path.c_str());
+	}
+
+	const std::string& path() const
+	{
+		return m_path;
+	}
+
+private:
+	std::string m_path;
+	std::string m_content;
+};
+
+//Slice 1: INF lifecycle and line search
+
+qor_pp_test_case(openFixtureAndFindFirstLine)
+{
+	InfFileFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	InfLine line;
+	bool found = inf.FindFirstLine(L"TestSection", L"Key1", line);
+	qor_pp_assert_that(found).isTrue();
+	qor_pp_assert_that(line.Section() > 0).isTrue();
+	qor_pp_assert_that(line.Line() == 0).isTrue();
+}
+
+qor_pp_test_case(findNextLineAdvancesAndStopsCleanly)
+{
+	InfFileFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	InfLine line;
+	bool found = inf.FindFirstLine(L"TestSection", L"Key1", line);
+	qor_pp_assert_that(found).isTrue();
+	
+	unsigned long firstLine = line.Line();
+	bool advanced = inf.FindNextLine(line);
+	qor_pp_assert_that(advanced).isTrue();
+	qor_pp_assert_that(line.Line() > firstLine).isTrue();
+}
+
+qor_pp_test_case(findNextMatchLineFindsRepeatedKey)
+{
+	InfFileFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	InfLine firstLine;
+	bool foundFirst = inf.FindFirstLine(L"TestSection", L"Key1", firstLine);
+	qor_pp_assert_that(foundFirst).isTrue();
+	
+	InfLine secondLine;
+	bool foundSecond = inf.FindNextMatchLine(firstLine, L"Key1", secondLine);
+	qor_pp_assert_that(foundSecond).isTrue();
+	qor_pp_assert_that(secondLine.Line() > firstLine.Line()).isTrue();
+}
+
+qor_pp_test_case(openMasterReturnsNonNil)
+{
+	InfFile inf;
+	bool opened = inf.OpenMaster();
+	//Master-INF availability is host-dependent; assert a consistent result, not success.
+	qor_pp_assert_that(opened == static_cast<bool>(inf)).isTrue();
+}
+
+qor_pp_test_case(openMissingFileFailsCleanly)
+{
+	InfFile inf;
+	unsigned long errorLine = 0;
+	bool opened = inf.Open(L"C:\\NonExistentPath\\missing.inf", nullptr, qor::platform::win::InfStyle::Win4, &errorLine);
+	qor_pp_assert_that(opened).isFalse();
+	qor_pp_assert_that(static_cast<bool>(inf)).isFalse();
+}
+
+//Slice 2: field reads
+
+qor_pp_test_case(fieldCountOnMultiFieldLine)
+{
+	InfFileFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	InfLine line;
+	bool found = inf.FindFirstLine(L"TestSection", L"MultiSz", line);
+	qor_pp_assert_that(found).isTrue();
+	
+	unsigned long count = inf.FieldCount(line);
+	qor_pp_assert_that(count > 1).isTrue();
+}
+
+qor_pp_test_case(getStringFieldReturnsFixtureValue)
+{
+	InfFileFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	InfLine line;
+	bool found = inf.FindFirstLine(L"TestSection", L"Key1", line);
+	qor_pp_assert_that(found).isTrue();
+	
+	std::wstring value;
+	bool read = inf.GetStringField(line, 1, value);
+	qor_pp_assert_that(read).isTrue();
+	qor_pp_assert_that(value == L"Value1").isTrue();
+}
+
+qor_pp_test_case(getMultiSzFieldReturnsFixtureValues)
+{
+	InfFileFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	InfLine line;
+	bool found = inf.FindFirstLine(L"TestSection", L"MultiSz", line);
+	qor_pp_assert_that(found).isTrue();
+	
+	std::vector<std::wstring> values;
+	bool read = inf.GetMultiSzField(line, 1, values);
+	qor_pp_assert_that(read).isTrue();
+	qor_pp_assert_that(values.size() == 3).isTrue();
+	qor_pp_assert_that(values[0] == L"Val1").isTrue();
+	qor_pp_assert_that(values[1] == L"Val2").isTrue();
+	qor_pp_assert_that(values[2] == L"Val3").isTrue();
+}
+
+//Slice 3: line metadata
+
+qor_pp_test_case(getLineCountOnFixtureSection)
+{
+	InfFileFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	long count = inf.GetLineCount(L"TestSection");
+	qor_pp_assert_that(count == 6).isTrue();
+}
+
+qor_pp_test_case(getLineByIndexReturnsExpectedKey)
+{
+	InfFileFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	InfLine line;
+	bool found = inf.GetLineByIndex(L"TestSection", 0, line);
+	qor_pp_assert_that(found).isTrue();
+	qor_pp_assert_that(line.Section() > 0).isTrue();
+}
+
+//Slice 4: section enumeration
+
+qor_pp_test_case(enumSectionsReturnsFixtureSectionNames)
+{
+	InfFileFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	std::vector<std::wstring> sections;
+	bool enumerated = inf.EnumSections(sections);
+	qor_pp_assert_that(enumerated).isTrue();
+		qor_pp_assert_that(sections.size() == 3).isTrue();
+	
+	bool foundTestSection = false;
+	bool foundAnotherSection = false;
+	for (const auto& section : sections)
+	{
+		if (_wcsicmp(section.c_str(), L"TestSection") == 0)
+		{
+			foundTestSection = true;
+		}
+		if (_wcsicmp(section.c_str(), L"AnotherSection") == 0)
+		{
+			foundAnotherSection = true;
+		}
+	}
+	qor_pp_assert_that(foundTestSection).isTrue();
+	qor_pp_assert_that(foundAnotherSection).isTrue();
+}

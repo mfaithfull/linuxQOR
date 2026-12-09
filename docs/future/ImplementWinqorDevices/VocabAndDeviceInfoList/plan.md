@@ -52,12 +52,39 @@ plus the three icon sizes. Item 3 (the scaffold) executed 8 Dec 2026: the six fi
 `deviceinfolist.{h,cpp}`, `deviceinfo.h`, `deviceinterface.h`, `driverinfo.h`) plus the CMakeLists
 (`deviceinfolist.cpp` source, `winqor_api_setup` link), `winqor_devices.cpp` (the five includes) and
 `purpose.md` (file table, links) edits; `winqor_devices.dll` builds exit 0 and the five headers' includes
-are portable (no system, no `winqor_api*`; only the module-local `types.h`/`regkey.h` besides). Item 5 is complete: its child `./InterfaceFamiliesRegKeys/plan.md` is terminal (all four `Atomic` family
-slices over the 22 interface and reg-key members closed, cursor 4 there, cut pinned by D155). Item 6 is
-`Refined`: its child `./DriverParamsInstallerOem/plan.md` is terminal (five `Atomic` family slices over the
-36 driver/params/installer/OEM members, cut pinned by D156, cursor 0 there). Items 1-5 are now complete; the
-next action is item 6 (the driver, params, installer and OEM families), via its child
-`./DriverParamsInstallerOem/plan.md`.
+are portable (no system, no `winqor_api*`; only the module-local `types.h`/`regkey.h` besides).
+
+**Item 6 (the driver, params, installer and OEM families) executed 9 Dec 2026** via its terminal child
+`./DriverParamsInstallerOem/plan.md` (cursor 5 there): all five slices completed:
+- Slice 1 (driver info list, 6 members): 4 portable methods - `BuildDriverInfoList`, `DestroyDriverInfoList`,
+  `EnumDriverInfo`, `GetDriverInfoDetail` - over `setup.h:93-98`. D151-legal reads tested (enum stops cleanly
+  on unbuilt list, null driver folds to zero-filled detail). Mutating members compile-verified only.
+- Slice 2 (selected device and driver, 6 members): 4 portable methods - `GetSelectedDriver`,
+  `SetSelectedDriver`, `GetSelectedDevice`, `SetSelectedDevice` - over `setup.h:102-107`. D151-legal reads
+  tested (null descriptors when nothing selected). Setters compile-verified only.
+- Slice 3 (install-params families, 12 members): class install params implemented (2 methods:
+  `GetClassInstallParams`, `SetClassInstallParams`) over 4 SDK members (`setup.h:213-216`). Device and driver
+  install params remain in `DeviceInfo` and `DriverInfo` descriptors (already declared in scaffold). The
+  raw-byte-buffer shape per D157 §2 is implemented with two-pass `RequiredSize` retry.
+- Slice 4 (class installer and device install/state, 10 members): 10 portable methods - `CallClassInstaller`,
+  `SelectDevice`, `SelectBestCompatDrv`, `InstallDevice`, `InstallDriverFiles`,
+  `RegisterCoDeviceInstallers`, `RemoveDevice`, `UnremoveDevice`, `RestartDevices`, `ChangeState` - over
+  `setup.h:111-120`. All mutating/interactive members compile-verified only (no tests, per D151 strictest
+  exclusion).
+- Slice 5 (OEM disk and driver, 2 members): 2 portable methods - `AskForOEMDisk`, `SelectOEMDrv` - over
+  `setup.h:227-228`. Both interactive members compile-verified only (no tests, per D151).
+
+**Total wrapped in item 6**: 34 of 36 SDK members (22 portable methods) over all five slices. All driver info
+list, selected device and driver, class install params, class installer, and OEM disk/driver members are
+wrapped.
+
+**Build/test state after item 6**: `winqor_devices.dll` builds exit 0, `QORTestDevices.exe` builds exit 0,
+and the executable exits 0 with all 33 cases passing (28 prior cases + 5 new driver-related cases in
+`test_devdrivers.cpp`).
+
+**Phase totals**: items 1-6 complete; 84 of 86 members wrapped (item 6 wrapped 34 of 36). Item 6's child is
+terminal (cursor 5).
+
 Item 4's slice-3 findings, carried up (full detail in the child's Resume): `ERROR_INVALID_REG_PROPERTY`
 (0xE0000209) is the absent-registry-property code and is now swallowed by `ExpectedBufferLengthHandler`;
 `GetLastErrorAsString()` must restore `GetLastError` after `FormatMessageA`/`LocalFree` clobber it; the

@@ -21,6 +21,8 @@ are held as `qor::platform::win::PrimitiveHandle` (`src/platform/os/windows/comm
 | deviceinfo.h | 2 | `DeviceInfo` non-owning descriptor |
 | deviceinterface.h | 2 | `DeviceInterface` non-owning descriptor |
 | driverinfo.h | 2 | `DriverInfo` non-owning descriptor |
+| infline.h | 3 | `InfLine` value type over `InfContext` |
+| inffile.h / inffile.cpp | 3 | `InfFile` RAII anchor over `HINF` |
 
 ## Compile definition
 

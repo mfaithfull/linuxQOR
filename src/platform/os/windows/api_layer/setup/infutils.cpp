@@ -19,13 +19,15 @@
 namespace qor { namespace win { namespace api {
 
     //SetupEnumInfSectionsA/W enumerates the sections of an INF file by index; the buffer and its
-    //Size/SizeNeeded pair follow the SDK two-pass convention. W variant follows; both are wrapped.
+    //Size/SizeNeeded pair follow the SDK two-pass convention. FALSE is a normal outcome here
+    //(ERROR_INSUFFICIENT_BUFFER mid-enumeration, ERROR_NO_MORE_ITEMS past the end), so the raw
+    //BOOL is returned without CheckReturn, mirroring the device-enumeration members.
     BOOL SetupApi::SetupEnumInfSectionsA( ::HINF InfHandle, UINT Index, PSTR Buffer, UINT Size, UINT* SizeNeeded )
     {
         qor_pp_fcontext;
         Win32ErrorHandler _;
         qor_pp_useswinapi(setupapi, SetupEnumInfSectionsA );
-        CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call< BOOL, ::HINF, UINT, PSTR, UINT, UINT* >(pFunc, InfHandle, Index, Buffer, Size, SizeNeeded);
+        BOOL bResult = Library::Call< BOOL, ::HINF, UINT, PSTR, UINT, UINT* >(pFunc, InfHandle, Index, Buffer, Size, SizeNeeded);
         return bResult;
     }
 
@@ -34,7 +36,7 @@ namespace qor { namespace win { namespace api {
         qor_pp_fcontext;
         Win32ErrorHandler _;
         qor_pp_useswinapi(setupapi, SetupEnumInfSectionsW );
-        CheckReturn< BOOL, BoolCheck >::TType bResult = Library::Call< BOOL, ::HINF, UINT, PWSTR, UINT, UINT* >(pFunc, InfHandle, Index, Buffer, Size, SizeNeeded);
+        BOOL bResult = Library::Call< BOOL, ::HINF, UINT, PWSTR, UINT, UINT* >(pFunc, InfHandle, Index, Buffer, Size, SizeNeeded);
         return bResult;
     }
 

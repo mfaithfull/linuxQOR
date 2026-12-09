@@ -1,4 +1,4 @@
-// Copyright Querysoft Limited 2008 - Present
+﻿// Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
 // doc: docs/src/platform/os/windows/common/structures.md
 
@@ -837,6 +837,15 @@ namespace qor{ namespace platform { namespace win {
         unsigned long       Flags;
         unsigned long long  PrivateData;
         unsigned long       Reserved;
+    };
+
+
+    struct InfContext
+    {
+        void*               Inf;
+        void*               CurrentInf;
+        unsigned long       Section;
+        unsigned long       Line;
     };
 
 }}}//qor::platform::win

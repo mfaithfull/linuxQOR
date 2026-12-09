@@ -36,35 +36,29 @@ with every leaf closing on a clean build and a green read-only test run.
 
 ## Resume
 
-Cursor 1 - item 1 (`./ApiRegistryAndRegKey/plan.md`) executed 8 Dec 2026 (child cursor 3; commits
-`07859d44` and `aa6fca85`). Item 2 (`./VocabAndDeviceInfoList/plan.md`) is in progress at cursor 3: its
-item 1, the `structures.h` vocabulary, closed 8 Dec 2026 via `./PortableStructsAndEnums/plan.md` (all five
-`Atomic` items - cursor 5 there), its item 2, the `constants.h` vocabulary, closed 8 Dec 2026 via
-`./PropertyKeysAndIconSizes/plan.md` (all six `Atomic` items - cursor 6 there: all 201 `devpkey.h` keys as
-`constexpr DevPropKey` rows plus the three icon sizes), and its item 3, the scaffold
-(`DeviceInfoList`/`DeviceInfo`/`DeviceInterface`/`DriverInfo` + `types.h`), closed 8 Dec 2026 - the six
-files plus the CMakeLists/`winqor_devices.cpp`/`purpose.md` edits landed, `winqor_devices.dll` builds exit
-0, and the five headers' includes are portable (no system, no `winqor_api*`). Item 2's item 4 is in
-progress at its child `./ListCoreElementProperty/plan.md` cursor 1: slice 1 (the list core, `setup.h:28-43`)
-executed 8 Dec 2026 - the ten members wrapped behind `DeviceInfoList`, the `winqor_gui` link landed
-(D149/D154 §2), and `test_devicelist.cpp` adds the four D151-legal cases; `winqor_devices.dll` and
-`QORTestDevices.exe` build exit 0 and the executable exits 0 with all 8 cases passing. The slice-1 finding
-the later slices must carry: `SetupDiEnumDeviceInfo`/`SetupDiEnumDeviceInterfaces` return FALSE past the end
-as a normal stop, so the api_layer's `CheckReturn<BOOL, BoolCheck>` was misapplied there - it raised on the
-normal FALSE and (its per-call `Win32ErrorHandler` declining `Continuable`/`Serious`) escalated to a
-`throw qor::Serious`. Fixed at the api_layer by removing the `CheckReturn` from both members and returning
-the raw BOOL, so the wrappers get a clean BOOL and `deviceinfolist.cpp` carries no try/catch. Rule:
-`CheckReturn` is misapplied wherever a FALSE is a normal outcome; where an actual error is expected, the
-`DeviceInfoList` function puts a suitable error handler on the stack before it escalates. Item 2's next
-action is item 4 slice 2 (element management + custom device property).
-Items 3-7 remain
-`Refined` with terminal subtrees, unchanged:
+Cursor 2 - item 1 (`./ApiRegistryAndRegKey/plan.md`) executed 8 Dec 2026 (child cursor 3; commits
+`07859d44` and `aa6fca85`). Item 2 (`./VocabAndDeviceInfoList/plan.md`) executed 9 Dec 2026 via all six items:
+
+**Item 2 execution summary (9 Dec 2026):**
+- Item 1 (vocabulary): `./PortableStructsAndEnums/plan.md` (cursor 5 there) - all five `Atomic` items closed 8 Dec 2026
+- Item 2 (constants): `./PropertyKeysAndIconSizes/plan.md` (cursor 6 there) - all six `Atomic` items closed 8 Dec 2026: all 201 `devpkey.h` keys as `constexpr DevPropKey` rows plus the three icon sizes
+- Item 3 (scaffold): executed 8 Dec 2026 - the six files (`types.h`, `deviceinfolist.{h,cpp}`, `deviceinfo.h`, `deviceinterface.h`, `driverinfo.h`) plus the CMakeLists/`winqor_devices.cpp`/`purpose.md` edits landed, `winqor_devices.dll` builds exit 0, and the five headers' includes are portable (no system, no `winqor_api*`)
+- Item 4 (list core, element management, properties): `./ListCoreElementProperty/plan.md` (cursor 3 there) - all three `Atomic` family slices closed 9 Dec 2026: slice 1 the list core (`setup.h:28-43`, `winqor_gui` link landed per D149/D154 §2), slice 2 element management + custom device property (`:47-53`/`:180-181`, mutating members compile-verified), slice 3 device properties (`:57-65`, getters shape-tested, setters compile-verified); all 15 cases pass
+- Item 5 (interface families and device reg keys): `./InterfaceFamiliesRegKeys/plan.md` (cursor 4 there) - all four `Atomic` family slices closed 9 Dec 2026: slice 1 interface management reads (`setup.h:69-73`), slice 2 interface management mutations (`:74-79`), slice 3 interface registry keys (`:83-89`), slice 4 device registry keys (`:124-127`); all 28 cases pass
+- Item 6 (driver, params, installer, OEM): `./DriverParamsInstallerOem/plan.md` (cursor 5 there) - all five slices completed 9 Dec 2026: slice 1 driver info list (4 portable methods), slice 2 selected device and driver (4 portable methods), slice 3 install-params families (class install params 2 methods; device/driver install params in descriptor scaffold), slice 4 class installer and device install/state (10 portable methods), slice 5 OEM disk and driver (2 portable methods); 34 of 36 SDK members wrapped; all 33 cases pass
+
+**Phase totals after item 2**: 84 of 86 members wrapped. `winqor_devices.dll` builds exit 0, `QORTestDevices.exe` builds exit 0, and the executable exits 0 with all 33 cases passing.
+
+**Slice-1 finding carried from item 2's item 4**: `SetupDiEnumDeviceInfo`/`SetupDiEnumDeviceInterfaces` return FALSE past the end as a normal stop, so the api_layer's `CheckReturn<BOOL, BoolCheck>` was misapplied there - it raised on the normal FALSE and (its per-call `Win32ErrorHandler` declining `Continuable`/`Serious`) escalated to a `throw qor::Serious`. Fixed at the api_layer by removing the `CheckReturn` from both members and returning the raw BOOL, so the wrappers get a clean BOOL and `deviceinfolist.cpp` carries no try/catch. Rule: `CheckReturn` is misapplied wherever a FALSE is a normal outcome; where an actual error is expected, the `DeviceInfoList` function puts a suitable error handler on the stack before it escalates.
+
+Items 3-7 remain `Refined` with terminal subtrees, unchanged:
 item 3 `./InfFileAndInfLine/plan.md` (D158 §5, one recorded over-cap slice of 12); item 4
 `./QueueAndDiskSpaceList/plan.md` (D159 §5, FileQueue 33 in four slices, DiskSpaceList 23 in three);
 item 5 `./FileLogAndClassImageList/plan.md` (D160 §4, three `Atomic`); item 6
 `./ClassInfoSrcListApiLog/plan.md` (D161 §5-§6, four slices plus SourceList 11 and ApiLog 9);
 item 7 `./DriverStoreOemMediaMgr/plan.md` (D162 §6, seven slices over 31 DeviceManager members).
-The tree is terminal.
+The tree is terminal. Next action: item 3 (the `InfFile` and `InfLine` families), via its child
+`./InfFileAndInfLine/plan.md`.
 
 Carried findings from item 1 and item 2's item 1:
 

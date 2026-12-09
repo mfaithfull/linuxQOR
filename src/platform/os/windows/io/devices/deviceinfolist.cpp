@@ -1,4 +1,4 @@
-// Copyright Querysoft Limited 2008 - Present
+﻿// Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
 // doc: docs/src/platform/os/windows/io/devices/deviceinfolist.md
 
@@ -227,7 +227,7 @@ namespace qor { namespace io { namespace win { namespace devices {
 	//SetupDiCreateDeviceInterfaceW: A/W pairs collapse to wide-only (root Context). The created
 	//interface appends to the device's interface list, so its index is the count taken before the
 	//create call. The DIFF_* flags family has no phase-2 mirrored enum, so flags pass through as
-	//unsigned long (D155 §1). A failed BOOL folds into a null DeviceInterface; no throw.
+	//unsigned long (D155 Â§1). A failed BOOL folds into a null DeviceInterface; no throw.
 	DeviceInterface DeviceInfoList::CreateInterface(const DeviceInfo& device, const qor::GUID& interfaceClassGuid, const std::wstring& referenceString, unsigned long flags)
 	{
 		if (device.IsNull())
@@ -326,8 +326,8 @@ namespace qor { namespace io { namespace win { namespace devices {
 	}
 
 	//SetupDiCreateDevRegKeyW: A/W pairs collapse to wide-only (root Context). The INF handle and
-	//section name are omitted from the signature and passed NULL internally (D155 §2). The scope/
-	//hw-profile/key-type values pass through as unsigned long (D155 §1). A null HKEY folds into a
+	//section name are omitted from the signature and passed NULL internally (D155 Â§2). The scope/
+	//hw-profile/key-type values pass through as unsigned long (D155 Â§1). A null HKEY folds into a
 	//null RegKey; no throw.
 	RegKey DeviceInfoList::CreateDevRegKey(const DeviceInfo& device, unsigned long scope, unsigned long hwProfile, unsigned long keyType)
 	{
@@ -348,7 +348,7 @@ namespace qor { namespace io { namespace win { namespace devices {
 	}
 
 	//SetupDiOpenDevRegKey: opens the device's registry key - a D151-legal read with KEY_READ. The
-	//scope/hw-profile/key-type values pass through as unsigned long (D155 §1). A null HKEY folds
+	//scope/hw-profile/key-type values pass through as unsigned long (D155 Â§1). A null HKEY folds
 	//into a null RegKey; no throw.
 	RegKey DeviceInfoList::OpenDevRegKey(const DeviceInfo& device, unsigned long scope, unsigned long hwProfile, unsigned long keyType, unsigned long access)
 	{
@@ -369,7 +369,7 @@ namespace qor { namespace io { namespace win { namespace devices {
 	}
 
 	//SetupDiDeleteDevRegKey: removes the device's registry key. The scope/hw-profile/key-type values
-	//pass through as unsigned long (D155 §1). A failed BOOL folds into false; no throw.
+	//pass through as unsigned long (D155 Â§1). A failed BOOL folds into false; no throw.
 	bool DeviceInfoList::DeleteDevRegKey(const DeviceInfo& device, unsigned long scope, unsigned long hwProfile, unsigned long keyType)
 	{
 		if (device.IsNull())
@@ -540,6 +540,461 @@ namespace qor { namespace io { namespace win { namespace devices {
 	{
 		return qor::win::api::SetupApi::SetupDiCancelDriverInfoSearch(
 			static_cast<HDEVINFO>(m_handle.ptr())) != FALSE;
+	}
+
+
+	bool DeviceInfoList::BuildDriverInfoList(DeviceInfo& device, qor::platform::win::DriverType type)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiBuildDriverInfoList(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData, static_cast<DWORD>(type)) != FALSE;
+	}
+
+	bool DeviceInfoList::DestroyDriverInfoList(DeviceInfo& device, qor::platform::win::DriverType type)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiDestroyDriverInfoList(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData, static_cast<DWORD>(type)) != FALSE;
+	}
+
+	DriverInfo DeviceInfoList::EnumDriverInfo(const DeviceInfo& device, qor::platform::win::DriverType type, size_t index)
+	{
+		if (device.IsNull())
+		{
+			return DriverInfo();
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			return DriverInfo();
+		}
+		::SP_DRVINFO_DATA_V2_W driverInfoData{};
+		InitCbSize(driverInfoData);
+		if (qor::win::api::SetupApi::SetupDiEnumDriverInfoW(
+			deviceInfoSet, &devInfoData, static_cast<DWORD>(type), static_cast<DWORD>(index), &driverInfoData))
+		{
+			return DriverInfo(*this, device.Index(), index);
+		}
+		return DriverInfo();
+	}
+
+	qor::platform::win::DriverInfoDetail DeviceInfoList::GetDriverInfoDetail(const DeviceInfo& device, const DriverInfo& driver)
+	{
+		qor::platform::win::DriverInfoDetail detail{};
+		if (device.IsNull() || driver.IsNull())
+		{
+			detail.cbSize = sizeof(detail);
+			return detail;
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			detail.cbSize = sizeof(detail);
+			return detail;
+		}
+		::SP_DRVINFO_DATA_V2_W driverInfoData{};
+		InitCbSize(driverInfoData);
+		if (!qor::win::api::SetupApi::SetupDiEnumDriverInfoW(
+			deviceInfoSet, &devInfoData, static_cast<DWORD>(qor::platform::win::NoDriver), static_cast<DWORD>(driver.DriverIndex()), &driverInfoData))
+		{
+			detail.cbSize = sizeof(detail);
+			return detail;
+		}
+		DWORD requiredSize = 0;
+		{
+			ExpectedBufferLengthHandler bufferLengthHandler;
+			qor::win::api::SetupApi::SetupDiGetDriverInfoDetailW(deviceInfoSet, &devInfoData, &driverInfoData, nullptr, 0, &requiredSize);
+		}
+		if (requiredSize == 0)
+		{
+			detail.cbSize = sizeof(detail);
+			return detail;
+		}
+		std::vector<uint8_t> buffer(requiredSize, 0);
+		auto* detailData = reinterpret_cast<::SP_DRVINFO_DETAIL_DATA_W*>(buffer.data());
+		InitCbSize(*detailData);
+		if (qor::win::api::SetupApi::SetupDiGetDriverInfoDetailW(
+			deviceInfoSet, &devInfoData, &driverInfoData, detailData, requiredSize, &requiredSize))
+		{
+			detail.cbSize = sizeof(detail);
+			detail.InfDate.lowDateTime = detailData->InfDate.dwLowDateTime;
+			detail.InfDate.highDateTime = detailData->InfDate.dwHighDateTime;
+			detail.CompatIDsOffset = detailData->CompatIDsOffset;
+			detail.CompatIDsLength = detailData->CompatIDsLength;
+			for (size_t i = 0; i < static_cast<size_t>(qor::platform::win::LineLen); ++i)
+			{
+				detail.SectionName[i] = detailData->SectionName[i];
+			}
+			for (size_t i = 0; i < static_cast<size_t>(qor::platform::win::MaxPathName); ++i)
+			{
+				detail.InfFileName[i] = detailData->InfFileName[i];
+			}
+			for (size_t i = 0; i < static_cast<size_t>(qor::platform::win::LineLen); ++i)
+			{
+				detail.DrvDescription[i] = detailData->DrvDescription[i];
+			}
+			for (size_t i = 0; i < static_cast<size_t>(qor::platform::win::MaxDevicePathLen); ++i)
+			{
+				detail.HardwareID[i] = detailData->HardwareID[i];
+			}
+		}
+		return detail;
+	}
+
+	DriverInfo DeviceInfoList::GetSelectedDriver(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return DriverInfo();
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			return DriverInfo();
+		}
+		::SP_DRVINFO_DATA_V2_W driverInfoData{};
+		InitCbSize(driverInfoData);
+		if (qor::win::api::SetupApi::SetupDiGetSelectedDriverW(
+			deviceInfoSet, &devInfoData, &driverInfoData))
+		{
+			return DriverInfo(*this, device.Index(), 0);
+		}
+		return DriverInfo();
+	}
+
+	void DeviceInfoList::SetSelectedDriver(const DeviceInfo& device, const DriverInfo& driver)
+	{
+		if (device.IsNull() || driver.IsNull())
+		{
+			return;
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			return;
+		}
+		::SP_DRVINFO_DATA_V2_W driverInfoData{};
+		InitCbSize(driverInfoData);
+		if (qor::win::api::SetupApi::SetupDiEnumDriverInfoW(
+			deviceInfoSet, &devInfoData, static_cast<DWORD>(qor::platform::win::NoDriver),
+			static_cast<DWORD>(driver.DriverIndex()), &driverInfoData))
+		{
+			qor::win::api::SetupApi::SetupDiSetSelectedDriverW(
+				deviceInfoSet, &devInfoData, &driverInfoData);
+		}
+	}
+
+	DeviceInfo DeviceInfoList::GetSelectedDevice(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return DeviceInfo();
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			return DeviceInfo();
+		}
+		::SP_DEVINFO_DATA selectedData{};
+		InitCbSize(selectedData);
+		if (qor::win::api::SetupApi::SetupDiGetSelectedDevice(
+			deviceInfoSet, &selectedData))
+		{
+			size_t selectedIndex = 0;
+			::SP_DEVINFO_DATA enumData;
+			while (EnumDeviceInfoAt(deviceInfoSet, selectedIndex, enumData))
+			{
+				if (enumData.DevInst == selectedData.DevInst &&
+					enumData.ClassGuid.Data1 == selectedData.ClassGuid.Data1 &&
+					enumData.ClassGuid.Data2 == selectedData.ClassGuid.Data2 &&
+					enumData.ClassGuid.Data3 == selectedData.ClassGuid.Data3 &&
+					std::memcmp(enumData.ClassGuid.Data4, selectedData.ClassGuid.Data4, 8) == 0)
+				{
+					return DeviceInfo(*this, selectedIndex);
+				}
+				++selectedIndex;
+			}
+		}
+		return DeviceInfo();
+	}
+
+	void DeviceInfoList::SetSelectedDevice(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return;
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			qor::win::api::SetupApi::SetupDiSetSelectedDevice(
+				deviceInfoSet, &devInfoData);
+		}
+	}
+
+
+	bool DeviceInfoList::CallClassInstaller(unsigned long installFunction, const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiCallClassInstaller(
+			static_cast<::DI_FUNCTION>(installFunction),
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	bool DeviceInfoList::SelectDevice(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiSelectDevice(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	bool DeviceInfoList::SelectBestCompatDrv(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiSelectBestCompatDrv(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	bool DeviceInfoList::InstallDevice(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiInstallDevice(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	bool DeviceInfoList::InstallDriverFiles(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiInstallDriverFiles(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	bool DeviceInfoList::RegisterCoDeviceInstallers(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiRegisterCoDeviceInstallers(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	bool DeviceInfoList::RemoveDevice(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiRemoveDevice(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	bool DeviceInfoList::UnremoveDevice(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiUnremoveDevice(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	bool DeviceInfoList::RestartDevices(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiRestartDevices(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	bool DeviceInfoList::ChangeState(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiChangeState(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	bool DeviceInfoList::AskForOEMDisk(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiAskForOEMDisk(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	bool DeviceInfoList::SelectOEMDrv(qor::ref_of<qor::platform::win::Window>::type owner, const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::HWND hwndParent = nullptr;
+		if (owner.IsNotNull())
+		{
+			hwndParent = static_cast<::HWND>(owner->GetHandle().ptr());
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiSelectOEMDrv(
+			hwndParent, static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	std::vector<unsigned char> DeviceInfoList::GetClassInstallParams(const DeviceInfo& device, unsigned long installFunction)
+	{
+		std::vector<unsigned char> result;
+		if (device.IsNull())
+		{
+			return result;
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			return result;
+		}
+		qor::platform::win::ClassInstallParams header{};
+		header.cbSize = sizeof(header);
+		header.InstallFunction = installFunction;
+		DWORD requiredSize = 0;
+		{
+			ExpectedBufferLengthHandler bufferLengthHandler;
+			qor::win::api::SetupApi::SetupDiGetClassInstallParamsW(
+				deviceInfoSet, &devInfoData, reinterpret_cast<::PSP_CLASSINSTALL_HEADER>(&header),
+				static_cast<DWORD>(sizeof(header)), &requiredSize);
+		}
+		if (requiredSize == 0)
+		{
+			return result;
+		}
+		std::vector<unsigned char> buffer(requiredSize, 0);
+		auto* nativeHeader = reinterpret_cast<::PSP_CLASSINSTALL_HEADER>(buffer.data());
+		nativeHeader->cbSize = sizeof(header);
+		nativeHeader->InstallFunction = installFunction;
+		if (qor::win::api::SetupApi::SetupDiGetClassInstallParamsW(
+			deviceInfoSet, &devInfoData, nativeHeader, requiredSize, &requiredSize))
+		{
+			result.assign(buffer.begin(), buffer.begin() + requiredSize);
+		}
+		return result;
+	}
+
+	void DeviceInfoList::SetClassInstallParams(const DeviceInfo& device, const std::vector<unsigned char>& classInstallParams)
+	{
+		if (device.IsNull() || classInstallParams.empty())
+		{
+			return;
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			return;
+		}
+		auto* nativeHeader = reinterpret_cast<::PSP_CLASSINSTALL_HEADER>(const_cast<unsigned char*>(classInstallParams.data()));
+		qor::win::api::SetupApi::SetupDiSetClassInstallParamsW(
+			deviceInfoSet, &devInfoData, nativeHeader, static_cast<DWORD>(classInstallParams.size()));
 	}
 
 	void* DeviceInfoList::Detach()
