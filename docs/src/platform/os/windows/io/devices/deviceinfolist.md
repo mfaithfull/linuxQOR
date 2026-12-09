@@ -26,6 +26,8 @@ on the devices, interfaces and driver lists it contains.
   overload) return a `RegKey` close-handle; a null `HKEY` folds into a null `RegKey`.
 - `CreateDevice` / `OpenDevice` / `GetSelectedDevice` locate the affected device by enumerating and matching
   `DevInst` and `ClassGuid`; the index is not returned by the SDK.
+- **`FindByInstanceId`** reads each candidate's instance id with the two-pass probe-then-allocate pattern, so a
+  long instance id is matched rather than silently skipped.
 - **RegisterDevice duplicate detection:** the comparison-callback overload
   `RegisterDevice(DeviceInfo&, flags, const std::function<bool(const DeviceInfo&, const DeviceInfo&)>&)`
   bridges the portable comparison to the SDK's `PSP_DETSIG_CMPPROC` through a file-local thunk (design

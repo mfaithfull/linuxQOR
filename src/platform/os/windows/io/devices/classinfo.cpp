@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "bufferlengthhandler.h"
 #include "classinfo.h"
 #include "deviceinfo.h"
 

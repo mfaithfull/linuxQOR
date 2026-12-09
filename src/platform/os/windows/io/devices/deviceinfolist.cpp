@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "bufferlengthhandler.h"
 #include "deviceinfolist.h"
 #include "inffile.h"
 #include "src/platform/os/windows/ui/gui/window.h"
@@ -506,19 +507,32 @@ namespace qor { namespace io { namespace win { namespace devices {
 		return DeviceInfo();
 	}
 
+	//SetupDiGetDeviceInstanceIdW reports RequiredSize in characters, so the two-pass probe sizes the
+	//buffer per device and the read is bounded; an instance id longer than any fixed buffer would otherwise
+	//be silently skipped.
 	DeviceInfo DeviceInfoList::FindByInstanceId(const std::wstring& instanceId)
 	{
 		size_t index = 0;
 		::SP_DEVINFO_DATA devInfoData;
 		while (EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), index, devInfoData))
 		{
-			wchar_t buffer[256];
 			DWORD requiredSize = 0;
-			if (qor::win::api::SetupApi::SetupDiGetDeviceInstanceIdW(
-				static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData, buffer,
-				static_cast<DWORD>(sizeof(buffer)), &requiredSize))
 			{
-				if (instanceId == buffer)
+				ExpectedBufferLengthHandler bufferLengthHandler;
+				qor::win::api::SetupApi::SetupDiGetDeviceInstanceIdW(
+					static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData, nullptr, 0, &requiredSize);
+			}
+			if (requiredSize == 0)
+			{
+				++index;
+				continue;
+			}
+			std::vector<wchar_t> buffer(requiredSize + 1, L'\0');
+			if (qor::win::api::SetupApi::SetupDiGetDeviceInstanceIdW(
+				static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData,
+				buffer.data(), requiredSize + 1, &requiredSize))
+			{
+				if (instanceId == buffer.data())
 				{
 					return DeviceInfo(*this, index);
 				}

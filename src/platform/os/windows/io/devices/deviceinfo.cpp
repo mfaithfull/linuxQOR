@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <vector>
 
+#include "bufferlengthhandler.h"
 #include "deviceinfo.h"
 #include "deviceinfolist.h"
 #include "src/platform/os/windows/common/constants.h"

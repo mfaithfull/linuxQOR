@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "bufferlengthhandler.h"
 #include "deviceinfo.h"
 #include "driverstore.h"
 

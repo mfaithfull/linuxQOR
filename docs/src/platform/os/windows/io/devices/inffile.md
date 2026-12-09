@@ -17,8 +17,10 @@ INF-driven installs and source-resolution queries.
   `GetActualSectionToInstall(Ex)`, `VerifyInfFile`) fold the A/W pairs to wide-only.
 - **Install surface** (`InstallFromInfSection`, `InstallFilesFromInfSection`, `InstallServicesFromInfSection(Ex)`,
   `InstallFile(Ex)`) bridges the `FileQueueProgress` callback through a file-local `FileProgressThunk` and takes
-  the owner window as a nullable `ref_of<Window>::type`. `InstallFilesFromInfSection` currently takes the file
-  queue as a raw `void*` native handle - a known leak of the portable boundary, tracked in the review.
+  the owner window as a nullable `ref_of<Window>::type`. `InstallFilesFromInfSection` takes the file queue as a
+  `const FileQueue&` borrow resolved through the queue's own native-handle accessor; `FileQueue` is
+  forward-declared in this header and `filequeue.h` is included in the `.cpp`, so no raw handle crosses the
+  public boundary.
 - **Source-resolution queries** (`GetSourceFileLocation`, `GetSourceFileSize`, `GetTargetPath`, `GetSourceInfo`)
   are D151-legal reads; the `SetDirectoryId(Ex)` family is compile-verified only. The optional `InfContext`
   parameter passes null on every query.
@@ -34,5 +36,6 @@ INF-driven installs and source-resolution queries.
 ## Related
 
 - `infline.h` - the line value type.
-- `filequeue.h`, `diskspace.h` - borrow the native handle for the section installs.
+- `filequeue.h`, `diskspace.h` - borrowed by the section installs (`FileQueue` is forward-declared in this
+  header; the include lives in the `.cpp`).
 - `apilog.h` - borrows the handle and a line context for `WriteTextLogInfLine`.

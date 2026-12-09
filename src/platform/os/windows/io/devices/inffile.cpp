@@ -5,6 +5,7 @@
 #include "src/configuration/configuration.h"
 
 #include "inffile.h"
+#include "filequeue.h"
 #include "src/platform/os/windows/ui/gui/window.h"
 
 //Windows specific headers must be last to prevent contaminating generic headers with Windows specific types and definitions
@@ -567,19 +568,18 @@ namespace qor { namespace io { namespace win { namespace devices {
 			nullptr) != FALSE;
 	}
 
-	//SetupInstallFilesFromInfSectionW: the layout INF is an optional const InfFile& borrow through the
-	//native-handle accessor; the file queue is a raw native HSPFILEQ held by the caller (the FileQueue
-	//type lands in phase 4 and will expose it through its own native-handle accessor).
-	bool InfFile::InstallFilesFromInfSection(const std::wstring& sectionName, unsigned long copyFlags, void* fileQueue, const std::wstring* sourceRootPath, const InfFile* layoutInf)
+	//SetupInstallFilesFromInfSectionW: the queue is a const FileQueue& borrow resolved through its own
+	//native-handle accessor; the layout INF is an optional const InfFile& borrow through this file's accessor.
+	bool InfFile::InstallFilesFromInfSection(const std::wstring& sectionName, unsigned long copyFlags, const FileQueue& fileQueue, const std::wstring* sourceRootPath, const InfFile* layoutInf)
 	{
-		if (m_handle.ptr() == nullptr || fileQueue == nullptr)
+		if (m_handle.ptr() == nullptr || fileQueue.IsNull())
 		{
 			return false;
 		}
 		return qor::win::api::SetupApi::SetupInstallFilesFromInfSectionW(
 			static_cast<HINF>(m_handle.ptr()),
 			layoutInf != nullptr ? static_cast<HINF>(layoutInf->nativeHandle()) : nullptr,
-			static_cast<HSPFILEQ>(fileQueue),
+			static_cast<HSPFILEQ>(fileQueue.nativeHandle()),
 			sectionName.c_str(),
 			sourceRootPath != nullptr ? sourceRootPath->c_str() : nullptr,
 			static_cast<UINT>(copyFlags)) != FALSE;

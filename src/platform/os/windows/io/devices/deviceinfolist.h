@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <functional>
 #include <string>
+#include <vector>
 
 #include "src/qor/essentials/datastructures/guid.h"
 #include "src/qor/memory/reference/reference.h"

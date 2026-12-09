@@ -3,6 +3,8 @@
 
 #include "src/configuration/configuration.h"
 #include "src/qor/tdd/tdd.h"
+#include "src/qor/flyers/error/error.h"
+#include "src/qor/flyers/error/handler.h"
 #include "src/platform/os/windows/io/devices/deviceinfolist.h"
 #include "src/platform/os/windows/io/devices/deviceinfo.h"
 #include "src/platform/os/windows/io/devices/deviceinterface.h"

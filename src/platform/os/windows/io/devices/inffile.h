@@ -21,6 +21,8 @@ namespace qor { namespace platform { namespace win { class Window; } } }
 
 namespace qor { namespace io { namespace win { namespace devices {
 
+	class FileQueue;
+
 	//InfFile: move-only RAII over the native HINF held as PrimitiveHandle. The full design Â§4.3 surface
 	//declared here; the family bodies land in the parse/readers and install/source-resolution slices.
 	class qor_pp_module_interface(QOR_WINDOWSDEVICES) InfFile
@@ -90,7 +92,7 @@ namespace qor { namespace io { namespace win { namespace devices {
 		//file-local thunk in inffile.cpp (D158 section 2). All mutating - compile-verified only,
 		//never executed (D151).
 		bool InstallFromInfSection(const std::wstring& sectionName, unsigned long flags, unsigned long copyFlags, RegKey* relativeKeyRoot = nullptr, const std::wstring* sourceRootPath = nullptr, const FileQueueProgress* progress = nullptr, qor::ref_of<qor::platform::win::Window>::type owner = {});
-		bool InstallFilesFromInfSection(const std::wstring& sectionName, unsigned long copyFlags, void* fileQueue, const std::wstring* sourceRootPath = nullptr, const InfFile* layoutInf = nullptr);
+		bool InstallFilesFromInfSection(const std::wstring& sectionName, unsigned long copyFlags, const FileQueue& fileQueue, const std::wstring* sourceRootPath = nullptr, const InfFile* layoutInf = nullptr);
 		bool InstallServicesFromInfSection(const std::wstring& sectionName, unsigned long flags);
 		bool InstallServicesFromInfSectionEx(const std::wstring& sectionName, unsigned long flags);
 		bool InstallFile(InfLine& line, const std::wstring& sourceFile, const std::wstring& destinationName, qor::platform::win::CopyStyle copyStyle, const std::wstring* sourcePathRoot = nullptr, const FileQueueProgress* progress = nullptr);

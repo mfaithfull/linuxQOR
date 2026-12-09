@@ -33,6 +33,7 @@ are held as `qor::platform::win::PrimitiveHandle` (`src/platform/os/windows/comm
 | driverstore.h / driverstore.cpp | 7 | `DriverStore` stateless statics over the INF query and driver-store family; builds the `InfInformation` value descriptor (D162 §3) |
 | oemmedia.h / oemmedia.cpp | 7 | `OemMedia` stateless statics over the OEM INF, cabinet, reboot, compression and decompress families (D162 §2/§5) |
 | devicemanager.h / devicemanager.cpp | 7 | `DeviceManager` stateless statics over the seven remaining families; the load-bearing `winqor_gui` owner-window parameters (D149) and the `Icon(h, own=false)` loaders (D150/D162 §1) |
+| bufferlengthhandler.h | review 5 | `ExpectedBufferLengthHandler` declaration - the module-internal sizing-probe issue handler; the definition lives in `deviceinfo.cpp` |
 
 ## Compile definition
 

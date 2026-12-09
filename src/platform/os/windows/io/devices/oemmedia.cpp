@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "bufferlengthhandler.h"
 #include "oemmedia.h"
 #include "deviceinfo.h"
 #include "src/platform/os/windows/ui/gui/window.h"

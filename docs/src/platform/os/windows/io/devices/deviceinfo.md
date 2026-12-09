@@ -20,9 +20,9 @@ Non-owning descriptor of one device node inside a `DeviceInfoList`.
 - Property encoding crosses the boundary by `reinterpret_cast` between `qor::GUID` and the SDK `GUID` (field
   for field identical layout), and DEVPROPTYPE values are mapped to `RegPropertyType` before decoding because
   the two numbering schemes differ.
-- The file-local `ExpectedBufferLengthHandler` (declared in this header, defined here) swallows the recoverable
-  outcomes - insufficient buffer, absent property/key - so the sizing probe populates the required size; a
-  genuine failure still propagates.
+- The `ExpectedBufferLengthHandler` (declared in `bufferlengthhandler.h`, defined here) swallows the
+  recoverable outcomes - insufficient buffer, absent property/key - so the sizing probe populates the required
+  size; a genuine failure still propagates.
 
 ## Assumptions
 
