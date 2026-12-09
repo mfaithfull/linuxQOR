@@ -1,0 +1,38 @@
+# InfFile
+
+Move-only RAII over the native `HINF`, and the home for INF parsing, line search, section enumeration and the
+INF-driven installs and source-resolution queries.
+
+## Contract
+
+- Owns an `HINF` held as `PrimitiveHandle`. Opened via `Open` / `OpenMaster` / the constructor, appended via
+  `Append`; the destructor closes via `SetupCloseInfFile` unless `Detach()`ed. Move-only; copy deleted.
+- **Line search** (`FindFirstLine`, `FindNextLine`, `FindNextMatchLine`, `GetLineByIndex`) yields `InfLine`
+  values. The native `INFCONTEXT` is copied field by field into the `InfLine`; the SDK mutates contexts in place,
+  so the copy keeps the borrowed line untouched.
+- **Field reads** (`FieldCount`, `GetStringField`, `GetIntField`, `GetMultiSzField`, `GetBinaryField`) operate on
+  an `InfLine`. Wide-string and multi-string reads use the two-pass probe-then-allocate pattern; the multi-string
+  walk stops at the first NUL within the allocated region, so an ambiguous required-size unit cannot overrun.
+- **Section and actual-section resolution** (`EnumSections`, `GetActualModelsSection`,
+  `GetActualSectionToInstall(Ex)`, `VerifyInfFile`) fold the A/W pairs to wide-only.
+- **Install surface** (`InstallFromInfSection`, `InstallFilesFromInfSection`, `InstallServicesFromInfSection(Ex)`,
+  `InstallFile(Ex)`) bridges the `FileQueueProgress` callback through a file-local `FileProgressThunk` and takes
+  the owner window as a nullable `ref_of<Window>::type`. `InstallFilesFromInfSection` currently takes the file
+  queue as a raw `void*` native handle - a known leak of the portable boundary, tracked in the review.
+- **Source-resolution queries** (`GetSourceFileLocation`, `GetSourceFileSize`, `GetTargetPath`, `GetSourceInfo`)
+  are D151-legal reads; the `SetDirectoryId(Ex)` family is compile-verified only. The optional `InfContext`
+  parameter passes null on every query.
+- `nativeHandle()` exposes the raw handle for cross-translation-unit use (the queue and disk-space borrows).
+
+## Assumptions
+
+- Mutating installs and the `SetDirectoryId` family are compile-verified rather than executed where D151 forbids
+  running them on the host.
+- The A/W pairs collapse to wide-only; the `.cpp` selects the `W` export, and the `WideSetupParam` helper hands
+  wide bytes to the AW-bound `PCSTR`-declared members under `qor_pp_unicode`.
+
+## Related
+
+- `infline.h` - the line value type.
+- `filequeue.h`, `diskspace.h` - borrow the native handle for the section installs.
+- `apilog.h` - borrows the handle and a line context for `WriteTextLogInfLine`.
