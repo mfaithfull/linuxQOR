@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the list core, element management and property families"
 Parent: ../plan.md
 Level: 2
-Cursor: 2
+Cursor: 3
 Items:
   - Title: Wrap the list core - lifecycle, enumeration and list queries
     Status: Atomic
@@ -25,23 +25,23 @@ tests.
 
 ## Resume
 
-Cursor 2 - slice 2 (element management + custom device property) executed 8 Dec 2026. The nine SDK
-members (`setup.h:47-53` element management, `:180-181` custom device property) are wrapped behind
-`DeviceInfoList` (`CreateDevice`, `OpenDevice`, `FindByInstanceId`, `DeleteDevice`, `RegisterDevice`,
-`CancelDriverInfoSearch`) and `DeviceInfo` (`GetCustomProperty`). The api_layer's `CheckReturn<BOOL,
-BoolCheck>` is RETAINED on `SetupDiGetCustomDevicePropertyA/W` (`devprop.cpp:157-176`) - FALSE is an error and
-is not folded - and `DeviceInfo::GetCustomProperty` pushes an `ExpectedBufferLengthHandler` that swallows the
-two recoverable outcomes (`ERROR_INSUFFICIENT_BUFFER` 122 -> resize and retry, `ERROR_INVALID_DATA` 13 ->
-absent property), sizing the buffer through a `RequiredSize` probe rather than a fixed one.
-`Win32ErrorHandler` forwards to its parent handler when it cannot resolve the error. A root-cause fix in
-`qor_error` made `ErrorBase` construction transparent to `GetLastError`: the diagnostic `Where`/`When` build
-was clobbering the raised error's code from 13 to 6 before any handler ran. `test/devices/test_deviceelements.cpp`
-adds three D151-legal cases: absent custom property returns `RegNone`, null-list custom property returns
-`RegNone`, and the mutating members are compile-verified via address-of. `winqor_devices.dll`, `qor_error.dll`
-and `QORTestDevices.exe` build exit 0; the executable exits 0 with all 11 cases passing (4 reg-key + 4
-device-list + 3 device-elements). Item 3 (device properties family) remains `Atomic`, not executed. This
-plan is terminal; the parent item becomes `Refined` when the tree records its completion. Next action:
-slice 3 (device properties family).
+Cursor 3 - all three family slices executed; this plan is terminal and complete. Slice 3 (device
+properties family) executed 9 Dec 2026. The nine SDK members (`setup.h:57-65`) are wrapped behind
+`DeviceInfo` as six wide-only portable methods: `GetRegistryProperty`/`SetRegistryProperty` over
+`SetupDiGet/SetDeviceRegistryPropertyA/W`, `InstanceId` over `SetupDiGetDeviceInstanceIdA/W`,
+`GetPropertyKeys` over `SetupDiGetDevicePropertyKeys`, `GetProperty`/`SetProperty` over
+`SetupDiGet/SetDevicePropertyW`. The api_layer's `CheckReturn<BOOL, BoolCheck>` is RETAINED on all nine
+device-property members; each getter pushes an `ExpectedBufferLengthHandler` that swallows the recoverable
+outcomes on `Severity::Continuable_Error` - `ERROR_INSUFFICIENT_BUFFER` 122 (resize and retry),
+`ERROR_INVALID_DATA` 13 (custom property absent), `ERROR_NOT_FOUND`, and `ERROR_INVALID_REG_PROPERTY`
+(0xE0000209, registry property absent) - sizing the buffer through a `RequiredSize == 0` probe rather than a
+fixed one and mapping the absent outcome to `RegNone`; the setters run with no handler. The slice-1/2
+methods (`ClassGuid`, `GetCustomProperty`) are preserved verbatim, not refactored onto the new helpers.
+`test/devices/test_deviceprops.cpp` adds four D151-legal cases: `InstanceId()` non-empty without embedded
+NULs, `GetPropertyKeys()` two-pass count consistency, an absent registry-property read returns `RegNone`
+without throwing, and the setters compile-verified via address-of. `winqor_devices.dll`,
+`winqor_api_kernel.dll` and `QORTestDevices.exe` build exit 0; the executable exits 0 with all 15 cases
+passing. The parent item records this completion. Next action: none - this plan is terminal.
 
 Slice-1 execution findings the later slices and the parent must carry:
 
@@ -93,7 +93,39 @@ Slice-2 execution findings the later slices and the parent must carry:
 4. **The mutating members (CreateDevice, OpenDevice, DeleteDevice, RegisterDevice, CancelDriverInfoSearch) are
    compile-verified via address-of in `test_deviceelements.cpp`**, never executed, per D151. The three D151-legal
    test cases are: absent custom property returns `RegNone`, null-list custom property returns `RegNone`, and
-   the compile-verification case.
+    the compile-verification case.
+
+Slice-3 execution findings the later slices and the parent must carry:
+
+1. **`ERROR_INVALID_REG_PROPERTY` (0xE0000209) is the absent-registry-property code, not
+   `ERROR_INVALID_DATA` (13).** `SetupDiGet/SetDeviceRegistryProperty*` return 0xE0000209 when the device
+   does not expose a registry property. Verified by a raw Win32 multi-code probe on a real device:
+   `0x80000000` -> 0xE0000209 size 0 (absent), `0x07` SPDRP_CLASS -> 122 size 14 (present), `0x22`
+   SPDRP_INSTALL_STATE -> 122 size 4 (present), `0xFF` -> 0xE0000209 size 0. The constant is defined at SDK
+   `um\SetupAPI.h:1867` as `(APPLICATION_ERROR_MASK|ERROR_SEVERITY_ERROR|0x209)` via an unconditional
+   `#define` (reachable through `setup.h:12` `#include <setupapi.h>`). The handler now swallows it on
+   `Continuable_Error` alongside the other recoverable codes; the handler's comment block was rewritten to
+   attribute `ERROR_INVALID_DATA` to custom properties and `ERROR_INVALID_REG_PROPERTY` to registry
+   properties.
+2. **`GetLastErrorAsString()` clobbers `GetLastError` and must restore it.** `FormatMessageA` on
+   0xE0000209 finds no message and sets last error to 317 (`ERROR_MR_MID_NOT_FOUND`), so the parent
+   `Win32ErrorHandler` saw 317 instead of 0xE0000209. Fixed in `errorhandler.cpp`: after `LocalFree`,
+   `if(::GetLastError() != errorMessageID) { SetLastError(errorMessageID); }`. Rule: any Win32 diagnostic
+   path that can clobber last-error must restore it before returning.
+3. **The scaffold declared the property setters `bool`, not `void`.** This plan's text said
+   `void SetRegistryProperty`/`void SetProperty`; the scaffold's `deviceinfo.h` declares `bool`. Kept the
+   scaffold's `bool` (deviation recorded here); the compile-verification tests use address-of, which is
+   agnostic to the return type.
+4. **`ExpectedBufferLengthHandler` is not exported from `winqor_devices.dll`** (LNK2001 if the test links
+   it), so `test_deviceprops.cpp` carries its own `InsufficientBufferSwallower`; the DLL's export surface was
+   deliberately not widened.
+5. **`SetupDiGetDeviceInstanceIdW` sizes are in characters, not bytes.** The `FindByInstanceId` precedent's
+   latent char/byte bug is recorded; the wide-string readers here size accordingly.
+6. **`DEVPROP_TYPE_*` numbering differs from `REG_*`** (verified from SDK `shared\devpropdef.h`):
+   `NULL`=0x01, `BYTE`=0x03, `INT32`=0x06, `UINT32`=0x07, `INT64`=0x08, `UINT64`=0x09, `GUID`=0x0D,
+   `FILETIME`=0x10, `STRING`=0x12, `STRING_LIST`=`STRING|DEVPROP_TYPEMOD_LIST`, `BINARY`=`BYTE|
+   DEVPROP_TYPEMOD_ARRAY` (0x1003). There is no `DEVPROP_TYPE_BOOL`. The file-local decode/encode helpers
+   map between these and the portable `RegPropertyType`.
 
 ## Context
 

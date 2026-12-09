@@ -17,10 +17,9 @@
 namespace qor { namespace win { namespace api {
 
     //Returns the last Win32 error, in string format. Returns an empty string if there is no error.
-    std::string GetLastErrorAsString()
+    std::string GetLastErrorAsString(const DWORD& errorMessageID)
     {
         //Get the error message ID, if any.
-        DWORD errorMessageID = ::GetLastError();
         if(errorMessageID == 0) {
             return std::string(); //No error message has been recorded
         }
@@ -38,11 +37,18 @@ namespace qor { namespace win { namespace api {
         //Free the Win32's string's buffer.
         LocalFree(messageBuffer);
 
+        //Failure to get the error message will clobber the last error, so restore it.
+        if(::GetLastError() != errorMessageID)
+        {
+            SetLastError(errorMessageID);
+        }
+
         return message;
     }
 
     bool Win32ErrorHandler::Handle(const qor::ErrorBase& error)
     {
+        DWORD errorMessageID = ::GetLastError();
         qor::IssueHandler<qor::ErrorBase>* parent = dynamic_cast<qor::IssueHandler<qor::ErrorBase>*>(m_Previous);
         switch(error.what().GetSeverity())
         {
@@ -54,31 +60,31 @@ namespace qor { namespace win { namespace api {
                 return true;
             case Severity::Continuable_Error:
                 {
-                    std::string message = GetLastErrorAsString();
-                    ::OutputDebugStringA(std::format("{0}. Windows error status - {1}",error.what().Content(), message).c_str());
+                    std::string message = GetLastErrorAsString(errorMessageID);
+                    ::OutputDebugStringA(std::format("{0}. Windows error: {2} status - {1}",error.what().Content(), message, errorMessageID, errorMessageID).c_str());
                     if(parent)
                     {
-                        return parent->Handle(new_ref<qor::Continuable>(std::format("{0}. Windows error status - {1}",error.what().Content(), message).c_str()));
+                        return parent->Handle(new_ref<qor::Continuable>(std::format("{0}. Windows error: {2} status - {1}",error.what().Content(), message, errorMessageID).c_str()));
                     }
                 }
                 return false;
             case Severity::Serious_Error:
                 {
-                    std::string message = GetLastErrorAsString();
-                    ::OutputDebugStringA(std::format("{0}. Windows error status - {1}",error.what().Content(), message).c_str());
+                    std::string message = GetLastErrorAsString(errorMessageID);
+                    ::OutputDebugStringA(std::format("{0}. Windows error: {2} status - {1}",error.what().Content(), message, errorMessageID).c_str());
                     if(parent)
                     {
-                        return parent->Handle(new_ref<qor::Serious>(std::format("{0}. Windows error status - {1}",error.what().Content(), message).c_str()));
+                        return parent->Handle(new_ref<qor::Serious>(std::format("{0}. Windows error: {2} status - {1}",error.what().Content(), message, errorMessageID).c_str()));
                     }
                 }
                 return false;
             case Severity::Fatal_Error:
                 {
-                    std::string message = GetLastErrorAsString();
-                    ::OutputDebugStringA(std::format("{0}. Windows error status - {1}",error.what().Content(), message).c_str());
+                    std::string message = GetLastErrorAsString(errorMessageID);
+                    ::OutputDebugStringA(std::format("{0}. Windows error: {2} status - {1}",error.what().Content(), message, errorMessageID).c_str());
                     if(parent)
                     {
-                        return parent->Handle(new_ref<qor::Fatal>(std::format("{0}. Windows error status - {1}",error.what().Content(), message).c_str()));
+                        return parent->Handle(new_ref<qor::Fatal>(std::format("{0}. Windows error: {2} status - {1}",error.what().Content(), message, errorMessageID).c_str()));
                     }
                 }
                 return false;

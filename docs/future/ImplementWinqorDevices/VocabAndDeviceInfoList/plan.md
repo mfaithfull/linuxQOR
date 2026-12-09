@@ -3,7 +3,7 @@ Type: Plan
 Title: "Establish the shared vocabulary and the DeviceInfoList anchor"
 Parent: ../plan.md
 Level: 1
-Cursor: 3
+Cursor: 4
 Items:
   - Title: Add the portable structs and enums to structures.h
     Status: Refined
@@ -33,7 +33,13 @@ marshalling pattern every later phase copies.
 
 ## Resume
 
-Cursor 3 - item 1 (the `structures.h` vocabulary) executed 8 Dec 2026 via its terminal child
+Cursor 4 - item 4 (the list core, element management and property families) executed 9 Dec 2026 via its
+terminal child `./ListCoreElementProperty/plan.md` (all three `Atomic` family slices closed; cursor 3
+there): slice 1 the list core (`setup.h:28-43`, `winqor_gui` link landed per D149/D154 §2), slice 2
+element management + custom device property (`:47-53`/`:180-181`, mutating members compile-verified),
+slice 3 device properties (`:57-65`, getters shape-tested, setters compile-verified); `winqor_devices.dll`,
+`winqor_api_kernel.dll` and `QORTestDevices.exe` build exit 0 and the executable exits 0 with all 15 cases
+passing. Item 1 (the `structures.h` vocabulary) executed 8 Dec 2026 via its terminal child
 `./PortableStructsAndEnums/plan.md` (all five `Atomic` items closed; cursor 5 there). Item 2
 (`constants.h`) executed 8 Dec 2026 via its terminal child `./PropertyKeysAndIconSizes/plan.md` (all six
 `Atomic` items closed; cursor 6 there): all 201 `devpkey.h` keys landed as `constexpr DevPropKey` rows
@@ -41,26 +47,23 @@ plus the three icon sizes. Item 3 (the scaffold) executed 8 Dec 2026: the six fi
 `deviceinfolist.{h,cpp}`, `deviceinfo.h`, `deviceinterface.h`, `driverinfo.h`) plus the CMakeLists
 (`deviceinfolist.cpp` source, `winqor_api_setup` link), `winqor_devices.cpp` (the five includes) and
 `purpose.md` (file table, links) edits; `winqor_devices.dll` builds exit 0 and the five headers' includes
-are portable (no system, no `winqor_api*`; only the module-local `types.h`/`regkey.h` besides). Item 4 is
-`Refined`: its child `./ListCoreElementProperty/plan.md` is terminal (three `Atomic` family slices over
-the 28 members, cut pinned by D154). Item 5 is `Refined`: its child `./InterfaceFamiliesRegKeys/plan.md`
-is terminal (four `Atomic` family slices over the 22 interface and reg-key members, cut pinned by D155).
-Item 6 is `Refined`: its child `./DriverParamsInstallerOem/plan.md` is terminal (five `Atomic` family
-slices over the 36 driver/params/installer/OEM members, cut pinned by D156). Every item of this plan is
-now terminal; the root item records that completion. Item 4 is in progress at its child
-`./ListCoreElementProperty/plan.md` cursor 1: slice 1 (the list core, `setup.h:28-43`) executed 8 Dec 2026 -
-the ten members wrapped behind `DeviceInfoList`, the `winqor_gui` link landed (D149/D154 §2), and
-`test_devicelist.cpp` adds the four D151-legal cases; `winqor_devices.dll` and `QORTestDevices.exe` build
-exit 0 and the executable exits 0 with all 8 cases passing. Next action: item 4 slice 2 (element management
-+ custom device property). Item 3's execution findings, carried up: (1) the descriptor
-headers declare the design §4.2 surface but define nothing - each descriptor holds a `DeviceInfoList*`
-plus its index and the native struct stays in the list's `.cpp`, so the family slices implement the
-methods; (2) the AW-bound `setup.h` members declare `PCSTR` buffers while `qor_pp_unicode` binds their
-`*W` exports (the api_layer's recorded residual), so `deviceinfolist.cpp` carries a file-local
-`WideSetupParam` helper that hands the wide bytes over as-is, plus an `InitCbSize` template; (3) the
-buffer/`RequiredSize` retry helper is deferred to the first slice that wraps a buffer member (item 4
-slice 3) - its shape depends on how the api_layer surfaces `ERROR_INSUFFICIENT_BUFFER`, a decision that
-slice must take.
+are portable (no system, no `winqor_api*`; only the module-local `types.h`/`regkey.h` besides). Item 5 is
+`Refined`: its child `./InterfaceFamiliesRegKeys/plan.md` is terminal (four `Atomic` family slices over
+the 22 interface and reg-key members, cut pinned by D155). Item 6 is `Refined`: its child
+`./DriverParamsInstallerOem/plan.md` is terminal (five `Atomic` family slices over the 36
+driver/params/installer/OEM members, cut pinned by D156). Items 1-4 are now complete; the next action is
+item 5 (interface families and the device reg keys), via its child `./InterfaceFamiliesRegKeys/plan.md`.
+Item 4's slice-3 findings, carried up (full detail in the child's Resume): `ERROR_INVALID_REG_PROPERTY`
+(0xE0000209) is the absent-registry-property code and is now swallowed by `ExpectedBufferLengthHandler`;
+`GetLastErrorAsString()` must restore `GetLastError` after `FormatMessageA`/`LocalFree` clobber it; the
+scaffold declared the property setters `bool` (this tree's text said `void`) and the scaffold's `bool` was
+kept; `ExpectedBufferLengthHandler` is not exported from `winqor_devices.dll`, so the test carries its own
+swallower; `SetupDiGetDeviceInstanceIdW` sizes are in characters, not bytes; `DEVPROP_TYPE_*` numbering
+differs from `REG_*` (no `DEVPROP_TYPE_BOOL`). Item 3's execution findings remain carried up: the descriptor
+headers declare the design §4.2 surface but define nothing (each descriptor holds a `DeviceInfoList*` plus
+its index, the native struct stays in the list's `.cpp`); the AW-bound `setup.h` members declare `PCSTR`
+buffers while `qor_pp_unicode` binds their `*W` exports, so `deviceinfolist.cpp` carries a file-local
+`WideSetupParam` helper plus an `InitCbSize` template.
 
 ## Context
 
