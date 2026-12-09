@@ -5,6 +5,7 @@
 #include "src/configuration/configuration.h"
 
 #include "inffile.h"
+#include "src/platform/os/windows/ui/gui/window.h"
 
 //Windows specific headers must be last to prevent contaminating generic headers with Windows specific types and definitions
 #include "src/platform/os/windows/api_layer/setup/setup.h"
@@ -20,6 +21,50 @@ namespace qor { namespace io { namespace win { namespace devices {
 			return nullptr;
 		}
 		return reinterpret_cast<PCSTR>(text->c_str());
+	}
+
+	//File-local bridge (D158 section 2): FileQueueProgress -> PSP_FILE_CALLBACK_W. The thunk pins the
+	//std::function for the call's duration through the callback's Context parameter. Param1 is a
+	//FILEPATHS pointer on the per-file notifications the SDK documents (um/SetupAPI.h:494-496); its
+	//Target (or Source) becomes the context info. The bool folds to FILEOP_DOIT/FILEOP_ABORT. Null
+	//progress is never wired through this thunk - the install bodies pass a null MsgHandler instead.
+	static UINT CALLBACK FileProgressThunk(PVOID Context, UINT Notification, UINT_PTR Param1, UINT_PTR Param2)
+	{
+		const auto* progress = static_cast<const FileQueueProgress*>(Context);
+		if (progress == nullptr)
+		{
+			return FILEOP_ABORT;
+		}
+		std::wstring contextInfo;
+		switch (Notification)
+		{
+		case SPFILENOTIFY_STARTCOPY:
+		case SPFILENOTIFY_ENDCOPY:
+		case SPFILENOTIFY_COPYERROR:
+		case SPFILENOTIFY_STARTDELETE:
+		case SPFILENOTIFY_ENDDELETE:
+		case SPFILENOTIFY_DELETEERROR:
+		case SPFILENOTIFY_STARTRENAME:
+		case SPFILENOTIFY_ENDRENAME:
+		case SPFILENOTIFY_RENAMEERROR:
+		case SPFILENOTIFY_FILEOPDELAYED:
+			if (Param1 != 0)
+			{
+				const FILEPATHS_W* paths = reinterpret_cast<const FILEPATHS_W*>(Param1);
+				if (paths->Target != nullptr)
+				{
+					contextInfo.assign(paths->Target);
+				}
+				else if (paths->Source != nullptr)
+				{
+					contextInfo.assign(paths->Source);
+				}
+			}
+			break;
+		default:
+			break;
+		}
+		return (*progress)(Notification, contextInfo) ? FILEOP_DOIT : FILEOP_ABORT;
 	}
 
 	InfFile::InfFile()
@@ -479,6 +524,286 @@ namespace qor { namespace io { namespace win { namespace devices {
 			infName.c_str(),
 			nullptr,
 			nullptr) != FALSE;
+	}
+
+	//Install surface (InstallSourceResolution slice 1). The install family declares clean A/W pairs
+	//with PCWSTR on the W variants, so the wide strings pass through as-is (no WideSetupParam). All
+	//bodies are mutating: compile-verified only, never executed (D151). DeviceInfoSet/DeviceInfoData
+	//and the reserved parameters are optional/reserved and pass null - the design assigns these
+	//installs to InfFile without a live device (design section 4.3).
+
+	//SetupInstallFromInfSectionW: owner window via nullable ref_of<Window>::type (D149), RelativeKeyRoot
+	//via nullable RegKey* (D158 section 2), the file callback bridged through FileProgressThunk.
+	bool InfFile::InstallFromInfSection(const std::wstring& sectionName, unsigned long flags, unsigned long copyFlags, RegKey* relativeKeyRoot, const std::wstring* sourceRootPath, const FileQueueProgress* progress, qor::ref_of<qor::platform::win::Window>::type owner)
+	{
+		if (m_handle.ptr() == nullptr)
+		{
+			return false;
+		}
+		::HWND hwndOwner = nullptr;
+		if (owner.IsNotNull())
+		{
+			hwndOwner = static_cast<::HWND>(owner->GetHandle().ptr());
+		}
+		::HKEY hKey = relativeKeyRoot != nullptr ? static_cast<::HKEY>(relativeKeyRoot->ptr()) : nullptr;
+		::PSP_FILE_CALLBACK_W msgHandler = nullptr;
+		::PVOID callbackContext = nullptr;
+		if (progress != nullptr)
+		{
+			msgHandler = FileProgressThunk;
+			callbackContext = const_cast<::PVOID>(static_cast<const void*>(progress));
+		}
+		return qor::win::api::SetupApi::SetupInstallFromInfSectionW(
+			hwndOwner,
+			static_cast<HINF>(m_handle.ptr()),
+			sectionName.c_str(),
+			static_cast<UINT>(flags),
+			hKey,
+			sourceRootPath != nullptr ? sourceRootPath->c_str() : nullptr,
+			static_cast<UINT>(copyFlags),
+			msgHandler,
+			callbackContext,
+			nullptr,
+			nullptr) != FALSE;
+	}
+
+	//SetupInstallFilesFromInfSectionW: the layout INF is an optional const InfFile& borrow through the
+	//native-handle accessor; the file queue is a raw native HSPFILEQ held by the caller (the FileQueue
+	//type lands in phase 4 and will expose it through its own native-handle accessor).
+	bool InfFile::InstallFilesFromInfSection(const std::wstring& sectionName, unsigned long copyFlags, void* fileQueue, const std::wstring* sourceRootPath, const InfFile* layoutInf)
+	{
+		if (m_handle.ptr() == nullptr || fileQueue == nullptr)
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupInstallFilesFromInfSectionW(
+			static_cast<HINF>(m_handle.ptr()),
+			layoutInf != nullptr ? static_cast<HINF>(layoutInf->nativeHandle()) : nullptr,
+			static_cast<HSPFILEQ>(fileQueue),
+			sectionName.c_str(),
+			sourceRootPath != nullptr ? sourceRootPath->c_str() : nullptr,
+			static_cast<UINT>(copyFlags)) != FALSE;
+	}
+
+	//SetupInstallServicesFromInfSectionW: section name and flags only.
+	bool InfFile::InstallServicesFromInfSection(const std::wstring& sectionName, unsigned long flags)
+	{
+		if (m_handle.ptr() == nullptr)
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupInstallServicesFromInfSectionW(
+			static_cast<HINF>(m_handle.ptr()),
+			sectionName.c_str(),
+			static_cast<DWORD>(flags)) != FALSE;
+	}
+
+	//SetupInstallServicesFromInfSectionExW: the Ex variant carries the device association and reserved
+	//parameters; D158 section 2 does not prescribe a device borrow here, so DeviceInfoSet/DeviceInfoData
+	//and the reserved parameters pass null and the caller expresses the Ex behaviour through flags.
+	bool InfFile::InstallServicesFromInfSectionEx(const std::wstring& sectionName, unsigned long flags)
+	{
+		if (m_handle.ptr() == nullptr)
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupInstallServicesFromInfSectionExW(
+			static_cast<HINF>(m_handle.ptr()),
+			sectionName.c_str(),
+			static_cast<DWORD>(flags),
+			nullptr,
+			nullptr,
+			nullptr,
+			nullptr) != FALSE;
+	}
+
+	//SetupInstallFileW: the InfLine value mirror is passed through as the native PINFCONTEXT - the SDK
+	//mutates the context in place, and &context() is a valid native context for the call that produced
+	//the line (infline.h). InfContext and INFCONTEXT are layout-identical (D157 mapping).
+	bool InfFile::InstallFile(InfLine& line, const std::wstring& sourceFile, const std::wstring& destinationName, qor::platform::win::CopyStyle copyStyle, const std::wstring* sourcePathRoot, const FileQueueProgress* progress)
+	{
+		if (m_handle.ptr() == nullptr)
+		{
+			return false;
+		}
+		::PINFCONTEXT context = reinterpret_cast<::PINFCONTEXT>(&line.context());
+		::PSP_FILE_CALLBACK_W msgHandler = nullptr;
+		::PVOID callbackContext = nullptr;
+		if (progress != nullptr)
+		{
+			msgHandler = FileProgressThunk;
+			callbackContext = const_cast<::PVOID>(static_cast<const void*>(progress));
+		}
+		return qor::win::api::SetupApi::SetupInstallFileW(
+			static_cast<HINF>(m_handle.ptr()),
+			context,
+			sourceFile.c_str(),
+			sourcePathRoot != nullptr ? sourcePathRoot->c_str() : nullptr,
+			destinationName.c_str(),
+			static_cast<DWORD>(copyStyle),
+			msgHandler,
+			callbackContext) != FALSE;
+	}
+
+	//SetupInstallFileExW: as InstallFile plus the FileWasInUse out-param. FileWasInUse is caller-allocated
+	//(_Out_ PBOOL), so a local BOOL is always passed and folded into the caller's pointer when given.
+	bool InfFile::InstallFileEx(InfLine& line, const std::wstring& sourceFile, const std::wstring& destinationName, qor::platform::win::CopyStyle copyStyle, bool* fileWasInUse, const std::wstring* sourcePathRoot, const FileQueueProgress* progress)
+	{
+		if (m_handle.ptr() == nullptr)
+		{
+			return false;
+		}
+		::PINFCONTEXT context = reinterpret_cast<::PINFCONTEXT>(&line.context());
+		::PSP_FILE_CALLBACK_W msgHandler = nullptr;
+		::PVOID callbackContext = nullptr;
+		if (progress != nullptr)
+		{
+			msgHandler = FileProgressThunk;
+			callbackContext = const_cast<::PVOID>(static_cast<const void*>(progress));
+		}
+		::BOOL wasInUse = FALSE;
+		BOOL result = qor::win::api::SetupApi::SetupInstallFileExW(
+			static_cast<HINF>(m_handle.ptr()),
+			context,
+			sourceFile.c_str(),
+			sourcePathRoot != nullptr ? sourcePathRoot->c_str() : nullptr,
+			destinationName.c_str(),
+			static_cast<DWORD>(copyStyle),
+			msgHandler,
+			callbackContext,
+			&wasInUse) != FALSE;
+		if (fileWasInUse != nullptr)
+		{
+			*fileWasInUse = wasInUse != FALSE;
+		}
+		return result;
+	}
+
+	//Source-resolution surface (InstallSourceResolution slices 2-3). The source queries are D151-legal
+	//reads; the SetDirectoryId family is Set* and compile-verified only (D151). InfContext is optional
+	//on every SDK signature and passes null - the queries resolve by file name and section.
+
+	//SetupGetSourceFileLocationW: buffer/RequiredSize retry, SourceId out-param. The first (null-buffer)
+	//call returns FALSE to report the required size, which the api_layer's BoolCheck logs as a continuable
+	//issue - the established two-pass precedent (see GetStringField above).
+	bool InfFile::GetSourceFileLocation(const std::wstring& fileName, unsigned long* sourceId, std::wstring& path)
+	{
+		if (m_handle.ptr() == nullptr)
+		{
+			return false;
+		}
+		UINT sourceIdLocal{};
+		DWORD requiredSize = 0;
+		qor::win::api::SetupApi::SetupGetSourceFileLocationW(
+			static_cast<HINF>(m_handle.ptr()), nullptr, fileName.c_str(), &sourceIdLocal, nullptr, 0, &requiredSize);
+		if (requiredSize == 0)
+		{
+			return false;
+		}
+		std::vector<wchar_t> buffer(requiredSize + 1);
+		if (qor::win::api::SetupApi::SetupGetSourceFileLocationW(
+			static_cast<HINF>(m_handle.ptr()), nullptr, fileName.c_str(), &sourceIdLocal, buffer.data(), requiredSize + 1, &requiredSize) == FALSE)
+		{
+			return false;
+		}
+		path.assign(buffer.data());
+		if (sourceId != nullptr)
+		{
+			*sourceId = sourceIdLocal;
+		}
+		return true;
+	}
+
+	//SetupGetSourceFileSizeW: FileSize is a direct out-param (no buffer pass), section and rounding optional.
+	bool InfFile::GetSourceFileSize(const std::wstring& fileName, unsigned long& fileSize, const std::wstring* section, unsigned long roundingFactor)
+	{
+		if (m_handle.ptr() == nullptr)
+		{
+			return false;
+		}
+		DWORD sizeLocal{};
+		BOOL result = qor::win::api::SetupApi::SetupGetSourceFileSizeW(
+			static_cast<HINF>(m_handle.ptr()), nullptr, fileName.c_str(),
+			section != nullptr ? section->c_str() : nullptr, &sizeLocal, static_cast<UINT>(roundingFactor));
+		if (result != FALSE)
+		{
+			fileSize = sizeLocal;
+			return true;
+		}
+		return false;
+	}
+
+	//SetupGetTargetPathW: buffer/RequiredSize retry over the section's target path.
+	bool InfFile::GetTargetPath(const std::wstring& section, std::wstring& path)
+	{
+		if (m_handle.ptr() == nullptr)
+		{
+			return false;
+		}
+		DWORD requiredSize = 0;
+		qor::win::api::SetupApi::SetupGetTargetPathW(
+			static_cast<HINF>(m_handle.ptr()), nullptr, section.c_str(), nullptr, 0, &requiredSize);
+		if (requiredSize == 0)
+		{
+			return false;
+		}
+		std::vector<wchar_t> buffer(requiredSize + 1);
+		if (qor::win::api::SetupApi::SetupGetTargetPathW(
+			static_cast<HINF>(m_handle.ptr()), nullptr, section.c_str(), buffer.data(), requiredSize + 1, &requiredSize) == FALSE)
+		{
+			return false;
+		}
+		path.assign(buffer.data());
+		return true;
+	}
+
+	//SetupSetDirectoryIdW: Set* - compile-verified only, never executed (D151).
+	bool InfFile::SetDirectoryId(unsigned long id, const std::wstring& directory)
+	{
+		if (m_handle.ptr() == nullptr)
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupSetDirectoryIdW(
+			static_cast<HINF>(m_handle.ptr()), static_cast<DWORD>(id), directory.c_str()) != FALSE;
+	}
+
+	//SetupSetDirectoryIdExW: the extended directory-id mapper; Flags passes through, the reserved
+	//parameters pass null. Set* - compile-verified only, never executed (D151).
+	bool InfFile::SetDirectoryIdEx(unsigned long id, const std::wstring& directory, unsigned long flags)
+	{
+		if (m_handle.ptr() == nullptr)
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupSetDirectoryIdExW(
+			static_cast<HINF>(m_handle.ptr()), static_cast<DWORD>(id), directory.c_str(),
+			static_cast<DWORD>(flags), 0, nullptr) != FALSE;
+	}
+
+	//SetupGetSourceInfoW: buffer/RequiredSize retry over the source-id information. D151-legal read;
+	//an absent source id fails cleanly (returns false) without throwing.
+	bool InfFile::GetSourceInfo(unsigned long sourceId, unsigned long infoDesired, std::wstring& value)
+	{
+		if (m_handle.ptr() == nullptr)
+		{
+			return false;
+		}
+		DWORD requiredSize = 0;
+		qor::win::api::SetupApi::SetupGetSourceInfoW(
+			static_cast<HINF>(m_handle.ptr()), static_cast<UINT>(sourceId), static_cast<UINT>(infoDesired), nullptr, 0, &requiredSize);
+		if (requiredSize == 0)
+		{
+			return false;
+		}
+		std::vector<wchar_t> buffer(requiredSize + 1);
+		if (qor::win::api::SetupApi::SetupGetSourceInfoW(
+			static_cast<HINF>(m_handle.ptr()), static_cast<UINT>(sourceId), static_cast<UINT>(infoDesired), buffer.data(), requiredSize + 1, &requiredSize) == FALSE)
+		{
+			return false;
+		}
+		value.assign(buffer.data());
+		return true;
 	}
 
 }}}} //qor::io::win::devices

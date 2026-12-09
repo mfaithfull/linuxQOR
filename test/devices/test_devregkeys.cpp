@@ -6,6 +6,7 @@
 #include "src/platform/os/windows/io/devices/deviceinfolist.h"
 #include "src/platform/os/windows/io/devices/deviceinfo.h"
 #include "src/platform/os/windows/io/devices/deviceinterface.h"
+#include "src/platform/os/windows/io/devices/inffile.h"
 #include "src/platform/os/windows/io/devices/regkey.h"
 
 //Windows specific headers must be last to prevent contaminating generic headers with Windows specific types and definitions
@@ -163,7 +164,7 @@ qor_pp_test_case(interfaceRegKeyMutatingMembersCompileVerification)
 	//Compile-only references to the mutating members per D151 - the addresses are taken
 	//so the compiler verifies the signatures, but none are called.
 	DeviceInterface descriptor;
-	auto createRegKeyPtr = &DeviceInterface::CreateRegKey;
+	auto createRegKeyPtr = static_cast<RegKey (DeviceInterface::*)(unsigned long)>(&DeviceInterface::CreateRegKey);
 	auto deleteRegKeyPtr = &DeviceInterface::DeleteRegKey;
 	auto setPropertyPtr = &DeviceInterface::SetProperty;
 	(void)createRegKeyPtr;
@@ -192,9 +193,21 @@ qor_pp_test_case(deviceRegKeyMutatingMembersCompileVerification)
 	//Compile-only references to the mutating members per D151 - the addresses are taken
 	//so the compiler verifies the signatures, but none are called.
 	DeviceInfoList list;
-	auto createDevRegKeyPtr = &DeviceInfoList::CreateDevRegKey;
+	auto createDevRegKeyPtr = static_cast<RegKey (DeviceInfoList::*)(const DeviceInfo&, unsigned long, unsigned long, unsigned long)>(&DeviceInfoList::CreateDevRegKey);
 	auto deleteDevRegKeyPtr = &DeviceInfoList::DeleteDevRegKey;
 	(void)createDevRegKeyPtr;
 	(void)deleteDevRegKeyPtr;
 	qor_pp_assert_that(static_cast<bool>(list)).isTrue();
+}
+
+//D158 section 4 closes the D155 section 2 deferral: the InfFile-taking overloads of the two
+//create-reg-key wrappers are compile-verified only, never executed (D151). The typed pointers select
+//the overload explicitly, since the bare address of an overloaded name is now ambiguous.
+qor_pp_test_case(infRegKeyOverloadsCompileVerification)
+{
+	auto createInterfaceRegKeyWithInf = static_cast<RegKey (DeviceInterface::*)(unsigned long, const InfFile&, const std::wstring&)>(&DeviceInterface::CreateRegKey);
+	auto createDevRegKeyWithInf = static_cast<RegKey (DeviceInfoList::*)(const DeviceInfo&, unsigned long, unsigned long, unsigned long, const InfFile&, const std::wstring&)>(&DeviceInfoList::CreateDevRegKey);
+	(void)createInterfaceRegKeyWithInf;
+	(void)createDevRegKeyWithInf;
+	qor_pp_assert_that(static_cast<bool>(DeviceInfoList())).isTrue();
 }

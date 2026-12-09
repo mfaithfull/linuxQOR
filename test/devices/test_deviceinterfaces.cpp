@@ -144,7 +144,7 @@ qor_pp_test_case(interfaceManagementMutatingMembersCompileVerification)
 	DeviceInfoList list;
 	auto setDefaultPtr = &DeviceInterface::SetDefault;
 	auto removePtr = &DeviceInterface::Remove;
-	auto createRegKeyPtr = &DeviceInterface::CreateRegKey;
+	auto createRegKeyPtr = static_cast<RegKey (DeviceInterface::*)(unsigned long)>(&DeviceInterface::CreateRegKey);
 	auto openRegKeyPtr = &DeviceInterface::OpenRegKey;
 	auto deleteRegKeyPtr = &DeviceInterface::DeleteRegKey;
 	auto setPropertyPtr = &DeviceInterface::SetProperty;

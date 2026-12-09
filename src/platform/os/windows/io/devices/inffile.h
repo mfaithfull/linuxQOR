@@ -14,6 +14,7 @@
 #include "src/platform/os/windows/common/handles/handle.h"
 #include "src/platform/os/windows/common/structures.h"
 #include "infline.h"
+#include "regkey.h"
 #include "types.h"
 
 namespace qor { namespace platform { namespace win { class Window; } } }
@@ -82,6 +83,28 @@ namespace qor { namespace io { namespace win { namespace devices {
 		//Slice 4: section enumeration and verification
 		bool EnumSections(std::vector<std::wstring>& sections);
 		bool VerifyInfFile(const std::wstring& infName);
+
+		//Install surface (InstallSourceResolution slice 1): the INF-driven installs. Owner window is
+		//nullable ref_of<Window>::type (D149); RelativeKeyRoot is a nullable RegKey* (D158 section 2);
+		//the file callback is a nullable FileQueueProgress* bridged to PSP_FILE_CALLBACK_W by the
+		//file-local thunk in inffile.cpp (D158 section 2). All mutating - compile-verified only,
+		//never executed (D151).
+		bool InstallFromInfSection(const std::wstring& sectionName, unsigned long flags, unsigned long copyFlags, RegKey* relativeKeyRoot = nullptr, const std::wstring* sourceRootPath = nullptr, const FileQueueProgress* progress = nullptr, qor::ref_of<qor::platform::win::Window>::type owner = {});
+		bool InstallFilesFromInfSection(const std::wstring& sectionName, unsigned long copyFlags, void* fileQueue, const std::wstring* sourceRootPath = nullptr, const InfFile* layoutInf = nullptr);
+		bool InstallServicesFromInfSection(const std::wstring& sectionName, unsigned long flags);
+		bool InstallServicesFromInfSectionEx(const std::wstring& sectionName, unsigned long flags);
+		bool InstallFile(InfLine& line, const std::wstring& sourceFile, const std::wstring& destinationName, qor::platform::win::CopyStyle copyStyle, const std::wstring* sourcePathRoot = nullptr, const FileQueueProgress* progress = nullptr);
+		bool InstallFileEx(InfLine& line, const std::wstring& sourceFile, const std::wstring& destinationName, qor::platform::win::CopyStyle copyStyle, bool* fileWasInUse = nullptr, const std::wstring* sourcePathRoot = nullptr, const FileQueueProgress* progress = nullptr);
+
+		//Source-resolution surface (InstallSourceResolution slices 2-3). The source queries are
+		//D151-legal reads over the synthetic disk fixture; the SetDirectoryId family is Set* and
+		//compile-verified only (D151). InfContext is optional on every SDK signature and passes null.
+		bool GetSourceFileLocation(const std::wstring& fileName, unsigned long* sourceId, std::wstring& path);
+		bool GetSourceFileSize(const std::wstring& fileName, unsigned long& fileSize, const std::wstring* section = nullptr, unsigned long roundingFactor = 0);
+		bool GetTargetPath(const std::wstring& section, std::wstring& path);
+		bool SetDirectoryId(unsigned long id, const std::wstring& directory);
+		bool SetDirectoryIdEx(unsigned long id, const std::wstring& directory, unsigned long flags);
+		bool GetSourceInfo(unsigned long sourceId, unsigned long infoDesired, std::wstring& value);
 
 	private:
 

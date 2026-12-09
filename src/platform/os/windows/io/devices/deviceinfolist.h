@@ -21,6 +21,8 @@ namespace qor { namespace platform { namespace win { class Window; } } }
 
 namespace qor { namespace io { namespace win { namespace devices {
 
+	class InfFile;
+
 	class qor_pp_module_interface(QOR_WINDOWSDEVICES) DeviceInfoList
 	{
 	public:
@@ -47,6 +49,11 @@ namespace qor { namespace io { namespace win { namespace devices {
 		bool InstallDeviceInterfaces(const DeviceInfo& device);
 
 		RegKey CreateDevRegKey(const DeviceInfo& device, unsigned long scope, unsigned long hwProfile, unsigned long keyType);
+
+		//InfFile-taking overload of the create-dev-reg-key wrapper (D158 section 4 closes the D155
+		//section 2 deferral): the INF handle and section name pass through instead of NULL.
+		//Mutating - compile-verified only, never executed (D151).
+		RegKey CreateDevRegKey(const DeviceInfo& device, unsigned long scope, unsigned long hwProfile, unsigned long keyType, const InfFile& inf, const std::wstring& infSectionName);
 
 		RegKey OpenDevRegKey(const DeviceInfo& device, unsigned long scope, unsigned long hwProfile, unsigned long keyType, unsigned long access);
 

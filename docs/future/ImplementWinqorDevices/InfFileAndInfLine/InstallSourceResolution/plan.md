@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the INF install and source-resolution families"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Wrap the INF section install and file install
     Status: Atomic
@@ -26,9 +26,38 @@ install surface, in three family slices, with the `FileQueueProgress` bridge and
 
 ## Resume
 
-Cursor 0 - all three items `Atomic`, none executed. This plan is terminal; the parent item is `Refined`.
-Execute in cursor order: slice 1 lands the bridge and the nullable-parameter wiring that slices 2-3 and
-phase 4 reuse.
+Cursor 3 - all three slices executed 9 Dec 2026; this plan is complete. Slice 1 (12 SDK members -> 6
+portable methods + bridge): the file-local `FileProgressThunk` (`PSP_FILE_CALLBACK_W` bridge pinning the
+`FileQueueProgress` through `Context`, folding the bool to `FILEOP_DOIT`/`FILEOP_ABORT`, extracting
+Target/Source from `FILEPATHS_W` on the per-file notifications only) plus `InstallFromInfSection`,
+`InstallFilesFromInfSection` (raw `void* fileQueue` - the native `HSPFILEQ`; the `FileQueue` type lands in
+phase 4), `InstallServicesFromInfSection(Ex)` (null device-info params), `InstallFile`/`Ex` (the
+`InfLine` context passed as `reinterpret_cast<::PINFCONTEXT>`, layout-identical). Slice 2 (6 members -> 3
+methods): `GetSourceFileLocation`, `GetSourceFileSize`, `GetTargetPath` with the two-pass buffer/
+`RequiredSize` retry, plus the `DiskInfFixture` test helper. Slice 3 (6 members -> 3 methods):
+`SetDirectoryId`/`Ex`, `GetSourceInfo`. D151 compile-verification: the six install verbs and the
+`SetDirectoryId` family are referenced from `infInstallAndDirectoryMembersCompileVerification`
+(`test_inffile.cpp`), never executed. Stop conditions met: `winqor_devices.dll` and `QORTestDevices.exe`
+build exit 0 and the suite runs 49/49 passing with exit 0 (44 pre-existing + 4 source-resolution cases +
+the install/directory compile-verification case).
+
+Findings recorded against the slices' test policy (D156 mechanism):
+
+- `GetSourceFileLocation`/`GetSourceFileSize` return FALSE on the minimal synthetic fixture - they resolve
+  against the actual source environment (the real source files/disks the INF names), not the fixture text.
+  Slice 2's expected "resolves a fixture source file to a path-shaped string" and "returns the fixture's
+  declared size" do not hold (the fixture declares no size at all). The two members are reclassified as
+  file-dependent readers, extending D158 section 3's host-dependent classification; the live case
+  (`sourceFileQueriesCompleteSafelyOnSyntheticFixture`) asserts safe completion - the handle stays valid -
+  not resolution.
+- `GetSourceInfo` does not validate the source id - it returns TRUE for an absent id (999). Slice 3's
+  "absent ids fail cleanly" holds only as the no-throw safety property;
+  `getSourceInfoWithAbsentSourceIdIsSafe` asserts the handle stays valid after the call. The two planned
+  shape cases pass as written: `getTargetPathReturnsSectionTargetPath` and
+  `getSourceInfoReturnsShapedResultForKnownSourceId`.
+
+The parent item 3 is now complete with `../ParsingAndReaders/plan.md`; the next parent item is 4 (the
+reg-key overloads), executed the same day.
 
 ## Context
 

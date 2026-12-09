@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "deviceinfolist.h"
+#include "inffile.h"
 #include "src/platform/os/windows/ui/gui/window.h"
 
 //Windows specific headers must be last to prevent contaminating generic headers with Windows specific types and definitions
@@ -344,6 +345,28 @@ namespace qor { namespace io { namespace win { namespace devices {
 		HKEY hKey = qor::win::api::SetupApi::SetupDiCreateDevRegKeyW(
 			deviceInfoSet, &devInfoData, static_cast<DWORD>(scope), static_cast<DWORD>(hwProfile),
 			static_cast<DWORD>(keyType), nullptr, nullptr);
+		return RegKey(hKey);
+	}
+
+	//SetupDiCreateDevRegKeyW with the INF parameters restored (D158 section 4 closes the D155 section 2
+	//deferral): the native HINF passes through the scaffold's portable native-handle accessor and the
+	//section name goes straight into the W export as PCWSTR. A null InfFile folds into a null RegKey; no
+	//throw. Creating is mutating - compile-verified only, never executed (D151).
+	RegKey DeviceInfoList::CreateDevRegKey(const DeviceInfo& device, unsigned long scope, unsigned long hwProfile, unsigned long keyType, const InfFile& inf, const std::wstring& infSectionName)
+	{
+		if (device.IsNull() || inf.IsNull())
+		{
+			return RegKey();
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			return RegKey();
+		}
+		HKEY hKey = qor::win::api::SetupApi::SetupDiCreateDevRegKeyW(
+			deviceInfoSet, &devInfoData, static_cast<DWORD>(scope), static_cast<DWORD>(hwProfile),
+			static_cast<DWORD>(keyType), static_cast<::HINF>(inf.nativeHandle()), infSectionName.c_str());
 		return RegKey(hKey);
 	}
 

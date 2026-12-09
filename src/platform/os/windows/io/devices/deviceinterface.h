@@ -17,6 +17,7 @@
 namespace qor { namespace io { namespace win { namespace devices {
 
 	class DeviceInfoList;
+	class InfFile;
 
 	//Non-owning descriptor of one interface of a device; the native struct it was
 	//returned with is kept by the owning list's .cpp.
@@ -49,6 +50,10 @@ namespace qor { namespace io { namespace win { namespace devices {
 		bool Remove();
 
 		RegKey CreateRegKey(unsigned long samDesired);
+		//InfFile-taking overload of the create-reg-key wrapper (D158 section 4 closes the D155
+		//section 2 deferral): the INF handle and section name pass through instead of NULL.
+		//Mutating - compile-verified only, never executed (D151).
+		RegKey CreateRegKey(unsigned long samDesired, const InfFile& inf, const std::wstring& infSectionName);
 		RegKey OpenRegKey(unsigned long samDesired);
 		bool DeleteRegKey();
 

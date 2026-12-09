@@ -3,7 +3,7 @@ Type: Plan
 Title: "Implement winqor_devices"
 Parent:
 Level: 0
-Cursor: 1
+Cursor: 3
 Items:
   - Title: Build winqor_api_registry and RegKey
     Status: Refined
@@ -36,7 +36,7 @@ with every leaf closing on a clean build and a green read-only test run.
 
 ## Resume
 
-Cursor 2 - item 1 (`./ApiRegistryAndRegKey/plan.md`) executed 8 Dec 2026 (child cursor 3; commits
+Cursor 3 - items 1-3 executed. Item 1 (`./ApiRegistryAndRegKey/plan.md`) executed 8 Dec 2026 (child cursor 3; commits
 `07859d44` and `aa6fca85`). Item 2 (`./VocabAndDeviceInfoList/plan.md`) executed 9 Dec 2026 via all six items:
 
 **Item 2 execution summary (9 Dec 2026):**
@@ -51,14 +51,29 @@ Cursor 2 - item 1 (`./ApiRegistryAndRegKey/plan.md`) executed 8 Dec 2026 (child 
 
 **Slice-1 finding carried from item 2's item 4**: `SetupDiEnumDeviceInfo`/`SetupDiEnumDeviceInterfaces` return FALSE past the end as a normal stop, so the api_layer's `CheckReturn<BOOL, BoolCheck>` was misapplied there - it raised on the normal FALSE and (its per-call `Win32ErrorHandler` declining `Continuable`/`Serious`) escalated to a `throw qor::Serious`. Fixed at the api_layer by removing the `CheckReturn` from both members and returning the raw BOOL, so the wrappers get a clean BOOL and `deviceinfolist.cpp` carries no try/catch. Rule: `CheckReturn` is misapplied wherever a FALSE is a normal outcome; where an actual error is expected, the `DeviceInfoList` function puts a suitable error handler on the stack before it escalates.
 
-Items 3-7 remain `Refined` with terminal subtrees, unchanged:
-item 3 `./InfFileAndInfLine/plan.md` (D158 §5, one recorded over-cap slice of 12); item 4
+**Item 3 (Implement InfFile and InfLine) executed 9 Dec 2026** via its terminal child
+`./InfFileAndInfLine/plan.md` (cursor 4 there): item 1 the scaffold; item 2 the parse/readers child (all
+four slices, 25 members - the bodies landed in commit `392060c3` and were reconciled after the build/test
+gate printed green; four of the fifteen planned test cases did not land, recorded in the child's Resume);
+item 3 the install/source-resolution child (all three slices, 24 members - the `FileQueueProgress` ->
+`PSP_FILE_CALLBACK_W` bridge thunk landed in `inffile.cpp`; two empirical findings recorded in that child's
+Resume: the source location/size queries are file-dependent readers on the synthetic fixture, extending
+D158 section 3, and `GetSourceInfo` does not validate source ids); item 4 the reg-key INF overloads closing
+the D155 section 2 deferral per D158 section 4 - with one recorded placement deviation: the interface-side
+overload landed in `deviceinterface.h`/`.cpp` beside its wrapper (`DeviceInterface::CreateRegKey`), not
+`deviceinfolist.h`/`.cpp` as the item body named, because an overload must sit beside its wrapper; the
+device-side overload landed in `deviceinfolist.h`/`.cpp` as named.
+
+**Phase totals after item 3**: 133 of 314 members wrapped (84 + 49). `winqor_devices.dll` and
+`QORTestDevices.exe` build exit 0 and the executable exits 0 with all 50 cases passing.
+
+Items 4-7 remain `Refined` with terminal subtrees, unchanged: item 4
 `./QueueAndDiskSpaceList/plan.md` (D159 §5, FileQueue 33 in four slices, DiskSpaceList 23 in three);
 item 5 `./FileLogAndClassImageList/plan.md` (D160 §4, three `Atomic`); item 6
 `./ClassInfoSrcListApiLog/plan.md` (D161 §5-§6, four slices plus SourceList 11 and ApiLog 9);
 item 7 `./DriverStoreOemMediaMgr/plan.md` (D162 §6, seven slices over 31 DeviceManager members).
-The tree is terminal. Next action: item 3 (the `InfFile` and `InfLine` families), via its child
-`./InfFileAndInfLine/plan.md`.
+The tree is terminal. Next action: item 4 (the `FileQueue` and `DiskSpaceList` families), via its child
+`./QueueAndDiskSpaceList/plan.md`.
 
 Carried findings from item 1 and item 2's item 1:
 

@@ -3,10 +3,10 @@ Type: Plan
 Title: "Implement InfFile and InfLine"
 Parent: ../plan.md
 Level: 1
-Cursor: 1
+Cursor: 4
 Items:
   - Title: Scaffold InfFile and InfLine
-    Status: Done
+    Status: Atomic
     Content:
   - Title: Wrap the INF parse and reader families
     Status: Refined
@@ -27,13 +27,34 @@ temp-INF fixture (D158 §3).
 
 ## Resume
 
-Cursor 1 - item 1 (the scaffold) executed 9 Dec 2026: the three files (`infline.h`, `inffile.h`,
-`inffile.cpp`) plus the `structures.h` `InfContext` struct and the CMakeLists/purpose.md edits landed;
-`winqor_devices.dll` builds exit 0 with zero errors. The scaffold declares the full design §4.3 surface
-but defines only the RAII lifecycle (constructors, move semantics, destructor, Detach, native-handle
-accessor); the family bodies land in items 2-3. Items 2-3 are `Refined` into terminal children (all
-`Atomic` slices, cut locked by D158 §5); item 4 is `Atomic`. Next action: item 2 (the parse/readers
-child), via `./ParsingAndReaders/plan.md`.
+Cursor 4 - all four items executed 9 Dec 2026; this plan is complete and the parent's item 3 is closed.
+Item 1 (the scaffold) executed 9 Dec 2026: the three files (`infline.h`, `inffile.h`, `inffile.cpp`) plus
+the `structures.h` `InfContext` struct and the CMakeLists/purpose.md edits landed; `winqor_devices.dll`
+builds exit 0 with zero errors. Its status is normalized to the planning state `Atomic` per PLAN-FORMAT
+(Status stays planning state; the cursor records execution - the front matter previously read `Done`).
+Item 2 executed via `./ParsingAndReaders/plan.md` (cursor 4 there): all four slices - the 25 member bodies
+landed in commit `392060c3` and were reconciled after `winqor_devices` + `QORTestDevices` built exit 0 and
+the suite passed (44/44 at reconciliation); four of the fifteen planned test cases did not land (`Append`,
+`GetIntField`, `GetBinaryField`, `GetLineText` have no live tests - recorded in the child's Resume).
+Item 3 executed via `./InstallSourceResolution/plan.md` (cursor 3 there): all three slices - the
+`FileProgressThunk` bridge and 24 SDK members -> 12 portable methods; two empirical findings recorded in
+the child's Resume (the source location/size queries are file-dependent readers on the synthetic fixture,
+extending D158 section 3; `GetSourceInfo` does not validate source ids). Item 4 (the reg-key overloads)
+executed 9 Dec 2026, closing the D155 section 2 deferral per D158 section 4 - with one recorded placement
+deviation: this item and D158 section 4 named `deviceinfolist.h`/`.cpp` for both overloads, but the
+interface-side wrapper (`DeviceInterface::CreateRegKey`) lives in `deviceinterface.h`/`.cpp` and an overload
+must sit beside its wrapper, so the interface overload landed there (`CreateRegKey(samDesired, const
+InfFile&, const std::wstring&)`) and the device overload in `deviceinfolist.h`/`.cpp` (`CreateDevRegKey(
+device, scope, hwProfile, keyType, const InfFile&, const std::wstring&)`); both extract the native `::HINF`
+through the scaffold's `nativeHandle()` and fold a null `InfFile` into a null `RegKey`. Follow-on: the
+overloads make the bare address-taking compile probes ambiguous, so the three existing probes
+(`test_deviceinterfaces.cpp`, `test_devregkeys.cpp` x2) now use typed casts, and a new
+`infRegKeyOverloadsCompileVerification` case verifies both overload signatures; the overloads are never
+executed (D151).
+
+Phase totals: 49 of 49 members wrapped (25 parse/read + 24 install/source-resolution).
+`winqor_devices.dll` and `QORTestDevices.exe` build exit 0 and the suite runs 50/50 passing with exit 0.
+Next action: the root plan's item 4 (`../QueueAndDiskSpaceList/plan.md`).
 
 ## Context
 

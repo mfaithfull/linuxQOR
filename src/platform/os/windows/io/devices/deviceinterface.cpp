@@ -10,6 +10,7 @@
 
 #include "deviceinterface.h"
 #include "deviceinfolist.h"
+#include "inffile.h"
 
 //Windows specific headers must be last to prevent contaminating generic headers with Windows specific types and definitions
 #include "src/platform/os/windows/api_layer/setup/setup.h"
@@ -171,6 +172,34 @@ namespace qor { namespace io { namespace win { namespace devices {
 			return RegKey();
 		}
 		HKEY hKey = qor::win::api::SetupApi::SetupDiCreateDeviceInterfaceRegKeyW(deviceInfoSet, &interfaceData, 0, static_cast<REGSAM>(samDesired), nullptr, nullptr);
+		return RegKey(hKey);
+	}
+
+	//SetupDiCreateDeviceInterfaceRegKeyW with the INF parameters restored (D158 section 4 closes the
+	//D155 section 2 deferral): the native HINF passes through the scaffold's portable native-handle
+	//accessor and the section name goes straight into the W export as PCWSTR. A null InfFile folds
+	//into a null RegKey; no throw. Creating is mutating - compile-verified only, never executed (D151).
+	RegKey DeviceInterface::CreateRegKey(unsigned long samDesired, const InfFile& inf, const std::wstring& infSectionName)
+	{
+		if (m_list == nullptr || inf.IsNull())
+		{
+			return RegKey();
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_list->ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		devInfoData.cbSize = sizeof(::SP_DEVINFO_DATA);
+		if (!qor::win::api::SetupApi::SetupDiEnumDeviceInfo(deviceInfoSet, static_cast<DWORD>(m_deviceIndex), &devInfoData))
+		{
+			return RegKey();
+		}
+		::SP_DEVICE_INTERFACE_DATA interfaceData;
+		interfaceData.cbSize = sizeof(::SP_DEVICE_INTERFACE_DATA);
+		::GUID nativeInterfaceClassGuid = *reinterpret_cast<const ::GUID*>(&m_interfaceClassGuid);
+		if (!qor::win::api::SetupApi::SetupDiEnumDeviceInterfaces(deviceInfoSet, &devInfoData, &nativeInterfaceClassGuid, static_cast<DWORD>(m_interfaceIndex), &interfaceData))
+		{
+			return RegKey();
+		}
+		HKEY hKey = qor::win::api::SetupApi::SetupDiCreateDeviceInterfaceRegKeyW(deviceInfoSet, &interfaceData, 0, static_cast<REGSAM>(samDesired), static_cast<::HINF>(inf.nativeHandle()), infSectionName.c_str());
 		return RegKey(hKey);
 	}
 

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the INF parse and reader families"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Wrap the INF lifecycle and line search
     Status: Atomic
@@ -28,9 +28,18 @@ synthetic temp-INF fixture (D158 §3).
 
 ## Resume
 
-Cursor 0 - all four items `Atomic`, none executed. This plan is terminal; the parent item is `Refined`.
-Execute in cursor order: slice 1 lands the fixture helper and the open/find bodies the later slices
-reuse.
+Cursor 4 - all four slices executed; this plan is complete. Reconciliation note: the 25 member bodies
+(`inffile.cpp`, 484 lines) and their 11 fixture test cases (`test_inffile.cpp`, 257 lines at landing) plus
+the `test/devices/CMakeLists.txt` wiring landed in commit `392060c3` ("winqor_devices progress", 9 Dec
+2026) without this plan's cursor being bumped - it sat at 0 while the code was already committed.
+Reconciled 9 Dec 2026: `cmakebuild` regenerated, `winqor_devices.dll` and `QORTestDevices.exe` built exit
+0, and the suite ran 44/44 passing with exit 0 (the 11 INF cases plus the 33 device cases then in the
+suite). Slice 1's fixture helper (`InfFileFixture`) is the pattern the sibling `InstallSourceResolution`
+child's `DiskInfFixture` cases follow. Recorded gap against the slices' case lists: 11 of the 15 planned
+cases landed; `GetIntField`, `GetBinaryField`, `GetLineText` and the `Append`-on-second-fixture case have
+bodies in `inffile.cpp` but no live test (the fixture has no integer line); the host-dependent members
+(`GetActualModelsSection`, `GetActualSectionToInstall(Ex)`, `VerifyInfFile`) are compile-verified by the
+build per D158 section 3 as planned. The parent item 2 is closed.
 
 ## Context
 

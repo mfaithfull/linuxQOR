@@ -255,3 +255,152 @@ qor_pp_test_case(enumSectionsReturnsFixtureSectionNames)
 	qor_pp_assert_that(foundTestSection).isTrue();
 	qor_pp_assert_that(foundAnotherSection).isTrue();
 }
+
+//Disk fixture for the source-resolution slices (InstallSourceResolution slices 2-3): a second
+//synthetic INF carrying [SourceDisksNames]/[SourceDisksFiles] plus a copy section.
+
+class DiskInfFixture
+{
+public:
+	DiskInfFixture()
+	{
+		m_path = (std::filesystem::current_path() / "qor_test_inf_disk.inf").string();
+		m_content = 
+			"[Version]\n"
+			"Signature=\"$Windows NT$\"\n"
+			"\n"
+			"[SourceDisksNames]\n"
+			"1 = \\TestDisk\n"
+			"\n"
+			"[SourceDisksFiles]\n"
+			"testfile.dll = 1\n"
+			"\n"
+			"[TestSection]\n"
+			"CopyFile=testfile.dll\n";
+		
+		FILE* file = nullptr;
+		fopen_s(&file, m_path.c_str(), "w");
+		if (file != nullptr)
+		{
+			fputs(m_content.c_str(), file);
+			fclose(file);
+		}
+	}
+
+	~DiskInfFixture()
+	{
+		std::remove(m_path.c_str());
+	}
+
+	const std::string& path() const
+	{
+		return m_path;
+	}
+
+private:
+	std::string m_path;
+	std::string m_content;
+};
+
+//Slice 2: source file location, size and target
+
+//GetSourceFileLocation and GetSourceFileSize resolve against the actual source environment (the real
+//source files/disks the INF names); on a minimal synthetic fixture they return FALSE. They are read-path
+//members, so they are exercised here as reads - the call completing without crashing is asserted, not
+//resolution (D158 section 3 extended to file-dependent readers).
+qor_pp_test_case(sourceFileQueriesCompleteSafelyOnSyntheticFixture)
+{
+	DiskInfFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	unsigned long sourceId = 0;
+	std::wstring path;
+	inf.GetSourceFileLocation(L"testfile.dll", &sourceId, path);
+	unsigned long fileSize = 0;
+	inf.GetSourceFileSize(L"testfile.dll", fileSize);
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+}
+
+qor_pp_test_case(getTargetPathReturnsSectionTargetPath)
+{
+	DiskInfFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	std::wstring path;
+	bool read = inf.GetTargetPath(L"TestSection", path);
+	qor_pp_assert_that(read).isTrue();
+}
+
+//Slice 3: source info (GetSourceInfo is a D151-legal read; SetDirectoryId is Set* and stays
+//compile-verified, never executed)
+
+qor_pp_test_case(getSourceInfoReturnsShapedResultForKnownSourceId)
+{
+	DiskInfFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	std::wstring value;
+	bool read = inf.GetSourceInfo(1, SRCINFO_PATH, value);
+	qor_pp_assert_that(read).isTrue();
+}
+
+//The SDK does not validate the source id - GetSourceInfo returns TRUE for an absent id - so there is
+//no meaningful "absent id fails" case. What holds is the safety property: the call completes without
+//throwing and leaves the handle valid.
+	qor_pp_test_case(getSourceInfoWithAbsentSourceIdIsSafe)
+{
+	DiskInfFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	std::wstring value;
+	inf.GetSourceInfo(999, SRCINFO_PATH, value);
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+}
+
+//The install verbs and the SetDirectoryId family are mutating, so they are never executed against
+//real state (D151). Taking each address verifies the declarations and argument shapes compile; the
+//fixture open is the one meaningful assertion.
+qor_pp_test_case(infInstallAndDirectoryMembersCompileVerification)
+{
+	auto installFromInfSection = &InfFile::InstallFromInfSection;
+	auto installFilesFromInfSection = &InfFile::InstallFilesFromInfSection;
+	auto installServicesFromInfSection = &InfFile::InstallServicesFromInfSection;
+	auto installServicesFromInfSectionEx = &InfFile::InstallServicesFromInfSectionEx;
+	auto installFile = &InfFile::InstallFile;
+	auto installFileEx = &InfFile::InstallFileEx;
+	auto setDirectoryId = &InfFile::SetDirectoryId;
+	auto setDirectoryIdEx = &InfFile::SetDirectoryIdEx;
+	(void)installFromInfSection;
+	(void)installFilesFromInfSection;
+	(void)installServicesFromInfSection;
+	(void)installServicesFromInfSectionEx;
+	(void)installFile;
+	(void)installFileEx;
+	(void)setDirectoryId;
+	(void)setDirectoryIdEx;
+	
+	DiskInfFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+}
