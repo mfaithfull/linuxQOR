@@ -5,6 +5,7 @@
 #ifndef QOR_PP_H_OS_WINDOWS_IO_DEVICES_DRIVERINFO
 #define QOR_PP_H_OS_WINDOWS_IO_DEVICES_DRIVERINFO
 
+#include <chrono>
 #include <cstddef>
 #include <string>
 
@@ -45,7 +46,7 @@ namespace qor { namespace io { namespace win { namespace devices {
 		}
 
 		std::wstring Provider() const;
-		std::wstring DriverDate() const;
+		std::chrono::system_clock::time_point DriverDate() const;
 		std::wstring Description() const;
 
 		qor::GUID ClassGuid() const;

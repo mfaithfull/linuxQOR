@@ -9,6 +9,7 @@
 
 #include "deviceinfo.h"
 #include "deviceinfolist.h"
+#include "src/platform/os/windows/common/constants.h"
 
 //Windows specific headers must be last to prevent contaminating generic headers with Windows specific types and definitions
 #include "src/platform/os/windows/api_layer/setup/setup.h"
@@ -55,6 +56,17 @@ namespace qor { namespace io { namespace win { namespace devices {
 			return *reinterpret_cast<const qor::GUID*>(&devInfoData.ClassGuid);
 		}
 		return qor::null_guid;
+	}
+
+	//The device description is the DEVPKEY_Device_DeviceDesc property; an absent or non-string read folds to empty.
+	std::wstring DeviceInfo::Description() const
+	{
+		RegProperty property = GetProperty(qor::platform::win::DevPropKeyDeviceDeviceDesc);
+		if (property.type == qor::platform::win::RegSz)
+		{
+			return property.text;
+		}
+		return std::wstring();
 	}
 
 	//The api_layer raises a continuable error for any FALSE return from
@@ -453,6 +465,64 @@ namespace qor { namespace io { namespace win { namespace devices {
 			static_cast<HDEVINFO>(m_list->ptr()), &devInfoData, &nativeKey,
 			propertyType, buffer.data(), static_cast<DWORD>(buffer.size()),
 			static_cast<DWORD>(flags)) != FALSE;
+	}
+
+	//The native handle fields cross as void* (review 3.9 defers the portable typing); a failed read folds to a zeroed params value.
+	qor::platform::win::DeviceInstallParams DeviceInfo::GetInstallParams() const
+	{
+		qor::platform::win::DeviceInstallParams params{};
+		if (m_list == nullptr)
+		{
+			return params;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_list->ptr()), m_index, devInfoData))
+		{
+			return params;
+		}
+		::SP_DEVINSTALL_PARAMS_W installParams{};
+		installParams.cbSize = sizeof(::SP_DEVINSTALL_PARAMS_W);
+		if (qor::win::api::SetupApi::SetupDiGetDeviceInstallParamsW(
+			static_cast<HDEVINFO>(m_list->ptr()), &devInfoData, &installParams))
+		{
+			params.Flags = installParams.Flags;
+			params.FlagsEx = installParams.FlagsEx;
+			params.hwndParent = static_cast<void*>(installParams.hwndParent);
+			params.InstallMsgHandler = reinterpret_cast<void*>(installParams.InstallMsgHandler);
+			params.InstallMsgHandlerContext = installParams.InstallMsgHandlerContext;
+			params.FileQueue = static_cast<void*>(installParams.FileQueue);
+			params.ClassInstallReserved = installParams.ClassInstallReserved;
+			params.Reserved = installParams.Reserved;
+			std::copy(installParams.DriverPath, installParams.DriverPath + qor::platform::win::MaxPathName, params.DriverPath);
+		}
+		return params;
+	}
+
+	//The mirror's void* handle fields pass through to the native HWND/callback/queue handles; a failed set returns false.
+	bool DeviceInfo::SetInstallParams(const qor::platform::win::DeviceInstallParams& params)
+	{
+		if (m_list == nullptr)
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_list->ptr()), m_index, devInfoData))
+		{
+			return false;
+		}
+		::SP_DEVINSTALL_PARAMS_W installParams{};
+		installParams.cbSize = sizeof(::SP_DEVINSTALL_PARAMS_W);
+		installParams.Flags = params.Flags;
+		installParams.FlagsEx = params.FlagsEx;
+		installParams.hwndParent = static_cast<::HWND>(params.hwndParent);
+		installParams.InstallMsgHandler = reinterpret_cast<::PSP_FILE_CALLBACK>(params.InstallMsgHandler);
+		installParams.InstallMsgHandlerContext = static_cast<::PVOID>(params.InstallMsgHandlerContext);
+		installParams.FileQueue = static_cast<::HSPFILEQ>(params.FileQueue);
+		installParams.ClassInstallReserved = params.ClassInstallReserved;
+		installParams.Reserved = params.Reserved;
+		std::copy(params.DriverPath, params.DriverPath + qor::platform::win::MaxPathName, installParams.DriverPath);
+		return qor::win::api::SetupApi::SetupDiSetDeviceInstallParamsW(
+			static_cast<HDEVINFO>(m_list->ptr()), &devInfoData, &installParams) != FALSE;
 	}
 
 }}}}//qor::io::win::devices

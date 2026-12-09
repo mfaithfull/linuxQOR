@@ -6,6 +6,7 @@
 #define QOR_PP_H_OS_WINDOWS_IO_DEVICES_DEVICEINFOLIST
 
 #include <cstddef>
+#include <functional>
 #include <string>
 
 #include "src/qor/essentials/datastructures/guid.h"
@@ -68,6 +69,7 @@ namespace qor { namespace io { namespace win { namespace devices {
 		DeviceInfo FindByInstanceId(const std::wstring& instanceId);
 		bool DeleteDevice(DeviceInfo& device);
 		bool RegisterDevice(DeviceInfo& device, qor::platform::win::DeviceRegisterFlags flags);
+		bool RegisterDevice(DeviceInfo& device, qor::platform::win::DeviceRegisterFlags flags, const std::function<bool(const DeviceInfo&, const DeviceInfo&)>& compare);
 		bool CancelDriverInfoSearch();
 
 		bool BuildDriverInfoList(DeviceInfo& device, qor::platform::win::DriverType type);

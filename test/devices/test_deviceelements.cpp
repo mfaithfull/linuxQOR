@@ -42,12 +42,16 @@ qor_pp_test_case(elementManagementMembersCompileVerification)
 	auto createDevicePtr = &DeviceInfoList::CreateDevice;
 	auto openDevicePtr = &DeviceInfoList::OpenDevice;
 	auto deleteDevicePtr = &DeviceInfoList::DeleteDevice;
-	auto registerDevicePtr = &DeviceInfoList::RegisterDevice;
+	//RegisterDevice is overloaded (the comparison-callback overload, design section 7.3); each signature is
+	//address-taken explicitly so the compiler verifies both without calling either.
+	auto registerDevicePtr = static_cast<bool (DeviceInfoList::*)(DeviceInfo&, qor::platform::win::DeviceRegisterFlags)>(&DeviceInfoList::RegisterDevice);
+	auto registerDeviceComparePtr = static_cast<bool (DeviceInfoList::*)(DeviceInfo&, qor::platform::win::DeviceRegisterFlags, const std::function<bool(const DeviceInfo&, const DeviceInfo&)>&)>(&DeviceInfoList::RegisterDevice);
 	auto cancelDriverInfoSearchPtr = &DeviceInfoList::CancelDriverInfoSearch;
 	(void)createDevicePtr;
 	(void)openDevicePtr;
 	(void)deleteDevicePtr;
 	(void)registerDevicePtr;
+	(void)registerDeviceComparePtr;
 	(void)cancelDriverInfoSearchPtr;
 	qor_pp_assert_that(static_cast<bool>(list)).isTrue();
 }

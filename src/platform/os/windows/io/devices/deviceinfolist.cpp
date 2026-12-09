@@ -543,6 +543,60 @@ namespace qor { namespace io { namespace win { namespace devices {
 			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
 	}
 
+	//File-local bridge (design section 7.3): the portable duplicate-detection comparison std::function is bridged
+	//to PSP_DETSIG_CMPPROC; the thunk pins it for the call's duration through the callback's Context parameter.
+	struct RegisterCompareContext
+	{
+		const std::function<bool(const DeviceInfo&, const DeviceInfo&)>* compare;
+		DeviceInfoList* list;
+	};
+
+	//Resolves a native element to its list index by enumerating and matching DevInst + ClassGuid - the same
+	//match CreateDevice/OpenDevice/GetSelectedDevice use; the SDK does not return the index.
+	static bool DeviceIndexIn(const DeviceInfoList* list, const ::SP_DEVINFO_DATA& devInfoData, size_t& index)
+	{
+		size_t candidate = 0;
+		::SP_DEVINFO_DATA enumData;
+		while (EnumDeviceInfoAt(static_cast<HDEVINFO>(list->ptr()), candidate, enumData))
+		{
+			if (enumData.DevInst == devInfoData.DevInst &&
+				enumData.ClassGuid.Data1 == devInfoData.ClassGuid.Data1 &&
+				enumData.ClassGuid.Data2 == devInfoData.ClassGuid.Data2 &&
+				enumData.ClassGuid.Data3 == devInfoData.ClassGuid.Data3 &&
+				std::memcmp(enumData.ClassGuid.Data4, devInfoData.ClassGuid.Data4, 8) == 0)
+			{
+				index = candidate;
+				return true;
+			}
+			++candidate;
+		}
+		return false;
+	}
+
+	//Each native element is resolved to a descriptor by enumeration; the bool folds to ERROR_DUPLICATE_FOUND/NO_ERROR
+	//per the SDK contract. A null context folds to NO_ERROR (never wired with a null comparison).
+	static DWORD CALLBACK RegisterCompareThunk(::HDEVINFO, ::PSP_DEVINFO_DATA NewDeviceData, ::PSP_DEVINFO_DATA ExistingDeviceData, ::PVOID CompareContext)
+	{
+		const auto* context = static_cast<const RegisterCompareContext*>(CompareContext);
+		if (context == nullptr || context->compare == nullptr)
+		{
+			return NO_ERROR;
+		}
+		DeviceInfo newDevice;
+		DeviceInfo existingDevice;
+		size_t newIndex = 0;
+		size_t existingIndex = 0;
+		if (DeviceIndexIn(context->list, *NewDeviceData, newIndex))
+		{
+			newDevice = DeviceInfo(*context->list, newIndex);
+		}
+		if (DeviceIndexIn(context->list, *ExistingDeviceData, existingIndex))
+		{
+			existingDevice = DeviceInfo(*context->list, existingIndex);
+		}
+		return (*context->compare)(newDevice, existingDevice) ? ERROR_DUPLICATE_FOUND : NO_ERROR;
+	}
+
 	bool DeviceInfoList::RegisterDevice(DeviceInfo& device, qor::platform::win::DeviceRegisterFlags flags)
 	{
 		if (device.IsNull())
@@ -557,6 +611,30 @@ namespace qor { namespace io { namespace win { namespace devices {
 		return qor::win::api::SetupApi::SetupDiRegisterDeviceInfo(
 			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData,
 			static_cast<DWORD>(flags), nullptr, nullptr, nullptr) != FALSE;
+	}
+
+	//The callback is bridged through RegisterCompareThunk; the SDK requires the FindDups flag whenever a callback is
+	//supplied, so flags pass through as given. An empty comparison delegates to the plain registration.
+	bool DeviceInfoList::RegisterDevice(DeviceInfo& device, qor::platform::win::DeviceRegisterFlags flags, const std::function<bool(const DeviceInfo&, const DeviceInfo&)>& compare)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		if (!compare)
+		{
+			return RegisterDevice(device, flags);
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		RegisterCompareContext context{ &compare, this };
+		return qor::win::api::SetupApi::SetupDiRegisterDeviceInfo(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData,
+			static_cast<DWORD>(flags), RegisterCompareThunk,
+			const_cast<::PVOID>(static_cast<const void*>(&context)), nullptr) != FALSE;
 	}
 
 	bool DeviceInfoList::CancelDriverInfoSearch()
