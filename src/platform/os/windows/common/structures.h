@@ -839,6 +839,23 @@ namespace qor{ namespace platform { namespace win {
         unsigned long       Reserved;
     };
 
+    // FileCopyParams: portable mirror of the SDK SP_FILE_COPY_PARAMS_W user-facing fields (D159 section 3).
+    // The plumbing fields are not mirrored: cbSize and QueueHandle are filled by the FileQueue verb, and
+    // LayoutInf resolves from the optional InfFile borrow. Field types per the D157 mapping (string fields
+    // std::wstring, wide-only; DWORD -> unsigned long). Field list copied from SDK 10.0.26100.0 at edit time.
+    struct FileCopyParams
+    {
+        std::wstring        SourceRootPath;
+        std::wstring        SourcePath;
+        std::wstring        SourceFilename;
+        std::wstring        SourceDescription;
+        std::wstring        SourceTagfile;
+        std::wstring        TargetDirectory;
+        std::wstring        TargetFilename;
+        unsigned long       CopyStyle;
+        std::wstring        SecurityDescriptor;
+    };
+
 
     struct InfContext
     {

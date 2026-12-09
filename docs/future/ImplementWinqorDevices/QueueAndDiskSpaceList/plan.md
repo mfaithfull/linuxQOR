@@ -3,7 +3,7 @@ Type: Plan
 Title: "Implement FileQueue and DiskSpaceList"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Scaffold FileQueue and DiskSpaceList
     Status: Atomic
@@ -24,9 +24,21 @@ allow-listed members only.
 
 ## Resume
 
-Cursor 0 - none of the three items executed. Items 2-3 are `Refined` into terminal children (all
-`Atomic` slices, cut locked by D159 §5); item 1 is `Atomic`. Execute in cursor order: the scaffold first
-(the slices consume its surface), then the FileQueue child, then the DiskSpaceList child.
+Cursor 3 - all three items executed 9 Dec 2026 (phase 4). Item 1 (scaffold `Atomic`) landed the
+`FileCopyParams` mirror in `structures.h`, `filequeue.h`/`diskspace.h` (the full design §4.5/§4.6 surfaces
+declared), the `filequeue.cpp`/`diskspace.cpp` skeletons, and the `io/devices/CMakeLists.txt` + `purpose.md`
+wiring; `winqor_devices` built exit 0. Item 2 (FileQueue families, 33 members) executed via
+`./FileQueueFamilies/plan.md` (cursor 4 there - four `Atomic` slices); item 3 (DiskSpaceList families,
+23 members) executed via `./DiskSpaceFamilies/plan.md` (cursor 3 there - three `Atomic` slices).
+
+Phase-4 member cut confirmed: 56 members, every member owned exactly once (D147). FileQueue 33 (lifecycle 7,
+copy 8, delete/rename 8, commit/scan/callbacks 9 + `SetupUninstallNewlyCopiedInfs` 1) and DiskSpaceList 23
+(lifecycle/queries 9, adjust/add 8, remove 6). The D151-allow-listed live tests landed (file queue
+open/close/get-count; disk space create/`QueryDrives`/destroy); everything else is compile-verified.
+`winqor_devices.dll` and `QORTestDevices.exe` build exit 0 and the executable exits 0 with all 56 cases
+passing. Findings (the V2 `SP_ALTPLATFORM_INFO` marshalling gap in `SetAlternatePlatform`, the
+`SetupDefaultQueueCallbackW` -> `PSP_FILE_CALLBACK_W` cast in `CommitWithDefaultProgress`, and the empty
+fresh-list `QueryDrives`) are recorded in the two child Resumes. The subtree below this node is terminal.
 
 ## Context
 

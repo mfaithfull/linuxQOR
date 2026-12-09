@@ -10,7 +10,9 @@ add_executable(${target} test_main.cpp
   test_deviceinterfaces.cpp
   test_devregkeys.cpp
   test_devdrivers.cpp
-  test_inffile.cpp)
+  test_inffile.cpp
+  test_filequeue.cpp
+  test_diskspace.cpp)
 
 target_compile_definitions(${target} PRIVATE CONSOLE
 qor_pp_ver_major=${PROJECT_VERSION_MAJOR}

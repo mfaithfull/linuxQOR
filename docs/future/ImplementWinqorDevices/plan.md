@@ -3,7 +3,7 @@ Type: Plan
 Title: "Implement winqor_devices"
 Parent:
 Level: 0
-Cursor: 3
+Cursor: 4
 Items:
   - Title: Build winqor_api_registry and RegKey
     Status: Refined
@@ -36,7 +36,7 @@ with every leaf closing on a clean build and a green read-only test run.
 
 ## Resume
 
-Cursor 3 - items 1-3 executed. Item 1 (`./ApiRegistryAndRegKey/plan.md`) executed 8 Dec 2026 (child cursor 3; commits
+Cursor 4 - items 1-4 executed. Item 1 (`./ApiRegistryAndRegKey/plan.md`) executed 8 Dec 2026 (child cursor 3; commits
 `07859d44` and `aa6fca85`). Item 2 (`./VocabAndDeviceInfoList/plan.md`) executed 9 Dec 2026 via all six items:
 
 **Item 2 execution summary (9 Dec 2026):**
@@ -67,13 +67,29 @@ device-side overload landed in `deviceinfolist.h`/`.cpp` as named.
 **Phase totals after item 3**: 133 of 314 members wrapped (84 + 49). `winqor_devices.dll` and
 `QORTestDevices.exe` build exit 0 and the executable exits 0 with all 50 cases passing.
 
-Items 4-7 remain `Refined` with terminal subtrees, unchanged: item 4
-`./QueueAndDiskSpaceList/plan.md` (D159 §5, FileQueue 33 in four slices, DiskSpaceList 23 in three);
-item 5 `./FileLogAndClassImageList/plan.md` (D160 §4, three `Atomic`); item 6
+**Item 4 (Implement FileQueue and DiskSpaceList) executed 9 Dec 2026** via its terminal child
+`./QueueAndDiskSpaceList/plan.md` (cursor 3 there): item 1 the scaffold (`FileCopyParams` mirror in
+`structures.h`, `filequeue.h`/`diskspace.h` declaring the full design §4.5/§4.6 surfaces, the `filequeue.cpp`/
+`diskspace.cpp` skeletons, and the CMake/`purpose.md` wiring); item 2 the FileQueue families via
+`./QueueAndDiskSpaceList/FileQueueFamilies/plan.md` (cursor 4 there - all four `Atomic` slices, 33 members, the
+file-local `FileQueueProgress` -> `PSP_FILE_CALLBACK_W` bridge thunk landing with `Commit`/`Scan` per D159 §1);
+item 3 the DiskSpaceList families via `./QueueAndDiskSpaceList/DiskSpaceFamilies/plan.md` (cursor 3 there - all
+three `Atomic` slices, 23 members). The D151-allow-listed live tests landed (file queue open/close/get-count;
+disk space create/`QueryDrives`/destroy); every other member is compile-verified. Two findings are recorded in
+the child Resumes: `SetAlternatePlatform` marshals the V2 `SP_ALTPLATFORM_INFO` (the V3-only
+`ProductType`/`SuiteMask`/`BuildNumber` mirror fields are not carried - inert because the member is
+compile-verified, since `USE_SP_ALTPLATFORM_INFO_V3` is not defined anywhere), and `CommitWithDefaultProgress`
+casts `SetupDefaultQueueCallbackW` to `PSP_FILE_CALLBACK_W` (x64 unifies the calling convention).
+
+**Phase totals after item 4**: 189 of 314 members wrapped (133 + 56). `winqor_devices.dll` and
+`QORTestDevices.exe` build exit 0 and the executable exits 0 with all 56 cases passing.
+
+Items 5-7 remain `Refined` with terminal subtrees, unchanged: item 5
+`./FileLogAndClassImageList/plan.md` (D160 §4, three `Atomic`); item 6
 `./ClassInfoSrcListApiLog/plan.md` (D161 §5-§6, four slices plus SourceList 11 and ApiLog 9);
 item 7 `./DriverStoreOemMediaMgr/plan.md` (D162 §6, seven slices over 31 DeviceManager members).
-The tree is terminal. Next action: item 4 (the `FileQueue` and `DiskSpaceList` families), via its child
-`./QueueAndDiskSpaceList/plan.md`.
+The tree is terminal. Next action: item 5 (the `FileLog` and `ClassImageList` families), via its child
+`./FileLogAndClassImageList/plan.md`.
 
 Carried findings from item 1 and item 2's item 1:
 

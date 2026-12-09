@@ -23,6 +23,8 @@ are held as `qor::platform::win::PrimitiveHandle` (`src/platform/os/windows/comm
 | driverinfo.h | 2 | `DriverInfo` non-owning descriptor |
 | infline.h | 3 | `InfLine` value type over `InfContext` |
 | inffile.h / inffile.cpp | 3 | `InfFile` RAII anchor over `HINF` |
+| filequeue.h / filequeue.cpp | 4 | `FileQueue` RAII anchor over `HSPFILEQ` |
+| diskspace.h / diskspace.cpp | 4 | `DiskSpaceList` RAII anchor over `HDSKSPC` |
 
 ## Compile definition
 

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the FileQueue families"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Wrap the file queue lifecycle
     Status: Atomic
@@ -28,9 +28,39 @@ get-count; D159 §5) and the file-local progress bridge landing with `Commit` (D
 
 ## Resume
 
-Cursor 0 - all four items `Atomic`, none executed. This plan is terminal; the parent item is `Refined`.
-Execute in cursor order: slice 1 lands the constructor/destructor and the allow-listed tests; slice 4
-lands the file-local bridge thunk and the `Commit`/`Scan`/`CommitWithDefaultProgress` bodies.
+Cursor 4 - all four `Atomic` slices executed 9 Dec 2026 (phase 4, the `FileQueue` half). The parent's item-1
+scaffold landed `filequeue.h`/`diskspace.h` and the `FileCopyParams` mirror first; this child then landed all
+33 members behind `FileQueue` in `filequeue.cpp`:
+
+- Slice 1 (lifecycle, 7): constructor/destructor over `SetupOpenFileQueue`/`SetupCloseFileQueue`, the
+  `SetAlternatePlatform`/`GetFlags`/`SetFlags` bodies, and the D151-allow-listed live tests in
+  `test_filequeue.cpp` (open/close cycle; `GetCount(0)` == 0 on a fresh queue). `SetAlternatePlatform` is
+  compile-verified only (D159 §5).
+- Slice 2 (copy, 8 - recorded over-cap, D159 §5): `QueueCopy`/`QueueCopyIndirect`/`QueueDefaultCopy`/
+  `QueueCopySection` over the W members. `QueueCopyIndirect` assembles `SP_FILE_COPY_PARAMS_W` from the
+  `FileCopyParams` mirror with `cbSize`/`QueueHandle` filled internally and `LayoutInf` from the optional
+  `InfFile` borrow through the phase-3 native-handle accessor (D159 §3). Compile-verified.
+- Slice 3 (delete and rename, 8 - recorded over-cap, D159 §5): `QueueDelete`/`QueueDeleteSection`/
+  `QueueRename`/`QueueRenameSection`. Compile-verified.
+- Slice 4 (commit/scan/callbacks + uninstall, 10 - the largest recorded over-cap slice, D159 §5): the
+  file-local `FileQueueProgress` -> `PSP_FILE_CALLBACK_W` thunk (D159 §1, mirroring `inffile.cpp`),
+  `Commit`, `CommitWithDefaultProgress` and its alternate-window overload (via
+  `SetupInitDefaultQueueCallbackEx`), `Scan`, and `UninstallNewlyCopiedInfs`. `SetupDefaultQueueCallbackW` is
+  exercised through `CommitWithDefaultProgress` but stays api_layer-only (D159 §4). Compile-verified.
+
+Findings recorded:
+
+- **`SetAlternatePlatform` marshals the V2 `SP_ALTPLATFORM_INFO`**: `USE_SP_ALTPLATFORM_INFO_V3` is not defined
+  anywhere in the tree, so `PSP_ALTPLATFORM_INFO` resolves to `SP_ALTPLATFORM_INFO_V2` (SDK
+  `um/SetupAPI.h:248-252`). The phase-2 `AlternatePlatformInfo` mirror is V3-shaped (carries
+  `ProductType`/`SuiteMask`/`BuildNumber`), so those three fields are not carried into the SDK struct; the
+  V2-compatible fields are. `SetAlternatePlatform` is compile-verified only, so the gap is inert.
+- **`CommitWithDefaultProgress` casts `SetupDefaultQueueCallbackW` to `PSP_FILE_CALLBACK_W`**: the api_layer
+  declares it without `CALLBACK`, so the member pointer is `reinterpret_cast` to the SDK callback type (x64
+  unifies the calling convention).
+- **Build/test gate**: `winqor_devices.dll` and `QORTestDevices.exe` build exit 0; the executable exits 0 with
+  all 56 cases passing (the 50 carried from phases 1-3 plus phase 4's 6 new cases - the 3 FileQueue cases here
+  and the 3 DiskSpaceList cases in the sibling child).
 
 ## Context
 
