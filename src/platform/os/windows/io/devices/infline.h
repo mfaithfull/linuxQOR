@@ -24,6 +24,11 @@ namespace qor { namespace io { namespace win { namespace devices {
 		{
 		}
 
+		bool IsNull() const
+		{
+			return m_context.Inf == nullptr;
+		}
+
 		unsigned long Section() const
 		{
 			return m_context.Section;

@@ -599,22 +599,6 @@ namespace qor{ namespace platform { namespace win {
     constexpr int MaxMachineNameLen = 263;
     constexpr int MaxDevicePathLen = 512;
 
-    struct DeviceInfoData
-    {
-        unsigned long       cbSize;
-        qor::GUID           ClassGuid;
-        unsigned long       DevInst;
-        unsigned long long  Reserved;
-    };
-
-    struct DeviceInterfaceData
-    {
-        unsigned long       cbSize;
-        qor::GUID           InterfaceClassGuid;
-        unsigned long       Flags;
-        unsigned long long  Reserved;
-    };
-
     struct DeviceInfoListDetail
     {
         unsigned long       cbSize;
@@ -633,18 +617,6 @@ namespace qor{ namespace platform { namespace win {
     {
         qor::GUID           FmtId;
         unsigned long       Pid;
-    };
-
-    struct DriverInfoData
-    {
-        unsigned long       cbSize;
-        unsigned long       DriverType;
-        unsigned long long  Reserved;
-        TCHAR               Description[LineLen];
-        TCHAR               MfgName[LineLen];
-        TCHAR               ProviderName[LineLen];
-        FileTime            DriverDate;
-        unsigned long long  DriverVersion;
     };
 
     struct DriverInfoDetail

@@ -16,8 +16,8 @@ on the devices, interfaces and driver lists it contains.
   destroyed list.
 - **Descriptors resolve by re-enumeration.** The list does not cache native structs; each descriptor read
   re-enumerates the list at the descriptor's index to rebuild the native struct. This makes each read linear in
-  the device count - a known cost, and the reason the `DeviceInfoData`/`DeviceInterfaceData`/`DriverInfoData`
-  mirrors in `structures.h` are currently unused.
+  the device count - a deliberate, documented cost (review 5.2): descriptors stay lightweight and always reflect
+  the current state of the list, so a cached struct could never hold stale data.
 - **Enumeration stops are clean.** `SetupDiEnumDeviceInfo` / `SetupDiEnumDeviceInterfaces` return FALSE past the
   last element as a normal stop, not an error; the wrappers fold that into a null descriptor or a clean false
   with no issue raised. Genuine failures (invalid handle, access denied) propagate through the api_layer.

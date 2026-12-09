@@ -184,11 +184,12 @@ namespace qor { namespace io { namespace win { namespace devices {
 		return result != FALSE;
 	}
 
-	bool InfFile::FindFirstLine(const std::wstring& section, const std::wstring& key, InfLine& line)
+	InfLine InfFile::FindFirstLine(const std::wstring& section, const std::wstring& key)
 	{
+		InfLine line;
 		if (m_handle.ptr() == nullptr)
 		{
-			return false;
+			return line;
 		}
 		::INFCONTEXT context{};
 		BOOL result = qor::win::api::SetupApi::SetupFindFirstLine(
@@ -202,9 +203,8 @@ namespace qor { namespace io { namespace win { namespace devices {
 			line.context().CurrentInf = context.CurrentInf;
 			line.context().Section = context.Section;
 			line.context().Line = context.Line;
-			return true;
 		}
-		return false;
+		return line;
 	}
 
 	bool InfFile::FindNextLine(InfLine& line)
@@ -262,7 +262,7 @@ namespace qor { namespace io { namespace win { namespace devices {
 		return static_cast<unsigned long>(qor::win::api::SetupApi::SetupGetFieldCount(&context));
 	}
 
-	bool InfFile::GetStringField(const InfLine& line, unsigned long fieldIndex, std::wstring& value)
+	std::wstring InfFile::GetStringField(const InfLine& line, unsigned long fieldIndex)
 	{
 		::INFCONTEXT context{};
 		context.Inf = line.context().Inf;
@@ -273,15 +273,14 @@ namespace qor { namespace io { namespace win { namespace devices {
 		qor::win::api::SetupApi::SetupGetStringField(&context, static_cast<DWORD>(fieldIndex), nullptr, 0, &requiredSize);
 		if (requiredSize == 0)
 		{
-			return false;
+			return std::wstring();
 		}
 		std::vector<wchar_t> buffer(requiredSize + 1);
 		if (qor::win::api::SetupApi::SetupGetStringField(&context, static_cast<DWORD>(fieldIndex), reinterpret_cast<PSTR>(buffer.data()), requiredSize + 1, &requiredSize) == FALSE)
 		{
-			return false;
+			return std::wstring();
 		}
-		value.assign(buffer.data());
-		return true;
+		return std::wstring(buffer.data());
 	}
 
 	bool InfFile::GetIntField(const InfLine& line, unsigned long fieldIndex, int& value)
@@ -301,7 +300,7 @@ namespace qor { namespace io { namespace win { namespace devices {
 		return false;
 	}
 
-	bool InfFile::GetMultiSzField(const InfLine& line, unsigned long fieldIndex, std::vector<std::wstring>& values)
+	std::vector<std::wstring> InfFile::GetMultiSzField(const InfLine& line, unsigned long fieldIndex)
 	{
 		::INFCONTEXT context{};
 		context.Inf = line.context().Inf;
@@ -312,14 +311,14 @@ namespace qor { namespace io { namespace win { namespace devices {
 		qor::win::api::SetupApi::SetupGetMultiSzField(&context, static_cast<DWORD>(fieldIndex), nullptr, 0, &requiredSize);
 		if (requiredSize == 0)
 		{
-			return false;
+			return std::vector<std::wstring>();
 		}
 		std::vector<char> buffer(requiredSize * sizeof(wchar_t));
 		if (qor::win::api::SetupApi::SetupGetMultiSzField(&context, static_cast<DWORD>(fieldIndex), buffer.data(), requiredSize, &requiredSize) == FALSE)
 		{
-			return false;
+			return std::vector<std::wstring>();
 		}
-		values.clear();
+		std::vector<std::wstring> values;
 		const wchar_t* current = reinterpret_cast<wchar_t*>(buffer.data());
 		const wchar_t* end = current + requiredSize;
 		while (current < end && *current != L'\0')
@@ -327,10 +326,10 @@ namespace qor { namespace io { namespace win { namespace devices {
 			values.emplace_back(current);
 			current += wcslen(current) + 1;
 		}
-		return true;
+		return values;
 	}
 
-	bool InfFile::GetBinaryField(const InfLine& line, unsigned long fieldIndex, std::vector<uint8_t>& value)
+	std::vector<uint8_t> InfFile::GetBinaryField(const InfLine& line, unsigned long fieldIndex)
 	{
 		::INFCONTEXT context{};
 		context.Inf = line.context().Inf;
@@ -341,18 +340,17 @@ namespace qor { namespace io { namespace win { namespace devices {
 		qor::win::api::SetupApi::SetupGetBinaryField(&context, static_cast<DWORD>(fieldIndex), nullptr, 0, &requiredSize);
 		if (requiredSize == 0)
 		{
-			return false;
+			return std::vector<uint8_t>();
 		}
 		std::vector<uint8_t> buffer(requiredSize);
 		if (qor::win::api::SetupApi::SetupGetBinaryField(&context, static_cast<DWORD>(fieldIndex), buffer.data(), requiredSize, &requiredSize) == FALSE)
 		{
-			return false;
+			return std::vector<uint8_t>();
 		}
-		value.assign(buffer.begin(), buffer.begin() + requiredSize);
-		return true;
+		return std::vector<uint8_t>(buffer.begin(), buffer.begin() + requiredSize);
 	}
 
-	bool InfFile::GetActualModelsSection(const InfLine& line, std::wstring& sectionWithExt)
+	std::wstring InfFile::GetActualModelsSection(const InfLine& line)
 	{
 		::INFCONTEXT context{};
 		context.Inf = line.context().Inf;
@@ -363,24 +361,24 @@ namespace qor { namespace io { namespace win { namespace devices {
 		qor::win::api::SetupApi::SetupDiGetActualModelsSectionW(&context, nullptr, nullptr, 0, &requiredSize, nullptr);
 		if (requiredSize == 0)
 		{
-			return false;
+			return std::wstring();
 		}
 		std::vector<wchar_t> buffer(requiredSize);
 		if (qor::win::api::SetupApi::SetupDiGetActualModelsSectionW(&context, nullptr, buffer.data(), requiredSize, &requiredSize, nullptr) == FALSE)
 		{
-			return false;
+			return std::wstring();
 		}
-		sectionWithExt.assign(buffer.data(), requiredSize);
-		return true;
+		return std::wstring(buffer.data(), requiredSize);
 	}
 
 	//Slice 3: line metadata and actual-section resolution
 
-	bool InfFile::GetLineByIndex(const std::wstring& section, unsigned long index, InfLine& line)
+	InfLine InfFile::GetLineByIndex(const std::wstring& section, unsigned long index)
 	{
+		InfLine line;
 		if (m_handle.ptr() == nullptr)
 		{
-			return false;
+			return line;
 		}
 		::INFCONTEXT context{};
 		BOOL result = qor::win::api::SetupApi::SetupGetLineByIndex(
@@ -394,9 +392,8 @@ namespace qor { namespace io { namespace win { namespace devices {
 			line.context().CurrentInf = context.CurrentInf;
 			line.context().Section = context.Section;
 			line.context().Line = context.Line;
-			return true;
 		}
-		return false;
+		return line;
 	}
 
 	long InfFile::GetLineCount(const std::wstring& section)
@@ -410,7 +407,7 @@ namespace qor { namespace io { namespace win { namespace devices {
 			WideSetupParam(&section)));
 	}
 
-	bool InfFile::GetLineText(const InfLine& line, const std::wstring& section, const std::wstring& key, std::wstring& text)
+	std::wstring InfFile::GetLineText(const InfLine& line, const std::wstring& section, const std::wstring& key)
 	{
 		::INFCONTEXT context{};
 		context.Inf = line.context().Inf;
@@ -421,18 +418,17 @@ namespace qor { namespace io { namespace win { namespace devices {
 		qor::win::api::SetupApi::SetupGetLineText(&context, static_cast<HINF>(m_handle.ptr()), WideSetupParam(&section), WideSetupParam(&key), nullptr, 0, &requiredSize);
 		if (requiredSize == 0)
 		{
-			return false;
+			return std::wstring();
 		}
 		std::vector<wchar_t> buffer(requiredSize + 1);
 		if (qor::win::api::SetupApi::SetupGetLineText(&context, static_cast<HINF>(m_handle.ptr()), WideSetupParam(&section), WideSetupParam(&key), reinterpret_cast<PSTR>(buffer.data()), requiredSize + 1, &requiredSize) == FALSE)
 		{
-			return false;
+			return std::wstring();
 		}
-		text.assign(buffer.data());
-		return true;
+		return std::wstring(buffer.data());
 	}
 
-	bool InfFile::GetActualSectionToInstall(const std::wstring& sectionName, std::wstring& sectionWithExt)
+	std::wstring InfFile::GetActualSectionToInstall(const std::wstring& sectionName)
 	{
 		DWORD requiredSize = 0;
 		qor::win::api::SetupApi::SetupDiGetActualSectionToInstallW(
@@ -441,7 +437,7 @@ namespace qor { namespace io { namespace win { namespace devices {
 			nullptr, 0, &requiredSize, nullptr);
 		if (requiredSize == 0)
 		{
-			return false;
+			return std::wstring();
 		}
 		std::vector<wchar_t> buffer(requiredSize);
 		if (qor::win::api::SetupApi::SetupDiGetActualSectionToInstallW(
@@ -449,13 +445,12 @@ namespace qor { namespace io { namespace win { namespace devices {
 			sectionName.c_str(),
 			buffer.data(), requiredSize, &requiredSize, nullptr) == FALSE)
 		{
-			return false;
+			return std::wstring();
 		}
-		sectionWithExt.assign(buffer.data(), requiredSize);
-		return true;
+		return std::wstring(buffer.data(), requiredSize);
 	}
 
-	bool InfFile::GetActualSectionToInstallEx(const std::wstring& sectionName, std::wstring& sectionWithExt)
+	std::wstring InfFile::GetActualSectionToInstallEx(const std::wstring& sectionName)
 	{
 		DWORD requiredSize = 0;
 		qor::win::api::SetupApi::SetupDiGetActualSectionToInstallExW(
@@ -465,7 +460,7 @@ namespace qor { namespace io { namespace win { namespace devices {
 			nullptr, 0, &requiredSize, nullptr, nullptr);
 		if (requiredSize == 0)
 		{
-			return false;
+			return std::wstring();
 		}
 		std::vector<wchar_t> buffer(requiredSize);
 		if (qor::win::api::SetupApi::SetupDiGetActualSectionToInstallExW(
@@ -474,28 +469,26 @@ namespace qor { namespace io { namespace win { namespace devices {
 			nullptr,
 			buffer.data(), requiredSize, &requiredSize, nullptr, nullptr) == FALSE)
 		{
-			return false;
+			return std::wstring();
 		}
-		sectionWithExt.assign(buffer.data(), requiredSize);
-		return true;
+		return std::wstring(buffer.data(), requiredSize);
 	}
 
 	//Slice 4: section enumeration and verification
 
-	bool InfFile::EnumSections(std::vector<std::wstring>& sections)
+	std::vector<std::wstring> InfFile::EnumSections()
 	{
+		std::vector<std::wstring> sections;
 		if (m_handle.ptr() == nullptr)
 		{
-			return false;
+			return sections;
 		}
 		UINT sizeNeeded = 0;
 		qor::win::api::SetupApi::SetupEnumInfSectionsW(static_cast<HINF>(m_handle.ptr()), 0, nullptr, 0, &sizeNeeded);
 		if (sizeNeeded == 0)
 		{
-			sections.clear();
-			return true;
+			return sections;
 		}
-		sections.clear();
 		UINT index = 0;
 		UINT bufferSize = sizeNeeded;
 		std::vector<wchar_t> buffer(bufferSize);
@@ -516,7 +509,7 @@ namespace qor { namespace io { namespace win { namespace devices {
 			}
 			break;
 		}
-		return true;
+		return sections;
 	}
 
 	bool InfFile::VerifyInfFile(const std::wstring& infName)
@@ -686,11 +679,11 @@ namespace qor { namespace io { namespace win { namespace devices {
 	//SetupGetSourceFileLocationW: buffer/RequiredSize retry, SourceId out-param. The first (null-buffer)
 	//call returns FALSE to report the required size, which the api_layer's BoolCheck logs as a continuable
 	//issue - the established two-pass precedent (see GetStringField above).
-	bool InfFile::GetSourceFileLocation(const std::wstring& fileName, unsigned long* sourceId, std::wstring& path)
+	std::wstring InfFile::GetSourceFileLocation(const std::wstring& fileName, unsigned long* sourceId)
 	{
 		if (m_handle.ptr() == nullptr)
 		{
-			return false;
+			return std::wstring();
 		}
 		UINT sourceIdLocal{};
 		DWORD requiredSize = 0;
@@ -698,20 +691,19 @@ namespace qor { namespace io { namespace win { namespace devices {
 			static_cast<HINF>(m_handle.ptr()), nullptr, fileName.c_str(), &sourceIdLocal, nullptr, 0, &requiredSize);
 		if (requiredSize == 0)
 		{
-			return false;
+			return std::wstring();
 		}
 		std::vector<wchar_t> buffer(requiredSize + 1);
 		if (qor::win::api::SetupApi::SetupGetSourceFileLocationW(
 			static_cast<HINF>(m_handle.ptr()), nullptr, fileName.c_str(), &sourceIdLocal, buffer.data(), requiredSize + 1, &requiredSize) == FALSE)
 		{
-			return false;
+			return std::wstring();
 		}
-		path.assign(buffer.data());
 		if (sourceId != nullptr)
 		{
 			*sourceId = sourceIdLocal;
 		}
-		return true;
+		return std::wstring(buffer.data());
 	}
 
 	//SetupGetSourceFileSizeW: FileSize is a direct out-param (no buffer pass), section and rounding optional.
@@ -734,27 +726,26 @@ namespace qor { namespace io { namespace win { namespace devices {
 	}
 
 	//SetupGetTargetPathW: buffer/RequiredSize retry over the section's target path.
-	bool InfFile::GetTargetPath(const std::wstring& section, std::wstring& path)
+	std::wstring InfFile::GetTargetPath(const std::wstring& section)
 	{
 		if (m_handle.ptr() == nullptr)
 		{
-			return false;
+			return std::wstring();
 		}
 		DWORD requiredSize = 0;
 		qor::win::api::SetupApi::SetupGetTargetPathW(
 			static_cast<HINF>(m_handle.ptr()), nullptr, section.c_str(), nullptr, 0, &requiredSize);
 		if (requiredSize == 0)
 		{
-			return false;
+			return std::wstring();
 		}
 		std::vector<wchar_t> buffer(requiredSize + 1);
 		if (qor::win::api::SetupApi::SetupGetTargetPathW(
 			static_cast<HINF>(m_handle.ptr()), nullptr, section.c_str(), buffer.data(), requiredSize + 1, &requiredSize) == FALSE)
 		{
-			return false;
+			return std::wstring();
 		}
-		path.assign(buffer.data());
-		return true;
+		return std::wstring(buffer.data());
 	}
 
 	//SetupSetDirectoryIdW: Set* - compile-verified only, never executed (D151).
@@ -782,28 +773,27 @@ namespace qor { namespace io { namespace win { namespace devices {
 	}
 
 	//SetupGetSourceInfoW: buffer/RequiredSize retry over the source-id information. D151-legal read;
-	//an absent source id fails cleanly (returns false) without throwing.
-	bool InfFile::GetSourceInfo(unsigned long sourceId, unsigned long infoDesired, std::wstring& value)
+	//an absent source id fails cleanly (empty return) without throwing.
+	std::wstring InfFile::GetSourceInfo(unsigned long sourceId, unsigned long infoDesired)
 	{
 		if (m_handle.ptr() == nullptr)
 		{
-			return false;
+			return std::wstring();
 		}
 		DWORD requiredSize = 0;
 		qor::win::api::SetupApi::SetupGetSourceInfoW(
 			static_cast<HINF>(m_handle.ptr()), static_cast<UINT>(sourceId), static_cast<UINT>(infoDesired), nullptr, 0, &requiredSize);
 		if (requiredSize == 0)
 		{
-			return false;
+			return std::wstring();
 		}
 		std::vector<wchar_t> buffer(requiredSize + 1);
 		if (qor::win::api::SetupApi::SetupGetSourceInfoW(
 			static_cast<HINF>(m_handle.ptr()), static_cast<UINT>(sourceId), static_cast<UINT>(infoDesired), buffer.data(), requiredSize + 1, &requiredSize) == FALSE)
 		{
-			return false;
+			return std::wstring();
 		}
-		value.assign(buffer.data());
-		return true;
+		return std::wstring(buffer.data());
 	}
 
 }}}} //qor::io::win::devices

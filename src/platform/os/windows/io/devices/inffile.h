@@ -63,27 +63,27 @@ namespace qor { namespace io { namespace win { namespace devices {
 		bool Open(const std::wstring& fileName, const std::wstring* infClass, qor::platform::win::InfStyle style, unsigned long* errorLine = nullptr);
 		bool OpenMaster();
 		bool Append(const std::wstring& fileName, unsigned long* errorLine = nullptr);
-		bool FindFirstLine(const std::wstring& section, const std::wstring& key, InfLine& line);
+		InfLine FindFirstLine(const std::wstring& section, const std::wstring& key);
 		bool FindNextLine(InfLine& line);
 		bool FindNextMatchLine(const InfLine& current, const std::wstring& key, InfLine& line);
 
 		//Slice 2: field reads and actual-models section
 		unsigned long FieldCount(const InfLine& line);
-		bool GetStringField(const InfLine& line, unsigned long fieldIndex, std::wstring& value);
+		std::wstring GetStringField(const InfLine& line, unsigned long fieldIndex);
 		bool GetIntField(const InfLine& line, unsigned long fieldIndex, int& value);
-		bool GetMultiSzField(const InfLine& line, unsigned long fieldIndex, std::vector<std::wstring>& values);
-		bool GetBinaryField(const InfLine& line, unsigned long fieldIndex, std::vector<uint8_t>& value);
-		bool GetActualModelsSection(const InfLine& line, std::wstring& sectionWithExt);
+		std::vector<std::wstring> GetMultiSzField(const InfLine& line, unsigned long fieldIndex);
+		std::vector<uint8_t> GetBinaryField(const InfLine& line, unsigned long fieldIndex);
+		std::wstring GetActualModelsSection(const InfLine& line);
 
 		//Slice 3: line metadata and actual-section resolution
-		bool GetLineByIndex(const std::wstring& section, unsigned long index, InfLine& line);
+		InfLine GetLineByIndex(const std::wstring& section, unsigned long index);
 		long GetLineCount(const std::wstring& section);
-		bool GetLineText(const InfLine& line, const std::wstring& section, const std::wstring& key, std::wstring& text);
-		bool GetActualSectionToInstall(const std::wstring& sectionName, std::wstring& sectionWithExt);
-		bool GetActualSectionToInstallEx(const std::wstring& sectionName, std::wstring& sectionWithExt);
+		std::wstring GetLineText(const InfLine& line, const std::wstring& section, const std::wstring& key);
+		std::wstring GetActualSectionToInstall(const std::wstring& sectionName);
+		std::wstring GetActualSectionToInstallEx(const std::wstring& sectionName);
 
 		//Slice 4: section enumeration and verification
-		bool EnumSections(std::vector<std::wstring>& sections);
+		std::vector<std::wstring> EnumSections();
 		bool VerifyInfFile(const std::wstring& infName);
 
 		//Install surface (InstallSourceResolution slice 1): the INF-driven installs. Owner window is
@@ -101,12 +101,12 @@ namespace qor { namespace io { namespace win { namespace devices {
 		//Source-resolution surface (InstallSourceResolution slices 2-3). The source queries are
 		//D151-legal reads over the synthetic disk fixture; the SetDirectoryId family is Set* and
 		//compile-verified only (D151). InfContext is optional on every SDK signature and passes null.
-		bool GetSourceFileLocation(const std::wstring& fileName, unsigned long* sourceId, std::wstring& path);
+		std::wstring GetSourceFileLocation(const std::wstring& fileName, unsigned long* sourceId = nullptr);
 		bool GetSourceFileSize(const std::wstring& fileName, unsigned long& fileSize, const std::wstring* section = nullptr, unsigned long roundingFactor = 0);
-		bool GetTargetPath(const std::wstring& section, std::wstring& path);
+		std::wstring GetTargetPath(const std::wstring& section);
 		bool SetDirectoryId(unsigned long id, const std::wstring& directory);
 		bool SetDirectoryIdEx(unsigned long id, const std::wstring& directory, unsigned long flags);
-		bool GetSourceInfo(unsigned long sourceId, unsigned long infoDesired, std::wstring& value);
+		std::wstring GetSourceInfo(unsigned long sourceId, unsigned long infoDesired);
 
 	private:
 

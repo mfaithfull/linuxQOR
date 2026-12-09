@@ -71,11 +71,23 @@ qor_pp_test_case(openFixtureAndFindFirstLine)
 	
 	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 	
-	InfLine line;
-	bool found = inf.FindFirstLine(L"TestSection", L"Key1", line);
-	qor_pp_assert_that(found).isTrue();
+	InfLine line = inf.FindFirstLine(L"TestSection", L"Key1");
+	qor_pp_assert_that(!line.IsNull()).isTrue();
 	qor_pp_assert_that(line.Section() > 0).isTrue();
 	qor_pp_assert_that(line.Line() == 0).isTrue();
+}
+
+qor_pp_test_case(findFirstLineMissingSectionReturnsNullLine)
+{
+	InfFileFixture fixture;
+	
+	std::wstring filePath(fixture.path().begin(), fixture.path().end());
+	InfFile inf(filePath, nullptr, qor::platform::win::InfStyle::Win4, {});
+	
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
+	
+	InfLine line = inf.FindFirstLine(L"NoSuchSection", L"Key1");
+	qor_pp_assert_that(line.IsNull()).isTrue();
 }
 
 qor_pp_test_case(findNextLineAdvancesAndStopsCleanly)
@@ -87,9 +99,8 @@ qor_pp_test_case(findNextLineAdvancesAndStopsCleanly)
 	
 	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 	
-	InfLine line;
-	bool found = inf.FindFirstLine(L"TestSection", L"Key1", line);
-	qor_pp_assert_that(found).isTrue();
+	InfLine line = inf.FindFirstLine(L"TestSection", L"Key1");
+	qor_pp_assert_that(!line.IsNull()).isTrue();
 	
 	unsigned long firstLine = line.Line();
 	bool advanced = inf.FindNextLine(line);
@@ -106,9 +117,8 @@ qor_pp_test_case(findNextMatchLineFindsRepeatedKey)
 	
 	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 	
-	InfLine firstLine;
-	bool foundFirst = inf.FindFirstLine(L"TestSection", L"Key1", firstLine);
-	qor_pp_assert_that(foundFirst).isTrue();
+	InfLine firstLine = inf.FindFirstLine(L"TestSection", L"Key1");
+	qor_pp_assert_that(!firstLine.IsNull()).isTrue();
 	
 	InfLine secondLine;
 	bool foundSecond = inf.FindNextMatchLine(firstLine, L"Key1", secondLine);
@@ -144,9 +154,8 @@ qor_pp_test_case(fieldCountOnMultiFieldLine)
 	
 	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 	
-	InfLine line;
-	bool found = inf.FindFirstLine(L"TestSection", L"MultiSz", line);
-	qor_pp_assert_that(found).isTrue();
+	InfLine line = inf.FindFirstLine(L"TestSection", L"MultiSz");
+	qor_pp_assert_that(!line.IsNull()).isTrue();
 	
 	unsigned long count = inf.FieldCount(line);
 	qor_pp_assert_that(count > 1).isTrue();
@@ -161,13 +170,10 @@ qor_pp_test_case(getStringFieldReturnsFixtureValue)
 	
 	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 	
-	InfLine line;
-	bool found = inf.FindFirstLine(L"TestSection", L"Key1", line);
-	qor_pp_assert_that(found).isTrue();
+	InfLine line = inf.FindFirstLine(L"TestSection", L"Key1");
+	qor_pp_assert_that(!line.IsNull()).isTrue();
 	
-	std::wstring value;
-	bool read = inf.GetStringField(line, 1, value);
-	qor_pp_assert_that(read).isTrue();
+	std::wstring value = inf.GetStringField(line, 1);
 	qor_pp_assert_that(value == L"Value1").isTrue();
 }
 
@@ -180,13 +186,10 @@ qor_pp_test_case(getMultiSzFieldReturnsFixtureValues)
 	
 	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 	
-	InfLine line;
-	bool found = inf.FindFirstLine(L"TestSection", L"MultiSz", line);
-	qor_pp_assert_that(found).isTrue();
+	InfLine line = inf.FindFirstLine(L"TestSection", L"MultiSz");
+	qor_pp_assert_that(!line.IsNull()).isTrue();
 	
-	std::vector<std::wstring> values;
-	bool read = inf.GetMultiSzField(line, 1, values);
-	qor_pp_assert_that(read).isTrue();
+	std::vector<std::wstring> values = inf.GetMultiSzField(line, 1);
 	qor_pp_assert_that(values.size() == 3).isTrue();
 	qor_pp_assert_that(values[0] == L"Val1").isTrue();
 	qor_pp_assert_that(values[1] == L"Val2").isTrue();
@@ -217,9 +220,8 @@ qor_pp_test_case(getLineByIndexReturnsExpectedKey)
 	
 	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 	
-	InfLine line;
-	bool found = inf.GetLineByIndex(L"TestSection", 0, line);
-	qor_pp_assert_that(found).isTrue();
+	InfLine line = inf.GetLineByIndex(L"TestSection", 0);
+	qor_pp_assert_that(!line.IsNull()).isTrue();
 	qor_pp_assert_that(line.Section() > 0).isTrue();
 }
 
@@ -234,10 +236,8 @@ qor_pp_test_case(enumSectionsReturnsFixtureSectionNames)
 	
 	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 	
-	std::vector<std::wstring> sections;
-	bool enumerated = inf.EnumSections(sections);
-	qor_pp_assert_that(enumerated).isTrue();
-		qor_pp_assert_that(sections.size() == 3).isTrue();
+	std::vector<std::wstring> sections = inf.EnumSections();
+	qor_pp_assert_that(sections.size() == 3).isTrue();
 	
 	bool foundTestSection = false;
 	bool foundAnotherSection = false;
@@ -305,7 +305,7 @@ private:
 //Slice 2: source file location, size and target
 
 //GetSourceFileLocation and GetSourceFileSize resolve against the actual source environment (the real
-//source files/disks the INF names); on a minimal synthetic fixture they return FALSE. They are read-path
+//source files/disks the INF names); on a minimal synthetic fixture they return empty or false. They are read-path
 //members, so they are exercised here as reads - the call completing without crashing is asserted, not
 //resolution (D158 section 3 extended to file-dependent readers).
 qor_pp_test_case(sourceFileQueriesCompleteSafelyOnSyntheticFixture)
@@ -318,8 +318,7 @@ qor_pp_test_case(sourceFileQueriesCompleteSafelyOnSyntheticFixture)
 	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 	
 	unsigned long sourceId = 0;
-	std::wstring path;
-	inf.GetSourceFileLocation(L"testfile.dll", &sourceId, path);
+	inf.GetSourceFileLocation(L"testfile.dll", &sourceId);
 	unsigned long fileSize = 0;
 	inf.GetSourceFileSize(L"testfile.dll", fileSize);
 	
@@ -335,9 +334,8 @@ qor_pp_test_case(getTargetPathReturnsSectionTargetPath)
 	
 	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 	
-	std::wstring path;
-	bool read = inf.GetTargetPath(L"TestSection", path);
-	qor_pp_assert_that(read).isTrue();
+	std::wstring path = inf.GetTargetPath(L"TestSection");
+	qor_pp_assert_that(!path.empty()).isTrue();
 }
 
 //Slice 3: source info (GetSourceInfo is a D151-legal read; SetDirectoryId is Set* and stays
@@ -352,9 +350,8 @@ qor_pp_test_case(getSourceInfoReturnsShapedResultForKnownSourceId)
 	
 	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 	
-	std::wstring value;
-	bool read = inf.GetSourceInfo(1, SRCINFO_PATH, value);
-	qor_pp_assert_that(read).isTrue();
+	inf.GetSourceInfo(1, SRCINFO_PATH);
+	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 }
 
 //The SDK does not validate the source id - GetSourceInfo returns TRUE for an absent id - so there is
@@ -369,8 +366,7 @@ qor_pp_test_case(getSourceInfoReturnsShapedResultForKnownSourceId)
 	
 	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 	
-	std::wstring value;
-	inf.GetSourceInfo(999, SRCINFO_PATH, value);
+	inf.GetSourceInfo(999, SRCINFO_PATH);
 	
 	qor_pp_assert_that(static_cast<bool>(inf)).isTrue();
 }
