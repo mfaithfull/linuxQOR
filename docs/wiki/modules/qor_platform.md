@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_platform"
 Target: qor_platform
 Status: current
-LastVerified: 2026-12-07
+LastVerified: 2026-12-09
 Claims: 6
 Summary: "Umbrella of arch+os+compiler; the base the rest of QOR stands on."
 Anchors:
@@ -14,6 +14,7 @@ Anchors:
   - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:0e75ca3be4581b043661ee4d42eb3d11cdd06f87, verified: 2026-11-28 }
   - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:bac2e5844590344d8d16c5507bafc6d13d4aa505, verified: 2026-12-03 }
   - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:ed5cb9a4af7e8bc16aa06feec62e2680720cd43a, verified: 2026-12-07 }
+  - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:07859d441151cdae61f03a309fcd41e8a6406b1c, verified: 2026-12-08 }
   - { kind: in-tree, path: src/platform/platform.cpp, symbol: ThePlatform, verified: 2026-11-16 }
   - { kind: in-tree, path: src/platform/isubsystem.h, symbol: ISubsystem, verified: 2026-11-16 }
 Sources:
@@ -21,6 +22,7 @@ Sources:
   - hook-0e75ca3be4-qor_platform
   - hook-bac2e58445-qor_platform
   - hook-ed5cb9a4af-qor_platform
+  - hook-07859d4411-qor_platform
 Judges:
   - cmake --build cmakebuild --target qor_platform --parallel 8
 ---
@@ -38,7 +40,7 @@ the compiled library actually is: a registry of OS subsystems.
 - Two translation units, built SHARED: `platform.cpp` (the registry) and `qor_platform.cpp`
   (the `ThisModule()` identity string every QOR library carries) (`src/platform/CMakeLists.txt`).
 - The "umbrella" is the directory, not the dependency: `src/platform/CMakeLists.txt` ends with
-  `add_subdirectory(compiler)`, `(architecture)`, `(os)` - 74 target declarations sit under it, 71 of
+  `add_subdirectory(compiler)`, `(architecture)`, `(os)` - 76 target declarations sit under it, 73 of
   them under `os/` - but the library links only `qor_module qor_host qor_sync qor_thread`
    (`src/platform/CMakeLists.txt`). It links neither `qor_arch` nor `qor_compiler`, the other two
    libs in its own directory.
@@ -48,15 +50,17 @@ the compiled library actually is: a registry of OS subsystems.
    `SetRecvTimeout`/`SetSendTimeout` to `DWORD` millisecond values - a change to a sibling target,
    not to the registry this library compiles. `commit:bac2e58445` lands the same way - it touched the
    Windows `api_layer/kernel` and `io/filesystem/pipe` leaves, not the registry. `commit:ed5cb9a4af`
-   lands the same way - the Windows `api_layer/setup` leaf (`winqor_api_setup`), a sibling target,
-   not the registry.
+    lands the same way - the Windows `api_layer/setup` leaf (`winqor_api_setup`), a sibling target,
+    not the registry. `commit:07859d4411` lands the same way - it added the Windows `api_layer/registry`
+    leaf (`winqor_api_registry`), a sibling target, not the registry.
 
 ## Failure modes
 
-- It is the widest platform dependency in the tree: 70 `CMakeLists.txt` files name it in a link line,
-  from `qor_application` (`src/framework/app/application/CMakeLists.txt`) to
-  `qor_socketconnector` (`src/components/io/pipeline/connectors/socketconnector/CMakeLists.txt`), and
-  `ThePlatform()` has 73 matches in the sources, `qor::app::Application` among its callers
+- It is the widest platform dependency in the tree: 82 `CMakeLists.txt` files under `src/`, `test/`
+  and `examples/` name it, from `qor_application`
+  (`src/framework/app/application/CMakeLists.txt`) to `qor_socketconnector`
+  (`src/components/io/pipeline/connectors/socketconnector/CMakeLists.txt`), and `ThePlatform` has 99
+  matches across those trees, `qor::app::Application` among its callers
   (`src/framework/app/application/application.h`). Changing its header rebuilds the framework.
 - The `QOR_PLATFORM` private definition gates nothing. `qor_pp_module_interface( _X )` expands to
   `qor_pp_if(qor_pp_is_empty(_X), qor_pp_import, qor_pp_export)`

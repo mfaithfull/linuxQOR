@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_css"
 Target: qor_css
 Status: current
-LastVerified: 2026-12-06
+LastVerified: 2026-12-09
 Claims: 11
 Summary: "CSS stylesheet parser and generator over a CSS object model: a tokenizer filter, grammar states, generator states, exported parse/serialize entries, and a mutation-capable Stylesheet model."
 Anchors:
