@@ -252,21 +252,30 @@ visitor would make consumption much cleaner and would fix the `RegMultiSz` round
 
 ## 6. Recommended follow-ups, in priority order
 
-**Status 9 Dec 2026:** items 1, 2, 4 and 5 are implemented. Item 4: `InfFile::InstallFilesFromInfSection`
-takes `const FileQueue&`, resolved through the queue's own `nativeHandle()` accessor; `FileQueue` is
-forward-declared in `inffile.h` and `filequeue.h` is included in `inffile.cpp`, so the raw handle no longer
-crosses the public boundary. Item 5: `ExpectedBufferLengthHandler` moved out of `deviceinfo.h` into the new
-module-internal `bufferlengthhandler.h` (defined in `deviceinfo.cpp`, included by the seven sizing-probe
-`.cpp` files); `<vector>` added to `deviceinfolist.h`; `FindByInstanceId` given the two-pass
-probe-then-allocate read. `winqor_devices` and `QORTestDevices` build; the test suite passes 60/60.
-Items 3, 6-8 remain open.
+**Status 9 Dec 2026:** items 1, 2, 3, 4 and 5 are implemented. Item 3: the `InfFile` read-side out-parameters
+became value returns - `FindFirstLine`/`GetLineByIndex` return `InfLine` (with the new `InfLine::IsNull()`
+sentinel) and the string/vector readers (`GetStringField`, `GetMultiSzField`, `GetBinaryField`,
+`GetActualModelsSection`, `GetLineText`, `GetActualSectionToInstall(Ex)`, `EnumSections`, `GetTargetPath`,
+`GetSourceInfo`) return by value, folding failure to empty; `GetSourceFileLocation` returns the path as
+`std::wstring` with an optional `unsigned long* sourceId`. `GetIntField`/`GetSourceFileSize` keep `bool` + out
+(0 is a legitimate value) and `DeviceManager::CopyError`/`PromptForDisk` keep the D162 section 2 bool + path
+shape (two meaningful outputs, neither folds to a sentinel). 5.2 resolved by documenting the O(n)
+re-enumeration cost rather than caching - the descriptors always reflect the list's current state; 3.3: the
+unused `DeviceInfoData`/`DeviceInterfaceData`/`DriverInfoData` mirrors are removed from `structures.h`.
+Item 4: `InfFile::InstallFilesFromInfSection` takes `const FileQueue&`, resolved through the queue's own
+`nativeHandle()` accessor; `FileQueue` is forward-declared in `inffile.h` and `filequeue.h` is included in
+`inffile.cpp`, so the raw handle no longer crosses the public boundary. Item 5: `ExpectedBufferLengthHandler`
+moved out of `deviceinfo.h` into the new module-internal `bufferlengthhandler.h` (defined in `deviceinfo.cpp`,
+included by the seven sizing-probe `.cpp` files); `<vector>` added to `deviceinfolist.h`; `FindByInstanceId`
+given the two-pass probe-then-allocate read. `winqor_devices` and `QORTestDevices` build; the test suite passes
+61/61. Items 6-8 remain open.
 
 1. Define the eight missing methods (3.1) - `DriverInfo::Provider/DriverDate/Description/ClassGuid/GetDetail`
    and `DeviceInfo::Description/GetInstallParams/SetInstallParams` - using the re-enumerate-then-extract pattern
    already present in `driverinfo.cpp`. *(done 9 Dec 2026)*
 2. Add the `RegisterDevice` comparison-callback overload (3.2), bridged like `FileProgressThunk`. *(done 9 Dec 2026)*
 3. Replace the read-side out-parameters with value returns (5.1), and cache the native struct in the descriptors
-   or document the O(n) cost (5.2) - the latter also retires the dead mirrors (3.3).
+   or document the O(n) cost (5.2) - the latter also retires the dead mirrors (3.3). *(done 9 Dec 2026)*
 4. Change `InfFile::InstallFilesFromInfSection` to take `const FileQueue&` (5.3). *(done 9 Dec 2026)*
 5. Move `ExpectedBufferLengthHandler` out of `deviceinfo.h` (3.5); add the missing `<vector>` include (3.6);
    give `FindByInstanceId` a two-pass read (3.7). *(done 9 Dec 2026)*
