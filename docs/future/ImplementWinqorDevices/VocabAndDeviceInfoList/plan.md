@@ -3,7 +3,7 @@ Type: Plan
 Title: "Establish the shared vocabulary and the DeviceInfoList anchor"
 Parent: ../plan.md
 Level: 1
-Cursor: 4
+Cursor: 5
 Items:
   - Title: Add the portable structs and enums to structures.h
     Status: Refined
@@ -33,7 +33,12 @@ marshalling pattern every later phase copies.
 
 ## Resume
 
-Cursor 4 - item 4 (the list core, element management and property families) executed 9 Dec 2026 via its
+Cursor 5 - item 5 (the interface families and the device reg keys) executed 9 Dec 2026 via its terminal child
+`./InterfaceFamiliesRegKeys/plan.md` (all four `Atomic` family slices closed; cursor 4 there): slice 1 the
+interface management reads (`setup.h:69-73`), slice 2 the interface management mutations (`:74-79`), slice 3
+the interface registry keys (`:83-89`), slice 4 the device registry keys (`:124-127`); `winqor_devices.dll`
+and `QORTestDevices.exe` build exit 0 and the executable exits 0 with all 28 cases passing. Item 4 (the list
+core, element management and property families) executed 9 Dec 2026 via its
 terminal child `./ListCoreElementProperty/plan.md` (all three `Atomic` family slices closed; cursor 3
 there): slice 1 the list core (`setup.h:28-43`, `winqor_gui` link landed per D149/D154 §2), slice 2
 element management + custom device property (`:47-53`/`:180-181`, mutating members compile-verified),
@@ -47,12 +52,12 @@ plus the three icon sizes. Item 3 (the scaffold) executed 8 Dec 2026: the six fi
 `deviceinfolist.{h,cpp}`, `deviceinfo.h`, `deviceinterface.h`, `driverinfo.h`) plus the CMakeLists
 (`deviceinfolist.cpp` source, `winqor_api_setup` link), `winqor_devices.cpp` (the five includes) and
 `purpose.md` (file table, links) edits; `winqor_devices.dll` builds exit 0 and the five headers' includes
-are portable (no system, no `winqor_api*`; only the module-local `types.h`/`regkey.h` besides). Item 5 is
-`Refined`: its child `./InterfaceFamiliesRegKeys/plan.md` is terminal (four `Atomic` family slices over
-the 22 interface and reg-key members, cut pinned by D155). Item 6 is `Refined`: its child
-`./DriverParamsInstallerOem/plan.md` is terminal (five `Atomic` family slices over the 36
-driver/params/installer/OEM members, cut pinned by D156). Items 1-4 are now complete; the next action is
-item 5 (interface families and the device reg keys), via its child `./InterfaceFamiliesRegKeys/plan.md`.
+are portable (no system, no `winqor_api*`; only the module-local `types.h`/`regkey.h` besides). Item 5 is complete: its child `./InterfaceFamiliesRegKeys/plan.md` is terminal (all four `Atomic` family
+slices over the 22 interface and reg-key members closed, cursor 4 there, cut pinned by D155). Item 6 is
+`Refined`: its child `./DriverParamsInstallerOem/plan.md` is terminal (five `Atomic` family slices over the
+36 driver/params/installer/OEM members, cut pinned by D156, cursor 0 there). Items 1-5 are now complete; the
+next action is item 6 (the driver, params, installer and OEM families), via its child
+`./DriverParamsInstallerOem/plan.md`.
 Item 4's slice-3 findings, carried up (full detail in the child's Resume): `ERROR_INVALID_REG_PROPERTY`
 (0xE0000209) is the absent-registry-property code and is now swallowed by `ExpectedBufferLengthHandler`;
 `GetLastErrorAsString()` must restore `GetLastError` after `FormatMessageA`/`LocalFree` clobber it; the

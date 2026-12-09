@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the interface families and the device reg keys"
 Parent: ../plan.md
 Level: 2
-Cursor: 1
+Cursor: 4
 Items:
   - Title: Wrap the interface management reads
     Status: Atomic
@@ -28,9 +28,11 @@ tests.
 
 ## Resume
 
-Cursor 1 - slice 1 (the interface management reads) executed 9 Dec 2026; slices 2-4 remain `Atomic`. This
-plan is terminal; the parent item becomes `Refined` when the tree records its completion. Execute in cursor
-order: slices 3-4 share `test_devregkeys.cpp` (created by slice 3, appended by slice 4).
+Cursor 4 - all four family slices executed; this plan is terminal and complete. Slice 1 (the interface
+management reads, `setup.h:69-73`) and slice 2 (the interface management mutations, `:74-79`) executed 9 Dec
+2026; slice 3 (the interface registry keys, `:83-89`) and slice 4 (the device registry keys, `:124-127`)
+executed 9 Dec 2026. `winqor_devices.dll` and `QORTestDevices.exe` build exit 0 and the executable exits 0
+with all 28 cases passing. The parent item (`../plan.md` item 5) is now complete.
 
 Slice 1 landed the three portable read methods over `setup.h:69-73`: `DeviceInfoList::OpenInterface` over
 `SetupDiOpenDeviceInterfaceW` (A/W collapsed to wide-only, root Context), `DeviceInterface::GetDetail` over
@@ -52,11 +54,15 @@ null descriptor), round-trip detail path, `InterfaceClass`, absent alias, absent
 reads, and mutating-member compile verification. `winqor_devices.dll` and `QORTestDevices.exe` build exit 0
 and the executable exits 0 with all 22 cases passing.
 
-Note for slice 3: writing `deviceinterface.cpp` in one pass landed the bodies of slice 3's six methods
-(`CreateRegKey`, `OpenRegKey`, `DeleteRegKey`, `GetPropertyKeys`, `GetProperty`, `SetProperty`) as well, so
-slice 3 needs only its `test_devregkeys.cpp` cases and the CMakeLists entry, not new bodies. Slice 2 still
-needs `CreateInterface`, `RemoveInterface`, `DeleteInterfaceData` and `InstallDeviceInterfaces` on
-`DeviceInfoList`.
+Slice 3's six descriptor bodies (`CreateRegKey`, `OpenRegKey`, `DeleteRegKey`, `GetPropertyKeys`,
+`GetProperty`, `SetProperty`) were landed in the one-pass `deviceinterface.cpp` write ahead of its cursor, so
+slice 3 added only `test/devices/test_devregkeys.cpp` and its CMakeLists entry. Slice 2 landed the four
+`DeviceInfoList` mutations (`CreateInterface`, `RemoveInterface`, `DeleteInterfaceData`,
+`InstallDeviceInterfaces`); slice 4 landed the three device reg-key verbs (`CreateDevRegKey`,
+`OpenDevRegKey`, `DeleteDevRegKey`) and appended `openDevRegKeyReadShape` plus a compile-verification case to
+`test_devregkeys.cpp`. Carried finding: the parameter name `interface` collided with a Windows-header macro
+(`__STRUCT__`), so the two descriptor-argument verbs (`RemoveInterface`, `DeleteInterfaceData`) take
+`descriptor` instead - never name a parameter `interface` in a TU that includes a Windows header.
 
 ## Context
 

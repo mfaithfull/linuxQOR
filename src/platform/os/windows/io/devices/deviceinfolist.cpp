@@ -224,6 +224,169 @@ namespace qor { namespace io { namespace win { namespace devices {
 		return DeviceInterface();
 	}
 
+	//SetupDiCreateDeviceInterfaceW: A/W pairs collapse to wide-only (root Context). The created
+	//interface appends to the device's interface list, so its index is the count taken before the
+	//create call. The DIFF_* flags family has no phase-2 mirrored enum, so flags pass through as
+	//unsigned long (D155 §1). A failed BOOL folds into a null DeviceInterface; no throw.
+	DeviceInterface DeviceInfoList::CreateInterface(const DeviceInfo& device, const qor::GUID& interfaceClassGuid, const std::wstring& referenceString, unsigned long flags)
+	{
+		if (device.IsNull())
+		{
+			return DeviceInterface();
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			return DeviceInterface();
+		}
+		//::GUID and qor::GUID are field-for-field identical layout.
+		::GUID nativeInterfaceClassGuid = *reinterpret_cast<const ::GUID*>(&interfaceClassGuid);
+		//Count the device's existing interfaces: the created interface appends at this index.
+		size_t interfaceIndex = 0;
+		::SP_DEVICE_INTERFACE_DATA interfaceData;
+		while (EnumInterfaceAt(deviceInfoSet, &devInfoData, &nativeInterfaceClassGuid, interfaceIndex, interfaceData))
+		{
+			++interfaceIndex;
+		}
+		::SP_DEVICE_INTERFACE_DATA newInterfaceData;
+		InitCbSize(newInterfaceData);
+		if (qor::win::api::SetupApi::SetupDiCreateDeviceInterfaceW(
+			deviceInfoSet, &devInfoData, &nativeInterfaceClassGuid,
+			referenceString.c_str(), static_cast<DWORD>(flags), &newInterfaceData))
+		{
+			return DeviceInterface(*this, device.Index(), interfaceIndex, interfaceClassGuid);
+		}
+		return DeviceInterface();
+	}
+
+	//SetupDiRemoveDeviceInterface: the list-side verb over the descriptor's (device, interface)
+	//index pair. A failed BOOL folds into false; no throw.
+	bool DeviceInfoList::RemoveInterface(const DeviceInterface& descriptor)
+	{
+		if (descriptor.IsNull())
+		{
+			return false;
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, descriptor.m_deviceIndex, devInfoData))
+		{
+			return false;
+		}
+		::SP_DEVICE_INTERFACE_DATA interfaceData;
+		//::GUID and qor::GUID are field-for-field identical layout.
+		::GUID nativeInterfaceClassGuid = *reinterpret_cast<const ::GUID*>(&descriptor.m_interfaceClassGuid);
+		if (!EnumInterfaceAt(deviceInfoSet, &devInfoData, &nativeInterfaceClassGuid, descriptor.m_interfaceIndex, interfaceData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiRemoveDeviceInterface(deviceInfoSet, &interfaceData) != FALSE;
+	}
+
+	//SetupDiDeleteDeviceInterfaceData: removes the interface from the information set only, not
+	//from the system. A failed BOOL folds into false; no throw.
+	bool DeviceInfoList::DeleteInterfaceData(const DeviceInterface& descriptor)
+	{
+		if (descriptor.IsNull())
+		{
+			return false;
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, descriptor.m_deviceIndex, devInfoData))
+		{
+			return false;
+		}
+		::SP_DEVICE_INTERFACE_DATA interfaceData;
+		//::GUID and qor::GUID are field-for-field identical layout.
+		::GUID nativeInterfaceClassGuid = *reinterpret_cast<const ::GUID*>(&descriptor.m_interfaceClassGuid);
+		if (!EnumInterfaceAt(deviceInfoSet, &devInfoData, &nativeInterfaceClassGuid, descriptor.m_interfaceIndex, interfaceData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiDeleteDeviceInterfaceData(deviceInfoSet, &interfaceData) != FALSE;
+	}
+
+	//SetupDiInstallDeviceInterfaces: installs all device interfaces of the device. A failed BOOL
+	//folds into false; no throw.
+	bool DeviceInfoList::InstallDeviceInterfaces(const DeviceInfo& device)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(static_cast<HDEVINFO>(m_handle.ptr()), device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiInstallDeviceInterfaces(
+			static_cast<HDEVINFO>(m_handle.ptr()), &devInfoData) != FALSE;
+	}
+
+	//SetupDiCreateDevRegKeyW: A/W pairs collapse to wide-only (root Context). The INF handle and
+	//section name are omitted from the signature and passed NULL internally (D155 §2). The scope/
+	//hw-profile/key-type values pass through as unsigned long (D155 §1). A null HKEY folds into a
+	//null RegKey; no throw.
+	RegKey DeviceInfoList::CreateDevRegKey(const DeviceInfo& device, unsigned long scope, unsigned long hwProfile, unsigned long keyType)
+	{
+		if (device.IsNull())
+		{
+			return RegKey();
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			return RegKey();
+		}
+		HKEY hKey = qor::win::api::SetupApi::SetupDiCreateDevRegKeyW(
+			deviceInfoSet, &devInfoData, static_cast<DWORD>(scope), static_cast<DWORD>(hwProfile),
+			static_cast<DWORD>(keyType), nullptr, nullptr);
+		return RegKey(hKey);
+	}
+
+	//SetupDiOpenDevRegKey: opens the device's registry key - a D151-legal read with KEY_READ. The
+	//scope/hw-profile/key-type values pass through as unsigned long (D155 §1). A null HKEY folds
+	//into a null RegKey; no throw.
+	RegKey DeviceInfoList::OpenDevRegKey(const DeviceInfo& device, unsigned long scope, unsigned long hwProfile, unsigned long keyType, unsigned long access)
+	{
+		if (device.IsNull())
+		{
+			return RegKey();
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			return RegKey();
+		}
+		HKEY hKey = qor::win::api::SetupApi::SetupDiOpenDevRegKey(
+			deviceInfoSet, &devInfoData, static_cast<DWORD>(scope), static_cast<DWORD>(hwProfile),
+			static_cast<DWORD>(keyType), static_cast<REGSAM>(access));
+		return RegKey(hKey);
+	}
+
+	//SetupDiDeleteDevRegKey: removes the device's registry key. The scope/hw-profile/key-type values
+	//pass through as unsigned long (D155 §1). A failed BOOL folds into false; no throw.
+	bool DeviceInfoList::DeleteDevRegKey(const DeviceInfo& device, unsigned long scope, unsigned long hwProfile, unsigned long keyType)
+	{
+		if (device.IsNull())
+		{
+			return false;
+		}
+		HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+		::SP_DEVINFO_DATA devInfoData;
+		if (!EnumDeviceInfoAt(deviceInfoSet, device.Index(), devInfoData))
+		{
+			return false;
+		}
+		return qor::win::api::SetupApi::SetupDiDeleteDevRegKey(
+			deviceInfoSet, &devInfoData, static_cast<DWORD>(scope), static_cast<DWORD>(hwProfile),
+			static_cast<DWORD>(keyType)) != FALSE;
+	}
+
 	qor::GUID DeviceInfoList::ListClass()
 	{
 		::GUID classGuid;

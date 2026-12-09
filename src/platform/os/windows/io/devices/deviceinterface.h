@@ -54,6 +54,10 @@ namespace qor { namespace io { namespace win { namespace devices {
 
 	private:
 
+		//The owning list's .cpp re-enumerates the descriptor's (device, interface) index pair for
+		//the list-side interface verbs (RemoveInterface, DeleteInterfaceData), design §4.1.
+		friend class DeviceInfoList;
+
 		DeviceInfoList* m_list;
 		size_t m_deviceIndex;
 		size_t m_interfaceIndex;

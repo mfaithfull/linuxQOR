@@ -12,6 +12,7 @@
 #include "src/qor/memory/reference/reference.h"
 #include "src/platform/os/windows/common/handles/handle.h"
 #include "src/platform/os/windows/common/structures.h"
+#include "regkey.h"
 #include "deviceinfo.h"
 #include "deviceinterface.h"
 
@@ -35,6 +36,20 @@ namespace qor { namespace io { namespace win { namespace devices {
 		DeviceInterface EnumInterface(const DeviceInfo& device, const qor::GUID& interfaceClassGuid, size_t index);
 
 		DeviceInterface OpenInterface(const std::wstring& devicePath, qor::platform::win::DeviceInterfaceOpenFlags flags);
+
+		DeviceInterface CreateInterface(const DeviceInfo& device, const qor::GUID& interfaceClassGuid, const std::wstring& referenceString, unsigned long flags);
+
+		bool RemoveInterface(const DeviceInterface& descriptor);
+
+		bool DeleteInterfaceData(const DeviceInterface& descriptor);
+
+		bool InstallDeviceInterfaces(const DeviceInfo& device);
+
+		RegKey CreateDevRegKey(const DeviceInfo& device, unsigned long scope, unsigned long hwProfile, unsigned long keyType);
+
+		RegKey OpenDevRegKey(const DeviceInfo& device, unsigned long scope, unsigned long hwProfile, unsigned long keyType, unsigned long access);
+
+		bool DeleteDevRegKey(const DeviceInfo& device, unsigned long scope, unsigned long hwProfile, unsigned long keyType);
 
 		qor::GUID ListClass();
 
