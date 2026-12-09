@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "src/qor/essentials/datastructures/guid.h"
 #include "src/platform/os/windows/common/structures.h"
 
 namespace qor { namespace io { namespace win { namespace devices {
@@ -20,6 +21,14 @@ namespace qor { namespace io { namespace win { namespace devices {
 		std::wstring text;
 		std::vector<uint8_t> binary;
 		unsigned long numeric;
+	};
+
+	//The {GUID, className} pair SetupDiGetINFClassA/W yields (D161 section 2): a composite std-library
+	//type per design section 2 - structures.h holds plain no-function structs only.
+	struct InfClassInfo
+	{
+		qor::GUID ClassGuid;
+		std::wstring ClassName;
 	};
 
 	typedef std::function<bool(unsigned, const std::wstring&)> FileQueueProgress;

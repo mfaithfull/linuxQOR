@@ -13,7 +13,10 @@ add_executable(${target} test_main.cpp
   test_inffile.cpp
   test_filequeue.cpp
   test_diskspace.cpp
-  test_classimagelist.cpp)
+  test_classimagelist.cpp
+  test_classinfo.cpp
+  test_sourcelist.cpp
+  test_apilog.cpp)
 
 target_compile_definitions(${target} PRIVATE CONSOLE
 qor_pp_ver_major=${PROJECT_VERSION_MAJOR}

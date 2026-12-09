@@ -16,7 +16,7 @@ are held as `qor::platform::win::PrimitiveHandle` (`src/platform/os/windows/comm
 |---|---|---|
 | winqor_devices.cpp | 1 | module bootstrap |
 | regkey.h / regkey.cpp | 1 | `RegKey` RAII close-handle over `HKEY` |
-| types.h | 2 | `RegProperty` and `FileQueueProgress` composite std-library types |
+| types.h | 2 | `RegProperty` and `FileQueueProgress` composite std-library types; `InfClassInfo` added by phase 6 (D161 §2) |
 | deviceinfolist.h / deviceinfolist.cpp | 2 | `DeviceInfoList` RAII anchor over `HDEVINFO`, marshalling helpers |
 | deviceinfo.h | 2 | `DeviceInfo` non-owning descriptor |
 | deviceinterface.h | 2 | `DeviceInterface` non-owning descriptor |
@@ -27,6 +27,9 @@ are held as `qor::platform::win::PrimitiveHandle` (`src/platform/os/windows/comm
 | diskspace.h / diskspace.cpp | 4 | `DiskSpaceList` RAII anchor over `HDSKSPC` |
 | filelog.h / filelog.cpp | 5 | `FileLog` singleton over `HSPFILELOG`, hybrid init (D160 §1) |
 | classimagelist.h / classimagelist.cpp | 5 | `ClassImageList` singleton facade over the OS-owned `SP_CLASSIMAGELIST_DATA` |
+| classinfo.h / classinfo.cpp | 6 | `ClassInfo` stateless statics over the class-information families, Ex fold (D161 §1) |
+| sourcelist.h / sourcelist.cpp | 6 | `SourceList` stateless statics over the process-global source list, Query+Free fold (D161 §3) |
+| apilog.h / apilog.cpp | 6 | `ApiLog` stateless statics over the process-global API log, `std::format` writers (D161 §4) |
 
 ## Compile definition
 

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Implement ClassInfo, SourceList and ApiLog"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Scaffold ClassInfo, SourceList and ApiLog
     Status: Atomic
@@ -27,10 +27,38 @@ tests on the three always-succeeding members only (D161 §6).
 
 ## Resume
 
-Cursor 0 - none of the four items executed. Item 2 is `Refined` into a terminal child (all four
-`Atomic` slices, cut locked by D161 §5); items 1, 3, 4 are `Atomic`. Execute in cursor order: the
-scaffold first (the slices consume its surface and `InfClassInfo`), then the ClassInfo child, then the
-SourceList and ApiLog slices.
+Cursor 4 - all four items executed 9 Dec 2026 (phase 6). Item 1 (scaffold) landed `InfClassInfo` in
+`types.h` (with its `guid.h` include), the three headers (`classinfo.h`, `sourcelist.h`, `apilog.h`) with the
+full design §4.9-§4.11 surfaces, the three `.cpp` skeletons, the `io/devices/CMakeLists.txt` sources and the
+`purpose.md` file-table rows; `winqor_devices.dll` built exit 0 and the three headers' includes are portable
+(no system, no `winqor_api*` header). Item 2 (ClassInfo families, 30 members) executed via the terminal child
+`./ClassInfoFamilies/plan.md` (cursor 4 there) - all four `Atomic` slices closed; see that child's Resume for
+the per-slice detail and the `PCWSTR` empirical finding. Item 3 (SourceList, 11 members `:363-374`) landed
+`Set` (the `std::vector<std::wstring>` marshalled to the `PCWSTR*` array), `CancelTemporary`, `Add`, `Remove`
+and `Query` over `SetupQuerySourceListW` + `SetupFreeSourceListW` folded into one RAII-in-cpp call via the
+file-local `SourceListFreeGuard` (the free runs on every exit path, D161 §3), plus the D161 §6 live test
+`test/devices/test_sourcelist.cpp` (`SourceList::Query` succeeds on any host; two consecutive queries report
+the same count) wired into `test/devices/CMakeLists.txt`. Item 4 (ApiLog, 9 members `:445-469`) landed
+`OpenLog`/`CloseLog`/`LogError` (the A/W pair collapsed to `SetupLogErrorW`), `ThreadLogToken`/
+`SetThreadLogToken`, the two non-template formatted-writer hops `WriteTextLogFormatted`/
+`WriteTextLogErrorFormatted` (the `std::format` templates in `apilog.h` forward here; the SDK writers are
+ANSI-only and `kernel32.h` wraps no `WideCharToMultiByte`, so the wide message is narrowed per char with
+`static_cast<char>` - a documented lossy boundary, D161 §4), and `WriteTextLogInfLine` borrowing
+`const InfFile&` + `const InfLine&` through a field-for-field local `::INFCONTEXT` copy (inffile.cpp
+FindNextLine precedent) and `inf.nativeHandle()`; plus the D161 §6 live test `test/devices/test_apilog.cpp`
+(`ThreadLogToken()` returns without error; two consecutive reads report the same token) wired into
+`test/devices/CMakeLists.txt`. One build fix landed with item 4: `setupapi.h:4901` defines the `LogSeverity`
+macro as `DWORD`, which expanded the phase-2 `qor::platform::win::LogSeverity` enum in the `apilog.cpp`
+bodies - fixed with `#undef LogSeverity` after the setup.h include (the `messagebox.cpp:33` precedent).
+
+Phase-6 member cut confirmed: 50 members (30 + 11 + 9), every member owned exactly once (D147; D161 §5). The
+three D161 §6 live tests landed (`BuildClassInfoList`, `SourceList::Query`, `ThreadLogToken()`); everything
+else is compile-verified (D151). One empirical finding recorded: `SP_LOG_TOKEN` is `DWORDLONG`
+(spapidef.h:28, 64-bit), contradicting design §4.10/D161 §4's "DWORD-sized" claim - the portable token stays
+`std::uint32_t` per the locked decision (the defined `LOGTOKEN_*` values are small, so the carry is
+lossless); the discrepancy is recorded here and in the `apilog.h`/`apilog.cpp` comments. `winqor_devices.dll`
+and `QORTestDevices.exe` build exit 0 and the executable exits 0 with all 60 cases passing (57 carried + the
+three new cases). The subtree below this node is terminal.
 
 ## Context
 

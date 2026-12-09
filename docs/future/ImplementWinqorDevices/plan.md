@@ -3,7 +3,7 @@ Type: Plan
 Title: "Implement winqor_devices"
 Parent:
 Level: 0
-Cursor: 5
+Cursor: 6
 Items:
   - Title: Build winqor_api_registry and RegKey
     Status: Refined
@@ -100,11 +100,36 @@ design §4.7 names the write verb `LogFile`, the plan names it `WriteLog`; the p
 **Phase totals after item 5**: 204 of 314 members wrapped (189 + 15). `winqor_devices.dll` and
 `QORTestDevices.exe` build exit 0 and the executable exits 0 with all 57 cases passing.
 
-Items 6-7 remain `Refined` with terminal subtrees, unchanged: item 6
-`./ClassInfoSrcListApiLog/plan.md` (D161 §5-§6, four slices plus SourceList 11 and ApiLog 9);
-item 7 `./DriverStoreOemMediaMgr/plan.md` (D162 §6, seven slices over 31 DeviceManager members).
-The tree is terminal. Next action: item 6 (`ClassInfo`, `SourceList` and `ApiLog`), via its child
-`./ClassInfoSrcListApiLog/plan.md`.
+**Item 6 (Implement ClassInfo, SourceList and ApiLog) executed 9 Dec 2026** via its terminal child
+`./ClassInfoSrcListApiLog/plan.md` (cursor 4 there): item 1 the scaffold (`InfClassInfo` in `types.h`, the
+three headers, the three `.cpp` skeletons, the CMake/`purpose.md` wiring); item 2 the ClassInfo families via
+`./ClassInfoSrcListApiLog/ClassInfoFamilies/plan.md` (cursor 4 there - all four `Atomic` slices, 30 members,
+the Ex fold per D161 §1, `GetINFClass` returning the `InfClassInfo` value per D161 §2, the property/registry-
+property marshalling helpers duplicated file-local per the D159 §1 precedent, and the D161 §6 live
+`BuildClassInfoList` test); item 3 the SourceList families (11 members - `Query` folding Query + Free into one
+RAII-in-cpp call via the file-local `SourceListFreeGuard`, D161 §3, plus the D161 §6 live `Query` test);
+item 4 the ApiLog families (9 members - `OpenLog`/`CloseLog`/`LogError`, the thread log token, the two
+`std::format` templates forwarding to the non-template formatted-writer hops in `apilog.cpp` per D161 §4, and
+`WriteTextLogInfLine` borrowing `const InfFile&` + `const InfLine&` through a local `::INFCONTEXT` copy, plus
+the D161 §6 live `ThreadLogToken()` test). Two findings are recorded: `SP_LOG_TOKEN` is `DWORDLONG`
+(spapidef.h:28), contradicting design §4.10/D161 §4's "DWORD-sized" claim - the portable token stays
+`std::uint32_t` per the locked decision (the defined `LOGTOKEN_*` values are small, so the carry is lossless);
+and `setupapi.h:4901` defines the `LogSeverity` macro as `DWORD`, which expanded the phase-2
+`qor::platform::win::LogSeverity` enum in `apilog.cpp` - fixed with `#undef LogSeverity` after the setup.h
+include (the `messagebox.cpp:33` precedent). The SDK text-log writers are ANSI-only and `kernel32.h` wraps no
+`WideCharToMultiByte`, so the formatted-writer hop narrows the wide message per char (a documented lossy
+boundary). One scaffold fix landed mid-phase: `apilog.h` line 65 carried three closing braces for four
+namespaces ("missing a namespace closing brace at Ln 65") - corrected to `}}}}` per the repo convention
+(`types.h:36`, `regkey.h:47`).
+
+**Phase totals after item 6**: 254 of 314 members wrapped (204 + 50). `winqor_devices.dll` and
+`QORTestDevices.exe` build exit 0 and the executable exits 0 with all 60 cases passing (57 carried + the three
+new phase-6 live cases).
+
+Item 7 remains `Refined` with its terminal subtree, unchanged:
+`./DriverStoreOemMediaMgr/plan.md` (D162 §6, seven slices over 31 DeviceManager members).
+The tree is terminal. Next action: item 7 (`DriverStore`, `OemMedia` and `DeviceManager`), via its child
+`./DriverStoreOemMediaMgr/plan.md`.
 
 Carried findings from item 1 and item 2's item 1:
 

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the ClassInfo families"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Wrap the class information and Ex families
     Status: Atomic
@@ -28,9 +28,25 @@ folded per D161 §1 and the live `BuildClassInfoList` test landing in slice 2 (D
 
 ## Resume
 
-Cursor 0 - all four items `Atomic`, none executed. This plan is terminal; the parent item is `Refined`.
-Execute in cursor order: slice 1 (the three folded lookups), slice 2 (the INF lookup + the live test),
-slices 3-4 (compile-verified only).
+Cursor 4 - all four items executed 9 Dec 2026 (phase 6, ClassInfo half). Slice 1 (class information + Ex, 12
+members) landed the three folded lookups in `classinfo.cpp` - `ClassNameFromGuid`, `ClassGuidsFromName`,
+`GetClassDescription`, each over the W form + its Ex W form with the buffer/`RequiredSize` retry and the Ex
+call only when `machineName` is non-null (D161 §1); compile-verified only (D161 §6). Slice 2 (INF class lookup
+and class information list, 5 members) landed `GetINFClass` returning the `InfClassInfo` value by value
+(D161 §2) and `BuildClassInfoList` (+Ex fold) returning `std::vector<qor::GUID>`, plus the D161 §6 live test
+`test/devices/test_classinfo.cpp` (`BuildClassInfoList` succeeds on the local machine; two consecutive calls
+report the same count, emptiness tolerated) wired into `test/devices/CMakeLists.txt`. Slice 3 (class property,
+6 members) landed `GetClassPropertyKeys`/`GetClassProperty`/`SetClassProperty` over the W forms + ExW, the
+phase-2 `DevPropKey`/`RegProperty` marshalling via file-local helpers duplicated per the D159 §1 precedent
+(`ToNativeDevPropKey`, `ToPortableDevPropKey`, `MapDevPropTypeToRegType`, `DecodeRegProperty`,
+`EncodeRegProperty`, `ReadWideString`, `ReadGuidArray`); compile-verified only. Slice 4 (class reg keys +
+registry property, 7 members) landed `OpenClassRegKey` over `SetupDiOpenClassRegKey` (+ExW fold) returning the
+phase-1 `RegKey` RAII (D148), `GetClassRegistryProperty`/`SetClassRegistryProperty` over the W forms; the
+`property` parameter renamed `propertyCode` on both registry-property methods to clear the duplicate-parameter
+collision; compile-verified only. One empirical finding: passing `c_str()`/`const wchar_t*` straight into
+`PCWSTR` parameters compiles clean (proven by this slice's build), so no `WideSetupParam` hop was needed for
+the class-information members. `winqor_devices.dll` and `QORTestDevices.exe` build exit 0 and the executable
+exits 0 with all cases passing (58 at slice 2). The subtree below this node is terminal.
 
 ## Context
 
