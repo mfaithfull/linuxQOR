@@ -24,11 +24,11 @@ namespace qor { namespace io { namespace win { namespace devices {
 	{
 	public:
 
-		DeviceInterface() : m_list(nullptr), m_deviceIndex(0), m_interfaceIndex(0)
+		DeviceInterface() : m_list(nullptr), m_deviceIndex(0), m_interfaceIndex(0), m_interfaceClassGuid(qor::null_guid)
 		{
 		}
 
-		DeviceInterface(DeviceInfoList& list, size_t deviceIndex, size_t interfaceIndex) : m_list(&list), m_deviceIndex(deviceIndex), m_interfaceIndex(interfaceIndex)
+		DeviceInterface(DeviceInfoList& list, size_t deviceIndex, size_t interfaceIndex, const qor::GUID& interfaceClassGuid) : m_list(&list), m_deviceIndex(deviceIndex), m_interfaceIndex(interfaceIndex), m_interfaceClassGuid(interfaceClassGuid)
 		{
 		}
 
@@ -57,6 +57,7 @@ namespace qor { namespace io { namespace win { namespace devices {
 		DeviceInfoList* m_list;
 		size_t m_deviceIndex;
 		size_t m_interfaceIndex;
+		qor::GUID m_interfaceClassGuid;
 	};
 
 }}}}//qor::io::win::devices

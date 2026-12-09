@@ -34,6 +34,8 @@ namespace qor { namespace io { namespace win { namespace devices {
 
 		DeviceInterface EnumInterface(const DeviceInfo& device, const qor::GUID& interfaceClassGuid, size_t index);
 
+		DeviceInterface OpenInterface(const std::wstring& devicePath, qor::platform::win::DeviceInterfaceOpenFlags flags);
+
 		qor::GUID ListClass();
 
 		qor::platform::win::DeviceInfoListDetail Detail();

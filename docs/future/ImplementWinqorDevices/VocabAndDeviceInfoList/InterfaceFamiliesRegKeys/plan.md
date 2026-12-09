@@ -3,7 +3,7 @@ Type: Plan
 Title: "Wrap the interface families and the device reg keys"
 Parent: ../plan.md
 Level: 2
-Cursor: 0
+Cursor: 1
 Items:
   - Title: Wrap the interface management reads
     Status: Atomic
@@ -28,10 +28,35 @@ tests.
 
 ## Resume
 
-Cursor 0 - all four items `Atomic`, none executed. This plan is terminal; the parent item becomes
-`Refined` when the tree records its completion. Execute in cursor order: slice 1's tests consume the
-`EnumInterface` wrapper item 4's slice 1 lands; slices 3-4 share `test_devregkeys.cpp` (created by
-slice 3, appended by slice 4).
+Cursor 1 - slice 1 (the interface management reads) executed 9 Dec 2026; slices 2-4 remain `Atomic`. This
+plan is terminal; the parent item becomes `Refined` when the tree records its completion. Execute in cursor
+order: slices 3-4 share `test_devregkeys.cpp` (created by slice 3, appended by slice 4).
+
+Slice 1 landed the three portable read methods over `setup.h:69-73`: `DeviceInfoList::OpenInterface` over
+`SetupDiOpenDeviceInterfaceW` (A/W collapsed to wide-only, root Context), `DeviceInterface::GetDetail` over
+`SetupDiGetDeviceInterfaceDetailW` and `DeviceInterface::Alias` over `SetupDiGetDeviceInterfaceAlias`. The
+descriptor gained `m_interfaceClassGuid` (unit 6 - the scaffold left the interface class open), so
+`DeviceInterface` now carries `(list, deviceIndex, interfaceIndex, interfaceClassGuid)` and can re-enumerate
+its own native struct. `SP_DEVICE_INTERFACE_DATA` carries no device handle to match on, so `OpenInterface`
+resolves the (device, interface) index pair by re-enumerating the list's own handle and comparing each
+interface's `SetupDiGetDeviceInterfaceDetailW` path against the path opened.
+
+Two deviations from unit 5's file plan, both deliberate: the descriptor bodies live in a new
+`deviceinterface.cpp` (added to the `winqor_devices` sources) rather than `deviceinfolist.cpp`, mirroring the
+`deviceinfo.h`/`.cpp` pair and keeping the §4.2 surface in its own translation unit; and `EnumInterfaceAt`
+plus a new file-local `InterfacePathAt` carry the enumeration stop and the two-pass detail read. Every
+two-pass sizing probe pushes item 4's slice-3 `ExpectedBufferLengthHandler`.
+
+`test/devices/test_deviceinterfaces.cpp` adds seven D151-legal cases: negative open (absent path folds to a
+null descriptor), round-trip detail path, `InterfaceClass`, absent alias, absent property, null-descriptor
+reads, and mutating-member compile verification. `winqor_devices.dll` and `QORTestDevices.exe` build exit 0
+and the executable exits 0 with all 22 cases passing.
+
+Note for slice 3: writing `deviceinterface.cpp` in one pass landed the bodies of slice 3's six methods
+(`CreateRegKey`, `OpenRegKey`, `DeleteRegKey`, `GetPropertyKeys`, `GetProperty`, `SetProperty`) as well, so
+slice 3 needs only its `test_devregkeys.cpp` cases and the CMakeLists entry, not new bodies. Slice 2 still
+needs `CreateInterface`, `RemoveInterface`, `DeleteInterfaceData` and `InstallDeviceInterfaces` on
+`DeviceInfoList`.
 
 ## Context
 

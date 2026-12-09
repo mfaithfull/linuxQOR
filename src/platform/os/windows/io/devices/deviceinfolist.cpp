@@ -5,6 +5,7 @@
 #include "src/configuration/configuration.h"
 
 #include <string>
+#include <vector>
 
 #include "deviceinfolist.h"
 #include "src/platform/os/windows/ui/gui/window.h"
@@ -38,6 +39,15 @@ namespace qor { namespace io { namespace win { namespace devices {
 	{
 		InitCbSize(devInfoData);
 		return qor::win::api::SetupApi::SetupDiEnumDeviceInfo(deviceInfoSet, static_cast<DWORD>(index), &devInfoData) != FALSE;
+	}
+
+	//SetupDiEnumDeviceInterfaces returns FALSE past the last interface - a normal enumeration stop,
+	//not an error - and the api_layer returns the raw BOOL for it. This is the enumeration stop
+	//EnumInterface and OpenInterface share.
+	static bool EnumInterfaceAt(HDEVINFO deviceInfoSet, ::PSP_DEVINFO_DATA devInfoData, const ::GUID* interfaceClassGuid, size_t index, ::SP_DEVICE_INTERFACE_DATA& interfaceData)
+	{
+		InitCbSize(interfaceData);
+		return qor::win::api::SetupApi::SetupDiEnumDeviceInterfaces(deviceInfoSet, devInfoData, interfaceClassGuid, static_cast<DWORD>(index), &interfaceData) != FALSE;
 	}
 
 	DeviceInfoList::DeviceInfoList()
@@ -136,16 +146,80 @@ namespace qor { namespace io { namespace win { namespace devices {
 			return DeviceInterface();
 		}
 		::SP_DEVICE_INTERFACE_DATA interfaceData;
-		InitCbSize(interfaceData);
 		//::GUID and qor::GUID are field-for-field identical layout.
 		::GUID nativeInterfaceClassGuid = *reinterpret_cast<const ::GUID*>(&interfaceClassGuid);
 		//SetupDiEnumDeviceInterfaces returns FALSE past the last interface - a normal enumeration
 		//stop - and the api_layer returns the raw BOOL for it, so this is a clean null with no issue.
-		if (qor::win::api::SetupApi::SetupDiEnumDeviceInterfaces(
-			deviceInfoSet, &devInfoData, &nativeInterfaceClassGuid,
-			static_cast<DWORD>(index), &interfaceData))
+		if (EnumInterfaceAt(deviceInfoSet, &devInfoData, &nativeInterfaceClassGuid, index, interfaceData))
 		{
-			return DeviceInterface(*this, device.Index(), index);
+			return DeviceInterface(*this, device.Index(), index, interfaceClassGuid);
+		}
+		return DeviceInterface();
+	}
+
+	//Reads the device path of one interface via SetupDiGetDeviceInterfaceDetailW using the
+	//two-pass RequiredSize retry pattern, so OpenInterface can match a path back to its
+	//(device, interface) index pair.
+	static bool InterfacePathAt(HDEVINFO deviceInfoSet, ::PSP_DEVINFO_DATA devInfoData, ::PSP_DEVICE_INTERFACE_DATA interfaceData, std::wstring& path)
+	{
+		DWORD requiredSize = 0;
+		{
+			ExpectedBufferLengthHandler bufferLengthHandler;
+			qor::win::api::SetupApi::SetupDiGetDeviceInterfaceDetailW(deviceInfoSet, interfaceData, nullptr, 0, &requiredSize, nullptr);
+		}
+		if (requiredSize == 0)
+		{
+			return false;
+		}
+		std::vector<uint8_t> buffer(requiredSize, 0);
+		auto* detailData = reinterpret_cast<::SP_DEVICE_INTERFACE_DETAIL_DATA_W*>(buffer.data());
+		detailData->cbSize = sizeof(::SP_DEVICE_INTERFACE_DETAIL_DATA_W);
+		if (!qor::win::api::SetupApi::SetupDiGetDeviceInterfaceDetailW(deviceInfoSet, interfaceData, detailData, requiredSize, &requiredSize, nullptr))
+		{
+			return false;
+		}
+		size_t chars = (requiredSize - sizeof(DWORD)) / sizeof(wchar_t);
+		if (chars == 0 || chars >= static_cast<size_t>(qor::platform::win::MaxDevicePathLen))
+		{
+			return false;
+		}
+		path.assign(reinterpret_cast<wchar_t*>(detailData->DevicePath), chars);
+		return true;
+	}
+
+	//SetupDiOpenDeviceInterfaceW: A/W pairs collapse to wide-only (root Context). The descriptor
+	//holds only the owning list and the (device, interface) index pair, and the opened struct
+	//carries no device handle to match on, so the indices are resolved by re-enumerating the
+	//list's own handle and comparing each interface's device path against the one opened.
+	//A failed BOOL folds into a null DeviceInterface; no throw.
+	DeviceInterface DeviceInfoList::OpenInterface(const std::wstring& devicePath, qor::platform::win::DeviceInterfaceOpenFlags flags)
+	{
+		::SP_DEVICE_INTERFACE_DATA interfaceData{};
+		InitCbSize(interfaceData);
+		if (qor::win::api::SetupApi::SetupDiOpenDeviceInterfaceW(
+			static_cast<HDEVINFO>(m_handle.ptr()), devicePath.c_str(),
+			static_cast<DWORD>(flags), &interfaceData))
+		{
+			HDEVINFO deviceInfoSet = static_cast<HDEVINFO>(m_handle.ptr());
+			//::GUID and qor::GUID are field-for-field identical layout.
+			::GUID nativeInterfaceClassGuid = interfaceData.InterfaceClassGuid;
+			size_t deviceIndex = 0;
+			::SP_DEVINFO_DATA devInfoData;
+			while (EnumDeviceInfoAt(deviceInfoSet, deviceIndex, devInfoData))
+			{
+				::SP_DEVICE_INTERFACE_DATA enumInterfaceData;
+				size_t interfaceIndex = 0;
+				while (EnumInterfaceAt(deviceInfoSet, &devInfoData, &nativeInterfaceClassGuid, interfaceIndex, enumInterfaceData))
+				{
+					std::wstring candidatePath;
+					if (InterfacePathAt(deviceInfoSet, &devInfoData, &enumInterfaceData, candidatePath) && candidatePath == devicePath)
+					{
+						return DeviceInterface(*this, deviceIndex, interfaceIndex, *reinterpret_cast<const qor::GUID*>(&enumInterfaceData.InterfaceClassGuid));
+					}
+					++interfaceIndex;
+				}
+				++deviceIndex;
+			}
 		}
 		return DeviceInterface();
 	}
