@@ -21,9 +21,14 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 
 	//The radio device interface GUID as qor::GUID; the two layouts are field-for-field
 	//identical (deviceinfolist.cpp precedent).
-	static const qor::GUID* RadioInterfaceGuid()
+	static const qor::GUID* GetRadioInterfaceGuid()
 	{
 		return reinterpret_cast<const qor::GUID*>(&qor::platform::win::DevInterfaceBluetoothRadio);
+	}
+
+	const qor::GUID* RadioEnumerator::RadioInterfaceGuid()
+	{
+		return GetRadioInterfaceGuid();
 	}
 
 	static qor::platform::win::DeviceScanFlags RadioDeviceScanFlags()
@@ -108,7 +113,7 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 	std::vector<RadioInfo> RadioEnumerator::EnumerateRadios()
 	{
 		m_radios = RadioList();
-		m_devices = qor::io::win::devices::DeviceInfoList::GetClassDevs(RadioInterfaceGuid(), nullptr, RadioDeviceScanFlags(), nullptr);
+		m_devices = qor::io::win::devices::DeviceInfoList::GetClassDevs(GetRadioInterfaceGuid(), nullptr, RadioDeviceScanFlags(), nullptr);
 		std::vector<RadioInfo> radios;
 		radios.reserve(m_radios.RadioCount());
 		for (size_t index = 0; index < m_radios.RadioCount(); ++index)
@@ -120,26 +125,31 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 
 	qor::io::win::devices::DeviceInfoList RadioEnumerator::EnumerateDeviceInterfaces()
 	{
-		return qor::io::win::devices::DeviceInfoList::GetClassDevs(RadioInterfaceGuid(), nullptr, RadioDeviceScanFlags(), nullptr);
+		return qor::io::win::devices::DeviceInfoList::GetClassDevs(GetRadioInterfaceGuid(), nullptr, RadioDeviceScanFlags(), nullptr);
 	}
 
 	std::vector<RadioDescriptor> RadioEnumerator::CrossReference()
 	{
 		std::vector<RadioDescriptor> descriptors;
 		RadioList radios;
-		qor::io::win::devices::DeviceInfoList devices = qor::io::win::devices::DeviceInfoList::GetClassDevs(RadioInterfaceGuid(), nullptr, RadioDeviceScanFlags(), nullptr);
+		qor::io::win::devices::DeviceInfoList devices = qor::io::win::devices::DeviceInfoList::GetClassDevs(GetRadioInterfaceGuid(), nullptr, RadioDeviceScanFlags(), nullptr);
+		
 		//GetClassDevs may not filter by interface class; keep only devices exposing the radio interface.
 		std::vector<size_t> radioDevices;
 		const size_t deviceCount = devices.DeviceCount();
 		for (size_t deviceIndex = 0; deviceIndex < deviceCount; ++deviceIndex)
 		{
 			qor::io::win::devices::DeviceInfo device = devices.At(deviceIndex);
-			if (!devices.EnumInterface(device, *RadioInterfaceGuid(), 0).IsNull())
+			if (!devices.EnumInterface(device, *GetRadioInterfaceGuid(), 0).IsNull())
 			{
 				radioDevices.push_back(deviceIndex);
 			}
 		}
-		for (size_t radioIndex = 0; radioIndex < radios.RadioCount(); ++radioIndex)
+		
+		// For category 1 Bluetooth radios, match by position (first radio to first device, etc.)
+		// since the Bluetooth API radio name and Setup API device description are fundamentally different.
+		size_t radioCount = radios.RadioCount();
+		for (size_t radioIndex = 0; radioIndex < radioCount; ++radioIndex)
 		{
 			RadioInfo radio(radios, radioIndex);
 			RadioDescriptor descriptor;
@@ -147,25 +157,25 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 			descriptor.name = radio.Name();
 			descriptor.radioClass = radio.Class();
 			descriptor.manufacturer = radio.Manufacturer();
-			for (size_t deviceIndex : radioDevices)
+			
+			// Match by position: radio[i] matches device[i] if both exist
+			if (radioIndex < radioDevices.size())
 			{
+				size_t deviceIndex = radioDevices[radioIndex];
 				qor::io::win::devices::DeviceInfo device = devices.At(deviceIndex);
-				const std::wstring instanceId = device.InstanceId();
-				const std::wstring description = device.Description();
-				if (MatchesAddress(instanceId, descriptor.address) || MatchesName(descriptor.name, description))
+				descriptor.instanceId = device.InstanceId();
+				descriptor.description = device.Description();
+				
+				qor::io::win::devices::DeviceInterface radioInterface = devices.EnumInterface(device, *GetRadioInterfaceGuid(), 0);
+				if (!radioInterface.IsNull())
 				{
-					descriptor.instanceId = instanceId;
-					descriptor.description = description;
-					qor::io::win::devices::DeviceInterface radioInterface = devices.EnumInterface(device, *RadioInterfaceGuid(), 0);
-					if (!radioInterface.IsNull())
-					{
-						descriptor.devicePath = std::wstring(radioInterface.GetDetail().DevicePath);
-					}
-					break;
+					descriptor.devicePath = std::wstring(radioInterface.GetDetail().DevicePath);
 				}
 			}
+			
 			descriptors.push_back(std::move(descriptor));
 		}
+		
 		return descriptors;
 	}
 
@@ -183,7 +193,7 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 		for (size_t deviceIndex = 0; deviceIndex < deviceCount; ++deviceIndex)
 		{
 			qor::io::win::devices::DeviceInfo device = m_devices->At(deviceIndex);
-			if (m_devices->EnumInterface(device, *RadioInterfaceGuid(), 0).IsNull())
+			if (m_devices->EnumInterface(device, *GetRadioInterfaceGuid(), 0).IsNull())
 			{
 				continue;
 			}
@@ -211,7 +221,7 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 		{
 			return std::wstring();
 		}
-		qor::io::win::devices::DeviceInterface radioInterface = m_devices->EnumInterface(device, *RadioInterfaceGuid(), 0);
+		qor::io::win::devices::DeviceInterface radioInterface = m_devices->EnumInterface(device, *GetRadioInterfaceGuid(), 0);
 		if (radioInterface.IsNull())
 		{
 			return std::wstring();

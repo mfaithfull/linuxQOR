@@ -33,6 +33,9 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 		//by address or name into RadioDescriptor values.
 		std::vector<RadioDescriptor> CrossReference();
 
+		//Exposes the radio device interface GUID for testing and diagnostics.
+		static const qor::GUID* RadioInterfaceGuid();
+
 	private:
 
 		RadioList m_radios;

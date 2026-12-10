@@ -646,8 +646,8 @@ namespace qor{ namespace platform { namespace win {
 	constexpr int IconSizeLarge = 32;
 	constexpr int IconSizeJumbo = 256;
 
-	// Bluetooth radio device interface (GUID_DEVINTERFACE_BLUETOOTH_RADIO, design doc shared definitions).
-	static constexpr GUID DevInterfaceBluetoothRadio = { 0xe38e3ee1, 0x4fe2, 0x4207, { 0x9f, 0x6b, 0x2b, 0x65, 0x21, 0x5f, 0x7a, 0x15 } };
+	// Bluetooth radio device interface (GUID_BTHPORT_DEVICE_INTERFACE from bthdef.h)
+	static constexpr GUID DevInterfaceBluetoothRadio = { 0x0850302a, 0xb344, 0x4fda, { 0x9b, 0xe9, 0x90, 0x57, 0x6b, 0x8d, 0x46, 0xf0 } };
 }}}//qor::platform::win
 
 #endif//QOR_PP_H_OS_WINDOWS_COMMON_CONSTANTS
