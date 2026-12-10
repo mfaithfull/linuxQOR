@@ -2,7 +2,14 @@ project(QOR VERSION 0.5.0 DESCRIPTION "QOR Win32 Bluetooth Props API Module" LAN
 set(target winqor_api_bthprops)
 
 add_library(${target} SHARED winqor_api_bthprops.cpp
-radio.cpp)
+radio.cpp
+discovery.cpp
+management.cpp
+authentication.cpp
+service.cpp
+servicemgmt.cpp
+selection.cpp
+utility.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")

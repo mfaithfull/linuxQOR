@@ -1,14 +1,16 @@
-# winqor_api_bthprops - the bthprops.cpl Bluetooth radio enumeration API
+# winqor_api_bthprops - the bthprops.cpl Bluetooth API
 
-Intends to provide access to the `bthprops.cpl` (import library `Bthprops.lib`) Bluetooth radio
-enumeration and information entry points as documented QOR wrappers: one stateless wrapper per entry
-point, no argument rewriting, no QOR-side semantics. The wrapper layer keeps the SDK parameter types
-verbatim so callers see exactly what the Windows API sees.
+Intends to provide access to the `bthprops.cpl` (import library `Bthprops.lib`) Bluetooth entry points
+as documented QOR wrappers: one stateless wrapper per entry point, no argument rewriting, no QOR-side
+semantics. The wrapper layer keeps the SDK parameter types verbatim so callers see exactly what the
+Windows API sees.
 
 This is the Phase 2 api_layer module of `winqor_bluetooth` (see
-`docs/future/winqor_bluetooth_design.md`, "API Wrapper Strategy"). It wraps the **category 1** radio
-surface only - the local Bluetooth radios wired into this host - and deliberately excludes the
-category 2 / category 3 discovery, pairing and service APIs that `Bthprops.lib` also exports.
+`docs/future/winqor_bluetooth_design.md`, "API Wrapper Strategy"). It originally wrapped the
+**category 1** radio surface only; it has since been expanded (per
+`docs/future/bthprops_api_expansion_plan.md`) to cover the **category 3** device discovery, pairing,
+service and selection APIs that `Bthprops.lib` also exports - but only the APIs the Windows SDK
+actually declares (see "Internal exports not wrapped" below).
 
 ## Runtime binding - no static link dependency
 
@@ -40,11 +42,67 @@ the radio functions once with the bare name. So each wrapper binds the single ba
 `qor_pp_useswinapi`; there is no `qor_pp_useswinapiAW` selection and no `qor_pp_unicode`-dependent
 member name. This contrasts with the setupapi A/W families, which needed per-variant wrappers.
 
-## Surface - 5 entry points (radio enumeration, information, system state)
+## Surface - 34 entry points across 8 functional areas
+
+Every function below is declared by the Windows SDK in `bluetoothapis.h` (Windows Kits 10.0.26100.0),
+so each wrapper carries an SDK-verbatim signature. `bthprops.cpl` exports 57 Bluetooth functions in
+total; the 23 that the SDK does **not** declare are internal and are deliberately not wrapped (see
+"Internal exports not wrapped" below).
 
 | file | count | group |
 |---|---|---|
 | radio.cpp | 5 | radio enumeration (`BluetoothFindFirstRadio`, `BluetoothFindNextRadio`, `BluetoothFindRadioClose`), radio information (`BluetoothGetRadioInfo`), system state (`BluetoothIsConnectable`) |
+| discovery.cpp | 7 | device enumeration (`BluetoothFindFirstDevice`, `BluetoothFindNextDevice`, `BluetoothFindDeviceClose`), device information (`BluetoothGetDeviceInfo`), discovery state (`BluetoothIsDiscoverable`, `BluetoothEnableDiscovery`, `BluetoothEnableIncomingConnections`) |
+| management.cpp | 3 | device record (`BluetoothUpdateDeviceRecord`, `BluetoothRemoveDevice`), property sheet (`BluetoothDisplayDeviceProperties`) |
+| authentication.cpp | 8 | authentication requests (`BluetoothAuthenticateDevice`, `BluetoothAuthenticateDeviceEx`, `BluetoothAuthenticateMultipleDevices`), registration (`BluetoothRegisterForAuthentication`, `BluetoothRegisterForAuthenticationEx`, `BluetoothUnregisterAuthentication`), responses (`BluetoothSendAuthenticationResponse`, `BluetoothSendAuthenticationResponseEx`) |
+| service.cpp | 6 | SDP parsing (`BluetoothSdpEnumAttributes`, `BluetoothSdpGetAttributeValue`, `BluetoothSdpGetContainerElementData`, `BluetoothSdpGetElementData`, `BluetoothSdpGetString`), installed services (`BluetoothEnumerateInstalledServices`) |
+| servicemgmt.cpp | 2 | service management (`BluetoothSetLocalServiceInfo`, `BluetoothSetServiceState`) |
+| selection.cpp | 2 | device selection dialog (`BluetoothSelectDevices`, `BluetoothSelectDevicesFree`) |
+| utility.cpp | 1 | version query (`BluetoothIsVersionAvailable`) |
+
+### Return-check policy for the expanded surface
+
+The existing checks in `returncheck.h` are reused; none were added. Beyond the radio decisions recorded
+below, the expanded functions follow the same philosophy - do not raise on a legitimate outcome:
+
+- `BoolCheck` where FALSE is unambiguously a failure: `BluetoothFindDeviceClose`,
+  `BluetoothEnableDiscovery`, `BluetoothEnableIncomingConnections`, `BluetoothDisplayDeviceProperties`,
+  `BluetoothSdpEnumAttributes`, `BluetoothUnregisterAuthentication`.
+- `TSuccessCheck<DWORD>` where ERROR_SUCCESS (0) is the only success and any other code is a failure:
+  `BluetoothGetDeviceInfo`, `BluetoothUpdateDeviceRecord`, `BluetoothRemoveDevice`, the authentication
+  request/registration/response functions, `BluetoothSetLocalServiceInfo`, `BluetoothSetServiceState`,
+  `BluetoothSdpGetElementData`.
+- Raw `Library::Call` pass-through where a non-success result is a legitimate control-flow outcome the
+  caller inspects: `BluetoothFindFirstDevice` / `BluetoothFindNextDevice` (NULL / FALSE =
+  ERROR_NO_MORE_ITEMS), `BluetoothIsDiscoverable` / `BluetoothIsVersionAvailable` (FALSE = a legitimate
+  state/answer), `BluetoothSelectDevices` (FALSE can be ERROR_CANCELLED), `BluetoothSelectDevicesFree`
+  (FALSE = nothing to free), and the SDP queries whose non-success codes are legitimate
+  (`BluetoothSdpGetAttributeValue` -> ERROR_FILE_NOT_FOUND, `BluetoothSdpGetContainerElementData` ->
+  ERROR_NO_MORE_ITEMS, `BluetoothSdpGetString` / `BluetoothEnumerateInstalledServices` ->
+  ERROR_MORE_DATA).
+
+## Internal exports not wrapped
+
+`bthprops.cpl` exports 57 Bluetooth functions, but only the 34 above are declared by the Windows SDK in
+`bluetoothapis.h`. The remaining 23 are internal Microsoft APIs with **no signature in any SDK header**
+(confirmed by grepping the full Windows Kits 10.0.26100.0 include tree; Wine and ReactOS list them as
+`@ stub`). They are forwarded to `ext-ms-win-bluetooth-apis-internal-l1-1-0` and are not part of the
+published surface, so wrapping them would require inventing signatures - which would violate this
+module's SDK-verbatim principle and the project's "documented APIs only" scope decision
+(`docs/future/winqor_bluetooth_design.md`). They are therefore deliberately not wrapped:
+
+- `BluetoothDisconnectDevice`, `BluetoothAuthenticationAgent`
+- Browse groups: `BluetoothFindFirstBrowseGroup`, `BluetoothFindNextBrowseGroup`, `BluetoothFindBrowseGroupClose`
+- Class IDs: `BluetoothFindFirstClassId`, `BluetoothFindNextClassId`, `BluetoothFindClassIdClose`
+- Profile descriptors: `BluetoothFindFirstProfileDescriptor`, `BluetoothFindNextProfileDescriptor`, `BluetoothFindProfileDescriptorClose`
+- Protocol descriptor stacks: `BluetoothFindFirstProtocolDescriptorStack`, `BluetoothFindNextProtocolDescriptorStack`, `BluetoothFindProtocolDescriptorStackClose`
+- Protocol entries: `BluetoothFindFirstProtocolEntry`, `BluetoothFindNextProtocolEntry`, `BluetoothFindProtocolEntryClose`
+- Services: `BluetoothFindFirstService`, `BluetoothFindFirstServiceEx`, `BluetoothFindNextService`, `BluetoothFindServiceClose`
+- COD mapping: `BluetoothMapClassOfDeviceToIconPath`, `BluetoothMapClassOfDeviceToString`
+
+The advanced-enumeration phase of the expansion plan (browse groups / class IDs / profile descriptors /
+protocol descriptors / services) is therefore entirely internal and was not implemented; there is no
+`advanced.h` / `advanced.cpp`.
 
 Class/namespace: `qor::win::api::BthProps` (free functions, each carrying
 `qor_pp_module_interface(QOR_WINDOWSAPITHPROPS)` for DLL export/import). No library base, no Init/Term,
