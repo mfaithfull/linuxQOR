@@ -869,6 +869,27 @@ namespace qor{ namespace platform { namespace win {
         unsigned long       Line;
     };
 
+    typedef unsigned __int64 BluetoothAddress;
+
+    constexpr int BluetoothMaxNameSize = 248;
+
+    // BluetoothRadioInfo: portable mirror of the SDK BLUETOOTH_RADIO_INFO user-facing fields
+    // (design doc shared definitions); converted field-by-field in the .cpp, so the layout need
+    // not match the SDK struct. classOfDevice mirrors ulClassofDevice ('class' is a keyword).
+    typedef struct _BluetoothRadioInfo
+    {
+        unsigned long       size;
+        BluetoothAddress    address;
+        unsigned long       classOfDevice;
+        wchar_t             name[BluetoothMaxNameSize];
+    } BluetoothRadioInfo;
+
+    // BluetoothFindRadioParams: portable mirror of the SDK BLUETOOTH_FIND_RADIO_PARAMS.
+    typedef struct _BluetoothFindRadioParams
+    {
+        unsigned long       size;
+    } BluetoothFindRadioParams;
+
 }}}//qor::platform::win
 
 #endif//QOR_PP_H_OS_WINDOWS_COMMON_STRUCTURES

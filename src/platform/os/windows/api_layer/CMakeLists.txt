@@ -1,3 +1,4 @@
+add_subdirectory(bthprops)
 add_subdirectory(comctl32)
 add_subdirectory(direct2d)
 add_subdirectory(dwm)
