@@ -1,7 +1,7 @@
 project(QOR VERSION 0.5.0 DESCRIPTION "QOR Windows Bluetooth Module" LANGUAGES CXX)
 set(target winqor_bluetooth)
 
-add_library(${target} SHARED winqor_bluetooth.cpp radiolist.cpp radiocontrol.cpp radioenumerator.cpp)
+add_library(${target} SHARED winqor_bluetooth.cpp radiolist.cpp radiocontrol.cpp radioenumerator.cpp winqor_deviceservice.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
