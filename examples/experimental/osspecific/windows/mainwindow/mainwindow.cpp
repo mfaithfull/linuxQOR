@@ -5,7 +5,7 @@
 #include "src/qor/tdd/assert/assert.h"
 #include "src/platform/os/windows/common/structures.h"
 #include "src/platform/os/windows/app/exebootstrap/winqorexeboot.h"
-#include "src/platform/os/windows/ui/gui/factories/windowfactory.h"
+#include "src/platform/os/windows/ui/widgets/factories/windowfactory.h"
 #include "src/platform/os/windows/ui/gui/view/handlers/messagehandler.h"
 #include "src/platform/os/windows/ui/gui/view/handlers/toplevel.h"
 #include "src/platform/os/windows/ui/gui/painting/themedata.h"

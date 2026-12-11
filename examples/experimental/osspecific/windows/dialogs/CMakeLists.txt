@@ -11,7 +11,7 @@ qor_pp_ver_major=${PROJECT_VERSION_MAJOR}
 qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
 qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 
-target_link_libraries(${target} winqor_exebootstrap qor_module qor_host qor_compiler qor_platform winqor_api_kernel winqor_api_shell winqor_common winqor_gui
+target_link_libraries(${target} winqor_exebootstrap qor_module qor_host qor_compiler qor_platform winqor_api_kernel winqor_api_shell winqor_common winqor_gui winqor_widgets
 user32 gdi32 comdlg32 comctl32 shell32 uxtheme)
 
 add_custom_command(

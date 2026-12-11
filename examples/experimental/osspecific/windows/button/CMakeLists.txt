@@ -9,7 +9,7 @@ set_target_properties(${target} PROPERTIES WIN32_EXECUTABLE true)
 target_compile_definitions(${target} PRIVATE WINDOWS UNICODE _UNICODE  
 qor_pp_ver_project=${PROJECT_VERSION})
 
-target_link_libraries(${target} winqor_exebootstrap qor_module qor_host qor_compiler qor_platform winqor_api_kernel winqor_api_shell winqor_common winqor_gui
+target_link_libraries(${target} winqor_exebootstrap qor_module qor_host qor_compiler qor_platform winqor_api_kernel winqor_api_shell winqor_common winqor_gui winqor_widgets
 user32 gdi32 comdlg32 comctl32 shell32)
 
 add_custom_command(
