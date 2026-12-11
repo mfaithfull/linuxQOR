@@ -21,16 +21,17 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/controllers/s_s/staticcontroller.md
 
 #ifndef QOR_PP_H_WINDOWS_GUI_CONTROLLERS_STATIC
 #define QOR_PP_H_WINDOWS_GUI_CONTROLLERS_STATIC
 
 #include "../windowcontroller.h"
 #include "../../windows/s_s/static.h"
-#include "../../gdiobjects/bitmap.h"
-#include "../../gdiobjects/cursor.h"
-#include "../../gdiobjects/enhmetafile.h"
-#include "../../gdiobjects/icon.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/bitmap.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/cursor.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/enhmetafile.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/icon.h"
 
 
 //All types on this interface must be portable

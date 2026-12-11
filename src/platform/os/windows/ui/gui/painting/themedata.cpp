@@ -21,11 +21,12 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/painting/themedata.md
 
 #include "src/configuration/configuration.h"
 
 #include "themedata.h"
-#include "../gdiobjects/devicecontext.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/devicecontext.h"
 
 #include "src/platform/os/windows/api_layer/uxtheme/uxtheme.h"
 

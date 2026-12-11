@@ -21,12 +21,13 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/painting/windowpainter.md
 
 #include "src/configuration/configuration.h"
 
 #include "windowpainter.h"
 #include "../window.h"
-#include "../gdiobjects/devicecontext.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/devicecontext.h"
 #include "../perthread.h"
 
 #include "src/platform/os/windows/api_layer/user/user32.h"

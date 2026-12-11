@@ -21,14 +21,15 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/controllers/a_h/animationcontroller.md
 
 #ifndef QOR_PP_H_WINDOWS_GUI_CONTROLLERS_ANIMATION
 #define QOR_PP_H_WINDOWS_GUI_CONTROLLERS_ANIMATION
 
 #include "../windowcontroller.h"
 #include "../../windows/a_h/animation.h"
-#include "../../gdiobjects/cursor.h"
-#include "../../gdiobjects/icon.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/cursor.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/icon.h"
 
 //All types on this interface must be portable
 namespace qor{ namespace platform { namespace win{ 

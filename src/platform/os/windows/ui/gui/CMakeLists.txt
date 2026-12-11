@@ -14,6 +14,7 @@ windows/a_h/desktop.cpp
 windows/a_h/dialog.cpp
 windows/a_h/edit.cpp
 windows/a_h/flatscrollbar.cpp
+windows/a_h/header.cpp
 windows/s_s/static.cpp
 windows/i_m/messagebox.cpp
 windows/i_m/listbox.cpp
@@ -21,6 +22,7 @@ windows/s_s/scrollbar.cpp
 windows/i_m/mdiclient.cpp
 controllers/a_h/animationcontroller.cpp
 controllers/a_h/caret.cpp
+controllers/i_m/mdiclientcontroller.cpp
 controllers/i_m/menu.cpp
 controllers/i_m/monitor.cpp
 controllers/i_m/mouse.cpp
@@ -37,26 +39,10 @@ factories/menubuilder.cpp
 factories/windowstyle.cpp
 factories/classstyle.cpp
 factories/dialogbuilder.cpp
-gdiobjects/bitmap.cpp
-gdiobjects/brush.cpp
-gdiobjects/colourspace.cpp
-gdiobjects/cursor.cpp
-gdiobjects/devicecontext.cpp
-gdiobjects/enhmetadc.cpp
-gdiobjects/enhmetafile.cpp
-gdiobjects/font.cpp
-gdiobjects/gdiobject.cpp
-gdiobjects/icon.cpp
-gdiobjects/memdevicecontext.cpp
-gdiobjects/metadc.cpp
-gdiobjects/metafile.cpp
-gdiobjects/palette.cpp
-gdiobjects/pen.cpp
-gdiobjects/region.cpp
-view/drawing/rect.cpp
 view/handlers/acceleratortable.cpp
 view/handlers/base.cpp
 view/handlers/hook.cpp
+view/handlers/mdiclient.cpp
 view/handlers/messagehandler.cpp
 view/handlers/toplevel.cpp
 view/handlers/interactive.cpp
@@ -109,9 +95,9 @@ qor_pp_ver_major=${PROJECT_VERSION_MAJOR}
 qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
 qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 
-target_link_libraries(${target} qor_module qor_host qor_error qor_issue qor_current 
-qor_interception qor_signals 
-winqor_api_kernel winqor_api_user winqor_api_gdi winqor_api_shell 
+target_link_libraries(${target} qor_module qor_host qor_error qor_issue qor_current
+qor_interception qor_signals
+winqor_api_kernel winqor_api_user winqor_api_gdi winqor_gdi winqor_api_shell
 winqor_api_shcore winqor_api_comctl32 winqor_api_dwm winqor_api_uxtheme
 winqor_api_opengl
 winqor_dynamiclibrary winqor_common winqor_sharedbootstrap)

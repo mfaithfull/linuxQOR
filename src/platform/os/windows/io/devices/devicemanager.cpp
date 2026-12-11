@@ -11,7 +11,7 @@
 #include "devicemanager.h"
 #include "deviceinfo.h"
 #include "deviceinfolist.h"
-#include "src/platform/os/windows/ui/gui/gdiobjects/icon.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/icon.h"
 #include "src/platform/os/windows/ui/gui/window.h"
 
 //Windows specific headers must be last to prevent contaminating generic headers with Windows specific types and definitions

@@ -21,12 +21,13 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/view/handlers/rendered/font.md
 
 #ifndef QOR_PP_H_WINDOWS_GUI_VIEW_HANDLER_RENDERED_FONT
 #define QOR_PP_H_WINDOWS_GUI_VIEW_HANDLER_RENDERED_FONT
 
 #include "../parts/part.h"
-#include "../../../gdiobjects/font.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/font.h"
 
 namespace qor{ namespace platform { namespace win{ namespace gui{ namespace view{
 

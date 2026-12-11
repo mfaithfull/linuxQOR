@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/controllers/windowcontroller.md
 
 #include "src/configuration/configuration.h"
 
@@ -116,7 +117,7 @@ namespace qor{ namespace platform { namespace win{
             vecKids.push_back((HWND)(r->GetHandle().Use()));
         }
         unsigned int countKids = static_cast<unsigned int>(vecKids.size());
-        return User32::CascadeWindows(WINDOW_HANDLE, how, (const ::RECT*)(&rect), countKids, vecKids.data());
+        return User32::CascadeWindows(WINDOW_HANDLE, how, (const ::RECT*)(rect), countKids, vecKids.data());
     }
 
     Window* WindowController::ChildWindowFromPoint(Point point)
@@ -451,7 +452,7 @@ namespace qor{ namespace platform { namespace win{
 
     bool WindowController::UpdateLayeredIndirect(const UpdateLayeredWindowInfo* pULWInfo)
     {
-        return User32::UpdateLayeredWindowIndirect(WINDOW_HANDLE, reinterpret_cast<const UPDATELAYEREDWINDOWINFO*>(&pULWInfo)) ? true : false;
+        return User32::UpdateLayeredWindowIndirect(WINDOW_HANDLE, reinterpret_cast<const UPDATELAYEREDWINDOWINFO*>(pULWInfo)) ? true : false;
     }
 
     Window* WindowController::GetParent()
@@ -741,7 +742,7 @@ namespace qor{ namespace platform { namespace win{
 
     int WindowController::GetClassName(tstring& className, int maxCount)
     {
-        className.reserve(maxCount);
+        className.resize(maxCount);
         int result = User32::GetClassNameT(WINDOW_HANDLE, className.data(), maxCount);
         className.shrink_to_fit();
         return result;

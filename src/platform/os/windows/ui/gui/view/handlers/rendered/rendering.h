@@ -21,13 +21,14 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/view/handlers/rendered/rendering.md
 
 #ifndef QOR_PP_H_WINDOWS_GUI_VIEW_HANDLER_RENDERED_RENDERING
 #define QOR_PP_H_WINDOWS_GUI_VIEW_HANDLER_RENDERED_RENDERING
 
 #include "../parts/part.h"
-#include "../../../gdiobjects/icon.h"
-#include "../../../gdiobjects/devicecontext.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/icon.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/devicecontext.h"
 
 namespace qor{ namespace platform { namespace win{ namespace gui{ namespace view{
 

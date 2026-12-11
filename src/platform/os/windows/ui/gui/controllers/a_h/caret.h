@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/controllers/a_h/caret.md
 
 #ifndef QOR_PP_H_WINDOWS_GUI_CARET
 #define QOR_PP_H_WINDOWS_GUI_CARET
@@ -28,8 +29,8 @@
 #include <string>
 
 #include "src/platform/os/windows/common/handles/handle.h"
-#include "../../view/drawing/rect.h"
-#include "../../view/drawing/point.h"
+#include "src/platform/os/windows/common/drawing/rect.h"
+#include "src/platform/os/windows/common/drawing/point.h"
 #include "../../window.h"
 
 //All types on this interface must be portable

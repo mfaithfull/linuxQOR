@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/egl/window.md
 
 #ifndef QOR_PP_H_WINDOWS_EGL_WINDOW
 #define QOR_PP_H_WINDOWS_EGL_WINDOW
@@ -32,9 +33,9 @@
 #include "src/platform/os/windows/common/structures.h"
 #include "src/platform/os/windows/ui/gui/window.h"
 #include "src/platform/os/windows/ui/gui/factories/windowclassregistration.h"
-#include "src/platform/os/windows/ui/gui/gdiobjects/icon.h"
-#include "src/platform/os/windows/ui/gui/gdiobjects/cursor.h"
-#include "src/platform/os/windows/ui/gui/gdiobjects/brush.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/icon.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/cursor.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/brush.h"
 
 //All types on this interface must be portable
 namespace qor{ namespace platform { namespace win{ 

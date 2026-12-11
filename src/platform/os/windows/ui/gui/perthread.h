@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/perthread.md
 
 #ifndef QOR_PP_H_WINDOWS_GUI_PERTHREAD
 #define QOR_PP_H_WINDOWS_GUI_PERTHREAD
@@ -38,7 +39,7 @@
 
 #include "window.h"
 #include "controllers/i_m/menu.h"
-#include "gdiobjects/devicecontext.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/devicecontext.h"
 #include "controllers/i_m/monitor.h"
 #include "wglcontext.h"
 #include "openglsession.h"

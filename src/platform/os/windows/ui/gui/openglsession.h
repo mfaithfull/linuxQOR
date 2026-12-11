@@ -21,11 +21,12 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/openglsession.md
 
 #ifndef QOR_PP_H_WINDOWS_GUI_OPENGLSESSION
 #define QOR_PP_H_WINDOWS_GUI_OPENGLSESSION
 
-#include "gdiobjects/devicecontext.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/devicecontext.h"
 #include "src/platform/os/windows/app/dynamiclibrary/dynamiclibrary.h"
 
 namespace qor{ namespace platform { namespace win{ 

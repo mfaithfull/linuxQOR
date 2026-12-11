@@ -21,6 +21,7 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/window.md
 
 #ifndef QOR_PP_H_WINDOWS_GUI_WINDOW
 #define QOR_PP_H_WINDOWS_GUI_WINDOW
@@ -35,7 +36,7 @@
 #include "view/handlers/message.h"
 #include "view/handlers/acceleratortable.h"
 #include "view/handlers/abstractwindowhandler.h"
-#include "view/drawing/rect.h"
+#include "src/platform/os/windows/common/drawing/rect.h"
 #include "view/layout/layout.h"
 
 //All types on this interface must be portable

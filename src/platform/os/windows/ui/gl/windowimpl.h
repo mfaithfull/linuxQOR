@@ -21,13 +21,14 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gl/windowimpl.md
 
 #ifndef QOR_PP_H_OS_WINDOWS_FRAMEWORK_GL_WINDOW
 #define QOR_PP_H_OS_WINDOWS_FRAMEWORK_GL_WINDOW
 
 #include "src/framework/ui/gl/window/windowpimpl.h"
 #include "src/framework/ui/gl/window/window.h"
-#include "src/platform/os/windows/ui/gui/view/drawing/rect.h"
+#include "src/platform/os/windows/common/drawing/rect.h"
 #include "src/platform/os/windows/ui/gui/window.h"
 #include "src/platform/os/windows/ui/gui/controllers/windowcontroller.h"
 #include "monitorimpl.h"

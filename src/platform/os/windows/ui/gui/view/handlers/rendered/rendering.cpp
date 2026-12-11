@@ -21,13 +21,14 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/view/handlers/rendered/rendering.md
 
 #include "src/configuration/configuration.h"
 
 #include "rendering.h"
 #include "../../messages.h"
-#include "../../../gdiobjects/devicecontext.h"
-#include "../../../gdiobjects/icon.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/devicecontext.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/icon.h"
 
 namespace qor{ namespace platform { namespace win{ namespace gui{ namespace view{
 

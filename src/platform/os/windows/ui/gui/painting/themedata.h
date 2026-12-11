@@ -21,12 +21,13 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/painting/themedata.md
 
 #ifndef QOR_PP_H_WINDOWS_GUI_PAINTING_THEMEDATA
 #define QOR_PP_H_WINDOWS_GUI_PAINTING_THEMEDATA
 
 #include "../window.h"
-#include "../gdiobjects/font.h"
+#include "src/platform/os/windows/ui/gdi/gdiobjects/font.h"
 
 //All types on this interface must be portable
 namespace qor{ namespace platform { namespace win{ 

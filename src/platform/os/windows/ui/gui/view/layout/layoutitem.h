@@ -21,11 +21,12 @@
 // FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 // ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
+// doc: docs/src/platform/os/windows/ui/gui/view/layout/layoutitem.md
 
 #ifndef QOR_PP_H_WINDOWS_GUI_LAYOUTITEM
 #define QOR_PP_H_WINDOWS_GUI_LAYOUTITEM
 
-#include "../drawing/size.h"
+#include "src/platform/os/windows/common/drawing/size.h"
 
 namespace qor{ namespace platform { namespace win{ namespace gui{ namespace view{
 

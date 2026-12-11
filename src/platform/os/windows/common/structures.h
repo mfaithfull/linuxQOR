@@ -1,4 +1,4 @@
-﻿// Copyright Querysoft Limited 2008 - Present
+// Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
 // doc: docs/src/platform/os/windows/common/structures.md
 
@@ -6,7 +6,7 @@
 #define QOR_PP_H_OS_WINDOWS_COMMON_STRUCTURES
 
 #include "src/platform/compiler/compiler.h"
-#include "src/platform/os/windows/ui/gui/view/drawing/rect.h"
+#include "src/platform/os/windows/common/drawing/rect.h"
 #include "src/qor/essentials/datastructures/guid.h"
 
 struct ImageDOSHeader
