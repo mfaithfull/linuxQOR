@@ -5,9 +5,15 @@
 #ifndef QOR_PP_H_WINDOWS_GUI_MESSAGEHANDLER
 #define QOR_PP_H_WINDOWS_GUI_MESSAGEHANDLER
 
+#include <functional>
+#include <map>
+#include <mutex>
+#include <vector>
+
 #include "src/qor/essentials/current/currentthread.h"
 #include "src/qor/memory/injection/typeidentity.h"
 #include "src/qor/memory/reference/newref.h"
+#include "src/platform/os/windows/common/handles/handle.h"
 #include "message.h"
 #include "acceleratortable.h"
 #include "../../window.h"
@@ -37,15 +43,10 @@ namespace qor{ namespace platform { namespace win{
         static const unsigned short PMNoRemove = 0x0000;
         static const unsigned short PMRemove = 0x0001;
         static const unsigned short PMNoYield = 0x0002;
-        //static const unsigned int PMQSInput = (QSINPUT << 16));
-        //static const unsigned int PMQSPostMessage = ((QSPOSTMESSAGE | QSHOTKEY | QSTIMER) << 16));
-        //static const unsigned int PMQSPaint = (QSPAINT << 16));
-        //static const unsigned int PMQSSendMessage = (QSSENDMESSAGE << 16));
 
         MessageHandler();
-        MessageHandler(const MessageHandler& src);
-        virtual ~MessageHandler() = default;
-        MessageHandler& operator = (const MessageHandler& src);
+        MessageHandler(const MessageHandler& src) = delete;
+        virtual ~MessageHandler();
 
         long BroadcastSystemMessageT(unsigned long dwFlags, unsigned long* lpdwRecipients, unsigned int uiMessage, unsigned long long wParam, long long lParam);
         long BroadcastSystemMessageT(unsigned long dwFlags, unsigned long* lpdwRecipients, unsigned int uiMessage, unsigned long long wParam, long long lParam, BSMINFO* pBSMInfo);
@@ -74,12 +75,45 @@ namespace qor{ namespace platform { namespace win{
         bool IsWow64(void);
         bool Wait(void);
 
-        virtual int IsIdleMessage(Message* pMsg)  // checks for special messages
+        bool AddWaitHandle(void* hWait, std::function<void(void)> callback)
+        {
+            if (hWait == nullptr || hWait == m_stopEvent.Use())
+            {
+                return false;
+            }
+            std::lock_guard<std::mutex> lock(m_waitMutex);
+            m_waitHandles.push_back(hWait);
+            m_waitCallbacks[hWait] = callback;
+            return true;
+        }
+
+        bool RemoveWaitHandle(void* hWait)
+        {
+            if (hWait == nullptr || hWait == m_stopEvent.Use())
+            {
+                return false;
+            }
+            std::lock_guard<std::mutex> lock(m_waitMutex);
+            for (auto it = m_waitHandles.begin(); it != m_waitHandles.end(); ++it)
+            {
+                if (*it == hWait)
+                {
+                    m_waitHandles.erase(it);
+                    m_waitCallbacks.erase(hWait);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        void Stop();
+
+        virtual int IsIdleMessage(Message* /*pMsg*/)  // checks for special messages
         {
             return 0;
         }
 
-        virtual int OnIdle(long lCount) // return TRUE if more idle processing
+        virtual int OnIdle(long /*lCount*/) // return TRUE if more idle processing
         {
             return 0;
         }
@@ -87,11 +121,29 @@ namespace qor{ namespace platform { namespace win{
         virtual bool RouteMessage(void);
         virtual bool RouteMessage(ref_of<AcceleratorTable>::type acceleratorTable);
         virtual int MessageLoop(ref_of<AcceleratorTable>::type acceleratorTable = ref_of<AcceleratorTable>::type());
+        virtual int MessageLoop(ref_of<AcceleratorTable>::type acceleratorTable, unsigned long dwTimeout);
 
         virtual void Quit(int nExitCode)
         {
             PostQuit(nExitCode);
         }
+
+    private:
+
+        enum WaitResult
+        {
+            WaitResultStop,
+            WaitResultMessages,
+            WaitResultHandle,
+            WaitResultTimeout
+        };
+
+        WaitResult WaitForWake(unsigned long dwTimeout);
+
+        std::mutex m_waitMutex;
+        std::vector<void*> m_waitHandles;
+        std::map<void*, std::function<void(void)>> m_waitCallbacks;
+        Handle m_stopEvent;
 
     };
 

@@ -4,6 +4,8 @@
 
 #include "src/configuration/configuration.h"
 
+#include <system_error>
+
 #include "messagehandler.h"
 #include "src/platform/os/windows/common/stringconv.h"
 #include "src/platform/os/windows/api_layer/user/user32.h"
@@ -14,15 +16,13 @@ namespace qor{ namespace platform { namespace win{
 
     MessageHandler::MessageHandler()
     {
+        m_stopEvent = Handle(Kernel32::CreateEventEx(nullptr, nullptr, 0, DELETE | READ_CONTROL | SYNCHRONIZE));
+        m_waitHandles.push_back(m_stopEvent.Use());
     }
 
-    MessageHandler::MessageHandler(const MessageHandler& src)
+    MessageHandler::~MessageHandler()
     {
-    }
-
-    MessageHandler& MessageHandler::operator = (const MessageHandler& src)
-    {
-        return *this;
+        Kernel32::CloseHandle(m_waitHandles[0]);
     }
 
     bool MessageHandler::RouteMessage()
@@ -32,10 +32,8 @@ namespace qor{ namespace platform { namespace win{
         {
             return false;//Quit message received
         }
-
         Translate(&message);
         Dispatch(&message);
-
         return true;
     }
 
@@ -58,45 +56,93 @@ namespace qor{ namespace platform { namespace win{
 
     int MessageHandler::MessageLoop(ref_of<AcceleratorTable>::type acceleratorTable)
     {
+        return MessageLoop(acceleratorTable, 1000);
+    }
+
+    int MessageHandler::MessageLoop(ref_of<AcceleratorTable>::type acceleratorTable, unsigned long dwTimeout)
+    {
         Message message;
-        bool bIdle = true;//For tracking the idle time state
         long lIdleCount = 0;
 
-        //Acquire and dispatch messages until a WM_QUIT message is received.
         do
         {
-            //Check to see if we can do idle work
-            while (bIdle && !Peek(&message, 0, 0, 0, MessageHandler::PMNoRemove))
+            switch(WaitForWake(dwTimeout))
             {
-                // call OnIdle while in Idle state
-                if (!OnIdle(lIdleCount++))
+            case WaitResultTimeout:
+                OnIdle(lIdleCount++);
+                break;
+            case WaitResultStop:
+                return 0;
+            case WaitResultMessages:
+                if(Peek(&message, 0, 0, 0, MessageHandler::PMNoRemove))
                 {
-                    bIdle = false;
+                    if (!(acceleratorTable.IsNull() ? RouteMessage() : RouteMessage(acceleratorTable)))
+                    {
+                        return 0;
+                    }
+                    if (IsIdleMessage(&message))
+                    {
+                        lIdleCount = 0;
+                    }
+                }
+                break;
+            case WaitResultHandle:
+            default:
+                break;
+            }
+        } while (true);
+    }
+
+    MessageHandler::WaitResult MessageHandler::WaitForWake(unsigned long dwTimeout)
+    {
+        void* firedHandle = nullptr;
+        std::vector<HANDLE> handles;
+        {
+            std::lock_guard<std::mutex> lock(m_waitMutex);
+            handles.reserve(m_waitHandles.size());
+            for (void* handle : m_waitHandles)
+            {
+                handles.push_back(reinterpret_cast<HANDLE>(handle));
+            }
+        }
+
+        const unsigned long count = static_cast<unsigned long>(handles.size());
+        const unsigned long result = User32::MsgWaitForMultipleObjectsEx(count, handles.data(), dwTimeout, QS_ALLINPUT, 0);
+
+        if (result == WAIT_OBJECT_0 + count)
+        {
+            return WaitResultMessages;
+        }
+
+        if (result >= WAIT_OBJECT_0 && result < WAIT_OBJECT_0 + count)
+        {
+            firedHandle = handles[result - WAIT_OBJECT_0];
+            if (firedHandle == m_stopEvent.Use())
+            {
+                return WaitResultStop;
+            }
+            std::function<void(void)> callback;
+            {
+                std::lock_guard<std::mutex> lock(m_waitMutex);
+                auto it = m_waitCallbacks.find(firedHandle);
+                if (it != m_waitCallbacks.end())
+                {
+                    callback = it->second;
                 }
             }
-
-            //Pump messages while available
-            do
+            if (callback)
             {
-                // pump message, but quit on WM_QUIT
-                if (!(acceleratorTable.IsNull() ? RouteMessage() : RouteMessage(acceleratorTable)))
-                {
-                    return 0;
-                }
+                callback();
+            }
+            return WaitResultHandle;
+        }
 
-                if (IsIdleMessage(&message))
-                {
-                    bIdle = true;
-                    lIdleCount = 0;
-                }
+        return WaitResultTimeout;
+    }
 
-            } while (Peek(&message, 0, 0, 0, MessageHandler::PMNoRemove));
-
-            bIdle = true;
-            lIdleCount = 0;
-
-        } while (true);
-
+    void MessageHandler::Stop()
+    {
+        ::SetEvent(m_stopEvent.Use());
     }
 
     long MessageHandler::BroadcastSystemMessageT(unsigned long dwFlags, unsigned long* lpdwRecipients, unsigned int uiMessage, unsigned long long wParam, long long lParam)

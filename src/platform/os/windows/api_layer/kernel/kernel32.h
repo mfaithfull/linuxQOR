@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/api_layer/kernel/kernel32.md
 
 #ifndef QOR_PP_H_OS_WINDOWS_API_KERNEL
 #define QOR_PP_H_OS_WINDOWS_API_KERNEL
@@ -58,19 +59,7 @@ typedef enum _WER_REGISTER_FILE_TYPE
 #endif
 
 
-//Local definitions for dealing with Windows API - now promoted to src/configuration/configuration.h
-//#define _ATXT( _X ) ( #_X )
-//#define _AC( X ) ((char)(_X))
-//#define _WTXT( _X ) ( L#_X )
-//#define _WC( _X ) ((char16_t)(_X))
-
-//#if ( qor_pp_unicode )
-//#	define _TXT( _X ) ( _WTXT( _X ) )
-//#	define _C( _X ) _WC( _X )
-//#else
-//#	define _TXT( _X ) ( _ATXT( _X ) )
-//#	define _C( _X ) _AC( _X )
-//#endif
+#undef CreateEventEx
 
 #define qor_pp_useswinapi( _MODULE, _NAME ) static const Library::DefProc pFunc = reinterpret_cast< Library::DefProc>( Kernel32::GetProcAddress( reinterpret_cast< ::HMODULE >( Kernel32::GetModuleHandle(_TXT(_MODULE)) ), _ATXT(_NAME) ) )
 #if ( qor_pp_unicode )
@@ -300,7 +289,7 @@ namespace qor { namespace win { namespace api {
 		static BOOL CancelSynchronousIo( HANDLE hThread );
 		static HANDLE CreateFileA( LPCSTR lpFileName, DWORD dwDesiredAccess, DWORD dwShareMode, ::LPSECURITY_ATTRIBUTES lpSecurityAttributes, DWORD dwCreationDisposition, DWORD dwFlagsAndAttributes, HANDLE hTemplateFile );
 		static HANDLE CreateFileW( LPCWSTR lpFileName, DWORD dwDesiredAccess, DWORD dwShareMode, ::LPSECURITY_ATTRIBUTES lpSecurityAttributes, DWORD dwCreationDisposition, DWORD dwFlagsAndAttributes, HANDLE hTemplateFile );
-		static HANDLE CreateFileTransacted( LPCTSTR lpFileName, DWORD dwDesiredAccess, DWORD dwShareMode, ::LPSECURITY_ATTRIBUTES lpSecurityAttributes, DWORD dwCreationDisposition, DWORD dwFlagsAndAttributes, HANDLE hTemplateFile, HANDLE hTransaction, PUSHORT pusMiniVersion, void* pExtendedParameter );				
+		static HANDLE CreateFileTransacted( LPCTSTR lpFileName, DWORD dwDesiredAccess, DWORD dwShareMode, ::LPSECURITY_ATTRIBUTES lpSecurityAttributes, DWORD dwCreationDisposition, DWORD dwFlagsAndAttributes, HANDLE hTemplateFile, HANDLE hTransaction, PUSHORT pusMiniVersion, void* pExtendedParameter );
 		static BOOL FlushFileBuffers( HANDLE hFile );
 		static BOOL GetFileBandwidthReservation( HANDLE hFile, LPDWORD lpPeriodMilliseconds, LPDWORD lpBytesPerPeriod, LPBOOL pDiscardable, LPDWORD lpTransferSize, LPDWORD lpNumOutstandingRequests );
 		static BOOL GetFileInformationByHandle( HANDLE hFile, ::LPBY_HANDLE_FILE_INFORMATION lpFileInformation );
@@ -331,7 +320,7 @@ namespace qor { namespace win { namespace api {
 		static BOOL WriteFile( HANDLE hFile, LPCVOID lpBuffer, DWORD nNumberOfBytesToWrite, LPDWORD lpNumberOfBytesWritten, ::LPOVERLAPPED lpOverlapped );
 		static BOOL WriteFileEx( HANDLE hFile, LPCVOID lpBuffer, DWORD nNumberOfBytesToWrite, ::LPOVERLAPPED lpOverlapped, ::LPOVERLAPPED_COMPLETION_ROUTINE lpCompletionRoutine );
 		static BOOL WriteFileGather( HANDLE hFile, ::FILE_SEGMENT_ELEMENT aSegmentArray[], DWORD nNumberOfBytesToWrite, LPDWORD lpReserved, ::LPOVERLAPPED lpOverlapped );
-		
+
 		//Pipe
 		static BOOL CreatePipe(PHANDLE hReadPipe, PHANDLE hWritePipe, LPSECURITY_ATTRIBUTES lpPipeAttributes, DWORD nSize);
 		static BOOL CallNamedPipe(LPCTSTR lpNamedPipeName, LPVOID lpInBuffer, DWORD nInBufferSize, LPVOID lpOutBuffer, DWORD nOutBufferSize, LPDWORD lpBytesRead, DWORD nTimeOut);
@@ -509,7 +498,183 @@ namespace qor { namespace win { namespace api {
 
 		//Sync API
 		static DWORD WaitForMultipleObjectsEx(DWORD nCount, const void** lpHandles, BOOL bWaitAll, DWORD dwMilliseconds, BOOL bAlertable);
+		static HANDLE CreateEventEx(LPSECURITY_ATTRIBUTES lpEventAttributes, LPCWSTR lpName, DWORD dwFlags, DWORD dwDesiredAccess);
 
+/*TODO: remaining syncapi.h functions from Kernel32.dll
+AcquireSRWLockExclusive
+
+Acquires a slim reader/writer (SRW) lock in exclusive mode.
+AcquireSRWLockShared
+
+Acquires a slim reader/writer (SRW) lock in shared mode.
+CancelWaitableTimer
+
+Sets the specified waitable timer to the inactive state.
+CreateEventA
+
+Creates or opens a named or unnamed event object and returns a handle to the object. (Unicode)
+CreateEventW
+
+Creates or opens a named or unnamed event object. (Unicode)
+CreateMutexA
+
+Creates or opens a named or unnamed mutex object. (ANSI)
+CreateMutexExA
+
+Creates or opens a named or unnamed mutex object and returns a handle to the object. (ANSI)
+CreateMutexExW
+
+Creates or opens a named or unnamed mutex object and returns a handle to the object. (Unicode)
+CreateMutexW
+
+Creates or opens a named or unnamed mutex object. (Unicode)
+CreateSemaphoreExW
+
+Creates or opens a named or unnamed semaphore object and returns a handle to the object. (CreateSemaphoreExW)
+CreateSemaphoreW
+
+Creates or opens a named or unnamed semaphore object. (CreateSemaphoreW)
+CreateWaitableTimerExW
+
+Creates or opens a waitable timer object and returns a handle to the object.
+CreateWaitableTimerW
+
+Creates or opens a waitable timer object.
+DeleteCriticalSection
+
+Releases all resources used by an unowned critical section object.
+DeleteSynchronizationBarrier
+
+Deletes a synchronization barrier.
+EnterCriticalSection
+
+Waits for ownership of the specified critical section object. The function returns when the calling thread is granted ownership.
+EnterSynchronizationBarrier
+
+Causes the calling thread to wait at a synchronization barrier until the maximum number of threads have entered the barrier.
+InitializeConditionVariable
+
+Initializes a condition variable.
+InitializeCriticalSection
+
+Initializes a critical section object.
+InitializeCriticalSectionAndSpinCount
+
+Initializes a critical section object and sets the spin count for the critical section.
+InitializeCriticalSectionEx
+
+Initializes a critical section object with a spin count and optional flags.
+InitializeSRWLock
+
+Initialize a slim reader/writer (SRW) lock.
+InitializeSynchronizationBarrier
+
+Initializes a new synchronization barrier.
+InitOnceBeginInitialize
+
+Begins one-time initialization.
+InitOnceComplete
+
+Completes one-time initialization started with the InitOnceBeginInitialize function.
+InitOnceExecuteOnce
+
+Executes the specified function successfully one time. No other threads that specify the same one-time initialization structure can execute the specified function while it is being executed by the current thread.
+InitOnceInitialize
+
+Initializes a one-time initialization structure.
+LeaveCriticalSection
+
+Releases ownership of the specified critical section object.
+OpenEventA
+
+Opens an existing named event object. (ANSI)
+OpenEventW
+
+Opens an existing named event object. (Unicode)
+OpenMutexW
+
+Opens an existing named mutex object.
+OpenSemaphoreW
+
+Opens an existing named semaphore object.
+OpenWaitableTimerW
+
+Opens an existing named waitable timer object.
+ReleaseMutex
+
+Releases ownership of the specified mutex object.
+ReleaseSemaphore
+
+Increases the count of the specified semaphore object by a specified amount.
+ReleaseSRWLockExclusive
+
+Releases a slim reader/writer (SRW) lock that was acquired in exclusive mode.
+ReleaseSRWLockShared
+
+Releases a slim reader/writer (SRW) lock that was acquired in shared mode.
+ResetEvent
+
+Sets the specified event object to the nonsignaled state.
+SetCriticalSectionSpinCount
+
+Sets the spin count for the specified critical section.
+SetEvent
+
+Sets the specified event object to the signaled state.
+SetWaitableTimer
+
+Activates the specified waitable timer. When the due time arrives, the timer is signaled and the thread that set the timer calls the optional completion routine.
+SetWaitableTimerEx
+
+Activates the specified waitable timer and provides context information for the timer. When the due time arrives, the timer is signaled and the thread that set the timer calls the optional completion routine.
+SignalObjectAndWait
+
+Signals one object and waits on another object as a single operation.
+Sleep
+
+Suspends the execution of the current thread until the time-out interval elapses.
+SleepConditionVariableCS
+
+Sleeps on the specified condition variable and releases the specified critical section as an atomic operation.
+SleepConditionVariableSRW
+
+Sleeps on the specified condition variable and releases the specified lock as an atomic operation.
+SleepEx
+
+Suspends the current thread until the specified condition is met.
+TryAcquireSRWLockExclusive
+
+Attempts to acquire a slim reader/writer (SRW) lock in exclusive mode. If the call is successful, the calling thread takes ownership of the lock.
+TryAcquireSRWLockShared
+
+Attempts to acquire a slim reader/writer (SRW) lock in shared mode. If the call is successful, the calling thread takes ownership of the lock.
+TryEnterCriticalSection
+
+Attempts to enter a critical section without blocking. If the call is successful, the calling thread takes ownership of the critical section.
+WaitForMultipleObjects
+
+Waits until one or all of the specified objects are in the signaled state, an I/O completion routine or asynchronous procedure call (APC) is queued to the thread, or the time-out interval elapses.
+WaitForSingleObject
+
+Waits until the specified object is in the signaled state or the time-out interval elapses.
+WaitForSingleObjectEx
+
+Waits until the specified object is in the signaled state, an I/O completion routine or asynchronous procedure call (APC) is queued to the thread, or the time-out interval elapses.
+WaitOnAddress
+
+Waits for the value at the specified address to change.
+WakeAllConditionVariable
+
+Wake all threads waiting on the specified condition variable.
+WakeByAddressAll
+
+Wakes all threads that are waiting for the value of an address to change.
+WakeByAddressSingle
+
+Wakes one thread that is waiting for the value of an address to change.
+WakeConditionVariable
+
+Wake a single thread waiting on the specified condition variable.*/
 		//String
 		static int MultiByteToWideChar(unsigned int codePage, unsigned long flags, const char* multiByteString, int countBytesMultiByte, wchar_t* wideString, int countCharsWide);
 	};
