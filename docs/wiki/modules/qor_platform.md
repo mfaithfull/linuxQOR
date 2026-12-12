@@ -4,17 +4,18 @@ PageType: module
 Title: "qor_platform"
 Target: qor_platform
 Status: current
-LastVerified: 2026-12-09
+LastVerified: 2026-12-12
 Claims: 6
 Summary: "Umbrella of arch+os+compiler; the base the rest of QOR stands on."
 Anchors:
   - { kind: in-tree, path: src/platform, symbol: qor_platform, verified: 2026-11-16 }
-  - { kind: in-tree, path: src/platform/CMakeLists.txt, symbol: qor_platform, verified: 2026-12-07 }
+  - { kind: in-tree, path: src/platform/CMakeLists.txt, symbol: qor_platform, verified: 2026-12-10 }
   - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:e337763298f67b6be92c3694bd9349e4068cbb4d, verified: 2026-11-28 }
   - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:0e75ca3be4581b043661ee4d42eb3d11cdd06f87, verified: 2026-11-28 }
   - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:bac2e5844590344d8d16c5507bafc6d13d4aa505, verified: 2026-12-03 }
   - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:ed5cb9a4af7e8bc16aa06feec62e2680720cd43a, verified: 2026-12-07 }
   - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:07859d441151cdae61f03a309fcd41e8a6406b1c, verified: 2026-12-08 }
+  - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:2ec3c27e8e58be27c69e039a818ac5b44315e777, verified: 2026-12-10 }
   - { kind: in-tree, path: src/platform/platform.cpp, symbol: ThePlatform, verified: 2026-11-16 }
   - { kind: in-tree, path: src/platform/isubsystem.h, symbol: ISubsystem, verified: 2026-11-16 }
 Sources:
@@ -23,6 +24,7 @@ Sources:
   - hook-bac2e58445-qor_platform
   - hook-ed5cb9a4af-qor_platform
   - hook-07859d4411-qor_platform
+  - hook-2ec3c27e8e-qor_platform
 Judges:
   - cmake --build cmakebuild --target qor_platform --parallel 8
 ---
@@ -40,8 +42,8 @@ the compiled library actually is: a registry of OS subsystems.
 - Two translation units, built SHARED: `platform.cpp` (the registry) and `qor_platform.cpp`
   (the `ThisModule()` identity string every QOR library carries) (`src/platform/CMakeLists.txt`).
 - The "umbrella" is the directory, not the dependency: `src/platform/CMakeLists.txt` ends with
-  `add_subdirectory(compiler)`, `(architecture)`, `(os)` - 76 target declarations sit under it, 73 of
-  them under `os/` - but the library links only `qor_module qor_host qor_sync qor_thread`
+  `add_subdirectory(compiler)`, `(architecture)`, `(os)` - 83 `set(target ...)` declarations sit under
+  it, 80 of them under `os/` - but the library links only `qor_module qor_host qor_sync qor_thread`
    (`src/platform/CMakeLists.txt`). It links neither `qor_arch` nor `qor_compiler`, the other two
    libs in its own directory.
 - The umbrella's `os/` subtree is where per-OS socket code lives, so a hook on a leaf under it is
@@ -52,7 +54,9 @@ the compiled library actually is: a registry of OS subsystems.
    Windows `api_layer/kernel` and `io/filesystem/pipe` leaves, not the registry. `commit:ed5cb9a4af`
     lands the same way - the Windows `api_layer/setup` leaf (`winqor_api_setup`), a sibling target,
     not the registry. `commit:07859d4411` lands the same way - it added the Windows `api_layer/registry`
-    leaf (`winqor_api_registry`), a sibling target, not the registry.
+    leaf (`winqor_api_registry`), a sibling target, not the registry. `commit:2ec3c27e8e` lands the same
+    way - it added the Windows `api_layer/bthprops` and `io/bluetooth` leaves (`winqor_api_bthprops`,
+    `winqor_bluetooth`), sibling targets, not the registry.
 
 ## Failure modes
 

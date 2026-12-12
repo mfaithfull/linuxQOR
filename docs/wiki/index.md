@@ -84,7 +84,7 @@
 - [[lint]] - lint | id: lint - clang-tidy over the build tree is the lint rule - and as of 18 Nov 2026 it is unjudgeable on this tree: no compilation database exists in either configured directory, so the page carries its red judge openly.
 - [[test]] - test | id: test - Tests run as standalone binaries, not ctest - the green ladder now covers 20 configured QORTest binaries, not the three of mid-November, but most libs still have no falsifiable behavior claim, and nothing enforces the no-ctest half.
 
-## module (96)
+## module (97)
 
 - [[qor_aggregatesource]] - qor_aggregatesource | id: qor_aggregatesource - An Experimental island of a source: an exported class template whose reflection walk extracts every field of a stored struct and drops it - the buffer write is commented out, EOD fires on every pull, and nothing in the tree links or instantiates it.
 - [[qor_application]] - qor_application | id: qor_application - Application object built from Roles, Features, Options and Workflows; the widest dependant in the app layer.
@@ -92,6 +92,7 @@
 - [[qor_asyncioservice]] - qor_asyncioservice | id: qor_asyncioservice - Async IO service, the portable half of an IOCP/io_uring split; its exported ImplementsAsyncIOService() has no definition, and Service never initialises its context count.
 - [[qor_base64decodefilter]] - qor_base64decodefilter | id: qor_base64decodefilter - A Stable-badged Base64 decoder in 4 files and 149 lines that decodes in both flow directions with a home-grown tolerant alphabet, answers the FlowState vocabulary without an Error path, has no src/ library consuming it, has its only test case commented out, and prints a standing C4244 at its judge build.
 - [[qor_base64encodefilter]] - qor_base64encodefilter | id: qor_base64encodefilter - The encode twin of the decode filter is a different animal: an InlineFilter buffer, not a pipeline Element, with a bit-stuffing encoder that pads per call; it is the only one of the two with a live executable test - the MIME chain case - whose RED phase was a 18-of-24 truncation.
+- [[qor_bthdeviceservice]] - qor_bthdeviceservice | id: qor_bthdeviceservice - The portable Bluetooth device service feature: a header-only IBluetoothDeviceService contract that platform implementations register against without linking, a DeviceService feature polling discovery on a 100 ms thread, and a SlotBase receiver emitting radio/device signals - the dll itself has no in-tree consumer.
 - [[qor_canvas]] - qor_canvas | id: qor_canvas - A thin GL canvas wrapper: hand a renderer canvas some Paint objects, ask it to draw. The window that would show it was commented out, so Show() and Refresh() dereference a null window, the only consumer is commented out of its band and includes a header path that no longer exists, and 48 of the 60 exports of the built dll belong to other libraries.
 - [[qor_compiler]] - qor_compiler | id: qor_compiler - Source compiler traits (quirks/specifics per compiler/version; demangling, vtable layout).
 - [[qor_console]] - qor_console | id: qor_console - A component console UI that composes per-widget token buffers into WriteLine output; the component Console defaults to the interface no-op unless a platform console is linked, the visible ConsoleUI holder has no usable surface, and TokenBuffer frees its array storage with scalar delete on every reset.
