@@ -2,6 +2,7 @@
 #include "src/configuration/configuration.h"
 
 #include <atomic>
+#include <chrono>
 #include <iostream>
 #include <thread>
 #include <vector>
@@ -11,6 +12,7 @@
 #include "src/platform/os/windows/io/bluetooth/radioinfo.h"
 #include "src/platform/os/windows/io/bluetooth/radioenumerator.h"
 #include "src/platform/os/windows/io/bluetooth/radiocontrol.h"
+#include "src/platform/os/windows/io/bluetooth/winqor_deviceservice.h"
 #include "src/platform/os/windows/io/devices/deviceinfolist.h"
 #include "src/platform/os/windows/io/devices/deviceinfo.h"
 
@@ -226,7 +228,24 @@ void TestRadioControl() {
     }
 }
 
+void TestDeviceWatcher() {
+    std::cout << "\n=== Test: Device Watcher Lifecycle ===\n";
+    try {
+        {
+            bluetooth::WindowsDeviceService service;
+            std::cout << "WindowsDeviceService constructed (watcher thread started)\n";
+            std::this_thread::sleep_for(std::chrono::milliseconds(250));
+            std::cout << "Destroying WindowsDeviceService (watcher stopping, joining thread)\n";
+        }
+        std::cout << "WindowsDeviceService destroyed - watcher thread joined cleanly (no hang)\n";
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << "\n";
+        throw;
+    }
+}
+
 int main() {
+    std::cout.setf(std::ios_base::unitbuf);
     std::cout << "QORTestWindowsBluetooth\n";
     std::cout << "Testing winqor_bluetooth module\n\n";
 
@@ -238,6 +257,7 @@ int main() {
         TestDualEnumeration();
         TestConcurrentEnumeration();
         TestRadioControl();
+        TestDeviceWatcher();
 
         std::cout << "\n=== All Tests Completed ===\n";
         std::cout << "Result: PASS\n";

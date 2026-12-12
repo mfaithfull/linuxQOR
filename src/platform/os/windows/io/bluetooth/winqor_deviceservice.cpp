@@ -4,19 +4,40 @@
 
 #include "src/configuration/configuration.h"
 
+#include <atomic>
 #include <cstdint>
 #include <cstddef>
+#include <cstring>
+#include <functional>
+#include <iostream>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "winqor_deviceservice.h"
 #include "radiolist.h"
 #include "radioinfo.h"
 #include "types.h"
+#include "src/platform/os/windows/common/constants.h"
+#include "src/platform/os/windows/common/structures.h"
+#include "src/platform/os/windows/ui/gui/view/messages.h"
+#include "src/platform/os/windows/ui/gui/view/handlers/base.h"
+#include "src/platform/os/windows/ui/gui/view/handlers/messagehandler.h"
+#include "src/platform/os/windows/ui/gui/view/handlers/parts/devicechange.h"
+#include "src/platform/os/windows/ui/widgets/factories/handlerfactory.h"
+#include "src/platform/os/windows/ui/widgets/factories/windowfactory.h"
+#include "src/qor/flyers/error/error.h"
+#include "src/qor/flyers/error/handler.h"
 
 //Windows specific headers must be last to prevent contaminating generic headers with Windows specific types and definitions
 #include "src/platform/os/windows/api_layer/bthprops/radio.h"
 #include "src/platform/os/windows/api_layer/bthprops/discovery.h"
+#include "src/platform/os/windows/api_layer/kernel/kernel32.h"
+#include "src/platform/os/windows/api_layer/user/user32.h"
+
+//winuser.h #defines RegisterClass to RegisterClassW under UNICODE, which would macro-expand the
+//WindowFactory::RegisterClass member call below; undefine it as windowfactory.cpp does.
+#undef RegisterClass
 
 namespace qor { namespace io { namespace win { namespace bluetooth {
 
@@ -39,12 +60,188 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 		return std::wstring(szName, nameChars);
 	}
 
+	//The WM_DEVICECHANGE payload for a device-interface notification (dbcc_devicetype
+	//DBT_DEVTYP_DEVICEINTERFACE) carries the interface class GUID after the broadcast header;
+	//only changes to the Bluetooth radio interface are of interest. The callback is the phase-5
+	//seam - the portable DeviceService receiver wires a signal emitter here once notification
+	//plumbing exists; it is left unset now, so detection is inert. The default DefWindowProcT
+	//result is returned unchanged, matching the base contract.
+	class BluetoothDeviceChangeHandler : public qor::platform::win::gui::view::DeviceChangeHandler
+	{
+	public:
+
+		BluetoothDeviceChangeHandler() = default;
+		virtual ~BluetoothDeviceChangeHandler() noexcept = default;
+
+		virtual long long OnDeviceChange(qor::platform::win::Window& Window, unsigned long long wParam, long long lParam)
+		{
+			if (lParam != 0)
+			{
+				const qor::platform::win::DevBroadcastDeviceInterface* devInterface =
+					reinterpret_cast<const qor::platform::win::DevBroadcastDeviceInterface*>(lParam);
+				if (devInterface->dbcc_devicetype == qor::platform::win::DBTDevTypeDeviceInterface
+					&& std::memcmp(&devInterface->dbcc_classguid,
+						&qor::platform::win::DevInterfaceBluetoothRadio,
+						sizeof(qor::platform::win::GUID)) == 0
+					&& m_deviceChangeCallback)
+				{
+					m_deviceChangeCallback(wParam, lParam);
+				}
+			}
+			return Window.DefWindowProcT(qor::platform::win::gui::view::wmDeviceChange, wParam, lParam);
+		}
+
+		std::function<void(unsigned long long, long long)> m_deviceChangeCallback;
+	};
+
+	//Builds the watcher window's handler chain. The root must be BaseWindowHandler, not
+	//TopLevelWindowHandler: TopLevelWindowHandler::ProcessMessage intercepts wmDeviceChange and
+	//never delegates down to m_deviceChange, so a top-level root would swallow the notification.
+	//BaseWindowHandler::ProcessMessage dispatches wmDeviceChange to m_deviceChange directly.
+	class BluetoothDeviceWatcherHandlerFactory : public qor::platform::win::HandlerFactory<qor::platform::win::gui::view::BaseWindowHandler>
+	{
+	public:
+
+		virtual qor::ref_of<qor::platform::win::gui::view::AbstractWindowHandler>::type Create()
+		{
+			auto baseHandler = new_ref<qor::platform::win::gui::view::BaseWindowHandler>();
+			auto deviceChangeHandler = new_ref<BluetoothDeviceChangeHandler>();
+				baseHandler->m_deviceChange = deviceChangeHandler;
+			return baseHandler;
+		}
+	};
+
+	//Pumps the watcher window's message queue. OnIdle is invoked by MessageLoop on each
+	//MsgWaitForMultipleObjectsEx timeout (dwTimeout=100); when the service clears the running
+	//flag the next OnIdle calls MessageHandler::Stop(), signalling the loop's stop event - a handle
+	//MsgWaitForMultipleObjectsEx already waits on - so WaitForWake returns WaitResultStop and the
+	//loop exits within one poll interval. PostQuit would not wake the loop: WM_QUIT is not queue
+	//"input" under QS_ALLINPUT. Stop() reaches ::SetEvent through Windows.h, not the api_layer's
+	//Kernel32::SetEvent (undeclared), so no thread id and no Dekker-style race are involved.
+	class DeviceWatcherMessageHandler : public qor::platform::win::MessageHandler
+	{
+	public:
+
+		DeviceWatcherMessageHandler(std::atomic<bool>& running) : m_running(running)
+		{
+		}
+
+		virtual int OnIdle(long /*lCount*/)
+		{
+			if (!m_running.load())
+			{
+				Stop();
+			}
+			return 0;
+		}
+
+	private:
+
+		std::atomic<bool>& m_running;
+	};
+
+	//The watcher thread starts with an empty per-thread flyer map, so a QOR issue raised there
+	//escalates Warning -> Continuable -> Serious -> throw (ErrorBase::Escalate throws). The throw
+	//would escape the implicitly noexcept ~PrimitiveHandle destructor, which raises a warning for
+	//every non-null handle winqor_widgets hands out in AddWindowClass, and call std::terminate.
+	//Registering a resolving IssueHandler<ErrorBase> on this thread intercepts those issues before
+	//they escalate: Handle logs them and returns true so Resolve(true) stops the chain. Flyer::Push
+	//targets the current thread's flyer map, so this affects only the watcher thread.
+	class WatcherIssueHandler : public qor::IssueHandler<qor::ErrorBase>
+	{
+	public:
+
+		virtual bool Handle(const qor::ErrorBase& error)
+		{
+			std::cerr << qor::SeverityNames[static_cast<int>(error.what().GetSeverity())] << ": " << error.what().Content() << " (resolved by device watcher)" << std::endl;
+			return true;
+		}
+	};
+
 	WindowsDeviceService::WindowsDeviceService()
 	{
+		m_watcherRunning = true;
+		m_watcherThread = std::thread([this]() { DeviceWatcherLoop(); });
 	}
 
 	WindowsDeviceService::~WindowsDeviceService()
 	{
+		m_watcherRunning = false;
+		if (m_watcherThread.joinable())
+		{
+			m_watcherThread.join();
+		}
+	}
+
+	void WindowsDeviceService::DeviceWatcherLoop()
+	{
+		if (!m_watcherRunning.load())
+		{
+			return;
+		}
+
+		//An exception escaping a std::thread calls std::terminate, so the whole watcher body is
+		//wrapped. The api_layer turns a failed registration/unregistration into a continuable issue
+		//(Win32ErrorHandler); the inner guards keep the message loop and window teardown running.
+		try
+		{
+			//Must precede the WindowFactory constructor: it adds the MainWindow class, whose
+			//PrimitiveHandle temporaries raise the warnings this handler resolves.
+			WatcherIssueHandler issueHandler;
+			void* moduleInstance = reinterpret_cast<void*>(qor::win::api::Kernel32::GetModuleHandle(nullptr));
+			qor::platform::win::WindowFactory factory(moduleInstance);
+
+			DeviceWatcherMessageHandler messageHandler(m_watcherRunning);
+
+			auto watcherClass = factory.AddWindowClass(L"WinqorBluetoothDeviceWatcher");
+			factory.RegisterClass(watcherClass, new_ref<BluetoothDeviceWatcherHandlerFactory>());
+
+			//Hidden window: RegisterDeviceNotification delivers regardless of visibility, and the
+			//watcher must never be shown. A plain hidden window matches the helperwindow.cpp precedent.
+			auto controller = factory.Create(watcherClass, L"Bluetooth Device Watcher");
+			if (controller.IsNotNull())
+			{
+				auto window = controller->GetWindow();
+				if (window.IsNotNull())
+				{
+					qor::platform::win::DevBroadcastDeviceInterface filter{};
+					filter.dbcc_size = sizeof(filter);
+					filter.dbcc_devicetype = qor::platform::win::DBTDevTypeDeviceInterface;
+					filter.dbcc_classguid = qor::platform::win::DevInterfaceBluetoothRadio;
+
+					HDEVNOTIFY notification = nullptr;
+					try
+					{
+						notification = qor::win::api::User32::RegisterDeviceNotificationT(
+							(HANDLE)(window->GetHandle().Use()), &filter, DEVICE_NOTIFY_WINDOW_HANDLE);
+					}
+					catch (...)
+					{
+						notification = nullptr;
+					}
+
+					//dwTimeout=100 polls the running flag every 100ms; OnIdle signals the stop event
+					//once the service clears it, ending the loop within one poll interval.
+					messageHandler.MessageLoop(qor::ref_of<qor::platform::win::AcceleratorTable>::type(), 100);
+
+					if (notification != nullptr)
+					{
+						try
+						{
+							qor::win::api::User32::UnregisterDeviceNotification(notification);
+						}
+						catch (...)
+						{
+						}
+					}
+				}
+
+				controller->Destroy();
+			}
+		}
+		catch (...)
+		{
+		}
 	}
 
 	std::vector<io::bluetooth::BluetoothRadioInfo> WindowsDeviceService::EnumerateRadios()

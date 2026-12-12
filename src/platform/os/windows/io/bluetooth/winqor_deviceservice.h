@@ -5,6 +5,8 @@
 #ifndef QOR_PP_H_OS_WINDOWS_IO_BLUETOOTH_WINDOWSDEVICESERVICE
 #define QOR_PP_H_OS_WINDOWS_IO_BLUETOOTH_WINDOWSDEVICESERVICE
 
+#include <atomic>
+#include <thread>
 #include <vector>
 
 #include "src/framework/io/bluetooth/ibluetoothdeviceservice.h"
@@ -19,6 +21,12 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 	//(purpose.md portable-header rule) and the thread-local ownership model needs no persistent
 	//session handles. qor_pp_module_interface resolves via configuration.h, included first by
 	//the .cpp (radiolist.h precedent).
+	//A DeviceWatcher thread runs in the constructor: a hidden winqor_gui window registered for
+	//WM_DEVICECHANGE device-interface notifications filtered to the Bluetooth radio interface
+	//GUID, pumped by a winqor_gui MessageHandler. The destructor stops the watcher (clears the
+	//running flag, which the watcher's message loop observes within its poll timeout) and joins
+	//the thread. The watcher types stay in the .cpp: winqor_gui headers may not cross a module
+	//header (purpose.md portable-header rule), so only std members appear here.
 	class qor_pp_module_interface(QOR_WINDOWSBLUETOOTH) WindowsDeviceService
 		: public io::bluetooth::IBluetoothDeviceService
 	{
@@ -39,6 +47,13 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 
 		virtual io::bluetooth::BluetoothDeviceInfo GetDeviceInfo(io::bluetooth::BluetoothAddress address) override;
 		virtual bool IsDeviceConnectable(io::bluetooth::BluetoothAddress address) override;
+
+	private:
+
+		void DeviceWatcherLoop();
+
+		std::thread m_watcherThread;
+		std::atomic<bool> m_watcherRunning{false};
 	};
 
 }}}} //qor::io::win::bluetooth

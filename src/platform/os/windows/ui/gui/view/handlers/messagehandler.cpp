@@ -16,13 +16,12 @@ namespace qor{ namespace platform { namespace win{
 
     MessageHandler::MessageHandler()
     {
-        m_stopEvent = Handle(Kernel32::CreateEventEx(nullptr, nullptr, 0, DELETE | READ_CONTROL | SYNCHRONIZE));
+        m_stopEvent = Handle(Kernel32::CreateEventEx(nullptr, nullptr, 0, DELETE | READ_CONTROL | SYNCHRONIZE | EVENT_MODIFY_STATE));
         m_waitHandles.push_back(m_stopEvent.Use());
     }
 
     MessageHandler::~MessageHandler()
     {
-        Kernel32::CloseHandle(m_waitHandles[0]);
     }
 
     bool MessageHandler::RouteMessage()
