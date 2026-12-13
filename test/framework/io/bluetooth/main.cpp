@@ -74,7 +74,7 @@ int main(int argc, char** argv)
 
     //Default observation window is one minute so a real Bluetooth device can be toggled
     //on and off; an optional first argument overrides it (seconds) for quick runs.
-    int durationSeconds = 60;
+    int durationSeconds = 90;
     if (argc > 1)
     {
         int requested = std::atoi(argv[1]);

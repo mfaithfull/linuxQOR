@@ -39,6 +39,12 @@ namespace qor { namespace io { namespace bluetooth {
 
         DeviceServiceReceiver& Receiver();
 
+        //Local service advertising: register/unregister/enumerate local services to advertise
+        //to remote devices. The platform implementation advertises via the OS SDP API.
+        bool RegisterLocalService(const BluetoothLocalServiceInfo& service);
+        bool UnregisterLocalService(const GUID& serviceId, unsigned long instance);
+        std::vector<BluetoothLocalServiceInfo> EnumerateLocalServices();
+
     private:
 
         void BackgroundThreadLoop();
@@ -47,11 +53,6 @@ namespace qor { namespace io { namespace bluetooth {
         void OnDeviceChangeNotification();
         void SyncServices(const BluetoothDeviceInfo& device, const BluetoothDeviceInfo* previous);
         void RetireServices(BluetoothAddress address);
-
-        //Local service advertising (public interface methods)
-        bool RegisterLocalService(const BluetoothLocalServiceInfo& service);
-        bool UnregisterLocalService(const GUID& serviceId, unsigned long instance);
-        std::vector<BluetoothLocalServiceInfo> EnumerateLocalServices();
 
         ref_of<thread::ThreadPool>::type m_threadPool;
         DeviceServiceReceiver m_receiver;
