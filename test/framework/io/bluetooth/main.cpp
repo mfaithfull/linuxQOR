@@ -39,6 +39,7 @@ static void PrintDeviceInfo(const BluetoothDeviceInfo& d)
               << " class=" << d.classOfDevice
               << " connected=" << (d.isConnected ? "yes" : "no")
               << " paired=" << (d.isPaired ? "yes" : "no")
+              << " remembered=" << (d.isRemembered ? "yes" : "no")
               << " name='" << ToNarrow(d.name) << "'\n";
 }
 

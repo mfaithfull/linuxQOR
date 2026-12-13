@@ -331,6 +331,7 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 			info.classOfDevice = deviceInfo.ulClassofDevice;
 			info.isConnected = deviceInfo.fConnected != FALSE;
 			info.isPaired = deviceInfo.fAuthenticated != FALSE;
+			info.isRemembered = deviceInfo.fRemembered != FALSE;
 			info.name = CopySzName(deviceInfo.szName, sizeof(deviceInfo.szName) / sizeof(deviceInfo.szName[0]));
 			devices.push_back(info);
 
@@ -392,6 +393,9 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 		info.classOfDevice = deviceInfo.ulClassofDevice;
 		info.isConnected = deviceInfo.fConnected != FALSE;
 		info.isPaired = deviceInfo.fAuthenticated != FALSE;
+		info.isRemembered = deviceInfo.fRemembered != FALSE;
+		//deviceInfo.stLastSeen
+		//deviceInfo.stLastUsed
 		info.name = CopySzName(deviceInfo.szName, sizeof(deviceInfo.szName) / sizeof(deviceInfo.szName[0]));
 		return info;
 	}

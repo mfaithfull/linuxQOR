@@ -27,6 +27,7 @@ namespace qor { namespace io { namespace bluetooth {
         unsigned long classOfDevice{0};
         bool isConnected{false};
         bool isPaired{false};
+        bool isRemembered{false};
     };
 
     enum class CommandType
