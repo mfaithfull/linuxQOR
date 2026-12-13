@@ -51,6 +51,14 @@ static void PrintRadioInfo(const BluetoothRadioInfo& r)
               << " name='" << ToNarrow(r.name) << "'\n";
 }
 
+//Well-known services are Bluetooth Base UUID service classes, so Data1 carries the 16-bit class code.
+static void PrintServiceInfo(const BluetoothServiceInfo& s)
+{
+    std::cout << "device=0x" << std::hex << s.deviceAddress
+              << " service=0x" << s.serviceId.Data1
+              << std::dec << " name='" << ToNarrow(s.name) << "'\n";
+}
+
 int main(int argc, char** argv)
 {
     std::cout.setf(std::ios_base::unitbuf);
@@ -80,10 +88,25 @@ int main(int argc, char** argv)
             std::cout << "[deviceDiscovered] ";
             PrintDeviceInfo(d);
         });
+        service.Receiver().deviceUpdated.Connect([](const BluetoothDeviceInfo& d)
+        {
+            std::cout << "[deviceUpdated] ";
+            PrintDeviceInfo(d);
+        });
         service.Receiver().deviceLost.Connect([](const BluetoothDeviceInfo& d)
         {
             std::cout << "[deviceLost] ";
             PrintDeviceInfo(d);
+        });
+        service.Receiver().serviceDiscovered.Connect([](const BluetoothServiceInfo& s)
+        {
+            std::cout << "[serviceDiscovered] ";
+            PrintServiceInfo(s);
+        });
+        service.Receiver().serviceLost.Connect([](const BluetoothServiceInfo& s)
+        {
+            std::cout << "[serviceLost] ";
+            PrintServiceInfo(s);
         });
         service.Receiver().radioDiscovered.Connect([](const BluetoothRadioInfo& r)
         {

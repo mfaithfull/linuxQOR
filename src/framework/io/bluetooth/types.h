@@ -8,6 +8,8 @@
 #include <cstdint>
 #include <string>
 
+#include "src/qor/essentials/datastructures/guid.h"
+
 namespace qor { namespace io { namespace bluetooth {
 
     using BluetoothAddress = std::uint64_t;
@@ -29,6 +31,36 @@ namespace qor { namespace io { namespace bluetooth {
         bool isPaired{false};
         bool isRemembered{false};
     };
+
+    // Full structural equality over every field. Exact (no hash collision risk) and cheap:
+    // Bluetooth device counts are small, so the per-poll comparison is trivial. C++20 synthesizes
+    // operator!= from this, so the service can test "state changed" as previous != device.
+    inline bool operator==(const BluetoothDeviceInfo& lhs, const BluetoothDeviceInfo& rhs)
+    {
+        return lhs.address == rhs.address
+            && lhs.name == rhs.name
+            && lhs.classOfDevice == rhs.classOfDevice
+            && lhs.isConnected == rhs.isConnected
+            && lhs.isPaired == rhs.isPaired
+            && lhs.isRemembered == rhs.isRemembered;
+    }
+
+    // A Bluetooth service carried by a device, identified by its SDP service class GUID.
+    // deviceAddress is the backing device; name is populated from the well-known service table
+    // and left empty for unknown GUIDs. C++20 synthesizes operator!= from operator==.
+    struct BluetoothServiceInfo
+    {
+        BluetoothAddress deviceAddress{0};
+        GUID              serviceId{};
+        std::wstring      name;
+    };
+
+    inline bool operator==(const BluetoothServiceInfo& lhs, const BluetoothServiceInfo& rhs)
+    {
+        return lhs.deviceAddress == rhs.deviceAddress
+            && lhs.serviceId == rhs.serviceId
+            && lhs.name == rhs.name;
+    }
 
     enum class CommandType
     {

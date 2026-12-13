@@ -9,6 +9,7 @@
 
 #include <atomic>
 #include <condition_variable>
+#include <map>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -43,6 +44,8 @@ namespace qor { namespace io { namespace bluetooth {
         void ProcessCommandQueue();
         void CheckDeviceChanges();
         void OnDeviceChangeNotification();
+        void SyncServices(const BluetoothDeviceInfo& device, const BluetoothDeviceInfo* previous);
+        void RetireServices(BluetoothAddress address);
 
         ref_of<thread::ThreadPool>::type m_threadPool;
         DeviceServiceReceiver m_receiver;
@@ -56,6 +59,7 @@ namespace qor { namespace io { namespace bluetooth {
         std::thread m_backgroundThread;
         std::vector<BluetoothDeviceInfo> m_previousDevices;
         std::vector<BluetoothRadioInfo> m_previousRadios;
+        std::map<BluetoothAddress, std::vector<BluetoothServiceInfo>> m_previousServices;
 
     };
 

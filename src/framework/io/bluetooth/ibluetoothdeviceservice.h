@@ -27,6 +27,10 @@ namespace qor { namespace io { namespace bluetooth {
         virtual std::vector<BluetoothRadioInfo> EnumerateRadios() { return {}; }
         virtual std::vector<BluetoothDeviceInfo> EnumerateDevices() { return {}; }
 
+        //Service discovery: the services carried by a device, identified by SDP service class GUID.
+        //Default returns empty; implementations enumerate the device's services.
+        virtual std::vector<BluetoothServiceInfo> EnumerateServices(BluetoothAddress deviceAddress) { (void)deviceAddress; return {}; }
+
         //Device discovery control
         virtual bool StartDiscovery(unsigned long radioHandle, unsigned long duration) { (void)radioHandle; (void)duration; return false; }
         virtual bool StopDiscovery(unsigned long radioHandle) { (void)radioHandle; return false; }

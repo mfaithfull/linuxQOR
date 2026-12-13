@@ -10,6 +10,7 @@
 #include <cstring>
 #include <functional>
 #include <iostream>
+#include <map>
 #include <string>
 #include <thread>
 #include <vector>
@@ -32,6 +33,7 @@
 //Windows specific headers must be last to prevent contaminating generic headers with Windows specific types and definitions
 #include "src/platform/os/windows/api_layer/bthprops/radio.h"
 #include "src/platform/os/windows/api_layer/bthprops/discovery.h"
+#include "src/platform/os/windows/api_layer/bthprops/service.h"
 #include "src/platform/os/windows/api_layer/kernel/kernel32.h"
 #include "src/platform/os/windows/api_layer/user/user32.h"
 
@@ -60,13 +62,67 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 		return std::wstring(szName, nameChars);
 	}
 
+	//Bluetooth Base UUID service class: 0000NNNN-0000-1000-8000-00805F9B34FB, where NNNN is the
+	//16-bit SDP service class code from the Bluetooth SIG Assigned Numbers.
+	static qor::GUID BluetoothServiceClassGuid(unsigned short code)
+	{
+		qor::GUID guid;
+		guid.Data1 = code;
+		guid.Data2 = 0x0000;
+		guid.Data3 = 0x1000;
+		guid.Data4[0] = 0x80; guid.Data4[1] = 0x00;
+		guid.Data4[2] = 0x00; guid.Data4[3] = 0x80;
+		guid.Data4[4] = 0x5F; guid.Data4[5] = 0x9B;
+		guid.Data4[6] = 0x34; guid.Data4[7] = 0xFB;
+		return guid;
+	}
+
+	//Friendly names for well-known Bluetooth service class GUIDs. BluetoothEnumerateInstalledServices
+	//returns GUIDs only, so this local table supplies names for the common service classes and leaves
+	//unknown GUIDs unnamed. Values from the Bluetooth SIG Assigned Numbers service class table.
+	static const std::map<qor::GUID, std::wstring>& WellKnownServiceNames()
+	{
+		static const std::map<qor::GUID, std::wstring> names = {
+			{ BluetoothServiceClassGuid(0x1000), L"Service Discovery Server" },
+			{ BluetoothServiceClassGuid(0x1001), L"Browse Group Descriptor" },
+			{ BluetoothServiceClassGuid(0x1002), L"Public Browse Group" },
+			{ BluetoothServiceClassGuid(0x1101), L"Serial Port" },
+			{ BluetoothServiceClassGuid(0x1102), L"LAN Access (PPP)" },
+			{ BluetoothServiceClassGuid(0x1103), L"Dial-up Networking" },
+			{ BluetoothServiceClassGuid(0x1104), L"IrMC Sync" },
+			{ BluetoothServiceClassGuid(0x1105), L"Object Push" },
+			{ BluetoothServiceClassGuid(0x1106), L"File Transfer" },
+			{ BluetoothServiceClassGuid(0x1107), L"IrMC Sync Command" },
+			{ BluetoothServiceClassGuid(0x1108), L"Headset" },
+			{ BluetoothServiceClassGuid(0x1109), L"Cordless Telephony" },
+			{ BluetoothServiceClassGuid(0x110A), L"Audio Source" },
+			{ BluetoothServiceClassGuid(0x110B), L"Audio Sink" },
+			{ BluetoothServiceClassGuid(0x110C), L"AV Remote Control Target" },
+			{ BluetoothServiceClassGuid(0x110D), L"Advanced Audio Distribution" },
+			{ BluetoothServiceClassGuid(0x110E), L"AV Remote Control" },
+			{ BluetoothServiceClassGuid(0x110F), L"AV Remote Control Controller" },
+			{ BluetoothServiceClassGuid(0x1112), L"Headset Audio Gateway" },
+			{ BluetoothServiceClassGuid(0x1115), L"PAN User" },
+			{ BluetoothServiceClassGuid(0x1116), L"PAN Network Access Point" },
+			{ BluetoothServiceClassGuid(0x111E), L"Hands-Free" },
+			{ BluetoothServiceClassGuid(0x111F), L"Hands-Free Audio Gateway" },
+			{ BluetoothServiceClassGuid(0x1124), L"Human Interface Device" },
+			{ BluetoothServiceClassGuid(0x1131), L"Headset (HS)" },
+			{ BluetoothServiceClassGuid(0x1200), L"PnP Information" },
+		};
+		return names;
+	}
+
 	//The WM_DEVICECHANGE payload for a device-interface notification (dbcc_devicetype
-	//DBT_DEVTYP_DEVICEINTERFACE) carries the interface class GUID after the broadcast header;
-	//only changes to the Bluetooth radio interface are of interest. m_deviceChangeCallback is
-	//set by BluetoothDeviceWatcherHandlerFactory to raise the service's registered
-	//std::function<void()> device-change callback, which the portable DeviceService uses to
-	//re-enumerate and emit discovery/loss signals. The default DefWindowProcT result is
-	//returned unchanged, matching the base contract.
+	//DBT_DEVTYP_DEVICEINTERFACE) carries the interface class GUID after the broadcast header.
+	//The watcher registers with DEVICE_NOTIFY_ALL_INTERFACE_CLASSES, so the window receives
+	//device-interface events for every interface class; the handler raises the callback for any
+	//device-interface broadcast instead of filtering to the Bluetooth radio class, so radio,
+	//paired-device profile and other interface changes all reach the portable DeviceService.
+	//m_deviceChangeCallback is set by BluetoothDeviceWatcherHandlerFactory to raise the
+	//service's registered std::function<void()> device-change callback, which the portable
+	//DeviceService uses to re-enumerate and emit discovery/loss signals. The default
+	//DefWindowProcT result is returned unchanged, matching the base contract.
 	class BluetoothDeviceChangeHandler : public qor::platform::win::gui::view::DeviceChangeHandler
 	{
 	public:
@@ -81,9 +137,6 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 				const qor::platform::win::DevBroadcastDeviceInterface* devInterface =
 					reinterpret_cast<const qor::platform::win::DevBroadcastDeviceInterface*>(lParam);
 				if (devInterface->dbcc_devicetype == qor::platform::win::DBTDevTypeDeviceInterface
-					&& std::memcmp(&devInterface->dbcc_classguid,
-						&qor::platform::win::DevInterfaceBluetoothRadio,
-						sizeof(qor::platform::win::GUID)) == 0
 					&& m_deviceChangeCallback)
 				{
 					m_deviceChangeCallback(wParam, lParam);
@@ -99,8 +152,8 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 	//TopLevelWindowHandler: TopLevelWindowHandler::ProcessMessage intercepts wmDeviceChange and
 	//never delegates down to m_deviceChange, so a top-level root would swallow the notification.
 	//BaseWindowHandler::ProcessMessage dispatches wmDeviceChange to m_deviceChange directly. The
-	//notify action is the service's RaiseDeviceChangeCallback, so a matching notification raises
-	//the device-change callback the portable DeviceService registered on the implementation.
+	//notify action is the service's RaiseDeviceChangeCallback, so any device-interface notification
+	//raises the device-change callback the portable DeviceService registered on the implementation.
 	class BluetoothDeviceWatcherHandlerFactory : public qor::platform::win::HandlerFactory<qor::platform::win::gui::view::BaseWindowHandler>
 	{
 	public:
@@ -241,16 +294,19 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 				auto window = controller->GetWindow();
 				if (window.IsNotNull())
 				{
+					//DEVICE_NOTIFY_ALL_INTERFACE_CLASSES delivers device-interface events for every
+					//interface class and ignores dbcc_classguid, so the class GUID stays zero: radio,
+					//paired-device profile and any other interface change all raise the notification.
 					qor::platform::win::DevBroadcastDeviceInterface filter{};
 					filter.dbcc_size = sizeof(filter);
 					filter.dbcc_devicetype = qor::platform::win::DBTDevTypeDeviceInterface;
-					filter.dbcc_classguid = qor::platform::win::DevInterfaceBluetoothRadio;
 
 					HDEVNOTIFY notification = nullptr;
 					try
 					{
 						notification = qor::win::api::User32::RegisterDeviceNotificationT(
-							(HANDLE)(window->GetHandle().Use()), &filter, DEVICE_NOTIFY_WINDOW_HANDLE);
+							(HANDLE)(window->GetHandle().Use()), &filter,
+							DEVICE_NOTIFY_WINDOW_HANDLE | DEVICE_NOTIFY_ALL_INTERFACE_CLASSES);
 					}
 					catch (...)
 					{
@@ -304,7 +360,7 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 		std::vector<io::bluetooth::BluetoothDeviceInfo> devices;
 
 		//No inquiry (fIssueInquiry FALSE): enumerate the devices the stack already knows
-		//(remembered/connected/authenticated). Discovery/inquiry is category-3 scope (purpose.md).
+		//(remembered/connected/authenticated/unknown); no active inquiry is issued.
 		::BLUETOOTH_DEVICE_SEARCH_PARAMS searchParams{};
 		searchParams.dwSize = sizeof(searchParams);
 		searchParams.fReturnAuthenticated = TRUE;
@@ -344,6 +400,45 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 
 		qor::win::api::BthProps::BluetoothFindDeviceClose(hFind);
 		return devices;
+	}
+
+	std::vector<io::bluetooth::BluetoothServiceInfo> WindowsDeviceService::EnumerateServices(io::bluetooth::BluetoothAddress deviceAddress)
+	{
+		std::vector<io::bluetooth::BluetoothServiceInfo> services;
+
+		::BLUETOOTH_DEVICE_INFO deviceInfo{};
+		deviceInfo.dwSize = sizeof(deviceInfo);
+		deviceInfo.Address.ullLong = deviceAddress;
+
+		//Grow-and-retry: ERROR_MORE_DATA rewrites the count to the size required for the full list.
+		DWORD count = 16;
+		std::vector<qor::GUID> guids(count);
+		DWORD result = qor::win::api::BthProps::BluetoothEnumerateInstalledServices(nullptr, &deviceInfo, &count, guids.data());
+		while (result == ERROR_MORE_DATA)
+		{
+			guids.resize(count);
+			result = qor::win::api::BthProps::BluetoothEnumerateInstalledServices(nullptr, &deviceInfo, &count, guids.data());
+		}
+		if (result != ERROR_SUCCESS)
+		{
+			return services;
+		}
+
+		for (DWORD index = 0; index < count; ++index)
+		{
+			io::bluetooth::BluetoothServiceInfo info;
+			info.deviceAddress = deviceAddress;
+			//The api_layer declares the GUID buffer as qor::GUID*, layout-identical to the SDK GUID.
+			info.serviceId = guids[index];
+
+			auto named = WellKnownServiceNames().find(info.serviceId);
+			if (named != WellKnownServiceNames().end())
+			{
+				info.name = named->second;
+			}
+			services.push_back(info);
+		}
+		return services;
 	}
 
 	bool WindowsDeviceService::StartDiscovery(unsigned long radioHandle, unsigned long duration)

@@ -106,19 +106,26 @@ namespace qor { namespace io { namespace bluetooth {
 
             for (const auto& device : currentDevices)
             {
-                bool found = false;
+                const BluetoothDeviceInfo* previous = nullptr;
                 for (const auto& prev : m_previousDevices)
                 {
                     if (prev.address == device.address)
                     {
-                        found = true;
+                        previous = &prev;
                         break;
                     }
                 }
-                if (!found)
+                if (previous == nullptr)
                 {
                     m_receiver.deviceDiscovered(device);
                 }
+                else if (*previous != device)
+                {
+                    // Known device whose state changed since the last poll.
+                    m_receiver.deviceUpdated(device);
+                }
+
+                SyncServices(device, previous);
             }
 
             for (const auto& prev : m_previousDevices)
@@ -135,6 +142,7 @@ namespace qor { namespace io { namespace bluetooth {
                 if (!found)
                 {
                     m_receiver.deviceLost(prev);
+                    RetireServices(prev.address);
                 }
             }
 
@@ -164,6 +172,65 @@ namespace qor { namespace io { namespace bluetooth {
         catch (const std::exception& e)
         {
             m_receiver.serviceError(qor::ErrorBase(e.what(), qor::Severity::Continuable_Error));
+        }
+    }
+
+    // Keeps the per-device service cache in step with the device's connection state. Services are
+    // enumerated only for connected devices, and only when the device is newly connected, on a
+    // disconnect->connect transition, or on first sight - a stably connected device keeps its cached
+    // services so unchanged devices are not re-queried every poll. On disconnect the device's cached
+    // services are retired.
+    void DeviceService::SyncServices(const BluetoothDeviceInfo& device, const BluetoothDeviceInfo* previous)
+    {
+        bool wasConnected = (previous != nullptr) ? previous->isConnected : false;
+
+        if (device.isConnected)
+        {
+            auto cache = m_previousServices.find(device.address);
+            bool hasCached = (cache != m_previousServices.end());
+
+            if ((previous == nullptr) || (wasConnected != device.isConnected) || !hasCached)
+            {
+                std::vector<BluetoothServiceInfo> services = m_implementation->EnumerateServices(device.address);
+                for (const auto& service : services)
+                {
+                    bool known = false;
+                    if (hasCached)
+                    {
+                        for (const auto& cached : cache->second)
+                        {
+                            if (cached.serviceId == service.serviceId)
+                            {
+                                known = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!known)
+                    {
+                        m_receiver.serviceDiscovered(service);
+                    }
+                }
+                m_previousServices[device.address] = services;
+            }
+        }
+        else
+        {
+            RetireServices(device.address);
+        }
+    }
+
+    // Emits serviceLost for every cached service of a device and drops its cache entry.
+    void DeviceService::RetireServices(BluetoothAddress address)
+    {
+        auto cache = m_previousServices.find(address);
+        if (cache != m_previousServices.end())
+        {
+            for (const auto& service : cache->second)
+            {
+                m_receiver.serviceLost(service);
+            }
+            m_previousServices.erase(cache);
         }
     }
 

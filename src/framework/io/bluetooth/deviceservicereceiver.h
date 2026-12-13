@@ -79,7 +79,10 @@ namespace qor { namespace io { namespace bluetooth {
         // Signal emission points
         Signal<BluetoothRadioInfo> radioDiscovered;
         Signal<BluetoothDeviceInfo> deviceDiscovered;
+        Signal<BluetoothDeviceInfo> deviceUpdated;
         Signal<BluetoothDeviceInfo> deviceLost;
+        Signal<BluetoothServiceInfo> serviceDiscovered;
+        Signal<BluetoothServiceInfo> serviceLost;
         Signal<qor::ErrorBase> serviceError;
 
     private:

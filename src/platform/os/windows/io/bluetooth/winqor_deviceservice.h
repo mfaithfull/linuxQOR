@@ -39,6 +39,7 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 
 		virtual std::vector<io::bluetooth::BluetoothRadioInfo> EnumerateRadios() override;
 		virtual std::vector<io::bluetooth::BluetoothDeviceInfo> EnumerateDevices() override;
+		virtual std::vector<io::bluetooth::BluetoothServiceInfo> EnumerateServices(io::bluetooth::BluetoothAddress deviceAddress) override;
 
 		virtual bool StartDiscovery(unsigned long radioHandle, unsigned long duration) override;
 		virtual bool StopDiscovery(unsigned long radioHandle) override;
