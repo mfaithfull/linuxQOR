@@ -31,6 +31,12 @@ namespace qor { namespace io { namespace bluetooth {
         //Default returns empty; implementations enumerate the device's services.
         virtual std::vector<BluetoothServiceInfo> EnumerateServices(BluetoothAddress deviceAddress) { (void)deviceAddress; return {}; }
 
+        //Local service advertising: register/unregister/enumerate local services to advertise to
+        //remote devices. Default returns false/empty; implementations advertise via the OS API.
+        virtual bool RegisterLocalService(const BluetoothLocalServiceInfo& service) { (void)service; return false; }
+        virtual bool UnregisterLocalService(const GUID& serviceId, unsigned long instance) { (void)serviceId; (void)instance; return false; }
+        virtual std::vector<BluetoothLocalServiceInfo> EnumerateLocalServices() { return {}; }
+
         //Device discovery control
         virtual bool StartDiscovery(unsigned long radioHandle, unsigned long duration) { (void)radioHandle; (void)duration; return false; }
         virtual bool StopDiscovery(unsigned long radioHandle) { (void)radioHandle; return false; }

@@ -234,6 +234,72 @@ namespace qor { namespace io { namespace bluetooth {
         }
     }
 
+    // Registers a local service for advertising. Inserts into the registry, calls the platform
+    // implementation, and rolls back on failure. Emits localServiceRegistered on success.
+    bool DeviceService::RegisterLocalService(const BluetoothLocalServiceInfo& service)
+    {
+        if (m_implementation.IsNull())
+        {
+            return false;
+        }
+
+        // Insert into registry before calling platform (needed for rollback on failure).
+        m_localServices[std::make_pair(service.serviceId, service.instance)] = service;
+
+        bool success = m_implementation->RegisterLocalService(service);
+
+        if (!success)
+        {
+            // Roll back: erase the registry entry.
+            m_localServices.erase(std::make_pair(service.serviceId, service.instance));
+            return false;
+        }
+
+        m_receiver.localServiceRegistered(service);
+        return true;
+    }
+
+    // Unregisters a local service (stops advertising). Looks up the service info for the signal,
+    // erases from the registry, calls the platform implementation, and emits localServiceUnregistered.
+    bool DeviceService::UnregisterLocalService(const GUID& serviceId, unsigned long instance)
+    {
+        if (m_implementation.IsNull())
+        {
+            return false;
+        }
+
+        // Look up the full service info before erasing (needed for the signal payload).
+        auto it = m_localServices.find(std::make_pair(serviceId, instance));
+        if (it == m_localServices.end())
+        {
+            // Service not registered; nothing to unregister.
+            return false;
+        }
+
+        BluetoothLocalServiceInfo serviceInfo = it->second;
+
+        // Erase from registry before calling platform (platform call may fail, but we've already
+        // decided to unregister; the registry reflects the intended state).
+        m_localServices.erase(it);
+
+        bool success = m_implementation->UnregisterLocalService(serviceId, instance);
+
+        m_receiver.localServiceUnregistered(serviceInfo);
+        return success;
+    }
+
+    // Enumerates currently registered local services. Returns the values from the registry.
+    std::vector<BluetoothLocalServiceInfo> DeviceService::EnumerateLocalServices()
+    {
+        std::vector<BluetoothLocalServiceInfo> result;
+        result.reserve(m_localServices.size());
+        for (const auto& pair : m_localServices)
+        {
+            result.push_back(pair.second);
+        }
+        return result;
+    }
+
     void DeviceService::OnDeviceChangeNotification()
     {
         {

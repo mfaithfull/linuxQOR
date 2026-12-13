@@ -12,6 +12,7 @@
 #include <map>
 #include <mutex>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "src/framework/app/role/ifeature.h"
@@ -47,6 +48,11 @@ namespace qor { namespace io { namespace bluetooth {
         void SyncServices(const BluetoothDeviceInfo& device, const BluetoothDeviceInfo* previous);
         void RetireServices(BluetoothAddress address);
 
+        //Local service advertising (public interface methods)
+        bool RegisterLocalService(const BluetoothLocalServiceInfo& service);
+        bool UnregisterLocalService(const GUID& serviceId, unsigned long instance);
+        std::vector<BluetoothLocalServiceInfo> EnumerateLocalServices();
+
         ref_of<thread::ThreadPool>::type m_threadPool;
         DeviceServiceReceiver m_receiver;
         //Declared before m_implementation so they outlive it during teardown: the watcher thread
@@ -60,6 +66,7 @@ namespace qor { namespace io { namespace bluetooth {
         std::vector<BluetoothDeviceInfo> m_previousDevices;
         std::vector<BluetoothRadioInfo> m_previousRadios;
         std::map<BluetoothAddress, std::vector<BluetoothServiceInfo>> m_previousServices;
+        std::map<std::pair<GUID, unsigned long>, BluetoothLocalServiceInfo> m_localServices;
 
     };
 

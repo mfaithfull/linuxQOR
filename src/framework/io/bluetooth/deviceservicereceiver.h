@@ -83,6 +83,8 @@ namespace qor { namespace io { namespace bluetooth {
         Signal<BluetoothDeviceInfo> deviceLost;
         Signal<BluetoothServiceInfo> serviceDiscovered;
         Signal<BluetoothServiceInfo> serviceLost;
+        Signal<BluetoothLocalServiceInfo> localServiceRegistered;
+        Signal<BluetoothLocalServiceInfo> localServiceUnregistered;
         Signal<qor::ErrorBase> serviceError;
 
     private:

@@ -59,6 +59,15 @@ static void PrintServiceInfo(const BluetoothServiceInfo& s)
               << std::dec << " name='" << ToNarrow(s.name) << "'\n";
 }
 
+static void PrintLocalServiceInfo(const BluetoothLocalServiceInfo& s)
+{
+    std::cout << "service=0x" << std::hex << s.serviceId.Data1
+              << std::dec << " instance=" << s.instance
+              << " name='" << ToNarrow(s.name) << "'"
+              << " device='" << ToNarrow(s.deviceString) << "'"
+              << " enabled=" << (s.enabled ? "yes" : "no") << "\n";
+}
+
 int main(int argc, char** argv)
 {
     std::cout.setf(std::ios_base::unitbuf);
@@ -107,6 +116,16 @@ int main(int argc, char** argv)
         {
             std::cout << "[serviceLost] ";
             PrintServiceInfo(s);
+        });
+        service.Receiver().localServiceRegistered.Connect([](const BluetoothLocalServiceInfo& s)
+        {
+            std::cout << "[localServiceRegistered] ";
+            PrintLocalServiceInfo(s);
+        });
+        service.Receiver().localServiceUnregistered.Connect([](const BluetoothLocalServiceInfo& s)
+        {
+            std::cout << "[localServiceUnregistered] ";
+            PrintLocalServiceInfo(s);
         });
         service.Receiver().radioDiscovered.Connect([](const BluetoothRadioInfo& r)
         {

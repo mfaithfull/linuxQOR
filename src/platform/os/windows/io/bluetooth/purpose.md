@@ -7,12 +7,10 @@ phase plan.
 
 ## Category 1 focus
 
-This module explicitly covers only category 1: the local Bluetooth radios themselves, their
-drivers, and the services they provide. It does **not** cover:
+This module's focus is category 1: the local Bluetooth radios themselves, their drivers, and the
+services they provide. It does **not** cover:
 
 - **Category 2** - profiles for hardware already paired to this host (handled by profile drivers)
-- **Category 3** - devices in range but unconnected (discovery/inquiry APIs; `BluetoothFindFirstDevice`
-  and friends are out of scope)
 
 Radio enumeration goes through the Windows Setup API device interfaces (`GUID_DEVINTERFACE_BLUETOOTH_RADIO`),
 not through Bluetooth discovery or pairing APIs.

@@ -62,6 +62,27 @@ namespace qor { namespace io { namespace bluetooth {
             && lhs.name == rhs.name;
     }
 
+    // A local Bluetooth service to advertise to remote devices. Identified by its SDP service class
+    // GUID and instance number; name and deviceString are advertised via SDP. C++20 synthesizes
+    // operator!= from operator==.
+    struct BluetoothLocalServiceInfo
+    {
+        GUID              serviceId{};        // SDP service class GUID
+        std::wstring      name;               // SDP Service Name to advertise
+        std::wstring      deviceString;       // Optional local device name (e.g. "COM4")
+        unsigned long     instance{0};        // Instance number (default 0)
+        bool              enabled{true};      // Whether to advertise
+    };
+
+    inline bool operator==(const BluetoothLocalServiceInfo& lhs, const BluetoothLocalServiceInfo& rhs)
+    {
+        return lhs.serviceId == rhs.serviceId
+            && lhs.name == rhs.name
+            && lhs.deviceString == rhs.deviceString
+            && lhs.instance == rhs.instance
+            && lhs.enabled == rhs.enabled;
+    }
+
     enum class CommandType
     {
         StartDiscovery,

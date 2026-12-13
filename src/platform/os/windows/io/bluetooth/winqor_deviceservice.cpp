@@ -34,6 +34,7 @@
 #include "src/platform/os/windows/api_layer/bthprops/radio.h"
 #include "src/platform/os/windows/api_layer/bthprops/discovery.h"
 #include "src/platform/os/windows/api_layer/bthprops/service.h"
+#include "src/platform/os/windows/api_layer/bthprops/servicemgmt.h"
 #include "src/platform/os/windows/api_layer/kernel/kernel32.h"
 #include "src/platform/os/windows/api_layer/user/user32.h"
 
@@ -507,6 +508,59 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 			}
 		}
 		return false;
+	}
+
+	//Truncates a wide string to the specified maximum character count.
+	std::wstring TruncateWideString(const std::wstring& input, size_t maxChars)
+	{
+		if (input.size() <= maxChars)
+		{
+			return input;
+		}
+		return std::wstring(input.begin(), input.begin() + maxChars);
+	}
+
+	bool WindowsDeviceService::RegisterLocalService(const io::bluetooth::BluetoothLocalServiceInfo& service)
+	{
+		::BLUETOOTH_LOCAL_SERVICE_INFO info{};
+		info.Enabled = service.enabled ? TRUE : FALSE;
+		info.btAddr.ullLong = 0; //Advertise to all remote devices
+		//Truncate name and deviceString to BLUETOOTH_MAX_SERVICE_NAME_SIZE (256 wide chars).
+		std::wstring truncatedName = TruncateWideString(service.name, BLUETOOTH_MAX_SERVICE_NAME_SIZE);
+		std::wstring truncatedDeviceString = TruncateWideString(service.deviceString, BLUETOOTH_MAX_SERVICE_NAME_SIZE);
+	wcsncpy(info.szName, truncatedName.c_str(), BLUETOOTH_MAX_SERVICE_NAME_SIZE);
+	wcsncpy(info.szDeviceString, truncatedDeviceString.c_str(), BLUETOOTH_MAX_SERVICE_NAME_SIZE);
+
+		DWORD result = qor::win::api::BthProps::BluetoothSetLocalServiceInfo(
+			nullptr,
+			&service.serviceId,
+			service.instance,
+			&info);
+
+		return result == ERROR_SUCCESS;
+	}
+
+	bool WindowsDeviceService::UnregisterLocalService(const GUID& serviceId, unsigned long instance)
+	{
+		::BLUETOOTH_LOCAL_SERVICE_INFO info{};
+		info.Enabled = FALSE;
+		//Name and deviceString are not used when disabling a service.
+
+		DWORD result = qor::win::api::BthProps::BluetoothSetLocalServiceInfo(
+			nullptr,
+			&serviceId,
+			instance,
+			&info);
+
+		return result == ERROR_SUCCESS;
+	}
+
+	std::vector<io::bluetooth::BluetoothLocalServiceInfo> WindowsDeviceService::EnumerateLocalServices()
+	{
+		//The OS does not provide a local service enumeration API. The registry is maintained by
+		//DeviceService (m_localServices), which calls RegisterLocalService/UnregisterLocalService
+		//and tracks the advertised services. This implementation returns an empty vector.
+		return {};
 	}
 
 }}}} //qor::io::win::bluetooth
