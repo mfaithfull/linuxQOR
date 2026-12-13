@@ -4,6 +4,7 @@
 
 #include "src/configuration/configuration.h"
 
+#include <chrono>
 #include <exception>
 
 #include "src/qor/memory/injection/typeidentity.h"
@@ -26,6 +27,17 @@ namespace qor { namespace io { namespace bluetooth {
 
         m_implementation = ExternalFactory<IBluetoothDeviceService>::Construct();
 
+        if (!m_implementation.IsNull())
+        {
+            //The implementation's notification thread (e.g. the Windows device watcher) raises
+            //this callback when the device topology may have changed; it wakes the background
+            //thread so it re-enumerates and emits discovery/loss signals immediately instead of
+            //waiting for the next poll interval.
+            m_implementation->SetDeviceChangeCallback([this]() {
+                OnDeviceChangeNotification();
+            });
+        }
+
         m_threadPool = new_ref<thread::ThreadPool>(1);
         m_threadPool->Setup();
 
@@ -39,6 +51,9 @@ namespace qor { namespace io { namespace bluetooth {
         m_running = false;
 
         m_receiver.Stop();
+
+        //Wake the background thread so it observes m_running == false and exits promptly.
+        m_changeAlarm.notify_one();
 
         if (m_backgroundThread.joinable())
         {
@@ -59,7 +74,15 @@ namespace qor { namespace io { namespace bluetooth {
 
             CheckDeviceChanges();
 
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            //Wait for a device-change notification or the poll interval. A WM_DEVICECHANGE-driven
+            //callback sets m_changePending and notifies, waking this thread immediately; the 100ms
+            //timeout remains as a fallback poll. The predicate is checked before waiting, so a
+            //notification that arrives between CheckDeviceChanges and the lock is not lost.
+            std::unique_lock<std::mutex> lock(m_changeMutex);
+            m_changeAlarm.wait_for(lock, std::chrono::milliseconds(100), [this]() {
+                return !m_running.load() || m_changePending;
+            });
+            m_changePending = false;
         }
     }
 
@@ -142,6 +165,15 @@ namespace qor { namespace io { namespace bluetooth {
         {
             m_receiver.serviceError(qor::ErrorBase(e.what(), qor::Severity::Continuable_Error));
         }
+    }
+
+    void DeviceService::OnDeviceChangeNotification()
+    {
+        {
+            std::scoped_lock<std::mutex> lock(m_changeMutex);
+            m_changePending = true;
+        }
+        m_changeAlarm.notify_one();
     }
 
     DeviceServiceReceiver& DeviceService::Receiver()

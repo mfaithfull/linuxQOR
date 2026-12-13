@@ -62,10 +62,11 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 
 	//The WM_DEVICECHANGE payload for a device-interface notification (dbcc_devicetype
 	//DBT_DEVTYP_DEVICEINTERFACE) carries the interface class GUID after the broadcast header;
-	//only changes to the Bluetooth radio interface are of interest. The callback is the phase-5
-	//seam - the portable DeviceService receiver wires a signal emitter here once notification
-	//plumbing exists; it is left unset now, so detection is inert. The default DefWindowProcT
-	//result is returned unchanged, matching the base contract.
+	//only changes to the Bluetooth radio interface are of interest. m_deviceChangeCallback is
+	//set by BluetoothDeviceWatcherHandlerFactory to raise the service's registered
+	//std::function<void()> device-change callback, which the portable DeviceService uses to
+	//re-enumerate and emit discovery/loss signals. The default DefWindowProcT result is
+	//returned unchanged, matching the base contract.
 	class BluetoothDeviceChangeHandler : public qor::platform::win::gui::view::DeviceChangeHandler
 	{
 	public:
@@ -97,18 +98,35 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 	//Builds the watcher window's handler chain. The root must be BaseWindowHandler, not
 	//TopLevelWindowHandler: TopLevelWindowHandler::ProcessMessage intercepts wmDeviceChange and
 	//never delegates down to m_deviceChange, so a top-level root would swallow the notification.
-	//BaseWindowHandler::ProcessMessage dispatches wmDeviceChange to m_deviceChange directly.
+	//BaseWindowHandler::ProcessMessage dispatches wmDeviceChange to m_deviceChange directly. The
+	//notify action is the service's RaiseDeviceChangeCallback, so a matching notification raises
+	//the device-change callback the portable DeviceService registered on the implementation.
 	class BluetoothDeviceWatcherHandlerFactory : public qor::platform::win::HandlerFactory<qor::platform::win::gui::view::BaseWindowHandler>
 	{
 	public:
+
+		BluetoothDeviceWatcherHandlerFactory(std::function<void()> notify) : m_notify(std::move(notify))
+		{
+		}
 
 		virtual qor::ref_of<qor::platform::win::gui::view::AbstractWindowHandler>::type Create()
 		{
 			auto baseHandler = new_ref<qor::platform::win::gui::view::BaseWindowHandler>();
 			auto deviceChangeHandler = new_ref<BluetoothDeviceChangeHandler>();
-				baseHandler->m_deviceChange = deviceChangeHandler;
+			deviceChangeHandler->m_deviceChangeCallback = [notify = m_notify](unsigned long long /*wParam*/, long long /*lParam*/)
+			{
+				if (notify)
+				{
+					notify();
+				}
+			};
+			baseHandler->m_deviceChange = deviceChangeHandler;
 			return baseHandler;
 		}
+
+	private:
+
+		std::function<void()> m_notify;
 	};
 
 	//Pumps the watcher window's message queue. OnIdle is invoked by MessageLoop on each
@@ -153,7 +171,7 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 
 		virtual bool Handle(const qor::ErrorBase& error)
 		{
-			std::cerr << qor::SeverityNames[static_cast<int>(error.what().GetSeverity())] << ": " << error.what().Content() << " (resolved by device watcher)" << std::endl;
+			//std::cerr << qor::SeverityNames[static_cast<int>(error.what().GetSeverity())] << ": " << error.what().Content() << " (resolved by device watcher)" << std::endl;
 			return true;
 		}
 	};
@@ -170,6 +188,25 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 		if (m_watcherThread.joinable())
 		{
 			m_watcherThread.join();
+		}
+	}
+
+	void WindowsDeviceService::SetDeviceChangeCallback(std::function<void()> callback)
+	{
+		std::scoped_lock<std::mutex> lock(m_deviceChangeMutex);
+		m_deviceChangeCallback = std::move(callback);
+	}
+
+	void WindowsDeviceService::RaiseDeviceChangeCallback()
+	{
+		std::function<void()> callback;
+		{
+			std::scoped_lock<std::mutex> lock(m_deviceChangeMutex);
+			callback = m_deviceChangeCallback;
+		}
+		if (callback)
+		{
+			callback();
 		}
 	}
 
@@ -194,7 +231,7 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 			DeviceWatcherMessageHandler messageHandler(m_watcherRunning);
 
 			auto watcherClass = factory.AddWindowClass(L"WinqorBluetoothDeviceWatcher");
-			factory.RegisterClass(watcherClass, new_ref<BluetoothDeviceWatcherHandlerFactory>());
+			factory.RegisterClass(watcherClass, new_ref<BluetoothDeviceWatcherHandlerFactory>([this]() { RaiseDeviceChangeCallback(); }));
 
 			//Hidden window: RegisterDeviceNotification delivers regardless of visibility, and the
 			//watcher must never be shown. A plain hidden window matches the helperwindow.cpp precedent.

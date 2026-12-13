@@ -6,6 +6,8 @@
 #define QOR_PP_H_OS_WINDOWS_IO_BLUETOOTH_WINDOWSDEVICESERVICE
 
 #include <atomic>
+#include <functional>
+#include <mutex>
 #include <thread>
 #include <vector>
 
@@ -48,14 +50,21 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 		virtual io::bluetooth::BluetoothDeviceInfo GetDeviceInfo(io::bluetooth::BluetoothAddress address) override;
 		virtual bool IsDeviceConnectable(io::bluetooth::BluetoothAddress address) override;
 
+		virtual void SetDeviceChangeCallback(std::function<void()> callback) override;
+
 	private:
 
 		void DeviceWatcherLoop();
+		void RaiseDeviceChangeCallback();
 
 		std::thread m_watcherThread;
 		std::atomic<bool> m_watcherRunning{false};
+		std::mutex m_deviceChangeMutex;
+		std::function<void()> m_deviceChangeCallback;
 	};
 
 }}}} //qor::io::win::bluetooth
+
+qor_pp_module_will_provide(QOR_WINDOWSBLUETOOTH, IBluetoothDeviceService);
 
 #endif//QOR_PP_H_OS_WINDOWS_IO_BLUETOOTH_WINDOWSDEVICESERVICE

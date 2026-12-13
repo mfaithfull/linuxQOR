@@ -8,6 +8,8 @@
 #include "src/configuration/configuration.h"
 
 #include <atomic>
+#include <condition_variable>
+#include <mutex>
 #include <thread>
 #include <vector>
 
@@ -40,9 +42,15 @@ namespace qor { namespace io { namespace bluetooth {
         void BackgroundThreadLoop();
         void ProcessCommandQueue();
         void CheckDeviceChanges();
+        void OnDeviceChangeNotification();
 
         ref_of<thread::ThreadPool>::type m_threadPool;
         DeviceServiceReceiver m_receiver;
+        //Declared before m_implementation so they outlive it during teardown: the watcher thread
+        //can raise the change callback while ~WindowsDeviceService joins it.
+        std::mutex m_changeMutex;
+        std::condition_variable m_changeAlarm;
+        bool m_changePending{false};
         ref_of<IBluetoothDeviceService>::type m_implementation;
         std::atomic<bool> m_running{false};
         std::thread m_backgroundThread;

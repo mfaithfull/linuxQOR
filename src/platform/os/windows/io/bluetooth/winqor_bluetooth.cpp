@@ -17,6 +17,8 @@
 
 #include "winqor_deviceservice.h"
 
+qor_pp_module_provide(QOR_WINDOWSBLUETOOTH, IBluetoothDeviceService);
+
 qor::Module& ThisModule(void)
 {
 	static qor::Module QORModule("Querysoft Open Runtime: Windows Bluetooth Module", qor_pp_module_ver_string );

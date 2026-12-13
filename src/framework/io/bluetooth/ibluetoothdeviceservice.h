@@ -5,6 +5,7 @@
 #ifndef QOR_PP_H_FRAMEWORK_IO_BLUETOOTH_IBLUETOOTHDEVICESERVICE
 #define QOR_PP_H_FRAMEWORK_IO_BLUETOOTH_IBLUETOOTHDEVICESERVICE
 
+#include <functional>
 #include <vector>
 
 #include "src/qor/memory/injection/typeidentity.h"
@@ -38,6 +39,13 @@ namespace qor { namespace io { namespace bluetooth {
         //Device information
         virtual BluetoothDeviceInfo GetDeviceInfo(BluetoothAddress address) { (void)address; return {}; }
         virtual bool IsDeviceConnectable(BluetoothAddress address) { (void)address; return false; }
+
+        //Device topology change notification. An implementation invokes this callback from its
+        //notification thread when the device topology may have changed, so the service can
+        //re-enumerate and emit discovery/loss signals without waiting for its poll interval.
+        //No payload: the platform notification carries SDK-specific data that cannot cross this
+        //portable boundary, and re-enumeration is the authoritative source of what changed.
+        virtual void SetDeviceChangeCallback(std::function<void()> callback) { (void)callback; }
     };
 
 }}} //qor::io::bluetooth

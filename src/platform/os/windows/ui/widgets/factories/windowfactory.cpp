@@ -21,7 +21,7 @@ using namespace qor::platform::win::gui::view;
 namespace qor{ namespace platform { namespace win{
 
     WindowFactory::WindowFactory(void* instance) : m_instance(instance)
-    {        
+    {
         auto windowClass = AddWindowClass(L"MainWindow");
         RegisterClass(windowClass, new_ref<HandlerFactory<TopLevelWindowHandler>>());
     }
@@ -63,7 +63,9 @@ namespace qor{ namespace platform { namespace win{
         {
             windowClass = new_ref<WindowClass>();
             windowClass->SetName(windowClassName.c_str());
-            windowClass->SetInstance(PrimitiveHandle(m_instance));
+            PrimitiveHandle hinstance(m_instance);
+            windowClass->SetInstance(hinstance);
+            hinstance = nullptr;
             windowClass->SetClassExtra(0);
             windowClass->SetWindowExtra(0);
             //U20 - the only path the ownership model runs today, and it hands out handles whose owners are already dead.
@@ -96,7 +98,7 @@ namespace qor{ namespace platform { namespace win{
 
             windowClass->SetIcon(Icon(IDI_APPLICATION));
             windowClass->SetCursor(Cursor(IDC_ARROW));
-            windowClass->SetBackgroundBrush(Brush(COLOR_WINDOW));    
+            windowClass->SetBackgroundBrush(Brush(COLOR_WINDOW));
             windowClass->SetSmallIcon(Icon(nullptr));
             windowClass->SetMessageFunction(WndProc);
             m_windowClassMap.insert(std::make_pair(windowClassName, windowClassData{ windowClass, nullptr}));
@@ -152,7 +154,7 @@ namespace qor{ namespace platform { namespace win{
 
     ref_of<WindowController>::type WindowFactory::Create(tstring className, const tstring& windowName, unsigned long style, unsigned long exStyle, int x, int y, int width, int height, ref_of<Window>::type parent, ref_of<Menu>::type menu, void* param)
     {
-        ref_of<Window>::type window = new_ref<Window>();        
+        ref_of<Window>::type window = new_ref<Window>();
         auto handlerFactory = GetHandlerFactoryForClass(className);
         window->SetHandler(handlerFactory->Create());
         window->SetLayout(new_ref<VertcialLayout>());
@@ -164,7 +166,7 @@ namespace qor{ namespace platform { namespace win{
 
     ref_of<WindowController>::type WindowFactory::CreateMain(const tstring& windowName, unsigned long style, unsigned long exStyle, int x, int y, int width, int height, ref_of<Window>::type parent, ref_of<Menu>::type menu, void* param)
     {
-        ref_of<Window>::type window = new_ref<Window>();        
+        ref_of<Window>::type window = new_ref<Window>();
         auto handlerFactory = GetHandlerFactoryForClass(qor_pp_text("MainWindow"));
         window->SetHandler(handlerFactory->Create());
         window->SetLayout(new_ref<VertcialLayout>());
@@ -181,10 +183,10 @@ namespace qor{ namespace platform { namespace win{
         auto perThread = new_ref<PerThread>();
         auto button = new_ref<ButtonController>(new_ref<Button>(
             PrimitiveHandle(
-                User32::CreateWindowExT(exStyle, qor_pp_text("BUTTON"), buttonText.c_str(), style | WS_CHILD | WS_VISIBLE, x, y, width, height, 
-                    (HWND)(parent.IsNotNull() ? parent->GetHandle().Use() : nullptr), 
-                    (HMENU)(unsigned long long)(perThread->NextResourceId()), 
-                    (HINSTANCE)GetWindowLongPtr((HWND)(parent.IsNotNull() ? parent->GetHandle().Use() : nullptr), GWLP_HINSTANCE), 
+                User32::CreateWindowExT(exStyle, qor_pp_text("BUTTON"), buttonText.c_str(), style | WS_CHILD | WS_VISIBLE, x, y, width, height,
+                    (HWND)(parent.IsNotNull() ? parent->GetHandle().Use() : nullptr),
+                    (HMENU)(unsigned long long)(perThread->NextResourceId()),
+                    (HINSTANCE)GetWindowLongPtr((HWND)(parent.IsNotNull() ? parent->GetHandle().Use() : nullptr), GWLP_HINSTANCE),
                     nullptr))));
         if(parent.IsNotNull())
         {
@@ -198,7 +200,7 @@ namespace qor{ namespace platform { namespace win{
     }
 
     ref_of<EditController>::type WindowFactory::CreateEdit(ref_of<Window>::type parent, unsigned long style, unsigned long exStyle, int x, int y, int width, int height)
-    {                
+    {
         auto perThread = new_ref<PerThread>();
         auto edit = new_ref<EditController>(new_ref<Edit>(
             PrimitiveHandle(
@@ -264,4 +266,3 @@ namespace qor{ namespace platform { namespace win{
     }
 
 }}}//qor::platform::win
-
