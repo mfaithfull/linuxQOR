@@ -44,6 +44,7 @@ namespace qor { namespace io { namespace bluetooth {
         bool RegisterLocalService(const BluetoothLocalServiceInfo& service);
         bool UnregisterLocalService(const GUID& serviceId, unsigned long instance);
         std::vector<BluetoothLocalServiceInfo> EnumerateLocalServices();
+        bool EnableOperationAsServer();
 
     private:
 

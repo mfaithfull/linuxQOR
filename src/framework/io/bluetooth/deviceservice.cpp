@@ -243,6 +243,11 @@ namespace qor { namespace io { namespace bluetooth {
             return false;
         }
 
+        if( !m_implementation->EnableOperationAsServer())
+        {
+            return false;
+        }
+
         // Insert into registry before calling platform (needed for rollback on failure).
         m_localServices[std::make_pair(service.serviceId, service.instance)] = service;
 
@@ -312,6 +317,11 @@ namespace qor { namespace io { namespace bluetooth {
     DeviceServiceReceiver& DeviceService::Receiver()
     {
         return m_receiver;
+    }
+
+    bool DeviceService::EnableOperationAsServer()
+    {
+        return m_implementation->EnableOperationAsServer();
     }
 
 }}} //qor::io::bluetooth

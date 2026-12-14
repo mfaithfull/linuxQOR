@@ -45,6 +45,7 @@ namespace qor { namespace io { namespace bluetooth {
         //Radio management
         virtual bool EnableDiscovery(unsigned long radioHandle, bool enabled) { (void)radioHandle; (void)enabled; return false; }
         virtual bool EnableIncomingConnections(unsigned long radioHandle, bool enabled) { (void)radioHandle; (void)enabled; return false; }
+        virtual bool EnableOperationAsServer(){return false;}
 
         //Device information
         virtual BluetoothDeviceInfo GetDeviceInfo(BluetoothAddress address) { (void)address; return {}; }
