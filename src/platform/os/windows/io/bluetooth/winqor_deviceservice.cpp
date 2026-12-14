@@ -37,6 +37,7 @@
 #include "src/platform/os/windows/api_layer/bthprops/servicemgmt.h"
 #include "src/platform/os/windows/api_layer/kernel/kernel32.h"
 #include "src/platform/os/windows/api_layer/user/user32.h"
+#include "src/platform/os/windows/api_layer/advapi/adv.h"
 
 //winuser.h #defines RegisterClass to RegisterClassW under UNICODE, which would macro-expand the
 //WindowFactory::RegisterClass member call below; undefine it as windowfactory.cpp does.
@@ -464,6 +465,28 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 	bool WindowsDeviceService::EnableDiscovery(unsigned long radioHandle, bool enabled)
 	{
 		qor::win::api::BthProps::BluetoothEnableDiscovery(ToRadioHandle(radioHandle), enabled ? TRUE : FALSE);
+		return true;
+	}
+
+	bool WindowsDeviceService::EnableOperationAsServer()
+	{
+		HANDLE procToken;
+		LUID luid;
+		TOKEN_PRIVILEGES tp;
+
+		// Open the current process token with adjust privileges access
+		qor::win::api::AdvAPI::OpenProcessToken(qor::win::api::Kernel32::GetCurrentProcess(),
+			TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &procToken);
+
+		// Look up the SE_LOAD_DRIVER_NAME privilege
+		qor::win::api::AdvAPI::LookupPrivilegeValue(NULL, SE_LOAD_DRIVER_NAME, &luid);
+
+		tp.PrivilegeCount = 1;
+		tp.Privileges[0].Luid = luid;
+		tp.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+
+		// Enable the privilege on this process
+		qor::win::api::AdvAPI::AdjustTokenPrivileges(procToken, FALSE, &tp, sizeof(TOKEN_PRIVILEGES), NULL, NULL);
 		return true;
 	}
 

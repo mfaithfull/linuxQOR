@@ -52,6 +52,7 @@ namespace qor { namespace io { namespace win { namespace bluetooth {
 
 		virtual bool EnableDiscovery(unsigned long radioHandle, bool enabled) override;
 		virtual bool EnableIncomingConnections(unsigned long radioHandle, bool enabled) override;
+		virtual bool EnableOperationAsServer() override;
 
 		virtual io::bluetooth::BluetoothDeviceInfo GetDeviceInfo(io::bluetooth::BluetoothAddress address) override;
 		virtual bool IsDeviceConnectable(io::bluetooth::BluetoothAddress address) override;
