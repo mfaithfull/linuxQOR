@@ -9,4 +9,4 @@ If an applications major control flow is built with these. Then they should be h
 /event - Internal signals, events, delegates, observers...
 /io - All things IO. File System, Network, Async
 /parallel - Threads, Tasks, Thread Pools and Synchronisation
-/ui - User Interface stuff will go here. It's an experimental dumping ground as of Jult 2026.
+/ui - User Interface stuff will go here. It's an experimental dumping ground as of Dec 2026.

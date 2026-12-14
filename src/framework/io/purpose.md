@@ -1,0 +1,1 @@
+Provides sync and async access to device IO, filesystems, networks and radio comms. Thease portable libraries use platform specific internal implementations to provide OS and hardware facilities in a cross platform manner.

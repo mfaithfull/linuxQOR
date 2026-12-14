@@ -1,0 +1,1 @@
+Provides parallelism constructs to take advantage of multi core architectures, threads, thread pool and signal trees. Synchronization primitives and an asynchronous Task library

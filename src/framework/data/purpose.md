@@ -1,0 +1,2 @@
+Intends to provide application data processing modules.
+Any data in, data out contruct with or without transformation on that data can live here. Presentation, serialization, low level i/o and generation of that data belongs elsewhere

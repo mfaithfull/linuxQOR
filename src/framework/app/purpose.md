@@ -1,0 +1,2 @@
+Intends to provide the parts of an application object
+An argument parser. The module host, A role library for defining application roles and features, workflows for controlling application program flow with state machines. Dynamic library support for managing runtime loaded components and the Application class itself along with it's AppBuilder factory.

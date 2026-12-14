@@ -1,0 +1,2 @@
+Provides application command line argument parsing and usage help for terminal programs.
+Note: argparse is a fork of a 3rd party library so the code style is not quite QOR standard. The files use doxygen style comments. This is a tolerated deviation for this library only.
