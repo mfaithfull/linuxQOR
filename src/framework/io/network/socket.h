@@ -59,6 +59,19 @@ namespace qor{ namespace io { namespace network{
         //Bound how long a blocking Receive may wait for octets; a platform
         //that supports it makes a timed-out read return like a closed one.
         qor_pp_module_interface(QOR_SOCKETS) virtual bool SetRecvTimeout(time_t readTimeoutSec, time_t readTimeoutuSec);
+
+        //The family, type and protocol the socket was created with. A listener
+        //exposes these so the accept path can create the client socket from the
+        //same provider as the listener (design U3).
+        sockets::eAddressFamily GetAddressFamily() const { return m_addressFamily; }
+        sockets::eType GetType() const { return m_type; }
+        sockets::eProtocol GetProtocol() const { return m_protocol; }
+
+    protected:
+
+        sockets::eAddressFamily m_addressFamily;
+        sockets::eType m_type;
+        sockets::eProtocol m_protocol;
     };
 
     }}//io::network

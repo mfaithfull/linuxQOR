@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/network/address.md
 
 #include "src/configuration/configuration.h"
 #include "src/framework/parallel/thread/thread.h"
@@ -27,7 +28,7 @@ namespace qor{ namespace io { namespace network{
         sa_family = AddressFamily;
     }
 
-    Address::Address(const Address& src) : 
+    Address::Address(const Address& src) :
         sa_family(src.sa_family),
         sa(src.sa)
     { }
@@ -54,6 +55,10 @@ namespace qor{ namespace io { namespace network{
 
     std::string Address::GetIPV4Address() const
     {
+        if(sa_family != static_cast<unsigned short>(sockets::eAddressFamily::AF_INet))
+        {
+            return std::string();
+        }
         return std::format("{0}.{1}.{2}.{3}",
             sa.IPAddress.sin_addr.S_un.b.s_b1,
             sa.IPAddress.sin_addr.S_un.b.s_b2,
@@ -61,13 +66,37 @@ namespace qor{ namespace io { namespace network{
             sa.IPAddress.sin_addr.S_un.b.s_b4);
     }
 
+    void Address::SetBluetoothAddress(uint64_t btAddr, const qor::GUID& serviceClassId, unsigned long port)
+    {
+        sa.BluetoothAddress.btAddr = btAddr;
+        sa.BluetoothAddress.serviceClassId = serviceClassId;
+        sa.BluetoothAddress.port = port;
+    }
+
+    uint64_t Address::GetBluetoothAddress() const
+    {
+        return sa.BluetoothAddress.btAddr;
+    }
+
     void Address::SetPort(unsigned short port)
     {
-        sa.IPAddress.sin_port = ::htons(static_cast<uint16_t>(port));
+        if(sa_family == static_cast<unsigned short>(sockets::eAddressFamily::AF_Bth))
+        {
+            //RFCOMM channels and L2CAP PSMs are stored in host order (design U7)
+            sa.BluetoothAddress.port = port;
+        }
+        else
+        {
+            sa.IPAddress.sin_port = ::htons(static_cast<uint16_t>(port));
+        }
     }
 
     unsigned short Address::GetPort() const
     {
+        if(sa_family == static_cast<unsigned short>(sockets::eAddressFamily::AF_Bth))
+        {
+            return static_cast<unsigned short>(sa.BluetoothAddress.port);
+        }
         return ::ntohs(sa.IPAddress.sin_port);
     }
 

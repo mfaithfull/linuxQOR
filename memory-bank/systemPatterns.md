@@ -65,6 +65,23 @@ Landed 30 Nov 2026 (`docs/future/httpplugins/`, decisions D70-D77 in `docs/agent
 
 `SecureSocketConnector` (in `qor_socketconnector`) decorates `SocketConnector` by replacing the connector's `m_Socket` with a `SecureSocket` wrapper: the base connector's ISocket forwarding then carries TLS transparently, so `SocketSource`/`SocketSink` and protocol filters only ever see plaintext. The handshake runs during connect/accept (async mode when an io session/context is attached, blocking otherwise - a `SecureSocket` fixes its BIO mode at first use and must not mix them), and `Shutdown` relies on `SecureSocket::Shutdown` to send `close_notify` before the raw shutdown. Contract: `docs/src/components/io/pipeline/connectors/socketconnector/securesocketconnector.md`.
 
+## Bluetooth AF_BTH socket layer (Windows)
+
+Landed 14 Dec 2026 (`docs/bth_socket_design.md`): RFCOMM socket support over `AF_BTH` on Windows, so `socket → bind → listen → accept → send/recv` works over Bluetooth.
+
+- Framework `Address` gained `SetBluetoothAddress(btAddr, serviceClassId, port)` / `GetBluetoothAddress()`; Bluetooth port is **host order** (U7). `SetPort`/`GetPort` are family-aware: `AF_Bth` reads/writes `BluetoothAddress.port`, else `IPAddress.sin_port` (network order). `GetIPV4Address` returns empty string for non-`AF_INet` families.
+- Framework `Socket` stores `m_addressFamily`/`m_type`/`m_protocol` (inline public getters, no module macro); `Accept` creates the client socket with the listener's family/type/protocol instead of hard-coded `AF_INet`.
+- Windows `addresshelpers.h`: `<ws2bth.h>` + `Address<->SOCKADDR_BTH` converters (family dispatch, 30-byte packed struct), plus `win_guid_to_qor_guid` / `qor_guid_to_win_guid` (field-for-field identical, memcpy).
+- Windows `socket.cpp`: `AF_Bth <-> AF_BTH` family mapping; protocol 3 resolved to `BTHPROTO_RFCOMM` by family (not `IPPROTO_IP`); `WSASocket` failure throws `std::system_error`; `Bind`/`Connect`/`SendTo` use `address_to_sockaddr`; `GetPeerName`/`GetSockName`/`ReceiveFrom` use `sockaddr_storage` + decode; sync `Accept` decodes remote address. Fixed pre-existing `SendTo` bug (passed buffer length as `addrlen`).
+- Accept path: `m_addressBuffer` grown to 128 bytes (64/side); `static_assert` includes `16 + sizeof(SOCKADDR_BTH)`; remote address decoded into `*m_clientAddress` via `sockaddr_to_address`; `iocpinitiator.h` passes `const_cast<Address*>(&Address)` (framework signature unchanged — Linux twin overrides it).
+- `SocketConnector`: `AF_Bth` branch in `ConnectToAddress` bypasses `getaddrinfo`, builds `SOCKADDR_BTH` directly, creates socket with `BTHProto_RFCOMM`, connects synchronously. `ParseBluetoothAddress` strips `:`/`-`/space, `strtoull` base 16.
+- `NetServer`: accept log is family-aware — `0x{:X}` btAddr for `AF_Bth`, else `GetIPV4Address()`.
+- Test target `QORTestBthSocket` (`test/platform/os/windows/io/network/`): 4 headless cases (family mapping round-trip, Bluetooth serialization, IPv4 serialization, Bluetooth port accessors); registered in `test/CMakeLists.txt` inside `if(WIN32)`.
+
+Deviations: serializers live in `addresshelpers.h` (not declared in win `socket.h`); no IPv6 branch in `address_to_sockaddr` (the `Address` union has no 16-byte IPv6 storage); local assigned channel not decoded into an `Address` (retrievable via `GetSockName`); Linux twin untouched; async `ConnectEx` op left unchanged (never constructed; Bluetooth client uses sync `Connect`).
+
+Pending: U7/U8 empirical spike (host-order port confirmation, overlapped/IOCP accept viability for `AF_BTH`) and end-to-end OBEX server verification require real Bluetooth hardware.
+
 ## Parser/generator symmetry
 
 - Reading: `ParserSink` wraps `Parser : Fastflow`; parser states are `fastflow::Step`; `Prepare()` pushes a `NodeAdapter<T>`, `Emit()` fills an empty model.

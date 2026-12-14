@@ -8,7 +8,9 @@
 #include "acceptop.h"
 
 #include "src/platform/os/windows/api_layer/winsock2/ws2.h"
+#include <ws2bth.h>
 #include "src/platform/os/windows/api_layer/kernel/kernel32.h"
+#include "src/platform/os/windows/io/network/addresshelpers.h"
 
 using namespace qor::win::api;
 
@@ -18,7 +20,8 @@ namespace qor { namespace io { namespace async { namespace win {
 	{
 		static_assert(
 			(sizeof(m_addressBuffer) / 2) >= (16 + sizeof(SOCKADDR_IN)) &&
-			(sizeof(m_addressBuffer) / 2) >= (16 + sizeof(SOCKADDR_IN6)),
+			(sizeof(m_addressBuffer) / 2) >= (16 + sizeof(SOCKADDR_IN6)) &&
+			(sizeof(m_addressBuffer) / 2) >= (16 + sizeof(SOCKADDR_BTH)),
 			"AcceptEx requires address buffer to be at least 16 bytes more than largest address.");
 
 		// Need to read this flag before starting the operation, otherwise
@@ -92,8 +95,15 @@ namespace qor { namespace io { namespace async { namespace win {
 			&remoteSockaddr,
 			&remoteSockaddrLength);
 
-		//TODO:m_acceptingSocket.m_localEndPoint = sockaddr_to_ip_endpoint(*localSockaddr);
-		//TODO:m_acceptingSocket.m_remoteEndPoint = sockaddr_to_ip_endpoint(*remoteSockaddr);
+		//Decode the peer address into the client address the accept was given.
+		//The locally assigned channel is read back with GetSockName.
+		if (m_clientAddress != nullptr)
+		{
+			qor::io::network::win::sockaddr_to_address(
+				*remoteSockaddr,
+				static_cast<socklen_t>(remoteSockaddrLength),
+				*m_clientAddress);
+		}
 
 		{
 			// Need to set SO_UPDATE_ACCEPT_CONTEXT after the accept completes

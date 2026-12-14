@@ -5,11 +5,15 @@
 #include "src/configuration/configuration.h"
 
 #include <climits>
+#include <functional>
+#include <system_error>
 
 #include "src/framework/parallel/thread/thread.h"
 #include "socket.h"
 #include "src/platform/os/windows/io/async/asyncioservice.h"
 #include "src/platform/os/windows/api_layer/winsock2/ws2.h"
+#include <ws2bth.h>
+#include "src/platform/os/windows/io/network/addresshelpers.h"
 
 using namespace qor::win::api;
 
@@ -31,13 +35,25 @@ namespace qor{ namespace io{ namespace network{ namespace win{
     }
 
     Socket::Socket(const network::sockets::eAddressFamily AF, const network::sockets::eType Type, const network::sockets::eProtocol Protocol)
+        : network::Socket(AF, Type, Protocol)
     {
         int domain = AddressFamilyToWindows(AF);
         int type = TypeToWindows(Type, AF == network::sockets::eAddressFamily::AF_Unix ? true : false);
-        int protocol = ProtocolToWindows(Protocol);
+        //Protocol 3 aliases IPProto_GGP and BTHProto_RFCOMM, so the family decides
+        //which one the caller meant (design U1).
+        int protocol = (AF == network::sockets::eAddressFamily::AF_Bth && Protocol == network::sockets::eProtocol::BTHProto_RFCOMM)
+                     ? BTHPROTO_RFCOMM
+                     : ProtocolToWindows(Protocol);
         //WSAPROTOCOL_INFO protocolInfo;
         unsigned long flags = WSA_FLAG_OVERLAPPED;
         m_socket = WS2::WSASocket(domain, type, protocol, nullptr, 0, flags);
+        if (m_socket == INVALID_SOCKET)
+        {
+            throw std::system_error(
+                WS2::WSAGetLastError(),
+                std::system_category(),
+                "Error creating socket: WSASocket");
+        }
     }
 
     Socket::~Socket()
@@ -62,12 +78,9 @@ namespace qor{ namespace io{ namespace network{ namespace win{
 
     int32_t Socket::Bind(const network::Address& Address)
     {
-        sockaddr_in addr;
-        memset(&addr, 0, sizeof(sockaddr_in));
-        addr.sin_family = Address.sa_family;
-        addr.sin_addr.s_addr = Address.sa.IPAddress.sin_addr.S_un.S_addr;
-        addr.sin_port = Address.sa.IPAddress.sin_port;
-        return WS2::bind(m_socket, (struct sockaddr *)&addr, 16);
+        sockaddr_storage storage;
+        const int addressLength = address_to_sockaddr(Address, std::ref(storage));
+        return WS2::bind(m_socket, (struct sockaddr *)&storage, addressLength);
     }
 
     int32_t Socket::Listen(int32_t iBacklog)
@@ -75,12 +88,12 @@ namespace qor{ namespace io{ namespace network{ namespace win{
         return WS2::listen(m_socket, iBacklog);
     }
 
-    ref_of<network::Socket>::type Socket::Accept(network::Address& /*Address*/)
+    ref_of<network::Socket>::type Socket::Accept(network::Address& Address)
     {
         ref_of<network::Socket>::type newsocket;
-        sockaddr addr;
-        socklen_t len = sizeof(addr);
-        SOCKET iresult = WS2::accept(m_socket, &addr, &len);
+        sockaddr_storage storage;
+        socklen_t len = sizeof(storage);
+        SOCKET iresult = WS2::accept(m_socket, (struct sockaddr*)&storage, &len);
         if(iresult == -1)
         {
             //TODO:Raise error
@@ -88,33 +101,40 @@ namespace qor{ namespace io{ namespace network{ namespace win{
         else
         {
             newsocket = new_ref<Socket>(static_cast<int>(iresult)).AsRef<network::Socket>();
+            sockaddr_to_address(*reinterpret_cast<sockaddr*>(&storage), len, Address);
         }
         return newsocket;
     }
 
     int32_t Socket::Connect(const network::Address& Address)
     {
-        sockaddr_in addr;
-        memset(&addr, 0, sizeof(sockaddr_in));
-        addr.sin_family = Address.sa_family;
-        addr.sin_addr.s_addr = Address.sa.IPAddress.sin_addr.S_un.S_addr;
-        addr.sin_port = Address.sa.IPAddress.sin_port;
-        socklen_t len = sizeof(addr);
-        return WS2::connect(m_socket, (const sockaddr*)&addr, len);
+        sockaddr_storage storage;
+        const int addressLength = address_to_sockaddr(Address, std::ref(storage));
+        return WS2::connect(m_socket, (const sockaddr*)&storage, addressLength);
     }
 
-    int32_t Socket::GetPeerName(network::Address& /*Address*/)
+    int32_t Socket::GetPeerName(network::Address& Address)
     {
-        sockaddr addr;
-        socklen_t len;
-        return WS2::getpeername(m_socket, &addr, &len);
+        sockaddr_storage storage;
+        socklen_t len = sizeof(storage);
+        const int32_t result = WS2::getpeername(m_socket, (struct sockaddr*)&storage, &len);
+        if (result == 0)
+        {
+            sockaddr_to_address(*reinterpret_cast<sockaddr*>(&storage), len, Address);
+        }
+        return result;
     }
 
-    int32_t Socket::GetSockName(network::Address& /*Address*/)
+    int32_t Socket::GetSockName(network::Address& Address)
     {
-        sockaddr addr;
-        socklen_t len;
-        return WS2::getsockname(m_socket, &addr, &len);
+        sockaddr_storage storage;
+        socklen_t len = sizeof(storage);
+        const int32_t result = WS2::getsockname(m_socket, (struct sockaddr*)&storage, &len);
+        if (result == 0)
+        {
+            sockaddr_to_address(*reinterpret_cast<sockaddr*>(&storage), len, Address);
+        }
+        return result;
     }
 
     int32_t Socket::GetSockOpt(int32_t level, int32_t optname, char* optval, int32_t* len)
@@ -144,12 +164,14 @@ namespace qor{ namespace io{ namespace network{ namespace win{
 
     int32_t Socket::ReceiveFrom(char* Buffer, int32_t iLen, int32_t iFlags, network::Address& From)
     {
-        sockaddr_in addr;
-        addr.sin_family = From.sa_family;
-        addr.sin_addr.s_addr = From.sa.IPAddress.sin_addr.S_un.S_addr;
-        addr.sin_port = From.sa.IPAddress.sin_port;
-        socklen_t socklen = sizeof(addr);
-        return WS2::recvfrom(m_socket, Buffer, iLen, iFlags, (sockaddr*)&addr, &socklen);
+        sockaddr_storage storage;
+        socklen_t socklen = sizeof(storage);
+        const int32_t result = WS2::recvfrom(m_socket, Buffer, iLen, iFlags, (struct sockaddr*)&storage, &socklen);
+        if (result >= 0)
+        {
+            sockaddr_to_address(*reinterpret_cast<sockaddr*>(&storage), socklen, From);
+        }
+        return result;
     }
 
     task<int32_t> Socket::AsyncSend(const qor::io::async::Interface& ioContext, const char* Buffer, int32_t iLen)
@@ -164,11 +186,9 @@ namespace qor{ namespace io{ namespace network{ namespace win{
 
     int32_t Socket::SendTo(const char* Buffer, int32_t len, int32_t flags, const network::Address& To)
     {
-        sockaddr_in addr;
-        addr.sin_family = To.sa_family;
-        addr.sin_addr.s_addr = To.sa.IPAddress.sin_addr.S_un.S_addr;
-        addr.sin_port = To.sa.IPAddress.sin_port;
-        return WS2::sendto(m_socket, Buffer, len, flags, (sockaddr*)&addr, len);
+        sockaddr_storage storage;
+        const int addressLength = address_to_sockaddr(To, std::ref(storage));
+        return WS2::sendto(m_socket, Buffer, len, flags, (const sockaddr*)&storage, addressLength);
     }
 
     int32_t Socket::Shutdown(network::sockets::eShutdown how)
@@ -255,6 +275,9 @@ namespace qor{ namespace io{ namespace network{ namespace win{
             case network::sockets::eAddressFamily::AF_INet:
                 domain = AF_INET;
                 break;
+            case network::sockets::eAddressFamily::AF_Bth:
+                domain = AF_BTH;
+                break;
         }
         return domain;
     }
@@ -272,6 +295,9 @@ namespace qor{ namespace io{ namespace network{ namespace win{
                 break;
             case AF_INET:
                 result = network::sockets::eAddressFamily::AF_INet;
+                break;
+            case AF_BTH:
+                result = network::sockets::eAddressFamily::AF_Bth;
                 break;
         }
         return result;

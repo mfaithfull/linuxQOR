@@ -13,11 +13,17 @@ namespace qor{ namespace io { namespace network{
     Socket::Socket()
     {
         m_objectType = guid_of<Socket>::guid();
+        m_addressFamily = sockets::eAddressFamily::AF_Unspecified;
+        m_type = sockets::eType::Sock_Stream;
+        m_protocol = sockets::eProtocol::IPProto_IP;
     }
 
-    Socket::Socket(const sockets::eAddressFamily /*AF*/, const sockets::eType /*Type*/, const sockets::eProtocol /*Protocol*/)
+    Socket::Socket(const sockets::eAddressFamily AF, const sockets::eType Type, const sockets::eProtocol Protocol)
     {
         m_objectType = guid_of<Socket>::guid();
+        m_addressFamily = AF;
+        m_type = Type;
+        m_protocol = Protocol;
     }
 
     Socket::~Socket() = default;
@@ -34,9 +40,9 @@ namespace qor{ namespace io { namespace network{
     ref_of<Socket>::type Socket::Accept(const async::Interface& ioContext, Address& ClientAddress, CancellationToken ct)
     {
         ref_of<network::Socket>::type clientSocket = new_ref<network::Socket>(
-            network::sockets::eAddressFamily::AF_INet,
-            network::sockets::eType::Sock_Stream,
-            network::sockets::eProtocol::IPProto_IP);
+            GetAddressFamily(),
+            GetType(),
+            GetProtocol());
 
         [[maybe_unused]]auto result = sync_wait(AcceptAsync(ioContext, ClientAddress, clientSocket, std::forward<CancellationToken>(ct)));
         ioContext.Enroll(*clientSocket);

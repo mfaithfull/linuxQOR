@@ -4,10 +4,30 @@
 
 #include "src/configuration/configuration.h"
 
+#include <cstdlib>
+
 #include "src/platform/platform.h"
 #include "socketconnector.h"
 #include "socketsink.h"
 #include "socketsource.h"
+
+namespace {
+
+    //Bluetooth device addresses are supplied as hex, optionally colon- or dash-separated
+    unsigned long long ParseBluetoothAddress(const std::string& text)
+    {
+        std::string digits;
+        digits.reserve(text.size());
+        for (char ch : text)
+        {
+            if (ch != ':' && ch != '-' && ch != ' ')
+            {
+                digits.push_back(ch);
+            }
+        }
+        return digits.empty() ? 0ULL : std::strtoull(digits.c_str(), nullptr, 16);
+    }
+}
 
 namespace qor{ namespace io { namespace network{ namespace components{
 
@@ -135,6 +155,34 @@ namespace qor{ namespace io { namespace network{ namespace components{
         }
 
         auto socketsSubsystem = ThePlatform(qor_shared)->GetSubsystem<network::Sockets>();
+
+        if(address_family == qor::io::network::sockets::eAddressFamily::AF_Bth)
+        {
+            //getaddrinfo does not support AF_BTH, so build the address directly.
+            //A non-zero serviceClassId makes the stack resolve the channel via SDP.
+            const std::string& addressText = ip.empty() ? host : ip;
+            network::Address address(static_cast<unsigned short>(address_family));
+            address.SetBluetoothAddress(
+                ParseBluetoothAddress(addressText),
+                m_remoteAddress.sa.BluetoothAddress.serviceClassId,
+                static_cast<unsigned long>(port));
+            m_remoteAddress = address;
+
+            m_Socket = socketsSubsystem->CreateSocket(
+                address_family,
+                qor::io::network::sockets::eType::Sock_Stream,
+                qor::io::network::sockets::eProtocol::BTHProto_RFCOMM,
+                ref_of<qor::io::async::Context::Session>::type());
+
+            if(m_Socket.IsNull())
+            {
+                return false;
+            }
+
+            m_connected = m_Socket->Connect(m_remoteAddress) == 0;
+            return m_connected;
+        }
+
         auto service = std::to_string(port);
         std::string node;
         network::AddressInfo hints;

@@ -109,7 +109,12 @@ namespace qor{ namespace io{ namespace network{ namespace components{
             }
             else
             {
-                log::debug("Accepted client connection: {0}:{1}", ClientSocket->m_fd, ClientAddress.GetIPV4Address() );
+                //A Bluetooth client has no IPv4 address, so log its device address instead
+                const std::string clientAddressText =
+                    ClientAddress.sa_family == static_cast<unsigned short>(sockets::eAddressFamily::AF_Bth)
+                    ? std::format("0x{:X}", ClientAddress.GetBluetoothAddress())
+                    : ClientAddress.GetIPV4Address();
+                log::debug("Accepted client connection: {0}:{1}", ClientSocket->m_fd, clientAddressText);
 
                 //A TLS server wraps the accepted socket and completes the
                 //handshake before the session sees it. The session pipeline

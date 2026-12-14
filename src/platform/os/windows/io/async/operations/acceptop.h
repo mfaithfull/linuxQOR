@@ -18,9 +18,10 @@ namespace qor { namespace io { namespace async { namespace win {
 	{
 	public:
 
-		SocketAcceptOperationImpl(io::Descriptor* listeningSocket, io::network::Socket* acceptingSocket) noexcept
+		SocketAcceptOperationImpl(io::Descriptor* listeningSocket, io::network::Socket* acceptingSocket, io::network::Address* clientAddress = nullptr) noexcept
 			: m_listeningSocket(listeningSocket)
 			, m_acceptingSocket(acceptingSocket)
+			, m_clientAddress(clientAddress)
 		{ }
 
 		bool try_start(win32_overlapped_operation_base& operation) noexcept;
@@ -36,7 +37,10 @@ namespace qor { namespace io { namespace async { namespace win {
 
 		io::Descriptor* m_listeningSocket;
 		io::network::Socket* m_acceptingSocket;
-		alignas(8) std::uint8_t m_addressBuffer[88];
+		io::network::Address* m_clientAddress;
+		//64 bytes per side: AcceptEx needs 16 bytes more than the largest address,
+		//and SOCKADDR_BTH is 30 bytes (design U4).
+		alignas(8) std::uint8_t m_addressBuffer[128];
 
 #if (qor_pp_compiler == qor_pp_compiler_msvc)
 #	pragma warning(pop)
@@ -50,8 +54,8 @@ namespace qor { namespace io { namespace async { namespace win {
 
 	public:
 
-		SocketAcceptOperation(io::Descriptor* listeningSocket, io::network::Socket* acceptingSocket) noexcept
-			: m_impl(listeningSocket, acceptingSocket)
+		SocketAcceptOperation(io::Descriptor* listeningSocket, io::network::Socket* acceptingSocket, io::network::Address* clientAddress = nullptr) noexcept
+			: m_impl(listeningSocket, acceptingSocket, clientAddress)
 		{ }
 
 	private:
@@ -71,8 +75,9 @@ namespace qor { namespace io { namespace async { namespace win {
 		SocketAcceptOperationCancellable(
 			io::Descriptor* listeningSocket,
 			io::network::Socket* acceptingSocket,
+			io::network::Address* clientAddress,
 			CancellationToken&& ct) noexcept :
-			win32_overlapped_operation_cancellable<SocketAcceptOperationCancellable>(std::move(ct)), m_impl(listeningSocket, acceptingSocket)
+			win32_overlapped_operation_cancellable<SocketAcceptOperationCancellable>(std::move(ct)), m_impl(listeningSocket, acceptingSocket, clientAddress)
 		{ }
 
 	private:

@@ -1,10 +1,14 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/framework/io/network/address.md
 
 #ifndef QOR_PP_H_PLATFORM_NETWORK_ADDRESS
 #define QOR_PP_H_PLATFORM_NETWORK_ADDRESS
 
 #include <string>
+
+#include "src/qor/essentials/datastructures/guid.h"
+#include "socketdefs.h"
 
 namespace qor{ namespace io { namespace network{
 
@@ -24,6 +28,9 @@ namespace qor{ namespace io { namespace network{
         std::string GetIPV4Address() const;
         unsigned short GetPort() const;
         void SetPort(unsigned short port);
+
+        void SetBluetoothAddress(uint64_t btAddr, const qor::GUID& serviceClassId, unsigned long port);
+        uint64_t GetBluetoothAddress() const;
 
         unsigned short sa_family;
 
@@ -45,7 +52,7 @@ namespace qor{ namespace io { namespace network{
             }IrDaAddress;
 
             struct UnixAddress
-            {                
+            {
                 char sun_path[108];		/* Path name.  */
             }UnixAddress;
 

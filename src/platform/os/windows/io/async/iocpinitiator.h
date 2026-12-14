@@ -91,7 +91,8 @@ namespace qor { namespace io { namespace async { namespace win {
 
         inline virtual qor::io::async::IOTask Accept(io::Descriptor * ioDescriptor, const io::network::Address & Address, io::network::Socket * new_socket, CancellationToken&& ct) override
         {
-            int status = co_await SocketAcceptOperationCancellable(ioDescriptor, new_socket, std::forward<CancellationToken>(ct));
+            //The address is an out-param: the accept decodes the peer address into it
+            int status = co_await SocketAcceptOperationCancellable(ioDescriptor, new_socket, const_cast<io::network::Address*>(&Address), std::forward<CancellationToken>(ct));
 
             co_return qor::io::async::Result{
                 .status_code = status,
