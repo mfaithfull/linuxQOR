@@ -5,6 +5,7 @@
 #ifndef QOR_PP_H_COMPONENTS_PROTOCOLS_OBEX_OBEXSERVICEFILTER
 #define QOR_PP_H_COMPONENTS_PROTOCOLS_OBEX_OBEXSERVICEFILTER
 
+#include <string>
 #include <vector>
 
 #include "src/configuration/configuration.h"
@@ -54,6 +55,7 @@ namespace qor { namespace components { namespace protocols { namespace obex {
         void HandleConnect(const ObExRequest& request, unsigned char version, unsigned char flags, unsigned long maxPacketLength);
         void HandlePut(const ObExRequest& request, bool endOfBody);
         void HandleGet(const ObExRequest& request);
+        void HandleSetPath(const ObExRequest& request, unsigned char flags);
         void HandleDisconnect(const ObExRequest& request);
         void HandleAbort();
         void ResetOperation();
@@ -68,6 +70,9 @@ namespace qor { namespace components { namespace protocols { namespace obex {
         std::vector<ObExHeader> m_pendingHeaders;
         bool m_pendingHeadersEmitted{false};
         bool m_keepAlive{true};
+        //The session's current folder for folder browsing, relative to the
+        //handler root; an empty string is the root. SETPATH moves it.
+        std::string m_currentFolder;
         qor::ref_of<IOBexHandler>::type m_handler;
         bool m_putActive{false};
         std::vector<ObExHeader> m_putHeaders;

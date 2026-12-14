@@ -4,11 +4,96 @@
 
 #include <cstring>
 #include <algorithm>
+#include <cctype>
+#include <string>
 
 #include "src/configuration/configuration.h"
 #include "obexservicefilter.h"
 
 namespace qor { namespace components { namespace protocols { namespace obex {
+
+    namespace {
+
+        //Narrow a wide OBEX string to ASCII, mapping non-ASCII to '?'.
+        std::string NarrowName(const std::wstring& wide)
+        {
+            std::string narrow;
+            narrow.reserve(wide.size());
+            for(wchar_t ch : wide)
+            {
+                narrow.push_back(ch < 128 ? static_cast<char>(ch) : '?');
+            }
+            return narrow;
+        }
+
+        //Reduce a client supplied path element to a single safe name element so
+        //a SETPATH name can never escape the handler's root.
+        std::string SanitiseElement(const std::wstring& name)
+        {
+            std::string decoded = NarrowName(name);
+            const std::string::size_type slash = decoded.find_last_of("/\\");
+            if(slash != std::string::npos)
+            {
+                decoded = decoded.substr(slash + 1);
+            }
+            if(decoded.empty() || decoded == "." || decoded == "..")
+            {
+                return std::string();
+            }
+            return decoded;
+        }
+
+        //True when a GET's Type header asks for the folder-listing object, the
+        //folder browsing request (OBEX 1.5 8.1.1.1). The Type header is located
+        //by its identifier rather than its full HI byte, so any encoding the
+        //client chooses is accepted, and the value is read from either the byte
+        //sequence or the text form.
+        bool IsFolderListing(const ObExRequest& request)
+        {
+            const unsigned char identifier = obexheader::Type & 0x3F;
+            const ObExHeader* header = nullptr;
+            for(const auto& candidate : request.headers)
+            {
+                if((candidate.hi & 0x3F) == identifier)
+                {
+                    header = &candidate;
+                    break;
+                }
+            }
+            if(header == nullptr)
+            {
+                return false;
+            }
+
+            std::string type;
+            if(header->encoding == ObExHeader::Encoding::Text)
+            {
+                for(wchar_t ch : header->text)
+                {
+                    type.push_back(ch < 128 ? static_cast<char>(ch) : '?');
+                }
+            }
+            else
+            {
+                for(byte b : header->bytes)
+                {
+                    type.push_back(static_cast<char>(b));
+                }
+            }
+
+            //Some clients append a trailing NUL to the value.
+            if(!type.empty() && type.back() == '\0')
+            {
+                type.pop_back();
+            }
+            for(char& ch : type)
+            {
+                ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            }
+            return type == "x-obex/folder-listing";
+        }
+
+    }//anonymous namespace
 
     //Server side OBEX filter
 
@@ -136,6 +221,29 @@ namespace qor { namespace components { namespace protocols { namespace obex {
             return;
         }
 
+        //SETPATH carries two bytes of fixed fields (flags and the reserved
+        //constants byte) before its headers. Opcode 0x85, operation 0x05.
+        if(operation == 0x05)
+        {
+            if(payloadLength < 2)
+            {
+                RespondError(0xC0);
+                return;
+            }
+            unsigned char flags = payload[0];
+            ObExRequest request;
+            request.opcode = operation;
+            request.final = final;
+            bool endOfBody = false;
+            if(!ParsePayload(payload + 2, payloadLength - 2, request, endOfBody))
+            {
+                RespondError(0xC0);
+                return;
+            }
+            HandleSetPath(request, flags);
+            return;
+        }
+
         ObExRequest request;
         request.opcode = operation;
         request.final = final;
@@ -158,7 +266,7 @@ namespace qor { namespace components { namespace protocols { namespace obex {
             HandleGet(request);
             break;
         default:
-            //SETPATH, ACTION, SESSION and any unrecognised opcode.
+            //ACTION, SESSION and any unrecognised opcode.
             RespondError(0xD1);
             break;
         }
@@ -266,7 +374,7 @@ namespace qor { namespace components { namespace protocols { namespace obex {
         ObExResponse response;
         try
         {
-            m_handler->HandlePut(object, response);
+            m_handler->HandlePut(object, m_currentFolder, response);
         }
         catch(const ObExError& error)
         {
@@ -281,14 +389,24 @@ namespace qor { namespace components { namespace protocols { namespace obex {
         EmitResponse(response.responseCode, response.headers);
     }
 
-    //GET hands the request to the handler; an empty body answers in one packet
-    //and a body streams across pumps as Continue packets then a final Success.
+    //GET hands the request to the handler with the session's current folder; an
+    //empty body answers in one packet and a body streams across pumps as
+    //Continue packets then a final Success. A GET whose Type header asks for the
+    //folder-listing object is the folder browsing request and lists the current
+    //folder.
     void ObExServiceFilter::HandleGet(const ObExRequest& request)
     {
         ObExResponse response;
         try
         {
-            m_handler->HandleGet(request, response);
+            if(IsFolderListing(request))
+            {
+                m_handler->HandleFolderListing(request, m_currentFolder, response);
+            }
+            else
+            {
+                m_handler->HandleGet(request, m_currentFolder, response);
+            }
         }
         catch(const ObExError& error)
         {
@@ -312,6 +430,55 @@ namespace qor { namespace components { namespace protocols { namespace obex {
         m_pendingHeaders = response.headers;
         m_pendingHeadersEmitted = false;
         EmitGetChunk();
+    }
+
+    //SETPATH moves the session's current folder. Flag bit 0 is backup (go up a
+    //level before applying the name), bit 1 is don't-create. A non-empty Name
+    //descends into that element relative to the current folder; an empty or
+    //absent Name with no backup resets to the root. The name is reduced to a
+    //single safe element so the current folder can never escape the handler's
+    //root. The handler validates the target and may create it on disk when the
+    //client has not set the don't-create flag; the session only moves when the
+    //handler answers successfully, so a refused move leaves the folder intact.
+    void ObExServiceFilter::HandleSetPath(const ObExRequest& request, unsigned char flags)
+    {
+        const bool backup = (flags & 0x01) != 0;
+        const bool create = (flags & 0x02) == 0;
+        const std::string name = SanitiseElement(request.GetName());
+
+        std::string target = m_currentFolder;
+        if(backup)
+        {
+            const std::string::size_type slash = target.find_last_of('/');
+            target = (slash == std::string::npos) ? std::string() : target.substr(0, slash);
+        }
+        if(!name.empty())
+        {
+            target = target.empty() ? name : target + "/" + name;
+        }
+        else if(!backup)
+        {
+            target.clear();
+        }
+
+        ObExResponse response;
+        try
+        {
+            m_handler->HandleSetPath(target, create, response);
+        }
+        catch(const ObExError& error)
+        {
+            RespondError(error.GetResponseCode());
+            return;
+        }
+        catch(...)
+        {
+            RespondError(0xD1);
+            return;
+        }
+
+        m_currentFolder = target;
+        EmitResponse(response.responseCode, response.headers);
     }
 
     void ObExServiceFilter::HandleDisconnect(const ObExRequest& request)

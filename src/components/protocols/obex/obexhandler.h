@@ -28,18 +28,43 @@ namespace qor { namespace components { namespace protocols { namespace obex {
         virtual ~IOBexHandler() = default;
 
         //An object was received via PUT. The filter has reassembled the full
-        //body. Fill the response (code and headers). Default: 0xC5 Method Not
+        //body and the session's current folder, which the object belongs in.
+        //Fill the response (code and headers). Default: 0xC5 Method Not
         //Allowed.
-        virtual void HandlePut(const ObExRequest& request, ObExResponse& response)
+        virtual void HandlePut(const ObExRequest& request, const std::string& currentFolder, ObExResponse& response)
         {
             response.responseCode = 0xC5;
         }
 
-        //A client requests an object via GET. Fill the response body and
-        //headers. Default: 0xC4 Not Found.
-        virtual void HandleGet(const ObExRequest& request, ObExResponse& response)
+        //A client requests an object via GET from the session's current folder.
+        //Fill the response body and headers. Default: 0xC4 Not Found.
+        virtual void HandleGet(const ObExRequest& request, const std::string& currentFolder, ObExResponse& response)
         {
             response.responseCode = 0xC4;
+        }
+
+        //A client requests a folder listing via GET with the Type header set
+        //to "x-obex/folder-listing" (OBEX 1.5 9.1). currentFolder is the
+        //session's current folder relative to the handler root (empty string
+        //means the root). Fill the response body with the folder-listing XML
+        //object. Default: 0xC4 Not Found.
+        virtual void HandleFolderListing(const ObExRequest& request, const std::string& currentFolder, ObExResponse& response)
+        {
+            response.responseCode = 0xC4;
+        }
+
+        //A SETPATH operation (OBEX 1.5 8.1.1.2) moves the session's current
+        //folder. currentFolder is the target the filter resolved relative to
+        //the handler root and sanitised to a single safe element; create is
+        //false when the client set the Don't-Create flag (bit 1). The handler
+        //may create the target on disk when it is missing and create is true,
+        //or refuse by throwing ObExError when it is missing and create is
+        //false. The filter only moves the session when the handler answers
+        //successfully. Default: 0xA0 Success, accepting any target without
+        //touching the filesystem.
+        virtual void HandleSetPath(const std::string& currentFolder, bool create, ObExResponse& response)
+        {
+            response.responseCode = 0xA0;
         }
 
         //Optional lifecycle hooks.

@@ -27,15 +27,17 @@ class RecordingHandler : public IOBexHandler
 {
 public:
 
-    virtual void HandlePut(const ObExRequest& request, ObExResponse& response) override
+    virtual void HandlePut(const ObExRequest& request, const std::string& currentFolder, ObExResponse& response) override
     {
         m_putRequests.push_back(request);
+        m_putFolders.push_back(currentFolder);
         response.responseCode = 0xA0;
     }
 
-    virtual void HandleGet(const ObExRequest& request, ObExResponse& response) override
+    virtual void HandleGet(const ObExRequest& request, const std::string& currentFolder, ObExResponse& response) override
     {
         m_getRequests.push_back(request);
+        m_getFolders.push_back(currentFolder);
         response.responseCode = 0xA0;
         response.body = m_getBody;
         if(!m_getName.empty())
@@ -49,7 +51,9 @@ public:
     }
 
     std::vector<ObExRequest> m_putRequests;
+    std::vector<std::string> m_putFolders;
     std::vector<ObExRequest> m_getRequests;
+    std::vector<std::string> m_getFolders;
     std::vector<byte> m_getBody;
     std::wstring m_getName;
 };
@@ -58,7 +62,7 @@ class ErrorThrowingHandler : public IOBexHandler
 {
 public:
 
-    virtual void HandlePut(const ObExRequest&, ObExResponse&) override
+    virtual void HandlePut(const ObExRequest&, const std::string&, ObExResponse&) override
     {
         throw ObExError(0xCF, "Unsupported media type");
     }
@@ -68,10 +72,73 @@ class StdThrowingHandler : public IOBexHandler
 {
 public:
 
-    virtual void HandlePut(const ObExRequest&, ObExResponse&) override
+    virtual void HandlePut(const ObExRequest&, const std::string&, ObExResponse&) override
     {
         throw std::runtime_error("boom");
     }
+};
+
+//Records the current folder each folder-listing request is answered with, and
+//returns a fixed folder-listing body so the dispatch can be observed.
+class FolderListingHandler : public IOBexHandler
+{
+public:
+
+    virtual void HandleFolderListing(const ObExRequest& request, const std::string& currentFolder, ObExResponse& response) override
+    {
+        m_folderListings.push_back(currentFolder);
+        response.responseCode = 0xA0;
+        response.body.assign(m_listing.begin(), m_listing.end());
+    }
+
+    std::vector<std::string> m_folderListings;
+    std::string m_listing = "<folder-listing></folder-listing>";
+};
+
+//Records the target and create flag each SETPATH is answered with, so the
+//filter's path arithmetic and Don't-Create handling can be observed.
+class SetPathHandler : public IOBexHandler
+{
+public:
+
+    virtual void HandleSetPath(const std::string& currentFolder, bool create, ObExResponse& response) override
+    {
+        m_targets.push_back(currentFolder);
+        m_creates.push_back(create ? static_cast<char>(1) : static_cast<char>(0));
+        response.responseCode = 0xA0;
+    }
+
+    std::vector<std::string> m_targets;
+    std::vector<char> m_creates;
+};
+
+//Mirrors the file handler: a missing folder with the Don't-Create flag set
+//throws ObExError, and records the folder each listing request is answered
+//with so a refused move can be shown to leave the session folder unchanged.
+class RefusingSetPathHandler : public IOBexHandler
+{
+public:
+
+    virtual void HandleSetPath(const std::string& currentFolder, bool create, ObExResponse& response) override
+    {
+        m_targets.push_back(currentFolder);
+        if(!create)
+        {
+            throw ObExError(0xC4, "The folder does not exist");
+        }
+        response.responseCode = 0xA0;
+    }
+
+    virtual void HandleFolderListing(const ObExRequest& request, const std::string& currentFolder, ObExResponse& response) override
+    {
+        m_folderListings.push_back(currentFolder);
+        response.responseCode = 0xA0;
+        response.body.assign(m_listing.begin(), m_listing.end());
+    }
+
+    std::vector<std::string> m_targets;
+    std::vector<std::string> m_folderListings;
+    std::string m_listing = "<folder-listing></folder-listing>";
 };
 
 //Packet assembly helpers.
@@ -103,6 +170,19 @@ static void AppendBytesHeader(std::vector<byte>& payload, unsigned char hi, cons
     header.encoding = ObExHeader::Encoding::Bytes;
     header.bytes = bytes;
     obexheader::AppendHeader(payload, header);
+}
+
+//The Type header a folder browsing client sends to request the folder-listing
+//object.
+static void AppendFolderListingType(std::vector<byte>& payload)
+{
+    const std::string type = "x-obex/folder-listing";
+    std::vector<byte> bytes;
+    for(char ch : type)
+    {
+        bytes.push_back(static_cast<byte>(ch));
+    }
+    AppendBytesHeader(payload, obexheader::Type, bytes);
 }
 
 //Drive the filter the way the pipeline does and collect everything it places
@@ -425,8 +505,8 @@ qor_pp_test_suite_case(ObExDispatchSuite, unrecognizedOperationGivesNotImplement
 {
     ObExServiceFilter filter(16384);
 
-    //SETPATH is recognised by the spec but not dispatched by this module.
-    std::vector<byte> output = RunFilter(filter, MakePacket(0x85, std::vector<byte>()));
+    //ACTION is recognised by the spec but not dispatched by this module.
+    std::vector<byte> output = RunFilter(filter, MakePacket(0x86, std::vector<byte>()));
 
     auto packets = ParsePackets(output);
     qor_pp_assert_that(packets.size() == 1).isTrue();
@@ -521,4 +601,181 @@ qor_pp_test_suite_case(ObExDispatchSuite, defaultHandlerRejectsPutAndGet)
     qor_pp_assert_that(getPackets.size() == 1).isTrue();
     if(getPackets.size() != 1) return;
     qor_pp_assert_that(getPackets[0].opcode == 0xC4).isTrue();
+}
+
+qor_pp_test_suite_case(ObExDispatchSuite, setPathAnswersSuccessAndKeepsTheSession)
+{
+    ObExServiceFilter filter(16384);
+
+    //flags=0, constants=0, then a Name header descending into "subdir".
+    std::vector<byte> payload = {0x00, 0x00};
+    AppendTextHeader(payload, obexheader::Name, std::wstring(L"subdir"));
+    std::vector<byte> output = RunFilter(filter, MakePacket(0x85, payload));
+
+    auto packets = ParsePackets(output);
+    qor_pp_assert_that(packets.size() == 1).isTrue();
+    if(packets.size() != 1) return;
+    qor_pp_assert_that(packets[0].opcode == 0xA0).isTrue();
+    qor_pp_assert_that(filter.KeepAlive()).isTrue();
+}
+
+qor_pp_test_suite_case(ObExDispatchSuite, folderListingGetListsTheCurrentFolder)
+{
+    ref_of<FolderListingHandler>::type handler = new_ref<FolderListingHandler>();
+    ObExServiceFilter filter(16384, handler);
+
+    //Navigate into "subdir", then request a folder listing.
+    std::vector<byte> setPathPayload = {0x00, 0x00};
+    AppendTextHeader(setPathPayload, obexheader::Name, std::wstring(L"subdir"));
+    RunFilter(filter, MakePacket(0x85, setPathPayload));
+
+    std::vector<byte> getPayload;
+    AppendFolderListingType(getPayload);
+    std::vector<byte> output = RunFilter(filter, MakePacket(0x83, getPayload));
+
+    qor_pp_assert_that(handler->m_folderListings.size() == 1).isTrue();
+    if(handler->m_folderListings.size() != 1) return;
+    qor_pp_assert_that(handler->m_folderListings[0] == "subdir").isTrue();
+
+    auto packets = ParsePackets(output);
+    qor_pp_assert_that(packets.size() == 1).isTrue();
+    if(packets.size() != 1) return;
+    qor_pp_assert_that(packets[0].opcode == 0xA0).isTrue();
+    qor_pp_assert_that(packets[0].endOfBody).isTrue();
+}
+
+qor_pp_test_suite_case(ObExDispatchSuite, setPathBackupGoesUpAndEmptyNameResetsToRoot)
+{
+    ref_of<FolderListingHandler>::type handler = new_ref<FolderListingHandler>();
+    ObExServiceFilter filter(16384, handler);
+
+    //Into "a" then "b".
+    std::vector<byte> intoA = {0x00, 0x00};
+    AppendTextHeader(intoA, obexheader::Name, std::wstring(L"a"));
+    RunFilter(filter, MakePacket(0x85, intoA));
+    std::vector<byte> intoB = {0x00, 0x00};
+    AppendTextHeader(intoB, obexheader::Name, std::wstring(L"b"));
+    RunFilter(filter, MakePacket(0x85, intoB));
+
+    //The backup flag with no name goes up one level to "a".
+    std::vector<byte> up = {0x01, 0x00};
+    RunFilter(filter, MakePacket(0x85, up));
+
+    std::vector<byte> getType;
+    AppendFolderListingType(getType);
+    RunFilter(filter, MakePacket(0x83, getType));
+
+    qor_pp_assert_that(handler->m_folderListings.size() == 1).isTrue();
+    if(handler->m_folderListings.size() != 1) return;
+    qor_pp_assert_that(handler->m_folderListings[0] == "a").isTrue();
+
+    //An empty name with no flags resets to the root.
+    std::vector<byte> reset = {0x00, 0x00};
+    RunFilter(filter, MakePacket(0x85, reset));
+
+    std::vector<byte> getTypeAgain;
+    AppendFolderListingType(getTypeAgain);
+    RunFilter(filter, MakePacket(0x83, getTypeAgain));
+
+    qor_pp_assert_that(handler->m_folderListings.size() == 2).isTrue();
+    if(handler->m_folderListings.size() != 2) return;
+    qor_pp_assert_that(handler->m_folderListings[1].empty()).isTrue();
+}
+
+qor_pp_test_suite_case(ObExDispatchSuite, setPathHandsTheResolvedTargetAndCreateFlagToTheHandler)
+{
+    ref_of<SetPathHandler>::type handler = new_ref<SetPathHandler>();
+    ObExServiceFilter filter(16384, handler);
+
+    //flags=0 (create allowed) descending into "subdir" from the root.
+    std::vector<byte> first = {0x00, 0x00};
+    AppendTextHeader(first, obexheader::Name, std::wstring(L"subdir"));
+    std::vector<byte> firstOutput = RunFilter(filter, MakePacket(0x85, first));
+
+    //flags=0x02 (Don't-Create set) descending into "other" inside "subdir", so
+    //the resolved target is relative to the current folder.
+    std::vector<byte> second = {0x02, 0x00};
+    AppendTextHeader(second, obexheader::Name, std::wstring(L"other"));
+    std::vector<byte> secondOutput = RunFilter(filter, MakePacket(0x85, second));
+
+    qor_pp_assert_that(handler->m_targets.size() == 2).isTrue();
+    if(handler->m_targets.size() != 2) return;
+    qor_pp_assert_that(handler->m_targets[0] == "subdir").isTrue();
+    qor_pp_assert_that(handler->m_targets[1] == "subdir/other").isTrue();
+    qor_pp_assert_that(handler->m_creates.size() == 2).isTrue();
+    if(handler->m_creates.size() != 2) return;
+    qor_pp_assert_that(handler->m_creates[0] == 1).isTrue();
+    qor_pp_assert_that(handler->m_creates[1] == 0).isTrue();
+
+    auto firstPackets = ParsePackets(firstOutput);
+    qor_pp_assert_that(firstPackets.size() == 1).isTrue();
+    if(firstPackets.size() != 1) return;
+    qor_pp_assert_that(firstPackets[0].opcode == 0xA0).isTrue();
+
+    auto secondPackets = ParsePackets(secondOutput);
+    qor_pp_assert_that(secondPackets.size() == 1).isTrue();
+    if(secondPackets.size() != 1) return;
+    qor_pp_assert_that(secondPackets[0].opcode == 0xA0).isTrue();
+}
+
+qor_pp_test_suite_case(ObExDispatchSuite, setPathRefusedMoveLeavesTheSessionOpenAndFolderUnmoved)
+{
+    ref_of<RefusingSetPathHandler>::type handler = new_ref<RefusingSetPathHandler>();
+    ObExServiceFilter filter(16384, handler);
+
+    //flags=0x02 (Don't-Create set) descending into a missing folder.
+    std::vector<byte> payload = {0x02, 0x00};
+    AppendTextHeader(payload, obexheader::Name, std::wstring(L"missing"));
+    std::vector<byte> output = RunFilter(filter, MakePacket(0x85, payload));
+
+    qor_pp_assert_that(handler->m_targets.size() == 1).isTrue();
+    if(handler->m_targets.size() != 1) return;
+    qor_pp_assert_that(handler->m_targets[0] == "missing").isTrue();
+
+    auto packets = ParsePackets(output);
+    qor_pp_assert_that(packets.size() == 1).isTrue();
+    if(packets.size() != 1) return;
+    qor_pp_assert_that(packets[0].opcode == 0xC4).isTrue();
+    //The refused move left the session open.
+    qor_pp_assert_that(filter.KeepAlive()).isTrue();
+
+    //The session folder stayed at the root.
+    std::vector<byte> getType;
+    AppendFolderListingType(getType);
+    RunFilter(filter, MakePacket(0x83, getType));
+
+    qor_pp_assert_that(handler->m_folderListings.size() == 1).isTrue();
+    if(handler->m_folderListings.size() != 1) return;
+    qor_pp_assert_that(handler->m_folderListings[0].empty()).isTrue();
+}
+
+qor_pp_test_suite_case(ObExDispatchSuite, putAndGetReceiveTheSessionsCurrentFolder)
+{
+    ref_of<RecordingHandler>::type handler = new_ref<RecordingHandler>();
+    ObExServiceFilter filter(16384, handler);
+
+    //Navigate into "subdir" so the session's current folder is set.
+    std::vector<byte> setPath = {0x00, 0x00};
+    AppendTextHeader(setPath, obexheader::Name, std::wstring(L"subdir"));
+    RunFilter(filter, MakePacket(0x85, setPath));
+
+    //PUT an object; the handler must receive the session's current folder.
+    std::vector<byte> putPayload;
+    AppendTextHeader(putPayload, obexheader::Name, std::wstring(L"note.txt"));
+    std::vector<byte> chunk = {0x41, 0x42, 0x43};
+    AppendBytesHeader(putPayload, obexheader::EndOfBody, chunk);
+    RunFilter(filter, MakePacket(0x82, putPayload));
+
+    qor_pp_assert_that(handler->m_putFolders.size() == 1).isTrue();
+    if(handler->m_putFolders.size() != 1) return;
+    qor_pp_assert_that(handler->m_putFolders[0] == "subdir").isTrue();
+
+    //GET an object; the handler must receive the session's current folder.
+    std::vector<byte> getPayload;
+    AppendTextHeader(getPayload, obexheader::Name, std::wstring(L"note.txt"));
+    RunFilter(filter, MakePacket(0x83, getPayload));
+
+    qor_pp_assert_that(handler->m_getFolders.size() == 1).isTrue();
+    if(handler->m_getFolders.size() != 1) return;
+    qor_pp_assert_that(handler->m_getFolders[0] == "subdir").isTrue();
 }
