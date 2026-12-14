@@ -96,12 +96,41 @@ namespace qor{ namespace io{ namespace network{ namespace components{
         {
             qor_pp_ofcontext;
             Address ClientAddress;
+            ref_of<Socket>::type ClientSocket;
 
-            auto ClientSocket = m_serverSocket->Accept(m_ioSession, ClientAddress, m_acceptCancel.token()); //Accept connections
-            if(m_acceptCancel.is_cancellation_requested())
+            if(m_serverSocket->GetAddressFamily() == sockets::eAddressFamily::AF_Bth)
             {
-                SetComplete(EXIT_SUCCESS);
-                return;
+                //AcceptEx is defined for the IP address families only, so a
+                //Bluetooth RFCOMM listener accepts synchronously. The blocking
+                //accept cannot observe the cancellation token: Stop() requests
+                //cancellation and the workflow completes when the next accept
+                //fails or a client arrives.
+                ClientSocket = m_serverSocket->Accept(ClientAddress);
+                if(m_acceptCancel.is_cancellation_requested())
+                {
+                    SetComplete(EXIT_SUCCESS);
+                    return;
+                }
+                if(ClientSocket.IsNull())
+                {
+                    serious("Failed to accept a Bluetooth client connection.");
+                    SetComplete(EXIT_FAILURE);
+                    return;
+                }
+                //The session pipeline issues its socket IO through the IO
+                //session, so the accepted socket must be enrolled with the
+                //completion port exactly as the async accept path enrols it
+                //inside Socket::Accept.
+                m_ioSession->Enroll(*ClientSocket);
+            }
+            else
+            {
+                ClientSocket = m_serverSocket->Accept(m_ioSession, ClientAddress, m_acceptCancel.token()); //Accept connections
+                if(m_acceptCancel.is_cancellation_requested())
+                {
+                    SetComplete(EXIT_SUCCESS);
+                    return;
+                }
             }
             if(!ClientSocket->IsAlive())
             {

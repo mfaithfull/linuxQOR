@@ -24,3 +24,10 @@ session pipeline built around a caller-supplied `pipeline::Protocol`.
   client session gets its own instance from it.
 - The server owns its listener socket for its lifetime; shutdown stops the
   accept loop.
+- The accept path branches on the listener's address family. IP families use
+  the async `AcceptEx` accept, cancelled through the cancellation token.
+  Bluetooth (`AF_Bth`) cannot use `AcceptEx` — the RFCOMM NSP only guarantees
+  overlapped read/write — so it accepts synchronously and enrols the accepted
+  socket with the IO session for the session pipeline. The blocking accept
+  cannot observe the cancellation token, so `Stop()` on a Bluetooth listener
+  completes the workflow only when the next accept fails or a client arrives.

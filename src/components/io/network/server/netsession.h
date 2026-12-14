@@ -37,7 +37,20 @@ namespace qor{ namespace io{ namespace network { namespace components {
             {
                 qor_pp_ofcontext;
                 log::debug("Servicing a connected client {0}", m_socket->m_fd);
-                m_ioSession = AppBuilder().TheApplication()(qor_shared).GetRole(qor_shared)->GetFeature<async::Service>()(qor_shared).GetSession();
+                //A Bluetooth RFCOMM client arrives through a blocking accept(), which
+                //returns a socket that was never created overlapped, so it cannot
+                //complete IO through the completion port. Serve it on the blocking
+                //path (no IO session) instead of the overlapped WSARecv/WSASend one;
+                //RFCOMM only guarantees blocking I/O anyway. IP sockets keep the
+                //session-backed async path.
+                if(m_socket->GetAddressFamily() == network::sockets::eAddressFamily::AF_Bth)
+                {
+                    m_ioSession.Dispose();
+                }
+                else
+                {
+                    m_ioSession = AppBuilder().TheApplication()(qor_shared).GetRole(qor_shared)->GetFeature<async::Service>()(qor_shared).GetSession();
+                }
                 //An idle connection must not pin a pool thread forever: a read
                 //that times out ends the session like a zero-byte read.
                 m_socket->SetRecvTimeout(idleReadTimeoutSeconds, 0);
