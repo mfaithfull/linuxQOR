@@ -200,13 +200,15 @@ class IOBexHandler
 public:
     virtual ~IOBexHandler() = default;
 
-    // An object was received via PUT. The filter has reassembled the full body.
-    // Fill the response (code + headers). Default: 0xC5 Method Not Allowed.
-    virtual void HandlePut(const ObExRequest& request, ObExResponse& response);
+    // An object was received via PUT. The filter has reassembled the full body and
+    // passes the session's current folder, which the object belongs in. Fill the
+    // response (code + headers). Default: 0xC5 Method Not Allowed.
+    virtual void HandlePut(const ObExRequest& request, const std::string& currentFolder, ObExResponse& response);
 
-    // A client requests an object via GET. Fill the response body (and headers).
-    // For large bodies, provide a streaming source (see §5). Default: 0xC4 Not Found.
-    virtual void HandleGet(const ObExRequest& request, ObExResponse& response);
+    // A client requests an object via GET from the session's current folder. Fill the
+    // response body (and headers). For large bodies, provide a streaming source (see
+    // §5). Default: 0xC4 Not Found.
+    virtual void HandleGet(const ObExRequest& request, const std::string& currentFolder, ObExResponse& response);
 
     // Optional lifecycle hooks.
     virtual void OnConnect(const ObExRequest& request, ObExResponse& response) {}
