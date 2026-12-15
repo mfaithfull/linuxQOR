@@ -131,6 +131,8 @@ namespace qor{
             if (m_p == nullptr || index >= Length())
             {
                 text::OutOfRangeError(index, Length(), sizeof(T), m_p);
+                T _t(0);
+                return _t;
             }
             return m_p[index];
         }
@@ -140,6 +142,8 @@ namespace qor{
             if (m_p == nullptr || index >= Length())
             {
                 text::OutOfRangeError(index, Length(), sizeof(T), m_p);
+                T _t(0);
+                return _t;
             }
             return m_p[index];
         }

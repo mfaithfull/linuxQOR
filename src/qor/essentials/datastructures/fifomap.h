@@ -388,9 +388,26 @@ namespace qor
         /// swaps the contents
         void swap(fifo_map& other)
         {
-            std::swap(m_map, other.m_map);
-            std::swap(m_compare, other.m_compare);
             std::swap(m_keys, other.m_keys);
+            std::swap(m_compare, other.m_compare);
+            m_compare.m_keys = &m_keys;
+            other.m_compare.m_keys = &other.m_keys;
+
+            internal_map_type self_rebuilt(m_compare);
+            internal_map_type other_rebuilt(other.m_compare);
+
+            for (auto& entry : other.m_map)
+            {
+                self_rebuilt.insert(std::move(entry));
+            }
+
+            for (auto& entry : m_map)
+            {
+                other_rebuilt.insert(std::move(entry));
+            }
+
+            m_map = std::move(self_rebuilt);
+            other.m_map = std::move(other_rebuilt);
         }
 
 

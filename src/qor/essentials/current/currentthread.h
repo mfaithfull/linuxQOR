@@ -13,7 +13,7 @@
 
 namespace qor{
 
-    //All libraries providing an implementation of ICurrentThread 
+    //All libraries providing an implementation of ICurrentThread
     //need to export this function so that the linker can find them.
     //They must also define qor_pp_implements_icurrentthread
     //Here we declare it an import if we're a user of ICurrentThread
@@ -35,11 +35,10 @@ namespace qor{
     //Individual non template members are exported/imported instead
     class qor_pp_module_interface_gcc(QOR_CURRENT) CurrentThread final
     {
-        friend class Thread;
         friend class thread::ThreadPool;
 
     public:
-    
+
         qor_pp_module_interface(QOR_CURRENT) static const CurrentThread& GetCurrent();
         qor_pp_module_interface(QOR_CURRENT) static const CurrentThread& Get();
         qor_pp_module_interface(QOR_CURRENT) CurrentThread();
@@ -64,12 +63,12 @@ namespace qor{
         qor_pp_module_interface(QOR_CURRENT) void Sleep(unsigned long ulMilliseconds) const;
         qor_pp_module_interface(QOR_CURRENT) void _Yield() const;
         qor_pp_module_interface(QOR_CURRENT) detail::ThreadContext& Context() const;
-        qor_pp_module_interface(QOR_CURRENT) virtual bool SetPriority(ICurrentThread::Priority priority) const;
-        qor_pp_module_interface(QOR_CURRENT) virtual std::optional<ICurrentThread::Priority> GetPriority() const;
-        qor_pp_module_interface(QOR_CURRENT) virtual bool SetName(const std::string& name) const;
-        qor_pp_module_interface(QOR_CURRENT) virtual std::optional<std::string> GetName() const;
-        qor_pp_module_interface(QOR_CURRENT) virtual bool SetAffinity(const std::vector<bool>& affinity) const;
-        qor_pp_module_interface(QOR_CURRENT) virtual std::optional<std::vector<bool>> GetAffinity() const;
+        qor_pp_module_interface(QOR_CURRENT) bool SetPriority(ICurrentThread::Priority priority) const;
+        qor_pp_module_interface(QOR_CURRENT) std::optional<ICurrentThread::Priority> GetPriority() const;
+        qor_pp_module_interface(QOR_CURRENT) bool SetName(const std::string& name) const;
+        qor_pp_module_interface(QOR_CURRENT) std::optional<std::string> GetName() const;
+        qor_pp_module_interface(QOR_CURRENT) bool SetAffinity(const std::vector<bool>& affinity) const;
+        qor_pp_module_interface(QOR_CURRENT) std::optional<std::vector<bool>> GetAffinity() const;
         qor_pp_module_interface(QOR_CURRENT) std::optional<void*> GetPool() const noexcept;
         qor_pp_module_interface(QOR_CURRENT) std::optional<std::size_t> GetPoolIndex() const noexcept;
         qor_pp_module_interface(QOR_CURRENT) std::optional<const ThreadMemorySource*> GetMemorySource() const;

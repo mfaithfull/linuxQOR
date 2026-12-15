@@ -31,7 +31,7 @@
 #include "algorithm/zipwith.h"
 
 //#include "compatability/compatability.hpp"
-#include "compatability/dependentcall.h"
+#include "compatibility/dependentcall.h"
 
 #include "functional/bind.h"
 #include "functional/call.h"

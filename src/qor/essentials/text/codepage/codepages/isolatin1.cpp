@@ -270,7 +270,7 @@ namespace
         {0x000000FF, 0xFF}
     };
 
-    const std::array<uint32_t, 0x00000100> charToCodePoint = 
+    const std::array<uint32_t, 0x00000100> charToCodePoint =
     {
         0x00000000,
         0x00000001,
@@ -534,7 +534,9 @@ namespace
 namespace qor
 {
 	ISOLatin1CodePage::ISOLatin1CodePage() : CodePage("ISO_8859-1:1987", "ISO-8859-1", aliases, 8){ }
-	
+
+    ISOLatin1CodePage::~ISOLatin1CodePage() = default;
+
 	bool ISOLatin1CodePage::Encode(const CodePoint & codePoint, char8_t*& space, size_t& available) const
 	{
 		if(available == 0 || space == nullptr)
@@ -550,7 +552,7 @@ namespace qor
         }
 		*space++ = c;
         --available;
-		return true;    	
+		return true;
 	}
 
 	CodePoint ISOLatin1CodePage::Decode(const char8_t*& chars, size_t& available) const

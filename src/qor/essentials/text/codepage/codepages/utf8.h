@@ -21,6 +21,9 @@ namespace qor{
 
 		qor_pp_module_interface(QOR_TEXT) virtual bool Encode(const CodePoint & codePoint, char8_t*& space, size_t& available) const override;
 		qor_pp_module_interface(QOR_TEXT) virtual CodePoint Decode(const char8_t*& chars, size_t& available) const override;
+
+	private:
+		CodePoint MultiByteDecode(char8_t leadByte, const char8_t*& chars, size_t& available) const;
     };
 
 	qor_pp_module_interface(QOR_TEXT) std::string ToUtf8(const std::u32string& text);

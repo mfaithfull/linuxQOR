@@ -4,6 +4,7 @@ include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 
 add_executable(${target} test_main.cpp
 test_algorithms.cpp
+test_carray.cpp
 test_elsa_std.cpp
 test_map.cpp
 test_rand.cpp

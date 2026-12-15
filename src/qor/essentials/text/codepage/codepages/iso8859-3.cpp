@@ -264,7 +264,7 @@ namespace
         {0x000002D9,0xFF}	//	DOT ABOVE
     };
 
-    const std::array<uint32_t, 0x00000100> charToCodePoint = 
+    const std::array<uint32_t, 0x00000100> charToCodePoint =
     {
         0x00000000,	// NULL
         0x00000001,	// START OF HEADING
@@ -521,7 +521,9 @@ namespace
 namespace qor
 {
 	ISO8859_3CodePage::ISO8859_3CodePage() : CodePage("ISO_8859-3:1988", "ISO-8859-3", aliases, 6){ }
-	
+
+    ISO8859_3CodePage::~ISO8859_3CodePage() = default;
+
 	bool ISO8859_3CodePage::Encode(const CodePoint & codePoint, char8_t*& space, size_t& available) const
 	{
 		if(available == 0 || space == nullptr)
@@ -537,7 +539,7 @@ namespace qor
         }
 		*space++ = c;
         --available;
-		return true;    	
+		return true;
 	}
 
 	CodePoint ISO8859_3CodePage::Decode(const char8_t*& chars, size_t& available) const

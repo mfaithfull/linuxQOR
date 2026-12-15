@@ -18,13 +18,13 @@ namespace
 	constexpr uint32_t MaxBasicLatin = 0x007F;
 	constexpr uint32_t MaxBasicMultilingualPlane = 0xFFFF;
 
-	static const unsigned char SequenceMask[7] = 
+	static const unsigned char SequenceMask[7] =
 	{
 		0x00, 0x7F, 0x1F, 0x0F,
 		0x07, 0x03, 0x01
 	};
 
-	static const char32_t SequenceMinimum[7] = 
+	static const char32_t SequenceMinimum[7] =
 	{
 		0x0000, 0x0000, 0x0080, 0x0800,
 		0x10000, MaxLegalUnicode, MaxLegalUnicode
@@ -35,7 +35,7 @@ namespace
 namespace qor
 {
 	UTF8CodePage::UTF8CodePage() : CodePage("UTF-8", "UTF-8", aliases, 1){ }
-	
+
 	UTF8CodePage::~UTF8CodePage() = default;
 
 	uint8_t GetEncodedLength(CodePoint& cp)
@@ -78,12 +78,12 @@ namespace qor
 	{
 		CodePoint rcodePoint(codePoint.Value());
 
-		if(available == 0 || space == nullptr)
+		uint8_t encoded_length = GetEncodedLength(rcodePoint);
+
+		if(available == 0 || space == nullptr || available < encoded_length)
 		{
 			return false;
 		}
-
-		uint8_t encoded_length = GetEncodedLength(rcodePoint);
 
 		switch (encoded_length)
 		{
@@ -121,88 +121,76 @@ namespace qor
 			break;
 
 		}
-        
-		return true;    	
+
+		return true;
 	}
 
-	CodePoint UTF8CodePage::Decode(const char8_t*& chars, size_t& available) const
+	CodePoint UTF8CodePage::MultiByteDecode(char8_t leadByte, const char8_t*& chars, size_t& available) const
 	{
 		uint32_t cp = ReplacementCodePoint;// Replacement character for invalid input
 
 		if (chars != nullptr && available != 0)
 		{
-			char8_t c = *chars++;			
+			char8_t c = leadByte;
 
-			if (c <= 0x7F)
+			// Multi-byte sequence
+			uint8_t src_index = 1;
+
+			// Length of sequence is determined by first byte
+			uint8_t decoded_length = codepoint_decoded_length[c];
+			size_t src_size = 6;
+			if (decoded_length < 1 || decoded_length > 6 || available < decoded_length)
 			{
-				// Basic Latin	
-				--available;			
-				cp = static_cast<uint32_t>(c);
+				// Not a multi-byte sequence starter
+				--available;//Consume the invalid lead byte
 				return CodePoint(cp);
+			}
+			else if (decoded_length > 4)
+			{
+				--available;//Consume the lead byte
+				// Always an overlong sequence
+				// All bytes in the sequence must be processed
+
+				for (src_index = 1; src_index < decoded_length; ++src_index)
+				{
+					c = *chars++;
+					--available;
+
+					// Check if next byte is valid
+					if (src_size == 0 ||               /* Not enough data */
+						(c < 0x80 || c > 0xBF))  /* Not a continuation byte */
+					{
+						return CodePoint(cp);
+					}
+					--src_size;
+				}
 			}
 			else
 			{
-				// Multi-byte sequence
-				
-				uint8_t src_index;
+				--available;//Consume the lead byte
+				// Use mask to strip value from first byte
+				cp = (char32_t)(c & SequenceMask[decoded_length]);
 
-				// Length of sequence is determined by first byte
-
-				uint8_t decoded_length = codepoint_decoded_length[c];
-				size_t src_size = 6;
-				if (decoded_length < 1 || decoded_length > 6)
+				// All bytes in the sequence must be processed
+				for (src_index = 1; src_index < decoded_length; ++src_index)
 				{
-					// Not a multi-byte sequence starter
+					c = *chars++;
 					--available;
-					return CodePoint(cp);
-				}
-				else if (decoded_length > 4)
-				{
-					// Always an overlong sequence
-					// All bytes in the sequence must be processed
 
-					for (src_index = 1; src_index < decoded_length; ++src_index)
+					// Check if next byte is valid
+
+					if (src_size == 0 ||         // Not enough data
+						(c < 0x80 || c > 0xBF))  // Not a continuation byte
 					{
-						c = *chars++;
-
-						// Check if next byte is valid
-
-						if (src_size == 0 ||               /* Not enough data */
-							(c < 0x80 || c > 0xBF))  /* Not a continuation byte */
-						{
-							--available;
-							return CodePoint(cp);
-						}
-						--src_size;
+						cp = ReplacementCodePoint;
+						return CodePoint(cp);
 					}
+
+					// Add value of continuation byte to codepoint
+					cp = (cp << 6) | (c & 0x3F);
+					--src_size;
 				}
-				else
-				{
-					// Use mask to strip value from first byte
-
-					cp = (char32_t)(c & SequenceMask[decoded_length]);
-
-					// All bytes in the sequence must be processed
-
-					for (src_index = 1; src_index < decoded_length; ++src_index)
-					{
-						c = *chars++;
-
-						// Check if next byte is valid
-
-						if (src_size == 0 ||         // Not enough data
-							(c < 0x80 || c > 0xBF))  // Not a continuation byte
-						{
-							cp = ReplacementCodePoint;
-							--available;
-							return CodePoint(cp);						
-						}
-						
-						// Add value of continuation byte to codepoint
-						cp = (cp << 6) | (c & 0x3F);
-						--src_size;
-					}
-				}
+			}
 
 			// Check for overlong sequences and surrogate pairs
 
@@ -211,68 +199,89 @@ namespace qor
 				cp = ReplacementCodePoint;
 			}
 		}
+		return CodePoint(cp);
 	}
-	--available;
-	return CodePoint(cp);
-}
 
-std::string ToUtf8(const std::u32string& text)
-{
-	static const UTF8CodePage codePage;
-
-	std::string utf8;
-	utf8.reserve(text.size());
-
-	for(char32_t ch : text)
+	CodePoint UTF8CodePage::Decode(const char8_t*& chars, size_t& available) const
 	{
-		CodePoint codePoint(static_cast<uint32_t>(ch));
-		char8_t space[4];
-		char8_t* out = space;
-		size_t available(sizeof(space));
+		uint32_t cp = ReplacementCodePoint;// Replacement character for invalid input
 
-		if(codePage.Encode(codePoint, out, available))
+		if (chars != nullptr && available != 0)
 		{
-			const size_t consumed(sizeof(space) - available);
-			utf8.append(reinterpret_cast<const char*>(space), consumed);
+			char8_t c = *chars++;
+
+			if (c <= 0x7F)
+			{
+				// Basic Latin
+				--available;
+				cp = static_cast<uint32_t>(c);
+				return CodePoint(cp);
+			}
+			else
+			{
+				return MultiByteDecode(c, chars, available);
+			}
 		}
+		return CodePoint(cp);
 	}
 
-	return utf8;
-}
-
-std::u32string FromUtf8(const std::string& bytes)
-{
-	static const UTF8CodePage codePage;
-
-	std::u32string result;
-	result.reserve(bytes.size());
-
-	const char8_t* chars(reinterpret_cast<const char8_t*>(bytes.data()));
-	const char8_t* end(chars + bytes.size());
-
-	while(chars < end)
+	std::string ToUtf8(const std::u32string& text)
 	{
-		const char8_t* start(chars);
-		size_t available(static_cast<size_t>(end - chars));
+		static const UTF8CodePage codePage;
 
-		const uint8_t decodedLength(codepoint_decoded_length[static_cast<uint8_t>(*chars)]);
-		if(decodedLength > 0 && decodedLength < 7 && decodedLength > available)
+		std::string utf8;
+		utf8.reserve(text.size());
+
+		for(char32_t ch : text)
 		{
-			result.push_back(static_cast<char32_t>(ReplacementCodePoint));
-			++chars;
-			continue;
+			CodePoint codePoint(static_cast<uint32_t>(ch));
+			char8_t space[4];
+			char8_t* out = space;
+			size_t available(sizeof(space));
+
+			if(codePage.Encode(codePoint, out, available))
+			{
+				const size_t consumed(sizeof(space) - available);
+				utf8.append(reinterpret_cast<const char*>(space), consumed);
+			}
 		}
 
-		CodePoint cp = codePage.Decode(chars, available);
-		result.push_back(cp.UChar());
-
-		if(chars <= start)
-		{
-			++chars;
-		}
+		return utf8;
 	}
 
-	return result;
-}
+	std::u32string FromUtf8(const std::string& bytes)
+	{
+		static const UTF8CodePage codePage;
+
+		std::u32string result;
+		result.reserve(bytes.size());
+
+		const char8_t* chars(reinterpret_cast<const char8_t*>(bytes.data()));
+		const char8_t* end(chars + bytes.size());
+
+		while(chars < end)
+		{
+			const char8_t* start(chars);
+			size_t available(static_cast<size_t>(end - chars));
+
+			const uint8_t decodedLength(codepoint_decoded_length[static_cast<uint8_t>(*chars)]);
+			if(decodedLength > 0 && decodedLength < 7 && decodedLength > available)
+			{
+				result.push_back(static_cast<char32_t>(ReplacementCodePoint));
+				++chars;
+				continue;
+			}
+
+			CodePoint cp = codePage.Decode(chars, available);
+			result.push_back(cp.UChar());
+
+			if(chars <= start)
+			{
+				++chars;
+			}
+		}
+
+		return result;
+	}
 
 }//qor

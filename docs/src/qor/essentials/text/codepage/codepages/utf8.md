@@ -10,10 +10,9 @@ that table as the authority on how long a sequence is.
 Writes one to four bytes according to the code point's range, advancing
 `space` and decrementing `available` by the length written. Surrogate code
 points and values above 0x10FFFF are replaced with U+FFFD before writing.
-`Encode` returns false only when there is no space at all; it does not check
-that `available` covers the whole sequence, so the caller must supply space
-for the full encoded form — the string layer always does, with scratch of
-`kMaxCodeUnitsPerCodePoint` units.
+`Encode` returns false when `space` is null, `available` is zero, or
+`available` is less than the encoded length, so it never writes past the
+buffer and never underflows `available`.
 
 ## Decode
 
@@ -24,12 +23,12 @@ lead position, 0xFE/0xFF leads, overlong forms (checked against a per-length
 minimum), surrogate encodings, and values above 0x10FFFF all become the
 replacement. Legacy five- and six-byte leads are consumed and rejected.
 
-The sequence is read by its table-declared length, not bounded by
-`available`: a truncated sequence near the end of input reads past the
-available count. Callers must either guarantee the full sequence is present
-or pre-check the lead byte against the remaining length, as `FromUtf8` does.
-`available` is decremented by one per call — one code point — regardless of
-how many bytes the sequence occupied.
+The sequence is bounded by `available`: when fewer bytes remain than the
+table-declared length, the lead byte is consumed and the replacement is
+returned rather than reading past the count. `available` is decremented by
+the number of bytes the sequence occupied — the lead byte plus each
+continuation byte consumed — matching `Encode`, which decrements by the
+bytes written.
 
 ## Free converters
 

@@ -1,6 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
-// doc: docs/src/qor/essentials/mpl/compatability/dependentcall.md
+// doc: docs/src/qor/essentials/mpl/compatibility/dependentcall.md
 
 #ifndef QOR_PP_H_MPL_COMPAT_DEPENDENTCALL
 #define QOR_PP_H_MPL_COMPAT_DEPENDENTCALL
@@ -9,7 +9,7 @@
 
 namespace qor { namespace mpl {
 
-    namespace detail 
+    namespace detail
     {
         template <bool b, typename C>
         struct dependant_impl;
@@ -23,19 +23,19 @@ namespace qor { namespace mpl {
 
     template <bool>
     struct dcallf;
-    
+
     template <>
-    struct dcallf<true> 
+    struct dcallf<true>
     {
         template <template <typename...> class F1, typename... Ts>
         using f1 = F1<Ts...>;
-        
+
         template <template <typename...> class F1, template <typename...> class F2, typename... Ts>
         using f2 = F1<F2<Ts...>>;
     };
 
     template <>
-    struct dcallf<false> 
+    struct dcallf<false>
     {
         template <template <typename...> class F1, typename... Ts>
         using f1 = F1<>;

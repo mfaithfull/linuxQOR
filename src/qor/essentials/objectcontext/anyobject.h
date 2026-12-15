@@ -26,7 +26,7 @@ namespace qor{
         }
 
 		AnyObject() = default;
-		
+
 		AnyObject(const AnyObject& src)
 		{
 			*this = src;
@@ -36,7 +36,7 @@ namespace qor{
 		{
 			if (src.m_p != nullptr)
 			{
-				memcpy(m_backing, src.m_backing, size_ptr_obj);				
+				memcpy(m_backing, src.m_backing, size_ptr_obj);
 				m_p = reinterpret_cast<UnsafeAnyPointer*>(&m_backing);
 			}
 			else
@@ -66,10 +66,10 @@ namespace qor{
 			TypedAnyPointer< T >* op = dynamic_cast< TypedAnyPointer< T >* >(m_p);
 			return op ? op->operator T *() : nullptr;
 		}
-		
-		static AnyObject& EmptyObject() noexcept
+
+		static const AnyObject const& EmptyObject() noexcept
 		{
-			static AnyObject _emptyObject;
+			static const AnyObject _emptyObject;
 			return _emptyObject;
 		}
 

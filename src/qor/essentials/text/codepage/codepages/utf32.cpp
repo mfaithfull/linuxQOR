@@ -14,7 +14,9 @@ namespace
 namespace qor
 {
 	UTF32CodePage::UTF32CodePage() : CodePage("UTF-32", "UTF-32", aliases, 1){ }
-	
+
+	UTF32CodePage::~UTF32CodePage() = default;
+
 	bool UTF32CodePage::Encode(const CodePoint & codePoint, char32_t*& space, size_t& available) const
 	{
 		if(available == 0 || space == nullptr)
@@ -28,8 +30,8 @@ namespace qor
 			cp = 0xFFFD; // replacement character
 		}
     	*space++ = cp;
-	    --available;		
-		return true;    	
+	    --available;
+		return true;
 	}
 
 	CodePoint UTF32CodePage::Decode(const char32_t*& chars, size_t& available) const
@@ -41,7 +43,7 @@ namespace qor
 			if(cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF))
 			{
 				cp = 0xFFFD; // replacement character
-			}			
+			}
     		--available;
 		}
 		return CodePoint(cp);

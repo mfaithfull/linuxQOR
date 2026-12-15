@@ -9,7 +9,9 @@
 namespace qor
 {
 	ASCIICodePage::ASCIICodePage() : CodePage("ASCII", "ASCII"){ }
-	
+
+	ASCIICodePage::~ASCIICodePage() = default;
+
 	bool ASCIICodePage::Encode(const CodePoint & codePoint, char*& space, size_t& available) const
 	{
 		if(available < 1 || space == nullptr)

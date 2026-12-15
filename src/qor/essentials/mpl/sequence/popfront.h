@@ -7,15 +7,15 @@
 #define QOR_PP_H_MPL_SEQUENCE_POPFRONT
 
 #include <type_traits>
-#include "../compatability/dependentcall.h"
-#include "../compatability/dependentcall.h"
+#include "../compatibility/dependentcall.h"
+#include "../compatibility/dependentcall.h"
 #include "../list.h"
 #include "../nothing.h"
 
 namespace qor { namespace mpl {
 
     template <typename C = listify>
-    struct pop_front 
+    struct pop_front
     {
         template <typename T, typename... Ts>
         using f = typename dcall<C, sizeof...(Ts)>::template f<Ts...>;
@@ -24,7 +24,7 @@ namespace qor { namespace mpl {
 	namespace eager { namespace impl {
 
             template <typename List>
-            struct pop_front_impl 
+            struct pop_front_impl
             {
                 // when used with any element, just return the element
                 using front = List;
@@ -32,14 +32,14 @@ namespace qor { namespace mpl {
             };
 
             template <typename T, typename... Ts>
-            struct pop_front_impl<mpl::list<T, Ts...>> 
+            struct pop_front_impl<mpl::list<T, Ts...>>
             {
                 using front = T;
                 using rest  = mpl::list<Ts...>;
             };
 
             template <>
-            struct pop_front_impl<mpl::list<>> 
+            struct pop_front_impl<mpl::list<>>
             {
                 // when the list is empty return nothing as the element and an empty list as
                 // rest

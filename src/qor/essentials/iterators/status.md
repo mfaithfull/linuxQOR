@@ -1,4 +1,3 @@
 Stable:
-Ready for overall 0.5 interim release
-No known issues or deficits.
+Circular iterators are unused and unstable
 No current plans for improvement

@@ -128,7 +128,7 @@ namespace qor{ namespace unicode {
         return true;
     }
 
-    unsigned int UCDFunctions::decompose_compatability(codepoint_t u, codepoint_t* decomposed)
+    unsigned int UCDFunctions::decompose_compatibility(codepoint_t u, codepoint_t* decomposed)
     {
         return 0;
     }

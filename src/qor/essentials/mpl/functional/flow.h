@@ -5,11 +5,11 @@
 #ifndef QOR_PP_H_MPL_FUNCTIONAL_FLOW
 #define QOR_PP_H_MPL_FUNCTIONAL_FLOW
 
-#include "../compatability/dependentcall.h"
+#include "../compatibility/dependentcall.h"
 
 namespace qor { namespace mpl {
 
-    namespace detail 
+    namespace detail
     {
         template <bool B, typename T, typename U>
         struct if_impl;
@@ -22,7 +22,7 @@ namespace qor { namespace mpl {
     }//detail
 
     template <typename P, typename TC, typename FC>
-    struct if_ 
+    struct if_
     {
         template <typename... Ts>
         using f = typename detail::if_impl<dcall<P, sizeof...(Ts)>::template f<Ts...>::value, TC, FC>::template f<Ts...>;

@@ -16,6 +16,7 @@ namespace qor{ namespace unicode{
 
     class IUnicodeFunctions
     {
+    public:
         virtual combining_class_t combining_class(codepoint_t _unicode) = 0;
         virtual unsigned int eastasian_width(codepoint_t _unicode) = 0;
         virtual general_category_t general_category(codepoint_t _unicode) = 0;
@@ -23,7 +24,7 @@ namespace qor{ namespace unicode{
         virtual enum script script(codepoint_t _unicode) = 0;
         virtual bool compose(codepoint_t a, codepoint_t b, codepoint_t* ab) = 0;
         virtual bool decompose(codepoint_t ab, codepoint_t* a, codepoint_t* b) = 0;
-        virtual unsigned int decompose_compatability(codepoint_t u, codepoint_t* decomposed) = 0;
+        virtual unsigned int decompose_compatibility(codepoint_t u, codepoint_t* decomposed) = 0;
     };
 
 struct unicode_funcs_t;

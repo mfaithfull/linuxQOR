@@ -9,17 +9,17 @@
 
 namespace qor{
 
-	class ISO8859_3CodePage : public CodePage< char8_t, Mib::ISOLatin3 >
+	class qor_pp_module_interface_gcc(QOR_TEXT) ISO8859_3CodePage : public CodePage< char8_t, Mib::ISOLatin3 >
 	{
-	public:		
+	public:
 
-		ISO8859_3CodePage();
+		qor_pp_module_interface(QOR_TEXT) ISO8859_3CodePage();
 		ISO8859_3CodePage(const ISO8859_3CodePage&) = delete;
 		ISO8859_3CodePage& operator = (const ISO8859_3CodePage&) = delete;
-		virtual ~ISO8859_3CodePage() = default;
+		qor_pp_module_interface(QOR_TEXT) virtual ~ISO8859_3CodePage();
 
-		virtual bool Encode(const CodePoint & codePoint, char8_t*& space, size_t& available) const override;
-		virtual CodePoint Decode(const char8_t*& chars, size_t& available) const override;
+		qor_pp_module_interface(QOR_TEXT) virtual bool Encode(const CodePoint & codePoint, char8_t*& space, size_t& available) const override;
+		qor_pp_module_interface(QOR_TEXT) virtual CodePoint Decode(const char8_t*& chars, size_t& available) const override;
     };
 
 	template<>

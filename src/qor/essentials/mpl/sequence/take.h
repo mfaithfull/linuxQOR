@@ -7,18 +7,18 @@
 
 #include "drop.h"
 #include "../algorithm/rotate.h"
-#include "../compatability/dependentcall.h"
+#include "../compatibility/dependentcall.h"
 
 namespace qor { namespace mpl {
 
     template <typename N, typename C = listify>
-    struct take 
+    struct take
     {
         template <typename... Ts>
         using f = typename dcall<rotate<N, drop<uint_<(sizeof...(Ts)-N::value)>, C>>, sizeof...(Ts)>::template f<Ts...>;
     };
 
-    namespace eager 
+    namespace eager
     {
         template <typename List, unsigned N>
         using take = call<unpack<mpl::take<mpl::uint_<N>>>, List>;

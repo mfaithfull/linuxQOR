@@ -60,12 +60,12 @@ namespace qor{
     struct encoding_of< char32_t >
     {
         typedef UTF32CodePage CodePageT;
-    };    
+    };
 
     template<typename IteratorT, typename CharT>
     bool WhileBlank(IteratorT& it, const std::locale& locale)
     {
-        CharT c = *it;        
+        CharT c = *it;
         if(std::isblank<CharT>(c, locale))
         {
             return true;
@@ -73,15 +73,15 @@ namespace qor{
         return false;
     }
 
-    template<typename ImplT, typename BufferT, 
-    typename iterator = ImplT::iterator, 
+    template<typename ImplT, typename BufferT,
+    typename iterator = ImplT::iterator,
     typename const_iterator = ImplT::const_iterator,
     typename reverse_iterator = ImplT::reverse_iterator,
     typename const_reverse_iterator = ImplT::const_reverse_iterator>
     class AbstractString
     {
     public:
-        
+
         typedef typename BufferT::iterator::value_type CharT;
 
         //All string classes must implement and expose
@@ -92,7 +92,7 @@ namespace qor{
         virtual typename BufferT::View view() const = 0;
         virtual CharT At(size_t index) const = 0;
         virtual ImplT Clone() const = 0;
-        virtual BufferT CloneBuffer() const = 0;        
+        virtual BufferT CloneBuffer() const = 0;
         virtual const std::basic_string< typename std_string_char_for< std::remove_cv_t<CharT> >::type > ToStdString() const = 0;
         virtual Mib GetEncoding() const = 0;
         virtual size_t size() const = 0;
@@ -117,12 +117,12 @@ namespace qor{
 
         ImplT operator + (const AbstractString& appended) const
         {
-            BufferT output;            
+            BufferT output;
             const_iterator it = cbegin();
             WriteRemaining(it, output);
             if(appended.size() > 0)
             {
-                const_iterator append_it = appended.cbegin();            
+                const_iterator append_it = appended.cbegin();
                 appended.WriteRemaining(append_it, output);
             }
             return ImplT(output);
@@ -155,7 +155,7 @@ namespace qor{
             {
                 return ImplT(CloneBuffer());
             }
-            BufferT output;            
+            BufferT output;
             const_iterator it = cbegin();
             WriteUpToCount(it, charCount, output);
             return ImplT(output);
@@ -171,8 +171,8 @@ namespace qor{
             {
                 return CloneBuffer();
             }
-            BufferT output;            
-            const_iterator it = cbegin();            
+            BufferT output;
+            const_iterator it = cbegin();
             size_t offsetCount = Length() - charCount;
             OffsetIterator(it, offsetCount);
             WriteUpToCount(it, charCount, output);
@@ -182,15 +182,15 @@ namespace qor{
         ImplT Mid(size_t from, size_t charCount) const
         {
             if(from >= Length() || charCount == 0)
-            { 
+            {
                 return BufferT();
             }
             if(from + charCount > Length())
             {
                 charCount = Length() - from;
             }
-            BufferT output;            
-            const_iterator it = cbegin();     
+            BufferT output;
+            const_iterator it = cbegin();
             OffsetIterator(it, from);
             WriteUpToCount(it, charCount, output);
             return ImplT(output);
@@ -207,7 +207,7 @@ namespace qor{
                 charCount = Length() - from;
             }
             BufferT output;
-            const_iterator in = cbegin();                        
+            const_iterator in = cbegin();
             WriteUpToCount(in, from, output);
             OffsetIterator(in, charCount);
             WriteRemaining(in, output);
@@ -257,7 +257,7 @@ namespace qor{
         }
 
         void Fill(CharT c)
-        {            
+        {
             FillUpToCount(c, Length());
         }
 
@@ -308,7 +308,7 @@ namespace qor{
         virtual void UpdateLength() const{}
         virtual AbstractCharacterCodec< CharT >* GetCodecCache() const{ return nullptr; }
         virtual void SetCodecCache(AbstractCharacterCodec< CharT >* /*codec*/) const{}
-        
+
     private:
 
         //Implementation details used only by AbstractString
@@ -341,11 +341,11 @@ namespace qor{
 
         inline void WriteUpTo(const_iterator& in, BufferT& output, const_reverse_iterator end) const
         {
-            AbstractCharacterCodec< CharT >* Codec = GetCodec();            
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
             while(in.getPtr() <= end.getPtr())
             {
                 size_t charCount = cend() - in;
-                const CharT* input = in++;                
+                const CharT* input = in++;
                 CodePoint cp = Codec->Decode(input, charCount);
                 EncodeIntoOutput(output, Codec, cp);
             }
@@ -357,27 +357,27 @@ namespace qor{
             while(in != cend())
             {
                 size_t charCount = cend() - in;
-                const CharT* input = in++;                
+                const CharT* input = in++;
                 CodePoint cp = Codec->Decode(input, charCount);
                 EncodeIntoOutput(output, Codec, cp);
             }
         }
 
         inline void FillUpToCount(CharT c, size_t count)
-        {   
+        {
             BufferT* buffer = GetModifiableBufferObject();
             if(buffer)
             {
                 buffer->Reset();
                 while(count-- > 0)
-                {                
-                    buffer->Write(&c, 1);        
+                {
+                    buffer->Write(&c, 1);
                 }
             }
         }
 
         inline void FillUpToCount(CodePoint cp, size_t count)
-        {   
+        {
             BufferT* buffer = GetModifiableBufferObject();
             if(buffer)
             {
@@ -385,7 +385,7 @@ namespace qor{
                 buffer->Reset();
                 CharT interBuffer[kMaxCodeUnitsPerCodePoint]{0};
                 while(count-- > 0)
-                {                          
+                {
                     size_t capacity = kMaxCodeUnitsPerCodePoint;
                     CharT* space = interBuffer;
                     Codec->Encode(cp, space, capacity);
@@ -400,7 +400,7 @@ namespace qor{
             while(it != cend() && charCount > 0)
             {
                 const CharT* input = it++;
-                CodePoint cp = Codec->Decode(input, charCount);                
+                CodePoint cp = Codec->Decode(input, charCount);
                 EncodeIntoOutput(output, Codec, cp);
             }
         }
@@ -422,7 +422,7 @@ namespace qor{
             while(it != cend() && charCount > 0)
             {
                 const CharT* input = it++;
-                CodePoint cp = sourceCodec->Decode(input, charCount);                
+                CodePoint cp = sourceCodec->Decode(input, charCount);
                 EncodeIntoOutput<TargetBufferT>(output, targetCodec, cp);
             }
         }

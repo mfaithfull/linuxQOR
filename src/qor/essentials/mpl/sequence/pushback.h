@@ -5,31 +5,31 @@
 #ifndef QOR_PP_H_MPL_SEQUENCE_PUSHBACK
 #define QOR_PP_H_MPL_SEQUENCE_PUSHBACK
 
-#include "../compatability/dependentcall.h"
+#include "../compatibility/dependentcall.h"
 #include "../list.h"
 
 namespace qor { namespace mpl {
 
     template <typename Input, typename C = listify>
-    struct push_back 
+    struct push_back
     {
         template <typename... Ts>
         using f = typename dcall<C, sizeof...(Ts)>::template f<Ts..., Input>;
     };
 
-    namespace eager 
+    namespace eager
     {
-        namespace impl 
+        namespace impl
         {
             template <typename Elem, typename List>
-            struct push_back_impl 
+            struct push_back_impl
             {
                 // invalid lists get ignored
                 using f = Elem;
             };
 
             template <typename Elem, typename... Ts>
-            struct push_back_impl<Elem, mpl::list<Ts...>> 
+            struct push_back_impl<Elem, mpl::list<Ts...>>
             {
                 using f = mpl::list<Ts..., Elem>;
             };

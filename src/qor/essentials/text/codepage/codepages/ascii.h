@@ -9,17 +9,17 @@
 
 namespace qor{
 
-	class ASCIICodePage : public CodePage< char, Mib::ASCII >
+	class qor_pp_module_interface_gcc(QOR_TEXT) ASCIICodePage : public CodePage< char, Mib::ASCII >
 	{
-	public:		
+	public:
 
-		ASCIICodePage();
+		qor_pp_module_interface(QOR_TEXT) ASCIICodePage();
 		ASCIICodePage(const ASCIICodePage&) = delete;
 		ASCIICodePage& operator = (const ASCIICodePage&) = delete;
-		virtual ~ASCIICodePage() = default;
+		qor_pp_module_interface(QOR_TEXT) virtual ~ASCIICodePage();
 
-		virtual bool Encode(const CodePoint & codePoint, char*& space, size_t& available) const override;
-		virtual CodePoint Decode(const char*& chars, size_t& available) const override;
+		qor_pp_module_interface(QOR_TEXT) virtual bool Encode(const CodePoint & codePoint, char*& space, size_t& available) const override;
+		qor_pp_module_interface(QOR_TEXT) virtual CodePoint Decode(const char*& chars, size_t& available) const override;
     };
 
 	template<>

@@ -23,6 +23,7 @@ assert/unordered_set.cpp assert/user_class.cpp assert/user_subject.cpp
 assert/weak_ptr.cpp
 datastructures/guid.cpp
 datastructures/polymorphic.cpp
+datastructures/test_fifomap.cpp
 framework/host.cpp
 factory/test_factory.cpp reference/test_ref.cpp
 objectcontext/test_objectcontext.cpp
@@ -76,7 +77,8 @@ text/test_ucs4string.cpp
 text/test_ucs2string.cpp
 text/test_utf8string.cpp
 text/test_utf16string.cpp
-text/test_utf16codepage.cpp)
+text/test_utf16codepage.cpp
+text/test_utf8codepage.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 

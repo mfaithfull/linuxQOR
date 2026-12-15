@@ -8,7 +8,9 @@
 namespace qor
 {
 	CCodePage::CCodePage() : CodePage("'C'", "'C'"){ }
-	
+
+	CCodePage::~CCodePage() = default;
+
 	bool CCodePage::Encode(const CodePoint & codePoint, char*& space, size_t& available) const
 	{
 		if(available == 0 || space == nullptr)

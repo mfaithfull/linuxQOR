@@ -132,9 +132,9 @@ namespace qor{
             View(const MutableBuffer<T, LayoutT>& buffer) : std::basic_string_view< T >(buffer.GetData(), buffer.Length()), m_buffer((buffer)){ }
             View(const View& src) : std::basic_string_view< T >(src), m_buffer(src.m_buffer){ }
             virtual ~View(){ }
-            
-        private:            
-            const MutableBuffer<T, LayoutT>& m_buffer;            
+
+        private:
+            const MutableBuffer<T, LayoutT>& m_buffer;
         };
 
         friend class View;
@@ -146,7 +146,7 @@ namespace qor{
         copy will be made because the RefCount will be > 1*/
         MutableBuffer(const MutableBuffer& src) : m_p{src.m_p}
         {
-            AddRef();            
+            AddRef();
         }
 
         //Whan a buffer is moved we steal the pointer. The move source is left empty.
@@ -184,7 +184,7 @@ namespace qor{
                 auto ptr = data(N - 1);
                 memcpy(static_cast<T*>(ptr), str, (N - 1) * sizeof(T));
                 ptr.Validate(N - 1);
-            }            
+            }
         }
 
         MutableBuffer(const T* pBuffer, size_t unitCount ) : m_p{nullptr}
@@ -194,8 +194,8 @@ namespace qor{
                 //NOTE: Source strings beginning with null are not allowed, no copy will be made.
                 //However capacity will be reserved.
                 if(pBuffer == nullptr || pBuffer[0] == T(0))
-                {                
-                    SetCapacity(unitCount);                    
+                {
+                    SetCapacity(unitCount);
                 }
                 else
                 {
@@ -224,7 +224,7 @@ namespace qor{
         MutableBuffer& operator = ( const MutableBuffer& src )
         {
             if( this != &src )
-            {        
+            {
                 m_p = src.m_p;
                 AddRef();
             }
@@ -309,13 +309,13 @@ namespace qor{
             }
             return Data(*this);
         }
-        
+
         inline View view() const
-        {                        
+        {
             return View(*this);
         }
-        
-        //Returns a raw Read Only pointer to the content or nullptr if the buffer is empty        
+
+        //Returns a raw Read Only pointer to the content or nullptr if the buffer is empty
         inline const T* GetData() const
         {
             return m_p;
@@ -332,7 +332,7 @@ namespace qor{
             {
                 text::OutOfRangeError(index, Length(), sizeof(T), m_p);
                 return T(0);
-            }				
+            }
             else
             {
                 return m_p[index];
@@ -411,7 +411,7 @@ namespace qor{
         {
             return Append(const_cast<const T*>(&item), 1);
         }
-        
+
         inline MutableBuffer<T, LayoutT>& Append(const MutableBuffer<T, LayoutT>& src)
         {
             return Append(src.GetData(), src.Length());
@@ -430,7 +430,7 @@ namespace qor{
                 size_t oldSize = InternalLen();
                 size_t newSize = static_cast<size_t>((oldSize + srcLen));		//New units required after insertion
 
-                if (InternalRefCount() > 1 || (newSize > Capacity()))	//CoW 
+                if (InternalRefCount() > 1 || (newSize > Capacity()))	//CoW
                 {
                     Reallocate(newSize);
                 }
@@ -462,13 +462,13 @@ namespace qor{
             if (m_p && (index < Length()))
             {
                 if (InternalRefCount() > 1)
-                {	
+                {
                     Reallocate(Capacity());
                 }
 
                 if ((index + itemCount) < Length())
                 {
-                    for (size_t it = index; (it + itemCount) <= Length(); it++)
+                    for (size_t it = index; (it + itemCount) < Length(); it++)
                     {
                         m_p[it] = m_p[it + itemCount];
                     }
@@ -547,7 +547,7 @@ namespace qor{
 
         inline byte* GetFooter() const
         {
-            return m_p ? 
+            return m_p ?
                 (((reinterpret_cast<byte*>(const_cast<T*>(m_p))) - ClassHeaderByteSize()) + AllocationByteCount() - ClassFooterByteSize())
                 : nullptr;
         }
@@ -558,7 +558,7 @@ namespace qor{
         {
             return LayoutT::HeaderSize;
         }
-              
+
         static inline constexpr unsigned short ClassFooterByteSize(void)
         {
             return LayoutT::FooterSize;
@@ -571,8 +571,8 @@ namespace qor{
 
         inline sBufferFooter* InternalBaseFooter(void) const
         {
-            return m_p ? 
-                (reinterpret_cast<sBufferFooter*>(((reinterpret_cast<byte*>(m_p)) - ClassHeaderByteSize()) + AllocationByteCount())) - 1 
+            return m_p ?
+                (reinterpret_cast<sBufferFooter*>(((reinterpret_cast<byte*>(m_p)) - ClassHeaderByteSize()) + AllocationByteCount())) - 1
                 : nullptr;
         }
 
@@ -600,7 +600,7 @@ namespace qor{
         }
 
         //If you use the internal memory as a raw buffer the in use length will not be tracked.
-        //Call Validate( unitCount ) to set the in use length. 
+        //Call Validate( unitCount ) to set the in use length.
         //Use Validate() to set the in use length to Capacity.
         //Returns true if the Length is successfully set.
         bool Validate(size_t unitCount = (size_t)(-1))
@@ -608,7 +608,7 @@ namespace qor{
             bool bResult = false;
 
             if(m_p)
-            {                
+            {
                 if (unitCount != (size_t)(-1))
                 {
                     if (unitCount <= Capacity())
@@ -673,7 +673,7 @@ namespace qor{
             m_p = nullptr;
         }
 
-        //Before we hand out a modifiable buffer. 
+        //Before we hand out a modifiable buffer.
         //make sure we aren't sharing a buffer and that any string we do have is null terminated
         inline void PrepareToModify()
         {
@@ -706,7 +706,7 @@ namespace qor{
         {
             if(m_p && Length() && m_p[Length()-1] != T(0))
             {
-                Append(T(0));                
+                Append(T(0));
             }
         }
 
@@ -715,7 +715,7 @@ namespace qor{
         {
             if(InternalBaseHeader()->RefCount != InternalBaseFooter()->RefCount)
             {
-                text::BufferOverrunError(m_p, static_cast<unsigned short>(InternalBaseHeader()->RefCount), InternalBaseFooter()->RefCount);                
+                text::BufferOverrunError(m_p, static_cast<unsigned short>(InternalBaseHeader()->RefCount), InternalBaseFooter()->RefCount);
             }
         }
 
@@ -732,12 +732,12 @@ namespace qor{
             //Write the new header, copying any old header
             byte* pOldHeader = (m_p == nullptr) ? nullptr : GetHeader();
             WriteHeader(pAlloc, size, 1, pOldHeader ? std::min(Length(), unitCount) : 0);
-            
+
             //Write the new footer
             byte* pOldFooter = m_p == nullptr ? nullptr : GetFooter();
-            byte* pNewFooter = pAlloc + size - ClassFooterByteSize();            
+            byte* pNewFooter = pAlloc + size - ClassFooterByteSize();
             WriteFooter(pNewFooter, 1);//Initial reference count of 1
-        
+
             //Derived classes that may extend the header and footer get an oportunity to copy extra data
             HeaderOnCopy(pOldHeader, pAlloc);
             FooterOnCopy(pOldFooter, pNewFooter);
@@ -745,11 +745,11 @@ namespace qor{
             //Copy data, if any, from the old buffer to the new
             byte* pOldData = reinterpret_cast<byte*>(m_p);//Get the bytes of the old buffer
             byte* pNewData = pAlloc + ClassHeaderByteSize();//The new content will go after the header
-            
+
             if (pOldData)
             {
                 //Only copy up to the length of the shorter of the two buffers
-                memcpy(pNewData, pOldData, std::min(Length(), unitCount) * sizeof(T));					
+                memcpy(pNewData, pOldData, std::min(Length(), unitCount) * sizeof(T));
                 Release();//Release the old data
             }
 

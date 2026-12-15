@@ -42,6 +42,11 @@ keys by looking up their timestamps.
 - Copies preserve insertion order because the copy constructor carries
   the timestamp counter and rebuilds the ordered map through the
   comparator.
+- `swap` exchanges contents wholesale: timestamp records and comparators
+  travel with the elements they describe, and each ordered tree is
+  rebuilt against its own records, so both maps keep iterating in their
+  own first-insertion order and insertions after a swap still land at the
+  back.
 - The comparison operators (`==`, `<`, ...) delegate to the internal
   `std::map`. Because the comparator is timestamp-based and timestamps
   are instance-local, equivalence between two different `fifo_map`
