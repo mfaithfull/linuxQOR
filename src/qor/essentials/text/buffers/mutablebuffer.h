@@ -215,6 +215,7 @@ namespace qor{
         {
             if( this != &src )
             {
+                Release();
                 m_p = src.m_p;
                 src.m_p = nullptr;
             }
@@ -225,6 +226,7 @@ namespace qor{
         {
             if( this != &src )
             {
+                Release();
                 m_p = src.m_p;
                 AddRef();
             }

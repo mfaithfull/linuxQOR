@@ -197,6 +197,48 @@ qor_pp_test_case(moveAssignmentMovesMutableBuffer)
     qor_pp_assert_that(mb3.Length()).isEqualTo(5);
 }
 
+class MutableBufferProbe : public MutableBuffer<char>
+{
+public:
+    MutableBufferProbe(const char* source, size_t unitCount) : MutableBuffer<char>(source, unitCount) { }
+
+    unsigned short ProbeRefCount() const
+    {
+        return m_p ? reinterpret_cast<sBufferFooter*>(GetFooter())->RefCount : 0;
+    }
+};
+
+qor_pp_test_case(copyAssignmentReleasesOldSharedBuffer)
+{
+    MutableBufferProbe mb1("Hello", 5);
+    MutableBufferProbe mb2("World", 5);
+    MutableBuffer<char> mb3 = mb2;
+
+    qor_pp_assert_that(mb3.Length()).isEqualTo((size_t)5);
+    qor_pp_assert_that(mb2.ProbeRefCount()).isEqualTo((unsigned short)2);
+
+    mb3 = mb1;
+
+    qor_pp_assert_that(std::string(mb3)).isEqualTo(std::string("Hello"));
+    qor_pp_assert_that(std::string(mb2)).isEqualTo(std::string("World"));
+    qor_pp_assert_that(mb2.ProbeRefCount()).isEqualTo((unsigned short)1);
+    qor_pp_assert_that(mb1.ProbeRefCount()).isEqualTo((unsigned short)2);
+}
+
+qor_pp_test_case(moveAssignmentReleasesOldSharedBuffer)
+{
+    MutableBufferProbe mb1("Hello", 5);
+    MutableBufferProbe mb2("World", 5);
+    MutableBuffer<char> mb3 = mb2;
+
+    mb3 = std::move(mb1);
+
+    qor_pp_assert_that(mb1.IsEmpty()).isTrue();
+    qor_pp_assert_that(std::string(mb3)).isEqualTo(std::string("Hello"));
+    qor_pp_assert_that(std::string(mb2)).isEqualTo(std::string("World"));
+    qor_pp_assert_that(mb2.ProbeRefCount()).isEqualTo((unsigned short)1);
+}
+
 qor_pp_test_case(canUseMutableBufferWithWideCharacters)
 {
     auto mb = MutableBuffer<wchar_t>(L"Hello");
