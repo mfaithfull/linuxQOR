@@ -8,6 +8,13 @@
 namespace
 {
 	std::string aliases[] = {"csUTF16"};
+	constexpr uint32_t ReplacementCodePoint = 0xFFFD;
+	constexpr uint32_t SurrogateHighStart = 0xD800;
+	constexpr uint32_t SurrogateHighEnd = 0xDBFF;
+	constexpr uint32_t SurrogateLowStart = 0xDC00;
+	constexpr uint32_t SurrogateLowEnd = 0xDFFF;
+	constexpr uint32_t MaxBasicMultilingualPlane = 0xFFFF;
+	constexpr uint32_t MaxLegalUnicode = 0x10FFFF;
 }
 
 namespace qor
@@ -18,59 +25,77 @@ namespace qor
 	
 	bool UTF16CodePage::Encode(const CodePoint & codePoint, char16_t*& space, size_t& available) const
 	{
-		if(available < 1 || space == nullptr)
+		if(space == nullptr || available < 1)
 		{
 			return false;
 		}
 
-		char16_t c = codePoint.Value() > 0xFFFF ? 0xFFFD : static_cast<char16_t>(codePoint.UChar());
+		uint32_t cp = codePoint.Value();
 
-		if (c >= 0xD800 && c <= 0xDFFF)
+		if(cp > MaxLegalUnicode || (cp >= SurrogateHighStart && cp <= SurrogateLowEnd))
 		{
-			char32_t twentybit = codePoint.UChar() - 0x10000;
-			char16_t highSurrogate = 0xD800 + ((twentybit >> 10) & 0x03FF);
-			char16_t lowSurrogate = 0xDC00 + (twentybit & 0x3FF);
-			*space++ = highSurrogate;
-			*space++ = lowSurrogate;
-			available -= 2;
-		}
-		else
-		{
-			*space++ = c;
+			*space++ = static_cast<char16_t>(ReplacementCodePoint);
 			--available;
+			return true;
 		}
-		return true;    	
+
+		if(cp > MaxBasicMultilingualPlane)
+		{
+			if(available < 2)
+			{
+				return false;
+			}
+			uint32_t twentybit = cp - 0x10000;
+			*space++ = static_cast<char16_t>(SurrogateHighStart + (twentybit >> 10));
+			*space++ = static_cast<char16_t>(SurrogateLowStart + (twentybit & 0x3FF));
+			available -= 2;
+			return true;
+		}
+
+		*space++ = static_cast<char16_t>(cp);
+		--available;
+		return true;
 	}
 
 	CodePoint UTF16CodePage::Decode(const char16_t*& chars, size_t& available) const
 	{
-		uint32_t cp = 0xFFFD;// Replacement character for invalid input
-		if (chars != nullptr && available > 0)
-		{
-			char16_t c = *chars;
+		uint32_t cp = ReplacementCodePoint;
 
-			if (c >= 0xD800 && c <= 0xDFFF)
+		if(chars != nullptr && available > 0)
+		{
+			uint32_t c = static_cast<uint32_t>(*chars);
+
+			if(c >= SurrogateHighStart && c <= SurrogateHighEnd)
 			{
-				char32_t highDecode = ((c - 0xD800) << 10);
-				available --;
-				if(available > 0)
+				if(available >= 2)
 				{
-					c = *chars++;
-					char32_t lowDecode = (c - 0XDC00);
-					cp = static_cast<uint32_t>(highDecode + lowDecode);	
+					uint32_t low = static_cast<uint32_t>(chars[1]);
+					if(low >= SurrogateLowStart && low <= SurrogateLowEnd)
+					{
+						cp = 0x10000 + ((c - SurrogateHighStart) << 10) + (low - SurrogateLowStart);
+						chars += 2;
+						available -= 2;
+						return CodePoint(cp);
+					}
 				}
-				else
-				{
-					//unpaired surrogate. Windows sometimes does this so allow it
-					cp = highDecode;
-				}
+				cp = (c - SurrogateHighStart) << 10;
+				chars += 1;
+				--available;
+				return CodePoint(cp);
 			}
-			else
+
+			if(c >= SurrogateLowStart && c <= SurrogateLowEnd)
 			{
-				cp = static_cast<uint32_t>(c);
-				available --;
+				chars += 1;
+				--available;
+				return CodePoint(ReplacementCodePoint);
 			}
+
+			cp = c;
+			chars += 1;
+			--available;
 		}
+
 		return CodePoint(cp);
 	}
 
