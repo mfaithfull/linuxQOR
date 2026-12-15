@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/unicode/scripts.md
 
 #ifndef QOR_PP_H_TEXT_UNICODE_SCRIPTS
 #define QOR_PP_H_TEXT_UNICODE_SCRIPTS

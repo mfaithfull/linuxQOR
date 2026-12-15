@@ -1,5 +1,6 @@
-// Copyright Querysoft Limited 2008 - 2025
-//
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/shaping/qor_textshaping.md
 
 #include "src/configuration/configuration.h"
 #ifdef NDEBUG
@@ -12,4 +13,3 @@ qor::Module& ThisModule(void)
 	static qor::Module QORModule("Querysoft Open Runtime: Text Shaping Module", qor_pp_module_ver_string );
 	return QORModule;
 }
-

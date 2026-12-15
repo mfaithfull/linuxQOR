@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/mpl/functions/arithmetic/plus.md
 
 #ifndef QOR_PP_H_MPL_FUNCTIONS_ARITH_PLUS
 #define QOR_PP_H_MPL_FUNCTIONS_ARITH_PLUS

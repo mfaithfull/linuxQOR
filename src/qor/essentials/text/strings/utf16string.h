@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/strings/utf16string.md
 
 #ifndef QOR_PP_H_TEXT_UTF16STRING
 #define QOR_PP_H_TEXT_UTF16STRING

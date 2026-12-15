@@ -1,11 +1,13 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/mpl/sequence/take.md
 
 #ifndef QOR_PP_H_MPL_SEQUENCE_TAKE
 #define QOR_PP_H_MPL_SEQUENCE_TAKE
 
 #include "drop.h"
 #include "../algorithm/rotate.h"
+#include "../compatability/dependentcall.h"
 
 namespace qor { namespace mpl {
 

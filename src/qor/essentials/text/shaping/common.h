@@ -1,4 +1,6 @@
-// Copyright Querysoft Limited 2008 - 2025
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/shaping/common.md
 
 #ifndef QOR_PP_H_TEXT_SHAPING_COMMON
 #define QOR_PP_H_TEXT_SHAPING_COMMON
@@ -13,7 +15,7 @@ namespace qor{ namespace qb{
     typedef uint32_t codepoint_t;
     typedef uint32_t mask_t;
 
-    typedef union _var_int_t 
+    typedef union _var_int_t
     {
         uint32_t u32;
         int32_t i32;
@@ -23,7 +25,7 @@ namespace qor{ namespace qb{
         int8_t i8[4];
     }_var_int_t;
 
-    typedef enum 
+    typedef enum
     {
         HB_DIRECTION_INVALID = 0,
         HB_DIRECTION_LTR = 4,
@@ -47,7 +49,7 @@ extern const char* hb_direction_to_string(direction_t direction);
     //A method for destroying user-data callbacks.
     typedef void (*destroy_func_t) (void *user_data);
 
-    typedef struct glyph_extents_t 
+    typedef struct glyph_extents_t
     {
         position_t x_bearing;
         position_t y_bearing;
@@ -55,7 +57,7 @@ extern const char* hb_direction_to_string(direction_t direction);
         position_t height;
     } glyph_extents_t;
 
-    struct language_impl_t 
+    struct language_impl_t
     {
         const char s[1];
     };

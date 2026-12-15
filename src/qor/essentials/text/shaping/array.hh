@@ -1,4 +1,6 @@
-// Copyright Querysoft Limited 2008 - 2025
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/shaping/array.md
 
 #ifndef QOR_PP_H_TEXT_SHAPING_ARRAY
 #define QOR_PP_H_TEXT_SHAPING_ARRAY
@@ -22,7 +24,7 @@ struct array_t : hb_iter_with_fallback_t<array_t<Type>, Type&>
   static constexpr bool realloc_move = true;
 
   //Constructors.
-   
+
   array_t () = default;
   array_t (const array_t&) = default;
   ~array_t () = default;
@@ -41,7 +43,7 @@ struct array_t : hb_iter_with_fallback_t<array_t<Type>, Type&>
   { arrayZ = o.arrayZ; length = o.length; backwards_length = o.backwards_length; return *this; }
 
   //Iterator implementation.
-   
+
   typedef Type& __item_t__;
   static constexpr bool is_random_access_iterator = true;
   static constexpr bool has_fast_len = true;

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/mpl/functions/logical/logicalor.md
 
 #ifndef QOR_PP_H_MPL_FUNCTIONS_LOGIC_OR
 #define QOR_PP_H_MPL_FUNCTIONS_LOGIC_OR

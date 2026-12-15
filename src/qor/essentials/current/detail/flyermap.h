@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/current/detail/flyermap.md
 
 #ifndef QOR_PP_H_FLYERMAP
 #define QOR_PP_H_FLYERMAP

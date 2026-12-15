@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/mpl/sequence/pushback.md
 
 #ifndef QOR_PP_H_MPL_SEQUENCE_PUSHBACK
 #define QOR_PP_H_MPL_SEQUENCE_PUSHBACK
@@ -27,7 +28,6 @@ namespace qor { namespace mpl {
                 using f = Elem;
             };
 
-            /// kvasir::mpl::list implementation
             template <typename Elem, typename... Ts>
             struct push_back_impl<Elem, mpl::list<Ts...>> 
             {
@@ -35,10 +35,8 @@ namespace qor { namespace mpl {
             };
         }//impl
 
-        /// push an element to the back of a list
-        /// be wary that pushing to the back of a list can be a linear operation, and is
-        /// therefore not recommended as a way of adding to a list instead, it is conventional
-        /// to recurse backwards and push to the front instead
+        // Appends Elem to the back of a list. Appending is the linear direction;
+        // the in-tree convention is to push to the front and recurse backwards.
         template <typename Elem, typename List>
         using push_back = typename impl::push_back_impl<Elem, List>::f;
     }//eager

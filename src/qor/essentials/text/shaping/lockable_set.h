@@ -1,4 +1,6 @@
-// Copyright Querysoft Limited 2008 - 2025
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/shaping/lockable_set.md
 
 #ifndef QOR_PP_H_TEXT_SHAPING_LOCKABLE_SET
 #define QOR_PP_H_TEXT_SHAPING_LOCKABLE_SET
@@ -19,22 +21,22 @@ namespace qor{ namespace qb{
         {
             l.lock ();
             item_t *item = items.lsearch (v);
-            if (item) 
+            if (item)
             {
-                if (replace) 
+                if (replace)
                 {
                     item_t old = *item;
                     *item = v;
                     l.unlock ();
                     old.fini ();
                 }
-                else 
+                else
                 {
                     item = nullptr;
                     l.unlock ();
                 }
-            } 
-            else 
+            }
+            else
             {
                 item = items.push (v);
                 l.unlock ();
@@ -54,8 +56,8 @@ namespace qor{ namespace qb{
                 items.pop ();
                 l.unlock ();
                 old.fini ();
-            } 
-            else 
+            }
+            else
             {
                 l.unlock ();
             }
@@ -79,7 +81,7 @@ namespace qor{ namespace qb{
         {
             l.lock ();
             item_t *item = items.find (v);
-            if (!item) 
+            if (!item)
             {
                 item = items.push (v);
             }

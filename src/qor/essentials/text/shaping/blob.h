@@ -1,4 +1,6 @@
-// Copyright Querysoft Limited 2008 - 2025
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/shaping/blob.md
 
 #ifndef QOR_PP_H_TEXT_SHAPING_BLOB
 #define QOR_PP_H_TEXT_SHAPING_BLOB
@@ -17,9 +19,9 @@ namespace qor{ namespace qb{
 
     struct blob_t
     {
-        ~blob_t () 
-        { 
-            destroy_user_data (); 
+        ~blob_t ()
+        {
+            destroy_user_data ();
         }
 
         void destroy_user_data()
@@ -47,15 +49,15 @@ namespace qor{ namespace qb{
         bool try_make_writable_inplace();
         bool try_make_writable_inplace_unix();
 
-        hb_bytes_t as_bytes () const 
-        { 
-            return hb_bytes_t (data, length); 
+        hb_bytes_t as_bytes () const
+        {
+            return hb_bytes_t (data, length);
         }
 
         template <typename Type>
-        const Type* as () const 
-        { 
-            return as_bytes ().as<Type> (); 
+        const Type* as () const
+        {
+            return as_bytes ().as<Type> ();
         }
 
     public:

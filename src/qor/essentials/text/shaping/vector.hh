@@ -1,4 +1,6 @@
-// Copyright Querysoft Limited 2008 - 2025
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/shaping/vector.md
 
 #ifndef QOR_PP_H_TEXT_SHAPING_VECTOR
 #define QOR_PP_H_TEXT_SHAPING_VECTOR
@@ -18,7 +20,7 @@ namespace qor{ namespace qb{
         using c_array_t = typename std::conditional<sorted, hb_sorted_array_t<const Type>, hb_array_t<const Type>>::type;
 
         vector_t () = default;
-        
+
         vector_t (std::initializer_list<Type> lst) : vector_t ()
         {
             alloc (lst.size (), true);
@@ -32,7 +34,7 @@ namespace qor{ namespace qb{
             extend (o, true);
         }
 
-        
+
         vector_t (const vector_t &o) : vector_t ()
         {
             alloc_exact (o.length);
@@ -40,7 +42,7 @@ namespace qor{ namespace qb{
             copy_array (o.as_array ());
         }
 
-        
+
         vector_t (array_t o) : vector_t ()
         {
             alloc_exact (o.length);
@@ -48,7 +50,7 @@ namespace qor{ namespace qb{
             copy_array (o);
         }
 
-        
+
         vector_t (c_array_t o) : vector_t ()
         {
             alloc_exact (o.length);
@@ -84,7 +86,7 @@ namespace qor{ namespace qb{
         }
 
         template <typename Iterable, hb_requires (hb_is_iterable (Iterable))>
-        
+
         void extend (const Iterable &o, bool exact=false)
         {
             auto iter = hb_iter (o);
@@ -106,7 +108,7 @@ namespace qor{ namespace qb{
             }
         }
 
-        
+
         void extend (array_t o, bool exact=false)
         {
             alloc (length + o.length, exact);
@@ -114,7 +116,7 @@ namespace qor{ namespace qb{
             copy_array (o);
         }
 
-        
+
         void extend (c_array_t o, bool exact=false)
         {
             alloc (length + o.length, exact);
@@ -149,7 +151,7 @@ namespace qor{ namespace qb{
             init ();
         }
 
-        
+
         vector_t &reset ()
         {
             if (unlikely (in_error ()))
@@ -158,7 +160,7 @@ namespace qor{ namespace qb{
             return *this;
         }
 
-        
+
         vector_t &reset_if_error ()
         {
             if (unlikely (in_error ()))
@@ -216,8 +218,8 @@ namespace qor{ namespace qb{
         }
 
         hb_bytes_t as_bytes () const
-        { 
-            return hb_bytes_t ((const char *) arrayZ, get_size ()); 
+        {
+            return hb_bytes_t ((const char *) arrayZ, get_size ());
         }
 
         bool operator == (const vector_t &o) const { return as_array () == o.as_array (); }
@@ -281,7 +283,7 @@ namespace qor{ namespace qb{
         Type * operator  + (unsigned int i) { return arrayZ + i; }
         const Type * operator  + (unsigned int i) const { return arrayZ + i; }
 
-        
+
         Type *push ()
         {
             if (unlikely (!resize (length + 1)))
@@ -290,7 +292,7 @@ namespace qor{ namespace qb{
         }
 
         template <typename... Args>
-        
+
         Type *push (Args&&... args)
         {
             if (unlikely ((int) length >= allocated && !alloc (length + 1)))
@@ -303,14 +305,14 @@ namespace qor{ namespace qb{
         }
 
         template <typename... Args>
-        
+
         bool push_or_fail (Args&&... args)
         {
             return push (std::forward<Args> (args)...) != std::addressof (Crap (Type));
         }
 
         template <typename... Args>
-        
+
         Type *push_has_room (Args&&... args)
         {
             // Emplace.
@@ -451,7 +453,7 @@ namespace qor{ namespace qb{
             new (std::addressof (arrayZ[length + i])) Type (other.arrayZ[i]);
             length += other.length;
         }
-        
+
         template <typename T = Type,
         hb_enable_if (!hb_is_trivially_copyable (T) && !std::is_copy_constructible<T>::value && std::is_default_constructible<T>::value && std::is_copy_assignable<T>::value)>
         void copy_array (hb_array_t<const Type> other)
@@ -484,7 +486,7 @@ namespace qor{ namespace qb{
         }
 
         // Allocate for size but don't adjust length.
-        
+
         bool alloc (unsigned int size, bool exact=false)
         {
             if (unlikely (in_error ()))
@@ -541,20 +543,20 @@ namespace qor{ namespace qb{
             return true;
         }
 
-        
+
         bool alloc_exact (unsigned int size)
         {
             return alloc (size, true);
         }
 
-        
+
         void clear ()
         {
             shrink_vector (0);
         }
 
         template <typename allocator_t>
-        
+
         bool allocate_from_pool (allocator_t *allocator, unsigned size, unsigned int initialize = true)
         {
             if (allocator)
@@ -580,7 +582,7 @@ namespace qor{ namespace qb{
         }
 
         template <typename allocator_t>
-        
+
         bool duplicate_vector_from_pool (allocator_t *allocator, const vector_t &other)
         {
             if (unlikely (!allocate_from_pool (allocator, other.length, false)))
@@ -601,7 +603,7 @@ namespace qor{ namespace qb{
             allocator->discard (arrayZ + length, (orig_length - length) * sizeof (Type));
         }
 
-        
+
         bool resize_full (int size_, bool initialize, bool exact)
         {
             if (unlikely (size_ < 0))
@@ -625,19 +627,19 @@ namespace qor{ namespace qb{
             return true;
         }
 
-        
+
         bool resize (int size_)
         {
             return resize_full (size_, true, false);
         }
 
-        
+
         bool resize_dirty (int size_)
         {
             return resize_full (size_, false, false);
         }
 
-        
+
         bool resize_exact (int size_)
         {
             return resize_full (size_, true, true);

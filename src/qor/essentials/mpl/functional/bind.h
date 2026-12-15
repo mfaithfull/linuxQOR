@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/mpl/functional/bind.md
 
 #ifndef QOR_PP_H_MPL_FUNCTIONAL_BIND
 #define QOR_PP_H_MPL_FUNCTIONAL_BIND
@@ -9,13 +10,7 @@
 
 namespace qor { namespace mpl {
 
-    //makes a continuation from a lazy metafunction /
-    // wraps a template template parameter in such a way that it can be used as a
-    // continuation capable meta closure.
-    // \requires fixed parameters: a template template parameter which contains a nestesd
-    // ::type (the lazy metafunction) dynamic parameters: a variadic pack of type parameters
-    // \effects the result will be whatever the ::type of the lazy metafunction maps to when
-    // passed the dynamic parameters
+    // cfl: continuation from a lazy metafunction; F<Ts...> must have a nested ::type.
     template <template <typename...> class F, typename C = identity>
     struct cfl 
     {
@@ -31,16 +26,7 @@ namespace qor { namespace mpl {
         using f = typename dcallf<bool(sizeof...(Ts) > 0)>::template f1<F, Ts...>::type;
     };
 
-    // makes a continuation from an eager metafunction /
-    // wraps a template template parameter in such a way that it can be used as a
-    // continuation capable meta closure.
-    // \requires fixed parameters: a template template parameter (the eager metafunction)
-    // dynamic parameters: a variadic pack of type parameters
-    // \effects the result will be whatever the eager metafunction maps to when passed the
-    // dynamic parameters
-    // \notes when passed an alias the result is the same as a traditional call to the at
-    // metafunction/ \notes it is perfectly valid to pass a template such as tuple or pair as a
-    // 'metafunction'
+    // cfe: continuation from an eager metafunction; F is applied directly to the pack.
     template <template <typename...> class F, typename C = identity>
     struct cfe 
     {

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/datastructures/detail/uptrtrait.md
 
 #ifndef QOR_PP_H_SRC_QOR_ESSENTIALS_DATASTRUCTURES_DETAIL_UPTRTRAIT
 #define QOR_PP_H_SRC_QOR_ESSENTIALS_DATASTRUCTURES_DETAIL_UPTRTRAIT

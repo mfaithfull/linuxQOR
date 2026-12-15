@@ -1,4 +1,6 @@
-// Copyright Querysoft Limited 2008 - 2025
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/shaping/geometry.md
 
 #ifndef QOR_PP_H_TEXT_SHAPING_GEOMETRY
 #define QOR_PP_H_TEXT_SHAPING_GEOMETRY
@@ -84,7 +86,7 @@ namespace qor{ namespace qb{
             if (!std::isfinite (x0) || !std::isfinite (y0) || !std::isfinite (x1) || !std::isfinite (y1))
             return glyph_extents_t {0, 0, 0, 0};
 
-            return glyph_extents_t 
+            return glyph_extents_t
             {
                 clamp_to_hb_position (xneg ? x1 : x0),
                 clamp_to_hb_position (yneg ? y0 : y1),

@@ -1,4 +1,6 @@
-// Copyright Querysoft Limited 2008 - 2025
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/shaping/user_data_array.md
 
 #ifndef QOR_PP_H_TEXT_SHAPING_USER_DATA_ARRAY
 #define QOR_PP_H_TEXT_SHAPING_USER_DATA_ARRAY
@@ -12,7 +14,7 @@ namespace qor{ namespace qb{
 
     struct user_data_array_t
     {
-        struct user_data_item_t 
+        struct user_data_item_t
         {
             user_data_key_t *key;
             void *data;
@@ -36,9 +38,9 @@ namespace qor{ namespace qb{
             if (!key)
             return false;
 
-            if (replace) 
+            if (replace)
             {
-                if (!data && !destroy) 
+                if (!data && !destroy)
                 {
                     items.remove (key, lock);
                     return true;

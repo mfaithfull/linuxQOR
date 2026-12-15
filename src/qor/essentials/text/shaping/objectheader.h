@@ -1,4 +1,6 @@
-// Copyright Querysoft Limited 2008 - 2025
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/shaping/objectheader.md
 
 #ifndef QOR_PP_H_TEXT_SHAPING_OBJECT_HEADER
 #define QOR_PP_H_TEXT_SHAPING_OBJECT_HEADER
@@ -14,9 +16,9 @@ namespace qor{ namespace qb{
         mutable atomic_t<bool> writable = false;
         atomic_t<user_data_array_t *> user_data;
 
-        bool is_inert () const 
-        { 
-            return !ref_count.get_relaxed (); 
+        bool is_inert () const
+        {
+            return !ref_count.get_relaxed ();
         }
 
     };

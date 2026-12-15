@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/mpl/sequence/at.md
 
 #ifndef QOR_PP_H_MPL_SEQUENCE_AT
 #define QOR_PP_H_MPL_SEQUENCE_AT
@@ -52,4 +53,4 @@ namespace qor { namespace mpl {
 
 }}//qor::mpl
 
-#endif.//QOR_PP_H_MPL_SEQUENCE_AT
+#endif//QOR_PP_H_MPL_SEQUENCE_AT

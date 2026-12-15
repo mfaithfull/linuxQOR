@@ -1,4 +1,6 @@
-// Copyright Querysoft Limited 2008 - 2025
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/shaping/machinery.md
 
 #ifndef QOR_PP_H_TEXT_SHAPING_MACHINERY
 #define QOR_PP_H_TEXT_SHAPING_MACHINERY
@@ -6,7 +8,7 @@
 namespace qor{ namespace qb{
 
     //Casts
- 
+
     // StructAtOffset<T>(P,Ofs) returns the struct T& at memory location pointed to by P plus offset bytes.
     template<typename Type>
     static inline const Type& StructAtOffset(const void *P, unsigned int offset)
@@ -37,4 +39,3 @@ namespace qor{ namespace qb{
 }}
 
 #endif//QOR_PP_H_TEXT_SHAPING_MACHINERY
-

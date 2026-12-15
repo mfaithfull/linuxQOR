@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/unicode/ucdtable.md
 
 #ifndef QOR_PP_H_TEXT_UNICODE_UCD_TABLE
 #define QOR_PP_H_TEXT_UNICODE_UCD_TABLE

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/traits/typetraits.md
 
 #ifndef QOR_PP_H_ESSENTIALS_TRAITS_TYPETRAITS
 #define QOR_PP_H_ESSENTIALS_TRAITS_TYPETRAITS
@@ -213,7 +214,7 @@ namespace qor{ namespace mpl {
     struct is_volatile 
     {
         template <typename T>
-        using f = typename C::template f<bool_<std::is_const<T>::value>>;
+        using f = typename C::template f<bool_<std::is_volatile<T>::value>>;
     };
 
     template <typename C = identity>
@@ -610,14 +611,14 @@ namespace qor{ namespace mpl {
     struct common_type 
     {
         template <typename T>
-        using f = typename C::template f<typename std::alignment_of<T>::type>;
+        using f = typename C::template f<typename std::common_type<T>::type>;
     };
 
     template <typename C = identity>
     struct underlying_type 
     {
         template <typename T>
-        using f = typename C::template f<typename std::alignment_of<T>::type>;
+        using f = typename C::template f<typename std::underlying_type<T>::type>;
     };
 
     template <typename C = identity>

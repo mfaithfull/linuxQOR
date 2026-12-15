@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/mpl/functional/fork.md
 
 #ifndef QOR_PP_H_MPL_FUNCTIONAL_FORK
 #define QOR_PP_H_MPL_FUNCTIONAL_FORK
@@ -46,7 +47,7 @@ namespace qor { namespace mpl {
         using f = typename C::template f<typename dcall<F0, sizeof...(Ts)>::template f<Ts...>, typename dcall<F1, sizeof...(Ts)>::template f<Ts...>>;
     };
 
-    //execute multiple continuations each taking the dynamic parameter corresponding to its position
+    // general form: every continuation receives the whole dynamic pack
     template <typename... Ts>
     struct each : rotate<uint_<sizeof...(Ts)-1>, cfe<detail::each_impl>>::template f<Ts...> {};
 

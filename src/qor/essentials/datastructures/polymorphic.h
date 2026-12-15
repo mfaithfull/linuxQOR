@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/datastructures/polymorphic.md
 
 /* Copyright (c) 2016 The Value Types Authors. All Rights Reserved.
 Permission is hereby granted, free of charge, to any person obtaining a copy of
@@ -20,8 +21,8 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ==============================================================================*/
 
-#ifndef QOR_PP_H_POLYMORHIC
-#define QOR_PP_H_POLYMORHIC
+#ifndef QOR_PP_H_POLYMORPHIC
+#define QOR_PP_H_POLYMORPHIC
 
 #include <cassert>
 #include <concepts>
@@ -451,4 +452,4 @@ namespace qor {
 
 }//qor
 
-#endif//QOR_PP_H_POLYMORHIC
+#endif//QOR_PP_H_POLYMORPHIC

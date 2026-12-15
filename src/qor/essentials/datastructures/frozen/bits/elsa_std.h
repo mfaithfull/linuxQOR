@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/datastructures/frozen/bits/elsa_std.md
 
 //Derived from the Frozen library by QuarksLab
 

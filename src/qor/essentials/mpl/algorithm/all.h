@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/mpl/algorithm/all.md
 
 #ifndef QOR_PP_H_MPL_ALGORITHM_ALL
 #define QOR_PP_H_MPL_ALGORITHM_ALL

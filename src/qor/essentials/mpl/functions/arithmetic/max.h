@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/mpl/functions/arithmetic/max.md
 
 #ifndef QOR_PP_H_MPL_FUNCTIONS_ARITH_MAX
 #define QOR_PP_H_MPL_FUNCTIONS_ARITH_MAX

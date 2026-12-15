@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/mpl/functional/call.md
 
 #ifndef QOR_PP_H_MPL_FUNCTIONAL_CALL
 #define QOR_PP_H_MPL_FUNCTIONAL_CALL
@@ -21,9 +22,8 @@ namespace qor { namespace mpl {
         };
 	}//detail
 
-    //Turns a list of types into a variadic pack of those types /
-    /// example: call<all<>,ture_,false_,true_> is equivalent to
-    /// call<unpack<all<>>,list<true_,false_,true_>>
+    // Turns a list of types into a variadic pack for call:
+    // call<unpack<C>, List> is equivalent to C applied to the list's elements.
     template <typename C>
     struct unpack 
     {

@@ -1,4 +1,6 @@
-// Copyright Querysoft Limited 2008 - 2025
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/shaping/textshaping.md
 
 #include "src/configuration/configuration.h"
 #include "src/qor/memory/reference/newref.h"

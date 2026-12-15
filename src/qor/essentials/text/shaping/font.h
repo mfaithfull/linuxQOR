@@ -1,4 +1,6 @@
-// Copyright Querysoft Limited 2008 - 2025
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/shaping/font.md
 
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT
 #define QOR_PP_H_TEXT_SHAPING_FONT
@@ -40,7 +42,7 @@
 
 namespace qor{ namespace qb{
 
-    typedef struct font_extents_t 
+    typedef struct font_extents_t
     {
         position_t ascender;
         position_t descender;
@@ -61,14 +63,14 @@ namespace qor{ namespace qb{
     {
         object_header_t header;
 
-        struct 
+        struct
         {
 #define HB_FONT_FUNC_IMPLEMENT(get_,name) void *name;
             HB_FONT_FUNCS_IMPLEMENT_CALLBACKS
 #undef HB_FONT_FUNC_IMPLEMENT
         } *user_data;
 
-        struct 
+        struct
         {
 #define HB_FONT_FUNC_IMPLEMENT(get_,name) destroy_func_t name;
             HB_FONT_FUNCS_IMPLEMENT_CALLBACKS
@@ -76,7 +78,7 @@ namespace qor{ namespace qb{
         } *destroy;
 
         // Don't access these directly.  Call font->get_*() instead.
-        union get_t 
+        union get_t
         {
             struct get_funcs_t {
 #define HB_FONT_FUNC_IMPLEMENT(get_,name) font_##get_##name##_func_t name;
@@ -127,7 +129,7 @@ namespace qor{ namespace qb{
 
         float ptem;
 
-        // Font variation coordinates. 
+        // Font variation coordinates.
         unsigned int instance_index;
         bool has_nonzero_coords;
         unsigned int num_coords;
@@ -212,7 +214,7 @@ namespace qor{ namespace qb{
 
         void synthetic_glyph_extents (glyph_extents_t *extents)
         {
-            // Slant. 
+            // Slant.
             if (slant_xy)
             {
                 position_t x1 = extents->x_bearing;
@@ -227,7 +229,7 @@ namespace qor{ namespace qb{
                 extents->width = x2 - extents->x_bearing;
             }
 
-            // Embolden. 
+            // Embolden.
             if (x_strength || y_strength)
             {
                 // Y
@@ -246,12 +248,12 @@ namespace qor{ namespace qb{
         }
 
 
-        // Public getters 
+        // Public getters
 
         bool has_func (unsigned int i);
         bool has_func_set (unsigned int i);
 
-        // has_* ... 
+        // has_* ...
         #define HB_FONT_FUNC_IMPLEMENT(get_,name) \
         bool \
         has_##name##_func () \
@@ -292,7 +294,7 @@ namespace qor{ namespace qb{
 
             if (synthetic && ret)
             {
-                // Embolden 
+                // Embolden
                 int x_shift = x_scale < 0 ? -x_strength : x_strength;
                 if (embolden_in_place)
                 {
@@ -379,7 +381,7 @@ namespace qor{ namespace qb{
 
             if (synthetic && y_strength && !embolden_in_place)
             {
-                // Embolden 
+                // Embolden
                 position_t strength = y_scale >= 0 ? y_strength : -y_strength;
                 for (unsigned int i = 0; i < count; i++)
                 {
@@ -418,7 +420,7 @@ namespace qor{ namespace qb{
             {
                 // Slant is ignored as it does not affect glyph origin
 
-                // Embolden 
+                // Embolden
                 if (!embolden_in_place)
                 {
                     *x += x_scale < 0 ? -x_strength : x_strength;
@@ -441,7 +443,7 @@ namespace qor{ namespace qb{
                 {
                     // Slant is ignored as it does not affect glyph origin
 
-                    // Embolden 
+                    // Embolden
                     if (!embolden_in_place)
                     {
                         *first_x += x_shift;
@@ -466,7 +468,7 @@ namespace qor{ namespace qb{
                 {
                     // Slant is ignored as it does not affect glyph origin
 
-                    // Embolden 
+                    // Embolden
                     if (!embolden_in_place)
                     {
                         *first_x += x_shift;
@@ -502,7 +504,7 @@ namespace qor{ namespace qb{
         {
             hb_memset (extents, 0, sizeof (*extents));
 
-            //This is rather messy, but necessary. 
+            //This is rather messy, but necessary.
 
             if (!synthetic)
             {
@@ -647,7 +649,7 @@ namespace qor{ namespace qb{
             return false;
         }
 
-        // A bit higher-level, and with fallback 
+        // A bit higher-level, and with fallback
 
         void paint_glyph (codepoint_t glyph, hb_paint_funcs_t* paint_funcs, void* paint_data, unsigned int palette, hb_color_t foreground);
 
@@ -783,7 +785,7 @@ namespace qor{ namespace qb{
                     subtract_offset (&pos->x_offset, &pos->y_offset,
                             origins[j].x, origins[j].y);
                 }
-                // else if (mult == 0) --> Do nothing 
+                // else if (mult == 0) --> Do nothing
 
                 offset += n;
             }
@@ -813,7 +815,7 @@ namespace qor{ namespace qb{
                             has_ascender = true;
                         }
 
-                        // We got the h_origins, adjust them to v_origins. 
+                        // We got the h_origins, adjust them to v_origins.
                         for (unsigned j = 0; j < n; j++)
                         {
                             codepoint_t glyph = buf->info[offset + j].codepoint;
@@ -823,7 +825,7 @@ namespace qor{ namespace qb{
                     }
                     else
                     {
-                        mult = 0; // Indicates all origins[].x and origins[].y values are 0, therefore we can skip adjusting offsets below 
+                        mult = 0; // Indicates all origins[].x and origins[].y values are 0, therefore we can skip adjusting offsets below
                     }
                 }
 
@@ -842,7 +844,7 @@ namespace qor{ namespace qb{
                         subtract_offset (&pos->x_offset, &pos->y_offset,
                                 origins[j].x, origins[j].y);
                     }
-                //else if (mult == 0) --> Do nothing 
+                //else if (mult == 0) --> Do nothing
 
                 offset += n;
             }
@@ -898,12 +900,12 @@ namespace qor{ namespace qb{
         {
             apply_glyph_h_origins_with_fallback (buf, -1);
         }
-        
+
         void subtract_glyph_v_origins (buffer_t *buf)
         {
             apply_glyph_v_origins_with_fallback (buf, -1);
         }
-        
+
         void subtract_glyph_origin_for_direction (codepoint_t glyph, direction_t direction, position_t *x, position_t *y)
         {
             position_t origin_x, origin_y;
@@ -913,12 +915,12 @@ namespace qor{ namespace qb{
 
         void get_glyph_kerning_for_direction (codepoint_t first_glyph, codepoint_t second_glyph, direction_t direction, position_t *x, position_t *y)
         {
-            if (HB_DIRECTION_IS_HORIZONTAL (direction)) 
+            if (HB_DIRECTION_IS_HORIZONTAL (direction))
             {
                 *y = 0;
                 *x = get_glyph_h_kerning (first_glyph, second_glyph);
-            } 
-            else 
+            }
+            else
             {
                 *x = 0;
                 *y = get_glyph_v_kerning (first_glyph, second_glyph);
@@ -956,14 +958,14 @@ namespace qor{ namespace qb{
         }
 
         // Parses gidDDD and uniUUUU strings automatically.
-        bool_t glyph_from_string (const char *s, int len, // -1 means nul-terminated 
+        bool_t glyph_from_string (const char *s, int len, // -1 means nul-terminated
                     codepoint_t* glyph)
         {
             if (get_glyph_from_name (s, len, glyph)) return true;
 
             if (len == -1) len = strlen (s);
 
-            // Straight glyph index. 
+            // Straight glyph index.
             if (hb_codepoint_parse (s, len, 10, glyph))
             {
                 return true;

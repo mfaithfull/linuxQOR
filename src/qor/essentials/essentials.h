@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/essentials.md
 
 #ifndef QOR_PP_H_ESSENTIALS
 #define QOR_PP_H_ESSENTIALS

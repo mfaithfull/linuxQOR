@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/iterators/iterator.md
 
 #ifndef QOR_PP_H_ITERATORS_SMART
 #define QOR_PP_H_ITERATORS_SMART

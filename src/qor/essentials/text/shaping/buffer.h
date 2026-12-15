@@ -1,4 +1,6 @@
-// Copyright Querysoft Limited 2008 - 2025
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/shaping/buffer.md
 
 #ifndef QOR_PP_H_TEXT_SHAPING_BUFFER
 #define QOR_PP_H_TEXT_SHAPING_BUFFER
@@ -8,7 +10,7 @@
 
 namespace qor{ namespace qb{
 
-    typedef struct glyph_position_t 
+    typedef struct glyph_position_t
     {
         position_t  x_advance;
         position_t  y_advance;
@@ -32,7 +34,7 @@ namespace qor{ namespace qb{
         _var_int_t   var2;
     }glyph_info_t;
 
-    enum buffer_scratch_flags_t 
+    enum buffer_scratch_flags_t
     {
         HB_BUFFER_SCRATCH_FLAG_DEFAULT			                = 0x00000000u,
         HB_BUFFER_SCRATCH_FLAG_HAS_FRACTION_SLASH		        = 0x00000001u,
@@ -65,7 +67,7 @@ namespace qor{ namespace qb{
         HB_BUFFER_FLAG_DEFINED			= 0x000000FFu
     } buffer_flags_t;
 
-    typedef enum 
+    typedef enum
     {
         HB_BUFFER_CLUSTER_LEVEL_MONOTONE_GRAPHEMES	= 0,
         HB_BUFFER_CLUSTER_LEVEL_MONOTONE_CHARACTERS	= 1,
@@ -74,14 +76,14 @@ namespace qor{ namespace qb{
         HB_BUFFER_CLUSTER_LEVEL_DEFAULT = HB_BUFFER_CLUSTER_LEVEL_MONOTONE_GRAPHEMES
     }buffer_cluster_level_t;
 
-    typedef enum 
+    typedef enum
     {
         HB_BUFFER_CONTENT_TYPE_INVALID = 0,
         HB_BUFFER_CONTENT_TYPE_UNICODE,
         HB_BUFFER_CONTENT_TYPE_GLYPHS
     }buffer_content_type_t;
 
-    typedef struct segment_properties_t 
+    typedef struct segment_properties_t
     {
         direction_t  direction;
         qor::unicode::script     script;
@@ -144,7 +146,7 @@ namespace qor{ namespace qb{
 
 
         //Messaging callback
-    
+
 
 #ifndef HB_NO_BUFFER_MESSAGE
         typedef void (*changed_func_t) (buffer_t *buffer, void *user_data);

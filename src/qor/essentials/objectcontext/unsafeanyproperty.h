@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/objectcontext/unsafeanyproperty.md
 
 
 #ifndef QOR_PP_H_UNSAFEANYPROPERTY
@@ -28,7 +29,7 @@ namespace qor {
 
         virtual ~UnsafeAnyProperty()
         {
-            delete m_internalCopy;
+            delete[] m_internalCopy;
         }
 
         bool IsNull() const
@@ -59,7 +60,7 @@ namespace qor {
         template<class T>
         T* GetAs() const
         {
-            if (sizeof(T) == Size() && typeid(T).name() == TypeId())
+            if (sizeof(T) == Size() && strcmp(typeid(T).name(), TypeId()) == 0)
             {
                 return reinterpret_cast<T*> (m_internalCopy);
             }
@@ -73,4 +74,4 @@ namespace qor {
     };
 }//qor
 
-#endif//QOR_PP_H_UNSAFEANYPOINTER
+#endif//QOR_PP_H_UNSAFEANYPROPERTY
