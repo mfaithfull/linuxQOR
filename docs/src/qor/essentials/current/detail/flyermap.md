@@ -7,10 +7,10 @@ find and displace one another.
 
 ## The contract
 
-- `GetByClassID` returns the instance held for a GUID, or the shared empty
-  object when the type has no current instance. The empty object is a static
-  sentinel: callers must treat the returned reference as read-only, because
-  every thread that misses a lookup receives the same object.
+- `GetByClassID` returns the instance held for a GUID by value, or an empty
+  object when the type has no current instance. Returning a copy keeps the
+  shared static sentinel out of callers' hands: a missed lookup yields an
+  empty copy, never an alias of the sentinel.
 - `Configure` installs a context as the current instance for a GUID and
   returns the instance it displaced, if any. Displacing the previous instance
   and returning it is what lets a flyer restore the one it replaced when it

@@ -23,7 +23,7 @@ namespace qor{ namespace detail{
         
         inline ~FlyerMap(){ m_Map.clear(); }
 
-        inline AnyObject& GetByClassID( const GUID* classID )
+        inline AnyObject GetByClassID( const GUID* classID )
         {
             auto it = m_Map.find(*classID);
             return it != m_Map.end() ? it->second : AnyObject::EmptyObject();
