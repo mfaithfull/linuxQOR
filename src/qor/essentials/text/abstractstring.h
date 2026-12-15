@@ -7,6 +7,7 @@
 
 #include <stdexcept>
 #include <string>
+#include <locale>
 #include "src/qor/essentials/text/codepage/codepages.h"
 #include "src/qor/essentials/iterators/iterators.h"
 #include "src/qor/essentials/text/codepage/codepageregistry.h"
@@ -218,10 +219,10 @@ namespace qor{
         {
             BufferT output;
             const_iterator start = cbegin();
-            OffsetIterator<const_iterator>(start, &WhileBlank<const_iterator, CharT>);
+            OffsetIterator<const_iterator>(start, &WhileBlank<const_iterator, CharT>, cend());
             const_reverse_iterator end = crbegin();
-            OffsetIterator<const_reverse_iterator>(end, &WhileBlank<const_reverse_iterator, CharT>);
-            if( end.getPtr() - start.getPtr() <= 0 )
+            OffsetIterator<const_reverse_iterator>(end, &WhileBlank<const_reverse_iterator, CharT>, crend());
+            if( end.getPtr() - start.getPtr() < 0 )
             {
                 return ImplT();
             }
@@ -233,7 +234,7 @@ namespace qor{
         {
             BufferT output;
             const_iterator start = cbegin();
-            OffsetIterator<const_iterator>(start, &WhileBlank<const_iterator, CharT>);
+            OffsetIterator<const_iterator>(start, &WhileBlank<const_iterator, CharT>, cend());
             if(start == cend())
             {
                 return ImplT();
@@ -247,8 +248,8 @@ namespace qor{
             BufferT output;
             const_iterator start = cbegin();
             const_reverse_iterator end = crbegin();
-            OffsetIterator<const_reverse_iterator>(end, &WhileBlank<const_reverse_iterator, CharT>);
-            if( end.getPtr() - start.getPtr() <= 0 )
+            OffsetIterator<const_reverse_iterator>(end, &WhileBlank<const_reverse_iterator, CharT>, crend());
+            if( end.getPtr() - start.getPtr() < 0 )
             {
                 return ImplT();
             }
@@ -321,10 +322,10 @@ namespace qor{
         }
 
         template<typename iterator_type>
-        inline void OffsetIterator(iterator_type& it, bool(*pred)(iterator_type&, const std::locale&)) const
+        inline void OffsetIterator(iterator_type& it, bool(*pred)(iterator_type&, const std::locale&), const iterator_type& endstop) const
         {
             auto locale = std::locale("");
-            while(pred(it, locale))
+            while(it != endstop && pred(it, locale))
             {
                 ++it;
             }

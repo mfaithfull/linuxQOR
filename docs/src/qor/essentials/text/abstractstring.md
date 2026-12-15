@@ -38,9 +38,11 @@ the whole string; its count parameter is vestigial.
 - `Left`/`Right`/`Mid`/`Erase` count characters; a count beyond `Length`
   clamps to the whole string or to empty.
 - `Trim`/`TrimLeft`/`TrimRight` skip blanks using `std::locale("")`. The
-  blank scan assumes it terminates at a non-blank character or a NUL
-  sentinel, so an all-blank string runs off the buffer; the emptiness test
-  compares the raw forward and reverse pointer positions.
+  blank scan is bounded: `OffsetIterator` takes an end-stop iterator —
+  callers pass the container's `cend()` for forward scans and `crend()` for
+  reverse scans — and stops when the iterator reaches it, so an all-blank
+  string halts at the boundary instead of running off the buffer. The
+  emptiness test compares the raw forward and reverse pointer positions.
 - `Fill` replaces the whole content — either one unit repeated, or a
   `CodePoint` encoded repeatedly into scratch space sized
   `kMaxCodeUnitsPerCodePoint`.

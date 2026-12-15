@@ -81,6 +81,34 @@ qor_pp_test_case(canTrimLocalString)
     qor_pp_assert_that(result.ToStdString()).isEqualTo(std::string("Spacy String ."));
 }
 
+qor_pp_test_case(canTrimLocalStringToASingleChar)
+{
+    LocalString<char> str("  a  ");
+    auto result = str.Trim();
+    qor_pp_assert_that(result.ToStdString()).isEqualTo(std::string("a"));
+}
+
+qor_pp_test_case(canTrimRightLocalStringToASingleChar)
+{
+    LocalString<char> str("a  ");
+    auto result = str.TrimRight();
+    qor_pp_assert_that(result.ToStdString()).isEqualTo(std::string("a"));
+}
+
+qor_pp_test_case(canTrimLeftLocalStringToASingleChar)
+{
+    LocalString<char> str("  a");
+    auto result = str.TrimLeft();
+    qor_pp_assert_that(result.ToStdString()).isEqualTo(std::string("a"));
+}
+
+qor_pp_test_case(canTrimAllBlankLocalString)
+{
+    LocalString<char> str("   ");
+    auto result = str.Trim();
+    qor_pp_assert_that(result.IsEmpty()).isTrue();
+}
+
 qor_pp_test_case(canHoldISOLatin1CharsInLocalString)
 {
     ISOLatin1String str(u8"avlsmænd og urtemænd, 121 soldater, 97 daglejere, 139 enlige kvinder og");    
