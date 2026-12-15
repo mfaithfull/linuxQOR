@@ -15,6 +15,11 @@
 
 namespace qor { namespace mpl { namespace detail {
 
+        // NOTE: The merge machinery below (merge_impl, merge_insert, merge) and the sort implementations
+        // (sort_impl, mini_sort, sort_loop, recursive_merge, sort16) are currently unused. The public sort
+        // alias uses stable_sort instead. This code is retained for potential future use but has no test
+        // coverage and should be reviewed before enabling.
+        
         template <class L, class Seq1, class Seq2, template <typename...> class Comp>
         struct merge_impl;
 
@@ -372,7 +377,7 @@ namespace qor { namespace mpl { namespace detail {
                                                             list<T11, T10>>::type,
                                 F>,
                         mpl::detail::merge<
-                                typename std::conditional<F<T2, T13>::value, list<T12, T13>,
+                                typename std::conditional<F<T12, T13>::value, list<T12, T13>,
                                                             list<T13, T12>>::type,
                                 typename std::conditional<F<T14, T15>::value, list<T14, T15>,
                                                             list<T15, T14>>::type,

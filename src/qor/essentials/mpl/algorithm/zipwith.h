@@ -78,7 +78,7 @@ namespace qor { namespace mpl { namespace detail {
                                 Seq7<Ts7...>, Ts...> 
         {
             using f = typename zip_with_impl<
-                    F, C, list<typename append<Result>::template f<Ts0, Ts1, Ts2, Ts3>...>,
+                    F, C, list<typename append<Result>::template f<Ts0, Ts1, Ts2, Ts3, Ts4, Ts5, Ts6, Ts7>...>,
                     Ts...>::f;
         };
 
