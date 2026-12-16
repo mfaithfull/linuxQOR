@@ -35,4 +35,7 @@ index:
   - UseWhen: "get one fresh GUID, as a string and as a C++ GUID initializer, for type registration"
     Scope: "external (guidgenerator.com API); reports to stdout, writes nothing"
     File: "tools/new-guid/tool.md"
+  - UseWhen: "regenerate the qor::unicode code-point property tables (general category, script, combining class, bidi mirroring, East Asian width, canonical decomposition) from the raw Unicode Character Database into one C++ header"
+    Scope: "reads the raw UCD .txt files under src/qor/essentials/text/unicode/ucd/ and scripts.h; writes only the generated header named by --out, never hand-edited"
+    File: "tools/ucd-tables/tool.md"
 ---
