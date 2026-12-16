@@ -9,15 +9,19 @@ built on them.
 
 - `IUnicodeFunctions` declares the per-codepoint property API:
   combining class, East Asian width, general category, mirroring,
-  script, canonical compose/decompose, and compatibility
-  decomposition. Its pure virtuals are declared in the class's private
+  script, canonical compose/decompose, compatibility decomposition,
+  and the generic Phase 2 property query — `property` returns a value
+  ordinal for enumerated properties (0/1 for binary ones, keyed on
+  `unicode_property_t` from `unicodeproperty.h`) and
+  `property_value_name` resolves an enumerated ordinal to its UCD
+  value name. Its pure virtuals are declared in the class's private
   section — an oversight rather than a contract (see findings);
   implementations override them regardless.
 - `unicode_funcs_t` mirrors HarfBuzz's function-table shape: a parent
   pointer, a table of function pointers with per-function user data and
-  destroy hooks. The member wrappers forward to the table, so any
-  implementation adaptable to the table shape can be driven through
-  this struct.
+  destroy hooks, now including the two generic property entries. The
+  member wrappers forward to the table, so any implementation adaptable
+  to the table shape can be driven through this struct.
 
 ## Behaviour contracts
 
