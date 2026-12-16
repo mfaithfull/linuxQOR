@@ -5,6 +5,9 @@
 #ifndef QOR_PP_H_TEXT_UNICODE_FUNCS
 #define QOR_PP_H_TEXT_UNICODE_FUNCS
 
+#include <span>
+#include <cstdint>
+#include <optional>
 #include "codepoint.h"
 #include "../shaping/common.h"
 #include "../shaping/algs.h"
@@ -14,6 +17,12 @@
 #include "unicodeproperty.h"
 
 namespace qor{ namespace unicode{
+
+    struct numeric_value_t
+    {
+        int64_t numerator;
+        int64_t denominator;   // always > 0; value = numerator / denominator; reduced by gcd
+    };
 
     class IUnicodeFunctions
     {
@@ -32,6 +41,26 @@ namespace qor{ namespace unicode{
         // Resolve an enumerated property ordinal to its UCD value name. Binary
         // properties and out-of-range ordinals return nullptr.
         virtual const char* property_value_name(unicode_property_t prop, uint32_t value) = 0;
+        // Script_Extensions: the set of scripts a codepoint is commonly used in.
+        // A codepoint absent from ScriptExtensions.txt is single-script, so the
+        // span holds its single Script value. The span views static table data
+        // and never owns it.
+        virtual std::span<const enum script> script_extensions(codepoint_t _unicode) = 0;
+        // Numeric_Value (UnicodeData.txt field 8) as an exact rational. std::optional
+        // cannot live in the C function-pointer table, so this is C++-only and
+        // unicode_funcs_t deliberately has no entry for it (as with script_extensions).
+        virtual std::optional<numeric_value_t> numeric_value(codepoint_t _unicode) = 0;
+        // NFKC case folding (NFKC_CF, DerivedNormalizationProps.txt). Writes the
+        // folded code-point sequence for u into out and returns its length. A code
+        // point with no recorded folding folds to itself (out[0] = u, length 1); a
+        // code point the UCD maps to the empty string (default-ignorables such as
+        // U+00AD, UAX #44 section 4.2.11) yields length 0. The caller's buffer must
+        // hold the longest fold sequence — the generator reports the maximum (18 code
+        // points in UCD 18.0). The signature is plain C, so unicode_funcs_t carries
+        // an entry for it.
+        virtual unsigned int nfkc_case_fold(codepoint_t _unicode, codepoint_t* out) = 0;
+        // NFKC simple case folding (NFKC_SCF); same contract as nfkc_case_fold.
+        virtual unsigned int nfkc_simple_case_fold(codepoint_t _unicode, codepoint_t* out) = 0;
     };
 
 struct unicode_funcs_t;
@@ -46,6 +75,8 @@ typedef qb::bool_t(*unicode_decompose_func_t)(unicode_funcs_t* ufuncs, codepoint
 typedef unsigned int(*unicode_decompose_compatibility_func_t)(unicode_funcs_t* ufuncs, codepoint_t u, codepoint_t* decomposed, void* user_data);
 typedef uint32_t(*unicode_property_func_t)(unicode_funcs_t* ufuncs, codepoint_t _unicode, unicode_property_t prop, void* user_data);
 typedef const char*(*unicode_property_value_name_func_t)(unicode_funcs_t* ufuncs, unicode_property_t prop, uint32_t value, void* user_data);
+typedef unsigned int(*unicode_nfkc_case_fold_func_t)(unicode_funcs_t* ufuncs, codepoint_t _unicode, codepoint_t* out, void* user_data);
+typedef unsigned int(*unicode_nfkc_simple_case_fold_func_t)(unicode_funcs_t* ufuncs, codepoint_t _unicode, codepoint_t* out, void* user_data);
 
 struct unicode_funcs_t
 {
@@ -95,6 +126,16 @@ struct unicode_funcs_t
     const char* property_value_name(unicode_property_t prop, uint32_t value)
     {
         return func.property_value_name(this, prop, value, user_data.property_value_name);
+    }
+
+    unsigned int nfkc_case_fold(codepoint_t u, codepoint_t* out)
+    {
+        return func.nfkc_case_fold(this, u, out, user_data.nfkc_case_fold);
+    }
+
+    unsigned int nfkc_simple_case_fold(codepoint_t u, codepoint_t* out)
+    {
+        return func.nfkc_simple_case_fold(this, u, out, user_data.nfkc_simple_case_fold);
     }
 
     unsigned int modified_combining_class(codepoint_t u)
@@ -296,6 +337,8 @@ struct unicode_funcs_t
         unicode_decompose_compatibility_func_t decompose_compatibility;
         unicode_property_func_t property;
         unicode_property_value_name_func_t property_value_name;
+        unicode_nfkc_case_fold_func_t nfkc_case_fold;
+        unicode_nfkc_simple_case_fold_func_t nfkc_simple_case_fold;
     } func;
 
     struct
@@ -310,6 +353,8 @@ struct unicode_funcs_t
         void* decompose_compatibility;
         void* property;
         void* property_value_name;
+        void* nfkc_case_fold;
+        void* nfkc_simple_case_fold;
     } user_data;
 
     struct
@@ -324,6 +369,8 @@ struct unicode_funcs_t
         qb::destroy_func_t decompose_compatibility;
         qb::destroy_func_t property;
         qb::destroy_func_t property_value_name;
+        qb::destroy_func_t nfkc_case_fold;
+        qb::destroy_func_t nfkc_simple_case_fold;
     } destroy;
 };
 

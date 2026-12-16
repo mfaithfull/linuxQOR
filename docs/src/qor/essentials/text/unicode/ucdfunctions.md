@@ -34,11 +34,32 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   provided by this implementation.
 - `property` dispatches to the generated per-codepoint accessor for the
   requested `unicode_property_t`: enumerated properties (bc, blk, lb,
-  gcb, sb, wb, hst, jt, jg, InSC, InPC, vo, age, numeric type) return a
+  gcb, sb, wb, hst, jt, jg, InSC, InPC, InCB, vo, age, numeric type) return a
   value ordinal, binary properties return 0 or 1. `property_value_name`
   resolves an enumerated ordinal to its canonical UCD short name from
   the generated name tables, and returns `nullptr` for binary
   properties and out-of-range values.
+- `script_extensions` returns a `std::span<const script>` over the
+  generated Script_Extensions tables: `ucd_scx(cp)` gives a set ordinal
+  indexing contiguous script lists in `ucd_scx_flat` via
+  `ucd_scx_start`/`ucd_scx_count`; a codepoint sentinel (`ucd_scx_unlisted`)
+  means single-script, so the span synthesises its one Script value from
+  `ucd_sc_map`. The span never owns the data.
+- `numeric_value` returns a `std::optional<numeric_value_t>` over the
+  generated sparse Numeric_Value tables (`ucd_nv_keys`/`ucd_nv_num`/
+  `ucd_nv_den`): a binary search over the ascending codepoint keys locates
+  the codepoint, and the parallel numerator/denominator arrays give the
+  exact reduced rational (denominator positive, magnitude to 10^12). A
+  codepoint absent from the tables yields `std::nullopt`. Like
+  `script_extensions`, it is C++-only and has no `unicode_funcs_t` entry.
+- `nfkc_case_fold` / `nfkc_simple_case_fold` copy the NFKC case-fold /
+  simple case-fold sequence from the generated `ucd_nfkc_cf*` /
+  `ucd_nfkc_scf*` tables into the caller's buffer and return the count.
+  A shared `copy_case_fold` helper resolves a codepoint's fold via
+  `starts`/`counts`/`flat`; a codepoint with no entry is the identity
+  (its own codepoint, count 1) and an empty fold (U+00AD) yields count 0.
+  Both have `unicode_funcs_t` entries. These are the normalisation folds,
+  not CaseFolding.txt.
 - All lookups are total over `codepoint_t`: the table accessors bound
   the input and return sentinels outside their coverage, so no lookup
   can read outside the tables.
@@ -50,13 +71,22 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   now table lookups against `ucdtables_gen.hh`, so `UCDFunctions` can be
   instantiated. Consuming it from another module still requires linking
   `qor_unicode` and exporting its symbols (D173 option 1).
-- The Phase 2 generic property query is implemented: 71 properties
-  (14 enumerated, 57 binary) are generated from DerivedAge.txt,
+- The Phase 2 generic property query is implemented: 78 properties
+  (19 enumerated, 59 binary) are generated from DerivedAge.txt,
   PropertyValueAliases.txt, the break/vo/hst/jt/jg/InSC/InPC files,
-  Blocks.txt, PropList.txt and DerivedCoreProperties.txt. Multi-valued
-  properties (InCB, Script_Extensions), rational Numeric_Value and
-  normalisation QC are deferred. `test/text/test_unicode_functions.cpp`
-  exercises the public interface against verified UCD values.
+  Blocks.txt, PropList.txt and DerivedCoreProperties.txt (InCB is a
+  single-valued enumerated property read from DerivedCoreProperties.txt's
+  three-column rows). Script_Extensions is implemented separately via
+  `script_extensions` (a `std::span`, not a `unicode_property_t` entry).
+  Numeric_Value is implemented separately via `numeric_value` (a
+  `std::optional<numeric_value_t>` over a sparse sorted-key rational
+  table, not a `unicode_property_t` entry). Normalisation is done: the
+  four Quick Check properties (NFC_QC, NFD_QC, NFKC_QC, NFKD_QC) are
+  enumerated (M/N/Y), Full_Composition_Exclusion and
+  Changes_When_NFKC_Casefolded are binary, and NFKC_CF / NFKC_SCF are
+  sequence arrays behind `nfkc_case_fold` / `nfkc_simple_case_fold`.
+  `test/text/test_unicode_functions.cpp` exercises the public interface
+  against verified UCD values.
 - The superseded Unicode-15-era table `ucdtable.h` is no longer included
   by this translation unit; it remains in the tree but nothing includes it.
 - `eastasian_width`'s cell-width mapping (W/F -> 2, else 1) is a chosen

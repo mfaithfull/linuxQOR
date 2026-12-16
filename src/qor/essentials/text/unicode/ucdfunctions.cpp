@@ -3,6 +3,7 @@
 // doc: docs/src/qor/essentials/text/unicode/ucdfunctions.md
 
 #include "src/configuration/configuration.h"
+#include <algorithm>
 #include "ucdfunctions.h"
 #include "ucdtables_gen.hh"
 
@@ -144,6 +145,55 @@ namespace qor{ namespace unicode {
     const char* UCDFunctions::property_value_name(unicode_property_t prop, uint32_t value)
     {
         return ucd_property_value_name(prop, value);
+    }
+
+    std::span<const enum script> UCDFunctions::script_extensions(codepoint_t cp)
+    {
+        uint32_t set = ucd_scx(cp);
+        if (set == ucd_scx_unlisted)
+        {
+            // Single-script codepoint: its Script_Extensions value is its Script.
+            return std::span<const enum script>(&ucd_sc_map[ucd_sc(cp)], 1);
+        }
+        return std::span<const enum script>(&ucd_scx_flat[ucd_scx_start[set]], ucd_scx_count[set]);
+    }
+
+    std::optional<numeric_value_t> UCDFunctions::numeric_value(codepoint_t cp)
+    {
+        const uint32_t* end = ucd_nv_keys + qb::ARRAY_LENGTH(ucd_nv_keys);
+        const uint32_t* it = std::lower_bound(ucd_nv_keys, end, cp);
+        if (it != end && *it == cp)
+        {
+            size_t i = it - ucd_nv_keys;
+            return numeric_value_t{ ucd_nv_num[i], ucd_nv_den[i] };
+        }
+        return std::nullopt;
+    }
+
+    static unsigned int copy_case_fold(uint32_t seq, uint16_t unlisted, const uint16_t* starts, const uint16_t* counts, const uint32_t* flat, codepoint_t cp, codepoint_t* out)
+    {
+        if (seq == unlisted)
+        {
+            out[0] = cp;
+            return 1;
+        }
+        uint32_t start = starts[seq];
+        uint32_t count = counts[seq];
+        for (uint32_t i = 0; i < count; i++)
+        {
+            out[i] = flat[start + i];
+        }
+        return count;
+    }
+
+    unsigned int UCDFunctions::nfkc_case_fold(codepoint_t cp, codepoint_t* out)
+    {
+        return copy_case_fold(ucd_nfkc_cf(cp), ucd_nfkc_cf_unlisted, ucd_nfkc_cf_start, ucd_nfkc_cf_count, ucd_nfkc_cf_flat, cp, out);
+    }
+
+    unsigned int UCDFunctions::nfkc_simple_case_fold(codepoint_t cp, codepoint_t* out)
+    {
+        return copy_case_fold(ucd_nfkc_scf(cp), ucd_nfkc_scf_unlisted, ucd_nfkc_scf_start, ucd_nfkc_scf_count, ucd_nfkc_scf_flat, cp, out);
     }
 
 

@@ -23,6 +23,8 @@
 // DEALINGS IN THE SOFTWARE.
 
 #include "src/configuration/configuration.h"
+#include <optional>
+#include <span>
 #include <string>
 #include "src/qor/tdd/tdd.h"
 #include "src/qor/essentials/text/unicode/ucdfunctions.h"
@@ -133,10 +135,202 @@ qor_pp_test_case(canQueryHangulJoiningNumericAgeAndBlock)
     qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::BLOCK, funcs.property(0x4E00u, unicode_property_t::BLOCK)))).isEqualTo("CJK Unified Ideographs");
 }
 
+qor_pp_test_case(canQueryIndicConjunctBreak)
+{
+    UCDFunctions funcs;
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_CONJUNCT_BREAK, funcs.property(0x094Du, unicode_property_t::INDIC_CONJUNCT_BREAK)))).isEqualTo("Linker");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_CONJUNCT_BREAK, funcs.property(0x0915u, unicode_property_t::INDIC_CONJUNCT_BREAK)))).isEqualTo("Consonant");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_CONJUNCT_BREAK, funcs.property(0x0041u, unicode_property_t::INDIC_CONJUNCT_BREAK)))).isEqualTo("None");
+    qor_pp_assert_that(funcs.property(0x094Du, unicode_property_t::INDIC_CONJUNCT_BREAK) == 2u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0915u, unicode_property_t::INDIC_CONJUNCT_BREAK) == 0u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::INDIC_CONJUNCT_BREAK) == 3u).isTrue();
+}
+
 qor_pp_test_case(propertyValueNameIsNullForBinaryAndOutOfRange)
 {
     UCDFunctions funcs;
     qor_pp_assert_that(funcs.property_value_name(unicode_property_t::WHITE_SPACE, 1u)).isNull();
     qor_pp_assert_that(funcs.property_value_name(unicode_property_t::ALPHABETIC, 0u)).isNull();
     qor_pp_assert_that(funcs.property_value_name(unicode_property_t::BIDI_CLASS, 9999u)).isNull();
+}
+
+qor_pp_test_case(canQueryScriptExtensions)
+{
+    UCDFunctions funcs;
+
+    // U+00B7 MIDDLE DOT: 16 scripts, including Latin and Greek.
+    std::span<const enum script> mid = funcs.script_extensions(0x00B7u);
+    qor_pp_assert_that(mid.size()).isEqualTo(16u);
+    bool hasLatin = false, hasGreek = false;
+    for (enum script s : mid)
+    {
+        if (s == script::LATIN) hasLatin = true;
+        if (s == script::GREEK) hasGreek = true;
+    }
+    qor_pp_assert_that(hasLatin).isTrue();
+    qor_pp_assert_that(hasGreek).isTrue();
+
+    // U+02BC: 7 scripts. U+060C ARABIC COMMA: 7 scripts including Arabic.
+    qor_pp_assert_that(funcs.script_extensions(0x02BCu).size()).isEqualTo(7u);
+    std::span<const enum script> comma = funcs.script_extensions(0x060Cu);
+    qor_pp_assert_that(comma.size()).isEqualTo(7u);
+    bool hasArabic = false;
+    for (enum script s : comma)
+    {
+        if (s == script::ARABIC) hasArabic = true;
+    }
+    qor_pp_assert_that(hasArabic).isTrue();
+
+    // U+0660 ARABIC-INDIC DIGIT ZERO: 3 scripts (Arabic, Thaana, Yezidi).
+    qor_pp_assert_that(funcs.script_extensions(0x0660u).size()).isEqualTo(3u);
+
+    // Single-script codepoints (absent from ScriptExtensions.txt) synthesise a
+    // one-element span of their Script value.
+    std::span<const enum script> a = funcs.script_extensions(0x0041u);
+    qor_pp_assert_that(a.size()).isEqualTo(1u);
+    qor_pp_assert_that((a[0] == script::LATIN)).isTrue();
+
+    std::span<const enum script> han = funcs.script_extensions(0x4E00u);
+    qor_pp_assert_that(han.size()).isEqualTo(1u);
+    qor_pp_assert_that((han[0] == script::HAN)).isTrue();
+}
+
+qor_pp_test_case(canQueryNumericValue)
+{
+    UCDFunctions funcs;
+
+    std::optional<numeric_value_t> bd = funcs.numeric_value(0x00BDu);
+    qor_pp_assert_that(bd.has_value()).isTrue();
+    qor_pp_assert_that(bd->numerator).isEqualTo(1);
+    qor_pp_assert_that(bd->denominator).isEqualTo(2);
+
+    std::optional<numeric_value_t> bc = funcs.numeric_value(0x00BCu);
+    qor_pp_assert_that(bc.has_value()).isTrue();
+    qor_pp_assert_that(bc->numerator).isEqualTo(1);
+    qor_pp_assert_that(bc->denominator).isEqualTo(4);
+
+    std::optional<numeric_value_t> third = funcs.numeric_value(0x2153u);
+    qor_pp_assert_that(third.has_value()).isTrue();
+    qor_pp_assert_that(third->numerator).isEqualTo(1);
+    qor_pp_assert_that(third->denominator).isEqualTo(3);
+
+    std::optional<numeric_value_t> zero = funcs.numeric_value(0x0030u);
+    qor_pp_assert_that(zero.has_value()).isTrue();
+    qor_pp_assert_that(zero->numerator).isEqualTo(0);
+    qor_pp_assert_that(zero->denominator).isEqualTo(1);
+
+    std::optional<numeric_value_t> neg = funcs.numeric_value(0x0F33u);
+    qor_pp_assert_that(neg.has_value()).isTrue();
+    qor_pp_assert_that(neg->numerator).isEqualTo(-1);
+    qor_pp_assert_that(neg->denominator).isEqualTo(2);
+
+    qor_pp_assert_that(funcs.numeric_value(0x0041u).has_value()).isFalse();
+}
+
+qor_pp_test_case(canQueryNormalizationQuickCheck)
+{
+    UCDFunctions funcs;
+
+    // U+0041 LATIN CAPITAL LETTER A is stable under all four normalizations.
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::NFC_QC, funcs.property(0x0041u, unicode_property_t::NFC_QC)))).isEqualTo("Y");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::NFD_QC, funcs.property(0x0041u, unicode_property_t::NFD_QC)))).isEqualTo("Y");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::NFKC_QC, funcs.property(0x0041u, unicode_property_t::NFKC_QC)))).isEqualTo("Y");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::NFKD_QC, funcs.property(0x0041u, unicode_property_t::NFKD_QC)))).isEqualTo("Y");
+
+    // U+00C0 LATIN CAPITAL LETTER A WITH GRAVE is NFC/NFKC-stable but decomposes
+    // under NFD/NFKD.
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::NFC_QC, funcs.property(0x00C0u, unicode_property_t::NFC_QC)))).isEqualTo("Y");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::NFD_QC, funcs.property(0x00C0u, unicode_property_t::NFD_QC)))).isEqualTo("N");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::NFKC_QC, funcs.property(0x00C0u, unicode_property_t::NFKC_QC)))).isEqualTo("Y");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::NFKD_QC, funcs.property(0x00C0u, unicode_property_t::NFKD_QC)))).isEqualTo("N");
+
+    // U+0300 COMBINING GRAVE ACCENT is Maybe under NFC/NFKC (it may compose with
+    // a preceding base) and stable under NFD/NFKD.
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::NFC_QC, funcs.property(0x0300u, unicode_property_t::NFC_QC)))).isEqualTo("M");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::NFD_QC, funcs.property(0x0300u, unicode_property_t::NFD_QC)))).isEqualTo("Y");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::NFKC_QC, funcs.property(0x0300u, unicode_property_t::NFKC_QC)))).isEqualTo("M");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::NFKD_QC, funcs.property(0x0300u, unicode_property_t::NFKD_QC)))).isEqualTo("Y");
+}
+
+qor_pp_test_case(canQueryNfkcCaseFold)
+{
+    UCDFunctions funcs;
+    codepoint_t out[24];
+
+    unsigned int n = funcs.nfkc_case_fold(0x0041u, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0061u);
+
+    // U+0132 LATIN CAPITAL LIGATURE IJ folds to i + j.
+    n = funcs.nfkc_case_fold(0x0132u, out);
+    qor_pp_assert_that(n).isEqualTo(2u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0069u);
+    qor_pp_assert_that(out[1]).isEqualTo(0x006Au);
+
+    // U+00DF LATIN SMALL LETTER SHARP S fully folds to s + s.
+    n = funcs.nfkc_case_fold(0x00DFu, out);
+    qor_pp_assert_that(n).isEqualTo(2u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0073u);
+    qor_pp_assert_that(out[1]).isEqualTo(0x0073u);
+
+    // U+00AD SOFT HYPHEN is a default-ignorable: case folding removes it, so the
+    // fold is the empty string (length 0). UAX #44 section 4.2.11.
+    n = funcs.nfkc_case_fold(0x00ADu, out);
+    qor_pp_assert_that(n).isEqualTo(0u);
+
+    // U+00AE REGISTERED SIGN is absent from the table, so it folds to itself.
+    n = funcs.nfkc_case_fold(0x00AEu, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x00AEu);
+
+    // U+FDFA is the longest fold in UCD 18.0: 18 code points.
+    n = funcs.nfkc_case_fold(0xFDFAu, out);
+    qor_pp_assert_that(n).isEqualTo(18u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0635u);
+}
+
+qor_pp_test_case(canQueryNfkcSimpleCaseFold)
+{
+    UCDFunctions funcs;
+    codepoint_t out[24];
+
+    unsigned int n = funcs.nfkc_simple_case_fold(0x0041u, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0061u);
+
+    // U+1E9E LATIN CAPITAL LETTER SHARP S simple-folds to U+00DF, unlike the full
+    // fold which expands to s + s.
+    n = funcs.nfkc_simple_case_fold(0x1E9Eu, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x00DFu);
+
+    // U+00DF is absent from NFKC_SCF, so it folds to itself.
+    n = funcs.nfkc_simple_case_fold(0x00DFu, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x00DFu);
+
+    // U+0130 is absent from NFKC_SCF (simple folding keeps it), unlike the full
+    // fold which expands to i + combining dot above.
+    n = funcs.nfkc_simple_case_fold(0x0130u, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0130u);
+
+    // Empty fold for a default-ignorable.
+    n = funcs.nfkc_simple_case_fold(0x00ADu, out);
+    qor_pp_assert_that(n).isEqualTo(0u);
+}
+
+qor_pp_test_case(canQueryNormalizationBinaryProperties)
+{
+    UCDFunctions funcs;
+
+    // Full_Composition_Exclusion: U+2126 OHM SIGN is excluded from canonical
+    // composition; U+0041 is not.
+    qor_pp_assert_that(funcs.property(0x2126u, unicode_property_t::FULL_COMPOSITION_EXCLUSION)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::FULL_COMPOSITION_EXCLUSION)).isEqualTo(0u);
+
+    // Changes_When_NFKC_Casefolded: U+0041 changes under NFKC case folding;
+    // U+0061 does not.
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::CHANGES_WHEN_NFKC_CASEFOLDED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0061u, unicode_property_t::CHANGES_WHEN_NFKC_CASEFOLDED)).isEqualTo(0u);
 }

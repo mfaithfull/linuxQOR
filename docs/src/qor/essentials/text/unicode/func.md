@@ -17,9 +17,36 @@ built on them.
   value name. Its pure virtuals are declared in the class's private
   section — an oversight rather than a contract (see findings);
   implementations override them regardless.
+- `script_extensions` returns `std::span<const script>` — the set of
+  scripts a codepoint is commonly used in. A codepoint absent from
+  ScriptExtensions.txt is single-script, so the span holds its single
+  Script value; the span views static table data and never owns it.
+  This is C++-only: a `std::span` cannot live in the C function-pointer
+  table, so `unicode_funcs_t` deliberately has no entry for it.
+- `numeric_value` returns `std::optional<numeric_value_t>` — the Unicode
+  Numeric_Value (UnicodeData.txt field 8) as an exact rational. The
+  struct is `numeric_value_t { int64_t numerator; int64_t denominator; }`,
+  reduced by gcd with a positive denominator (plain integers get
+  denominator 1); the magnitude reaches 10^12, so int64 is required and a
+  scaled/fixed-point encoding would not be exact. A codepoint with no
+  Numeric_Value yields `std::nullopt`. Like `script_extensions`, this is
+  C++-only: `std::optional` cannot live in the C function-pointer table,
+  so `unicode_funcs_t` deliberately has no entry for it.
+- `nfkc_case_fold` and `nfkc_simple_case_fold` return the NFKC case-fold
+  and simple case-fold sequences from DerivedNormalizationProps.txt
+  (`NFKC_CF` / `NFKC_SCF`). Both take a caller-supplied `codepoint_t*`
+  out buffer and return the number of codepoints written, mirroring
+  `decompose_compatibility`'s C-style shape, so they have `unicode_funcs_t`
+  entries. A codepoint with no fold entry is the identity (returns its own
+  codepoint, length 1); a codepoint whose fold is the empty string (e.g.
+  U+00AD SOFT HYPHEN, UAX #44 §4.2.11) returns length 0. The longest fold
+  is 18 codepoints (U+FDFA), so callers should provide at least 18 slots.
+  These are the normalisation-based folds, not the full CaseFolding.txt
+  data (Phase 3).
 - `unicode_funcs_t` mirrors HarfBuzz's function-table shape: a parent
   pointer, a table of function pointers with per-function user data and
-  destroy hooks, now including the two generic property entries. The
+  destroy hooks, now including the two generic property entries and the
+  two NFKC case-fold entries. The
   member wrappers forward to the table, so any implementation adaptable
   to the table shape can be driven through this struct.
 

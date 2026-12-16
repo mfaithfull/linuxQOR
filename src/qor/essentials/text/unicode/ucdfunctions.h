@@ -35,6 +35,10 @@ namespace qor{ namespace unicode{
         virtual unsigned int decompose_compatibility(codepoint_t u, codepoint_t* decomposed) override;
         virtual uint32_t property(codepoint_t cp, unicode_property_t prop) override;
         virtual const char* property_value_name(unicode_property_t prop, uint32_t value) override;
+        virtual std::span<const enum script> script_extensions(codepoint_t cp) override;
+        virtual std::optional<numeric_value_t> numeric_value(codepoint_t cp) override;
+        virtual unsigned int nfkc_case_fold(codepoint_t cp, codepoint_t* out) override;
+        virtual unsigned int nfkc_simple_case_fold(codepoint_t cp, codepoint_t* out) override;
 
         inline bool compose_hangul(codepoint_t a, codepoint_t b, codepoint_t* ab)
         {
