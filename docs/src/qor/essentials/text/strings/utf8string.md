@@ -27,6 +27,11 @@ rather than raw bytes.
 ## Construction and ownership
 
 - `char` and `char8_t` array literals exclude the terminating NUL.
+- `std::string` and `std::u8string` construct by unit copy through the buffer
+  (char and char8_t are the same width, so it is a reinterpret per element, not
+  a codec round trip); the copy goes through `MutableBuffer::Write`, so an
+  embedded NUL survives where the `(pointer, count)` constructors would reject
+  a leading one.
 - The `(pointer, count)` constructors assume the caller supplies valid
   UTF-8 and that the first unit is not NUL; a leading NUL is treated as
   empty (buffer rule).

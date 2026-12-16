@@ -21,6 +21,13 @@ encoding: `defaultMib` for the default paths, the source's encoding for
 copy, move and assignment. `HeaderOnCopy` carries the encoding across
 reallocations, falling back to `defaultMib` when there is no old header.
 
+A move **steals**: the base move constructor nulls the source's pointer, so the
+source is left empty (`Length()` 0) and the destination owns the block. That is
+also why the encoding has to be captured before the base move runs — after it,
+there is no header left to read. The move constructor delegates to a private
+two-argument form for exactly that reason, and move assignment grabs the
+encoding into a local before forcing the base's move overload.
+
 `SetEncoding` writes in place even when the block is shared, so the encoding
 is effectively shared by copies — treat it as fixed per buffer instance at
 construction, not something sharers may diverge on.

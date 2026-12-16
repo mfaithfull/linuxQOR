@@ -26,9 +26,18 @@ units.
 ## Construction and ownership
 
 - The array-literal constructor excludes the terminating NUL.
+- `std::u16string` constructs by unit copy through the buffer, and where
+  `wchar_t` is 2 units `std::wstring` does too (enable_if-guarded, the A12
+  precedent); the copy goes through `MutableBuffer::Write`, so an embedded NUL
+  survives where the `(pointer, count)` constructors would reject a leading one.
 - The `(pointer, count)` constructor assumes the caller supplies valid
   UTF-16 and that the first unit is not NUL; a leading NUL is treated
   as empty (buffer rule).
+- Where `wchar_t` is 2 units, `UTF16String` also takes `const wchar_t*` +
+  count and `const wchar_t(&)[N]`, copying units per element; `WindowsString`
+  can then be built from wide literals. Where `wchar_t` is not 2 units those
+  constructors do not exist — wide literals there are UCS4 territory, which
+  `UCS4String` covers.
 - Copies share copy-on-write; moves steal the buffer.
 - `GetEncoding()` is fixed to UTF-16 for the type.
 

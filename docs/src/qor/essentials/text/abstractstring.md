@@ -19,17 +19,28 @@ Optional hooks: `UpdateLength`, the `GetCodecCache`/`SetCodecCache` pair for
 codec memoisation, and `GetModifiableBufferObject`, which `Fill` uses. A
 string with no modifiable buffer silently ignores `Fill`.
 
+`ToStdString` returns `std::basic_string<std_string_char_for<remove_cv_t<CharT>>::type>`, so its
+type is platform-dependent: `char` for `char8_t`, and `wchar_t` for `char16_t` where `wchar_t` is
+2 units (Windows) or `char32_t` where it is 4. The implicit conversion operator declares that same
+mapped type and returns `ToStdString()`, so a string converts implicitly to exactly the type
+`ToStdString` produces. Every derived class must declare `ToStdString` with the mapped return
+type — a hardcoded `std::basic_string<CharT>` override no longer matches the base once the mapping
+resolves to `wchar_t`.
+
 ## Codecs and counting
 
 `GetCodec` resolves the code page for `GetEncoding` through the code page
 registry and throws `std::logic_error` when none is registered; the result is
 cached through the derived class's cache hooks. Every text operation
 round-trips through the codec: decode one code point, encode it into the
-output. The counting loops rely on two coupled conventions: the iterator
-family steps one code point per increment, and the codec decrements its
-`available` count by one per `Decode` call. `WriteUpToCount` therefore
-consumes requested characters one per iteration. `Transcode` always converts
-the whole string; its count parameter is vestigial.
+output. The two budgets are separate and must not be conflated: the iterator
+family steps one code point per increment, while `Decode` decrements its
+`available` argument by the storage units it consumed. A counting loop
+therefore measures `available` as the remaining units from the current
+iterator (`cend() - it`) before advancing it, passes that to `Decode`, and
+decrements the character count itself once per code point. `WriteUpToCount`
+and `TranscodeCount` follow that shape, which is what keeps a multi-unit code
+point at a cut point from corrupting the text.
 
 ## Operations
 
@@ -37,25 +48,131 @@ the whole string; its count parameter is vestigial.
   into a fresh buffer.
 - `Left`/`Right`/`Mid`/`Erase` count characters; a count beyond `Length`
   clamps to the whole string or to empty.
-- `Trim`/`TrimLeft`/`TrimRight` skip blanks using `std::locale("")`. The
-  blank scan is bounded: `OffsetIterator` takes an end-stop iterator —
-  callers pass the container's `cend()` for forward scans and `crend()` for
-  reverse scans — and stops when the iterator reaches it, so an all-blank
-  string halts at the boundary instead of running off the buffer. The
-  emptiness test compares the raw forward and reverse pointer positions.
-- `Fill` replaces the whole content — either one unit repeated, or a
-  `CodePoint` encoded repeatedly into scratch space sized
-  `kMaxCodeUnitsPerCodePoint`.
+- `Trim`/`TrimLeft`/`TrimRight` skip blanks by decoding the code point at the
+  iterator and testing it against a bounded blank set — tab, space, U+00A0,
+  U+2000-U+200A, U+2028, U+2029 and U+3000 — rather than asking a locale. No
+  `std::locale` is built and no `std::ctype` facet is required, so the test is
+  defined for `char8_t`/`char16_t`/`char32_t` as well as `char`. The scan is
+  bounded: the predicate is handed the end-stop iterator and measures
+  `available` from it, so an all-blank string halts at the boundary instead of
+  running off the buffer. Emptiness is decided by iterator equality against
+  the end-stop, never by comparing raw pointer positions across iterator
+  kinds, which is what lets one implementation serve both the smart-iterator
+  and the raw-iterator families. `Trim` and `TrimRight` locate the last
+  non-blank code point in a single forward scan and write a counted range, so
+  a multi-unit code point at a trim edge is not cut.
+- `Fill` replaces the whole content, and refreshes the cached length afterwards
+  so `Length()`/`size()` agree with the buffer. The two overloads count
+  differently and that distinction is deliberate: `Fill(CharT c, count)` writes
+  `count` **storage units** (the only sane meaning for a raw unit; ASCII fills
+  behave as expected), while `Fill(CodePoint cp, count)` writes `count` encoded
+  **characters**. Unifying them would be a published-behaviour change with no
+  in-tree caller to justify it.
+- In-place mutation (`Append`, `operator+=`, `Insert`, `EraseInPlace`, `Replace`,
+  `Resize`, `Reserve`, `Capacity`, `swap`, and assignment from `const CharT*`)
+  counts characters and writes through `GetModifiableBufferObject()` into
+  MutableBuffer's primitives, refreshing the cached length via `UpdateLength()`
+  after the write; a string with no modifiable buffer (CodeString) ignores them
+  silently, as `Fill` does. `EraseInPlace` is distinct from the returning `Erase`.
+  `Replace` is erase-then-insert. `Resize` shrinks via `EraseInPlace` and grows by
+  appending `CharT(0)` NUL units, not by encoding a specific character.
+  `Capacity()` is non-const because it reads through the modifiable-buffer hook.
+  `swap` exchanges the buffers through a base-class reference: the derived classes
+  re-declare the buffer hooks protected, so the base cannot reach them through a
+  derived-type glvalue. Assignment from std strings is the Interop group's, not
+  this surface's.
 - `operator==` compares views, i.e. storage units: equality across different
-  encodings compares bytes, not characters.
+  encodings compares bytes, not characters. `operator!=` is its complement and
+  keeps the same byte basis.
+- The relational operators `<`, `<=`, `>`, `>=` and the cross-encoding
+  comparison decode code points through each string's own codec and compare the
+  code-point sequences lexicographically, so `UTF8String` and `UCS2String`
+  holding the same characters compare equal regardless of encoding. The
+  cross-encoding path is a template over the other string type, constrained to
+  types that expose `GetCodec`/`cbegin`/`cend`, and `CodePointCompare` is the
+  public entry point. This is a different basis from `operator==`, which stays
+  byte-based; reconciling the two is a separate consistency decision.
+- Comparison against `const CharT*` and against the mapped std string type
+  (`std_string_char_for`) goes through `view()` and `ToStdString()`
+  respectively, so it follows `operator==`'s byte basis rather than the
+  code-point basis of the relational operators.
+- `std::hash` is specialised over the code-point sequence for `SimpleString`,
+  `CodeString`, `LocalString`, `UTF8String` and `UTF16String`, so a qor string
+  can key an unordered container. Because container equivalence uses
+  `operator==` (byte-based), the hash and the equality are not on the same
+  basis; that mismatch is recorded, not resolved here.
+- Search and inspection (`Find`/`Index`, `rfind`, `Contains`, `StartsWith`,
+  `EndsWith`, `Count`, `Split`, `Join`, `Lines`, `Tokenize`) is code-point
+  indexed: every method walks `cbegin()`/`cend()` and decodes through the
+  codec, so a multi-unit code point occupies one index rather than one unit.
+  `npos` is a `static constexpr size_t` maximum and is what a miss returns;
+  `Index` is an alias for `Find`. `Count` is non-overlapping — after a match it
+  skips the needle's length — and returns 0 for an empty needle rather than
+  spinning. `Split` keeps the fields between separators, including empties;
+  `Tokenize` is `Split` with the empty fields dropped. `Lines` splits on
+  U+000A, U+000D, U+2028 and U+2029, counting a CR followed by an LF as one
+  terminator, and follows getline convention: an empty string yields no lines
+  and a string ending in a terminator yields no phantom trailing line. `Join`
+  is a static member template over any range of the string type, building
+  through a default-constructed result and `Append`. Split and line building
+  reset the accumulating buffer by move-assigning a fresh one, not by `Reset()`
+  — `MutableBuffer::Reset` collapses the allocation to zero capacity when the
+  buffer is shared, which would defeat the accumulation.
+- `ToUpper`/`ToLower` map **ASCII only** (`a-z` <-> `A-Z`, a 32 offset) and
+  return a new string built by decoding each code point through the codec and
+  re-encoding it, so a multi-unit code point survives the round trip unchanged
+  and the character count is preserved. Non-ASCII characters pass through as
+  they are. Unicode case mapping is **not** provided: the `unicode/` headers
+  carry no case-conversion table, so the ASCII scope is the delivered behaviour
+  and the gap is recorded rather than papered over with a locale.
+- Code-point property queries (`IsUpper`/`IsLower`/`IsLetter`/`IsSpace`,
+  `ScriptOf`, `CombiningClass`, `EastAsianWidth`) are **not** provided. They
+  would delegate to `qor::unicode::UCDFunctions`, but that type is not
+  reachable from this layer: `qor_unicode` is a separate shared library that
+  neither `qor_text` nor `QORTest` links, its DLL exports nothing (no import
+  library is produced and `CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS` is off), and
+  `combining_class`/`eastasian_width` are commented out in its implementation.
+  `EastAsianWidth` has no in-tree data table at all. Deferred as a data/link
+  gap; see D173.
+- `ToInteger`/`ToDouble` parse the decoded code points into a numeric value: an
+  optional `+`/`-` sign, then ASCII digits, with `ToDouble` additionally
+  accepting a `.` fraction and an `e`/`E` exponent. Malformed input throws
+  `std::invalid_argument` rather than returning a silent zero, which matches the
+  library's existing `std::logic_error`/`std::out_of_range` use. A private
+  `DecodedCodePoints` helper walks the codec once and hands both parsers a
+  `std::vector<uint32_t>`, so a digit need not be a single storage unit. No
+  whitespace is accepted and no locale is consulted. Formatting is the mirror
+  image and is **not** here: it lives in `numeric.h` as free `qor::` helpers
+  (`FormatInteger`/`FormatDouble`) templated on the caller's string type.
 - `Transcode` decodes with the source codec and encodes with the target
-  codec; an empty string yields an empty target.
+  codec over `Length()` characters; an empty string yields an empty target.
+  A `ConversionPolicy` parameter rides both `Transcode` and the private
+  `TranscodeCount` helper: `Substitute` (the default) keeps the existing
+  U+FFFD behaviour unchanged, `Strict` surfaces invalid input by throwing
+  `std::invalid_argument`. Strict detection is source-side: each decoded code
+  point is re-encoded through the **source** codec and the re-encoded units
+  must match the consumed source units byte for byte. This catches truncated,
+  overlong and substituted sequences without a codec change, because the
+  codecs already substitute U+FFFD for invalid input and a range check on the
+  decoded value would never fire; it is codec-agnostic, so every code page
+  gets the same guarantee.
+- `c_str()`/`data()` return a NUL-terminated pointer without changing
+  `Length()`. Mutable types route through `GetModifiableBufferObject()->c_str()`,
+  which guarantees the trailing NUL at `Length` (uncounted, detaching under
+  CoW first); CodeString has no modifiable buffer and falls back to
+  `view().data()`, which is terminated only for literal-constructed content —
+  a pointer-constructed `ConstBuffer` carries no guarantee. An empty mutable
+  string yields `nullptr`, matching the buffer's existing contract. The
+  modifiable-buffer hook is non-const, so the const member reaches it through
+  a `const_cast`, consistent with the library's logical-const treatment of
+  buffers (`mutable` length caches, const `UpdateLength`).
 
 ## Assumptions
 
 The buffer must expose `iterator`, `View` and `value_type`; the iterator
-family must step by code point; the codec must consume exactly one code
-point per `Decode` call. `std_string_char_for` maps a string's unit type to
+family must step by code point; the codec must decode exactly one code point
+per `Decode` call and decrement `available` by the storage units it consumed.
+`std_string_char_for` maps a string's unit type to
 the `std::basic_string` character type used by `ToStdString` (`char8_t` maps
 to `char`). The codec cache holds a pointer into the registry's code page, so
 the registry must outlive the string's use of it.

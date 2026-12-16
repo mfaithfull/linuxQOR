@@ -13,6 +13,12 @@ settable.
   buffer until a write forces a real copy; moves steal buffer and
   encoding.
 - `Reset()` clears the length.
+- The mapped std string (`std_string_char_for<C>::type`, e.g. `std::string`
+  for `char8_t`) constructs by unit copy with the instance encoding taken
+  from the argument. The buffer is allocated before `SetEncoding` so the
+  encoding word lands in the header, and a reallocation during the copy
+  preserves it through `HeaderOnCopy`, so the declared code page survives
+  the copy.
 
 ## Encoding contract
 
@@ -34,3 +40,8 @@ settable.
   `LocalString<char8_t, Mib::ISOLatinN>` for the four ISO/IEC 8859
   code pages.
 - `size()` counts code units; iterators are raw over `C`.
+- `LocalString` declares no conversion operator of its own; the implicit
+  conversion to the mapped std string comes from `AbstractString`, so
+  `ISOLatin1String` converts to `std::string`. A duplicate here would hide
+  the base operator and, being ill-formed for the mapped type, leave the
+  family with no working conversion at all.

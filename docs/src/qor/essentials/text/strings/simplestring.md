@@ -11,6 +11,10 @@ with reference counts in its header and footer.
   change shared content reallocates first, so one string's content can
   never change underneath another.
 - Moves steal the buffer and leave the source empty.
+- `std::basic_string<charT>` constructs by unit copy through the buffer, so
+  `ASCIIString`, `UCS2String` and `UCS4String` each accept their own width's
+  std string; the copy goes through `MutableBuffer::Write`, so an embedded NUL
+  survives.
 - `Reset()` clears the length, detaching from shared content when
   needed.
 - The buffer is exposed internally (`GetModifiableBufferObject`) so
@@ -35,6 +39,10 @@ with reference counts in its header and footer.
 - `At()`/`operator[]` bounds-check through the buffer and report
   out-of-range through the text error reporter, which is continuable;
   callers must bound indices themselves.
+- `ToStdString()` returns the mapped std string type, so `UCS2String`
+  (`SimpleString<char16_t>`) yields `std::wstring` where `wchar_t` is
+  2 units and `std::u16string` elsewhere; `UCS4String` likewise maps to
+  `wchar_t` only where `wchar_t` is 4 units.
 - `SimpleString` has no codepoint-aware iterators. `UCS2String` is a
   `SimpleString` over `char16_t`, so its iterators step code units, not
   codepoints; use `UTF16String` for codepoint traversal of UTF-16
