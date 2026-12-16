@@ -6,6 +6,7 @@
 #define QOR_PP_H_TEXT_UNICODE_FUNCS
 
 #include <span>
+#include <string_view>
 #include <cstdint>
 #include <optional>
 #include "codepoint.h"
@@ -42,6 +43,21 @@ namespace qor{ namespace unicode{
         FULL,
         TURKIC_SIMPLE,
         TURKIC_FULL
+    };
+
+    // One candidate full-case mapping from a SpecialCasing.txt row: the mapped
+    // code-point sequence for one direction, with the row's condition tags. An
+    // empty mapped sequence means the code point is removed in that direction;
+    // empty conditions means the mapping is unconditional. Conditions are BCP 47
+    // language tags (e.g. "tr", "az", "lt") and casing contexts (e.g.
+    // "Final_Sigma", "After_I", "More_Above", "After_Soft_Dotted",
+    // "Not_Before_Dot"), spelled as in the UCD file; case distinctions in the
+    // condition list are not significant.
+    struct special_casing_mapping_t
+    {
+        case_direction_t direction;
+        std::span<const codepoint_t> mapped;
+        std::span<const std::string_view> conditions;
     };
 
     class IUnicodeFunctions
@@ -93,6 +109,18 @@ namespace qor{ namespace unicode{
         // (the generator reports the maximum; 3 code points in UCD 18.0). The
         // signature is plain C, so unicode_funcs_t carries an entry for it.
         virtual unsigned int case_fold(codepoint_t _unicode, case_fold_mode_t mode, codepoint_t* out) = 0;
+        // SpecialCasing.txt candidates for u: every full-case mapping row that
+        // lists u, one candidate per direction (LOWER/TITLE/UPPER), each
+        // carrying the row's condition tags (BCP 47 locale tags and casing
+        // contexts) so the string-level full-case code can select by locale
+        // and apply the final-sigma / After_I / More_Above / After_Soft_Dotted
+        // scans. A code point absent from SpecialCasing.txt has no candidates
+        // (its full case is its simple mapping or identity). The span views
+        // static table data and never owns it. std::span / std::string_view
+        // cannot live in the C function-pointer table, so this is C++-only and
+        // unicode_funcs_t deliberately has no entry for it (as with
+        // script_extensions and numeric_value).
+        virtual std::span<const special_casing_mapping_t> special_casing(codepoint_t _unicode) = 0;
     };
 
 struct unicode_funcs_t;

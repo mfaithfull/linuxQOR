@@ -258,5 +258,19 @@ namespace qor{ namespace unicode {
         return 1;
     }
 
+    std::span<const special_casing_mapping_t> UCDFunctions::special_casing(codepoint_t cp)
+    {
+        uint32_t block = ucd_special_casing(cp);
+        if (block == ucd_special_casing_unlisted)
+        {
+            // No SpecialCasing row for this code point: its full case is its
+            // simple mapping or identity.
+            return std::span<const special_casing_mapping_t>();
+        }
+        return std::span<const special_casing_mapping_t>(
+            &ucd_spcl_cand[ucd_spcl_block_start[block]],
+            ucd_spcl_block_count[block]);
+    }
+
 
 }}//qor::unicode

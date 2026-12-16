@@ -69,6 +69,17 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   (F) table depending on the mode. A codepoint with no entry in any
   consulted table is the identity (its own codepoint, count 1). The longest
   fold is 3 codepoints in UCD 18.0. It has a `unicode_funcs_t` entry.
+- `special_casing` returns a `std::span<const special_casing_mapping_t>`
+  over the generated SpecialCasing.txt tables: `ucd_special_casing(cp)`
+  gives a candidate-block ordinal indexing the flat candidate array
+  (`ucd_spcl_cand`, one candidate per direction per row, each with its
+  mapped sequence from `ucd_spcl_seq_flat` and condition tags from
+  `ucd_spcl_cond_flat`) via `ucd_spcl_block_start` / `ucd_spcl_block_count`.
+  The sentinel `ucd_special_casing_unlisted` means no row for the codepoint,
+  so the span is empty (its full case is its simple mapping or identity). An
+  empty mapped sequence means the codepoint is removed in that direction;
+  empty conditions means the mapping is unconditional. Like `script_extensions`
+  and `numeric_value`, it is C++-only and has no `unicode_funcs_t` entry.
 - All lookups are total over `codepoint_t`: the table accessors bound
   the input and return sentinels outside their coverage, so no lookup
   can read outside the tables.
@@ -95,10 +106,14 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   Changes_When_NFKC_Casefolded are binary, and NFKC_CF / NFKC_SCF are
   sequence arrays behind `nfkc_case_fold` / `nfkc_simple_case_fold`.
   Phase 3 case mappings are in progress: simple case (UnicodeData.txt
-  fields 12-14) is behind `simple_case`, and the raw CaseFolding.txt
+  fields 12-14) is behind `simple_case`, the raw CaseFolding.txt
   common/full/simple/Turkic status tables are behind `case_fold` with a
-  mode selector; full case (SpecialCasing), the string ToUpper/ToLower
-  upgrade and StandardizedVariants remain.
+  mode selector, and the SpecialCasing.txt candidate mappings (locale +
+  context conditions) are behind `special_casing` as the codepoint-level
+  primitive; the string-level full-case scan and the string ToUpper/ToLower
+  upgrade (which apply the final-sigma / After_I / More_Above /
+  After_Soft_Dotted scans over a context window) and StandardizedVariants
+  remain.
   `test/text/test_unicode_functions.cpp` exercises the public interface
   against verified UCD values.
 - The superseded Unicode-15-era table `ucdtable.h` is no longer included

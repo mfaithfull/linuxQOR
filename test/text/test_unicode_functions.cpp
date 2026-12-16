@@ -26,6 +26,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include "src/qor/tdd/tdd.h"
 #include "src/qor/essentials/text/unicode/ucdfunctions.h"
 
@@ -422,4 +423,104 @@ qor_pp_test_case(canQueryCaseFold)
     n = funcs.case_fold(0x0049u, case_fold_mode_t::TURKIC_FULL, out);
     qor_pp_assert_that(n).isEqualTo(1u);
     qor_pp_assert_that(out[0]).isEqualTo(0x0131u);
+}
+
+qor_pp_test_case(canQuerySpecialCasing)
+{
+    UCDFunctions funcs;
+
+    // Unconditional row: U+00DF SHARP S keeps its lowercase, titlecases to
+    // S + s, uppercases to S + S; no condition tags.
+    std::span<const special_casing_mapping_t> sharp = funcs.special_casing(0x00DFu);
+    qor_pp_assert_that(sharp.size()).isEqualTo(3u);
+    qor_pp_assert_that(sharp[0].direction == case_direction_t::LOWER).isTrue();
+    qor_pp_assert_that(sharp[0].mapped.size()).isEqualTo(1u);
+    qor_pp_assert_that(sharp[0].mapped[0]).isEqualTo(0x00DFu);
+    qor_pp_assert_that(sharp[0].conditions.size()).isEqualTo(0u);
+    qor_pp_assert_that(sharp[1].direction == case_direction_t::TITLE).isTrue();
+    qor_pp_assert_that(sharp[1].mapped.size()).isEqualTo(2u);
+    qor_pp_assert_that(sharp[1].mapped[0]).isEqualTo(0x0053u);
+    qor_pp_assert_that(sharp[1].mapped[1]).isEqualTo(0x0073u);
+    qor_pp_assert_that(sharp[2].direction == case_direction_t::UPPER).isTrue();
+    qor_pp_assert_that(sharp[2].mapped.size()).isEqualTo(2u);
+    qor_pp_assert_that(sharp[2].mapped[0]).isEqualTo(0x0053u);
+    qor_pp_assert_that(sharp[2].mapped[1]).isEqualTo(0x0053u);
+
+    // Locale-conditioned: U+0130 has the unconditional row plus tr and az rows.
+    // Unconditional lowercase expands to i + combining dot above; the tr/az
+    // rows lowercase to plain i and carry their language tag.
+    std::span<const special_casing_mapping_t> dotted = funcs.special_casing(0x0130u);
+    qor_pp_assert_that(dotted.size()).isEqualTo(9u);
+    qor_pp_assert_that(dotted[0].direction == case_direction_t::LOWER).isTrue();
+    qor_pp_assert_that(dotted[0].mapped.size()).isEqualTo(2u);
+    qor_pp_assert_that(dotted[0].mapped[0]).isEqualTo(0x0069u);
+    qor_pp_assert_that(dotted[0].mapped[1]).isEqualTo(0x0307u);
+    qor_pp_assert_that(dotted[0].conditions.size()).isEqualTo(0u);
+    qor_pp_assert_that(dotted[3].direction == case_direction_t::LOWER).isTrue();
+    qor_pp_assert_that(dotted[3].mapped.size()).isEqualTo(1u);
+    qor_pp_assert_that(dotted[3].mapped[0]).isEqualTo(0x0069u);
+    qor_pp_assert_that(dotted[3].conditions.size()).isEqualTo(1u);
+    qor_pp_assert_that(dotted[3].conditions[0] == std::string_view("tr")).isTrue();
+    qor_pp_assert_that(dotted[6].direction == case_direction_t::LOWER).isTrue();
+    qor_pp_assert_that(dotted[6].conditions.size()).isEqualTo(1u);
+    qor_pp_assert_that(dotted[6].conditions[0] == std::string_view("az")).isTrue();
+
+    // Context-conditioned: U+03A3 GREEK CAPITAL LETTER SIGMA has the
+    // Final_Sigma row: lowercase to final sigma U+03C2, title/upper identity.
+    std::span<const special_casing_mapping_t> sigma = funcs.special_casing(0x03A3u);
+    qor_pp_assert_that(sigma.size()).isEqualTo(3u);
+    qor_pp_assert_that(sigma[0].direction == case_direction_t::LOWER).isTrue();
+    qor_pp_assert_that(sigma[0].mapped.size()).isEqualTo(1u);
+    qor_pp_assert_that(sigma[0].mapped[0]).isEqualTo(0x03C2u);
+    qor_pp_assert_that(sigma[0].conditions.size()).isEqualTo(1u);
+    qor_pp_assert_that(sigma[0].conditions[0] == std::string_view("Final_Sigma")).isTrue();
+    qor_pp_assert_that(sigma[1].direction == case_direction_t::TITLE).isTrue();
+    qor_pp_assert_that(sigma[1].mapped.size()).isEqualTo(1u);
+    qor_pp_assert_that(sigma[1].mapped[0]).isEqualTo(0x03A3u);
+    qor_pp_assert_that(sigma[2].direction == case_direction_t::UPPER).isTrue();
+    qor_pp_assert_that(sigma[2].mapped.size()).isEqualTo(1u);
+    qor_pp_assert_that(sigma[2].mapped[0]).isEqualTo(0x03A3u);
+
+    // Empty sequence = the code point is removed in that direction: U+0307
+    // COMBINING DOT ABOVE. The lt After_Soft_Dotted row removes the dot when
+    // uppercasing/titlecasing; the tr/az After_I rows remove it when
+    // lowercasing after I.
+    std::span<const special_casing_mapping_t> dot = funcs.special_casing(0x0307u);
+    qor_pp_assert_that(dot.size()).isEqualTo(9u);
+    qor_pp_assert_that(dot[0].direction == case_direction_t::LOWER).isTrue();
+    qor_pp_assert_that(dot[0].mapped.size()).isEqualTo(1u);
+    qor_pp_assert_that(dot[0].mapped[0]).isEqualTo(0x0307u);
+    qor_pp_assert_that(dot[0].conditions.size()).isEqualTo(2u);
+    qor_pp_assert_that(dot[0].conditions[0] == std::string_view("lt")).isTrue();
+    qor_pp_assert_that(dot[0].conditions[1] == std::string_view("After_Soft_Dotted")).isTrue();
+    qor_pp_assert_that(dot[1].direction == case_direction_t::TITLE).isTrue();
+    qor_pp_assert_that(dot[1].mapped.size()).isEqualTo(0u);
+    qor_pp_assert_that(dot[3].direction == case_direction_t::LOWER).isTrue();
+    qor_pp_assert_that(dot[3].mapped.size()).isEqualTo(0u);
+    qor_pp_assert_that(dot[3].conditions.size()).isEqualTo(2u);
+    qor_pp_assert_that(dot[3].conditions[0] == std::string_view("tr")).isTrue();
+    qor_pp_assert_that(dot[3].conditions[1] == std::string_view("After_I")).isTrue();
+
+    // Locale + context combined: U+0049 has the lt More_Above row (lowercase
+    // expands to i + dot above) and the tr/az Not_Before_Dot rows (lowercase
+    // to dotless i).
+    std::span<const special_casing_mapping_t> capitalI = funcs.special_casing(0x0049u);
+    qor_pp_assert_that(capitalI.size()).isEqualTo(9u);
+    qor_pp_assert_that(capitalI[0].direction == case_direction_t::LOWER).isTrue();
+    qor_pp_assert_that(capitalI[0].mapped.size()).isEqualTo(2u);
+    qor_pp_assert_that(capitalI[0].mapped[0]).isEqualTo(0x0069u);
+    qor_pp_assert_that(capitalI[0].mapped[1]).isEqualTo(0x0307u);
+    qor_pp_assert_that(capitalI[0].conditions.size()).isEqualTo(2u);
+    qor_pp_assert_that(capitalI[0].conditions[0] == std::string_view("lt")).isTrue();
+    qor_pp_assert_that(capitalI[0].conditions[1] == std::string_view("More_Above")).isTrue();
+    qor_pp_assert_that(capitalI[3].direction == case_direction_t::LOWER).isTrue();
+    qor_pp_assert_that(capitalI[3].mapped.size()).isEqualTo(1u);
+    qor_pp_assert_that(capitalI[3].mapped[0]).isEqualTo(0x0131u);
+    qor_pp_assert_that(capitalI[3].conditions.size()).isEqualTo(2u);
+    qor_pp_assert_that(capitalI[3].conditions[0] == std::string_view("tr")).isTrue();
+    qor_pp_assert_that(capitalI[3].conditions[1] == std::string_view("Not_Before_Dot")).isTrue();
+
+    // Codepoints absent from SpecialCasing.txt have no candidates.
+    qor_pp_assert_that(funcs.special_casing(0x0041u).size()).isEqualTo(0u);
+    qor_pp_assert_that(funcs.special_casing(0x0061u).size()).isEqualTo(0u);
 }

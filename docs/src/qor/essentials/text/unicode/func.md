@@ -58,6 +58,26 @@ built on them.
   (length 1). The longest fold is 3 codepoints in UCD 18.0. It has a
   `unicode_funcs_t` entry. These are the raw CaseFolding.txt folds,
   distinct from the normalisation-based NFKC folds above.
+- `special_casing` returns the SpecialCasing.txt candidate mappings for a
+  codepoint as `std::span<const special_casing_mapping_t>`: one candidate
+  per direction (LOWER / TITLE / UPPER) per row, each carrying the row's
+  condition tags. `special_casing_mapping_t` is
+  `{ case_direction_t direction; std::span<const codepoint_t> mapped;
+  std::span<const std::string_view> conditions; }` — an empty `mapped`
+  sequence means the codepoint is removed in that direction, and empty
+  `conditions` means the mapping is unconditional. Conditions are BCP 47
+  language tags (`tr` / `az` / `lt`) and casing contexts (`Final_Sigma`,
+  `After_I`, `More_Above`, `After_Soft_Dotted`, `Not_Before_Dot`), spelled
+  as in the UCD file (case distinctions are not significant). A codepoint
+  absent from SpecialCasing.txt yields an empty span (its full case is its
+  simple mapping or identity); the span views static table data and never
+  owns it. This is the codepoint-level primitive for full case: the
+  string-level full-case code selects candidates by direction and applies
+  the locale / context conditions (final-sigma, After_I, More_Above,
+  After_Soft_Dotted scans) using the Cased / Case_Ignorable property
+  queries. Like `script_extensions` and `numeric_value`, this is C++-only:
+  spans and string_views cannot live in the C function-pointer table, so
+  `unicode_funcs_t` deliberately has no entry for it.
 - `unicode_funcs_t` mirrors HarfBuzz's function-table shape: a parent
   pointer, a table of function pointers with per-function user data and
   destroy hooks, now including the two generic property entries, the two

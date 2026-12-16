@@ -3,7 +3,7 @@ Type: Tool
 Scripts:
   - File: tools/ucd-tables/gen_ucd_tables.py
     Usage: "python gen_ucd_tables.py --ucd-dir <dir> --scripts-h <scripts.h> --property-h <unicodeproperty.h> --out <out.hh> — all required, no defaults; or --print-enum to emit the unicode_property_t enum body"
-    Output: "writes the generated C++ header to --out; prints UCD version, script-enum count, Phase 2 property counts, Script_Extensions set/entry counts, NFKC case-fold fold/codepoint counts, CaseFolding common/full/simple/Turkic fold counts and max fold length, simple-case upper/lower/title mapping counts, decomposition array counts, and any UCD Script values missing from the enum to stdout"
+    Output: "writes the generated C++ header to --out; prints UCD version, script-enum count, Phase 2 property counts, Script_Extensions set/entry counts, NFKC case-fold fold/codepoint counts, CaseFolding common/full/simple/Turkic fold counts and max fold length, SpecialCasing row/candidate/sequence/condition-tag counts and max mapping length, simple-case upper/lower/title mapping counts, decomposition array counts, and any UCD Script values missing from the enum to stdout"
 ---
 
 # ucd-tables
@@ -36,7 +36,16 @@ per-codepoint fold-sequence ordinal over a deduplicated flat array
 (`ucd_cf_common`/`ucd_cf_full`/`ucd_cf_simple`/`ucd_cf_turkic` + flat/start/
 count), exposed via the `case_fold` out-param method with a `case_fold_mode_t`
 selector (simple = C+S, full = C+F, Turkic variants replace the normal mapping
-for U+0049/U+0130). Simple case mappings (UnicodeData.txt fields 12-14) are
+for U+0049/U+0130). SpecialCasing.txt is generated as per-codepoint
+candidate blocks over a flat candidate array (`ucd_special_casing` packtab
+ordinal + `ucd_spcl_block_start`/`ucd_spcl_block_count` + `ucd_spcl_cand`,
+`ucd_spcl_seq_flat`, `ucd_spcl_cond_flat`): each row contributes one candidate
+per direction (LOWER/TITLE/UPPER) carrying its condition tags (BCP 47 language
+tags tr/az/lt and casing contexts Final_Sigma/After_I/More_Above/
+After_Soft_Dotted/Not_Before_Dot; an empty mapping sequence means the code
+point is removed in that direction), exposed via `IUnicodeFunctions::
+special_casing` (a `std::span` of `special_casing_mapping_t`, C++-only).
+Simple case mappings (UnicodeData.txt fields 12-14) are
 packed per direction (upper/lower/title) with a CASE_UNMAPPED sentinel,
 exposed via `simple_case`. Enumerated properties
 are packed with `packTab`; the decomposition mapping uses the HarfBuzz
