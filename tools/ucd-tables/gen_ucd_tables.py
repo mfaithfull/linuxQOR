@@ -1,0 +1,825 @@
+#!/usr/bin/env python3
+"""
+Generate QOR Unicode property tables from the raw Unicode Character Database.
+
+Phase 1 properties: general_category, script, canonical_combining_class,
+bidi_mirroring_glyph, east_asian_width, and the canonical decomposition
+mapping (compose/decompose).
+
+Phase 2 properties (single-valued, exposed through the generic
+IUnicodeFunctions::property query): the enumerated properties bidi_class,
+block, line_break, grapheme_cluster_break, sentence_break, word_break,
+hangul_syllable_type, joining_type, joining_group, indic_syllabic_category,
+indic_positional_category, vertical_orientation, age and numeric_type, plus
+every cleanly-binary property in PropList.txt and DerivedCoreProperties.txt.
+
+Inputs (all required, no task-encoding defaults):
+  --ucd-dir      directory holding the raw UCD .txt files
+  --scripts-h    the hand-written script enum header (qor::unicode::script)
+  --property-h   the hand-written property enum header (qor::unicode::unicode_property_t)
+  --out          the generated C++ header to write
+
+The generated header holds only generated code: packtab-packed arrays plus the
+thin lookup accessors, the script map, the decomposition arrays, the Phase 2
+value-name tables, and the property dispatch. It is #included by exactly one
+qor_unicode translation unit; downstream TUs link qor_unicode instead.
+Regeneration overwrites --out and touches nothing hand-written, except that
+this tool reports any UCD Script value missing from --scripts-h so a human can
+add it. The property enum (--property-h) is hand-written and lists the Phase 2
+properties; this tool validates it against the property set it builds.
+
+Use --print-enum to emit the unicode_property_t enum body so the hand-written
+enum header can be (re)created from the property set this tool builds.
+
+Requires: pip install packtab
+"""
+
+import argparse
+import os
+import re
+import sys
+
+try:
+    import packTab
+except ImportError:
+    sys.exit("MISSING dependency: pip install packtab")
+
+MAX_CP = 0x10FFFF
+REPERTOIRE = MAX_CP + 1
+
+# General_Category ordinal order, matching qor::unicode::general_category_t in
+# generalcategory.h (hand-written, stable). Index 2 (Cn) is the default.
+GC_ORDER = [
+    "Cc", "Cf", "Cn", "Co", "Cs",
+    "Ll", "Lm", "Lo", "Lt", "Lu",
+    "Mc", "Me", "Mn",
+    "Nd", "Nl", "No",
+    "Pc", "Pd", "Pe", "Pf", "Pi", "Po", "Ps",
+    "Sc", "Sk", "Sm", "So",
+    "Zl", "Zp", "Zs",
+]
+GC_INDEX = {v: i for i, v in enumerate(GC_ORDER)}
+GC_DEFAULT = GC_INDEX["Cn"]
+
+# East_Asian_Width ordinal. N (neutral) is the @missing default and ordinal 0.
+EAW_ORDER = ["N", "Na", "W", "F", "A", "H"]
+EAW_INDEX = {v: i for i, v in enumerate(EAW_ORDER)}
+EAW_DEFAULT = 0
+
+HANGUL_FIRST = 0xAC00
+HANGUL_COUNT = 11172
+
+# Phase 2 enumerated properties: (enum name, accessor short name, UCD file,
+# PropertyValueAliases key used to normalise short/long value spellings).
+PHASE2_ENUMERATED = [
+    ("BIDI_CLASS",                "bc",   "extracted/DerivedBidiClass.txt",      "bc"),
+    ("BLOCK",                     "blk",  "Blocks.txt",                          "blk"),
+    ("LINE_BREAK",                "lb",   "extracted/DerivedLineBreak.txt",      "lb"),
+    ("GRAPHENE_CLUSTER_BREAK",    "gcb",  "auxiliary/GraphemeBreakProperty.txt", "gcb"),
+    ("SENTENCE_BREAK",            "sb",   "auxiliary/SentenceBreakProperty.txt", "sb"),
+    ("WORD_BREAK",                "wb",   "auxiliary/WordBreakProperty.txt",     "wb"),
+    ("HANGUL_SYLLABLE_TYPE",      "hst",  "HangulSyllableType.txt",              "hst"),
+    ("JOINING_TYPE",              "jt",   "extracted/DerivedJoiningType.txt",    "jt"),
+    ("JOINING_GROUP",             "jg",   "extracted/DerivedJoiningGroup.txt",   "jg"),
+    ("INDIC_SYLLABIC_CATEGORY",   "insc", "IndicSyllabicCategory.txt",           "isc"),
+    ("INDIC_POSITIONAL_CATEGORY", "inpc", "IndicPositionalCategory.txt",         "ipc"),
+    ("VERTICAL_ORIENTATION",      "vo",   "VerticalOrientation.txt",             "vo"),
+    ("AGE",                       "age",  "DerivedAge.txt",                      "age"),
+    ("NUMERIC_TYPE",              "nt",   "extracted/DerivedNumericType.txt",    "nt"),
+]
+
+# Phase 2 binary property sources. Each file is scanned for properties; a
+# property is binary when none of its rows carry an explicit value (a third
+# field), which excludes multi-valued properties such as InCB.
+PHASE2_BINARY_SOURCES = [
+    "PropList.txt",
+    "DerivedCoreProperties.txt",
+]
+
+
+def parse_range_field(field):
+    """'X..Y' or 'X' -> (start, end) inclusive, as ints."""
+    field = field.strip()
+    if ".." in field:
+        a, b = field.split("..")
+        return int(a, 16), int(b, 16)
+    return int(field, 16), int(field, 16)
+
+
+def iter_data_lines(path):
+    """Yield non-comment, non-empty lines from a UCD data file."""
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            if not line or line.lstrip().startswith("#"):
+                continue
+            yield line
+
+
+def read_ucd_version(ucd_dir):
+    """Read the UCD version string from ReadMe.txt ('version X.Y.Z')."""
+    path = os.path.join(ucd_dir, "ReadMe.txt")
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            text = f.read()
+        m = re.search(r"version\s+([0-9.]+)", text)
+        if m:
+            return m.group(1)
+    except OSError:
+        pass
+    return "unknown"
+
+
+def read_script_enum(scripts_h_path):
+    """Parse the qor::unicode::script enum. Returns (names, tag_to_index) where
+    names is the ordered list of enum identifier names and tag_to_index maps a
+    4-character script tag to its ordinal."""
+    enum_re = re.compile(r"^\s*([A-Z_]+)\s*=\s*make_tag\('(\w+)','(\w+)','(\w+)','(\w+)'\)")
+    names = []
+    tag_to_index = {}
+    with open(scripts_h_path, "r", encoding="utf-8") as f:
+        for line in f:
+            m = enum_re.match(line)
+            if not m:
+                continue
+            name = m.group(1)
+            tag = m.group(2) + m.group(3) + m.group(4) + m.group(5)
+            if name in ("INVALID", "_MAX_VALUE"):
+                continue
+            tag_to_index[tag] = len(names)
+            names.append(name)
+    if not names:
+        sys.exit("ERROR: no script enum entries found in %s" % scripts_h_path)
+    return names, tag_to_index
+
+
+def read_property_enum(property_h_path):
+    """Parse the qor::unicode::unicode_property_t enum, returning the ordered
+    list of enum identifier names."""
+    if not os.path.exists(property_h_path):
+        sys.exit("ERROR: property enum header %s not found (create it with --print-enum)" % property_h_path)
+    names = []
+    in_enum = False
+    entry_re = re.compile(r"^([A-Z][A-Z0-9_]*)\s*,?\s*$")
+    with open(property_h_path, "r", encoding="utf-8") as f:
+        for line in f:
+            s = line.strip()
+            if not in_enum:
+                if s.startswith("enum") and "unicode_property_t" in s:
+                    in_enum = True
+                continue
+            if s.startswith("}"):
+                break
+            m = entry_re.match(s)
+            if m:
+                names.append(m.group(1))
+    if not names:
+        sys.exit("ERROR: no unicode_property_t entries found in %s" % property_h_path)
+    return names
+
+
+def read_script_aliases(ucd_dir):
+    """PropertyValueAliases.txt sc section: long name -> 4-char short code."""
+    path = os.path.join(ucd_dir, "PropertyValueAliases.txt")
+    long_to_short = {}
+    for line in iter_data_lines(path):
+        parts = [p.strip() for p in line.split(";")]
+        if parts[0] != "sc":
+            continue
+        # fields: "sc ; short ; long"
+        if len(parts) >= 3:
+            long_to_short[parts[2]] = parts[1]
+    return long_to_short
+
+
+def build_alias_maps(ucd_dir):
+    """PropertyValueAliases.txt -> {property key: {any spelling: canonical}}.
+    The canonical spelling is the first (short) field. This lets the generator
+    treat short codes (data lines) and long names (@missing lines) as the same
+    value, e.g. bidi 'L' == 'Left_To_Right'."""
+    path = os.path.join(ucd_dir, "PropertyValueAliases.txt")
+    maps = {}
+    for line in iter_data_lines(path):
+        head = line.split("#", 1)[0]
+        parts = [p.strip() for p in head.split(";")]
+        key = parts[0]
+        forms = parts[1:]
+        if not forms:
+            continue
+        canonical = forms[0]
+        m = maps.setdefault(key, {})
+        for f in forms:
+            m[f] = canonical
+    return maps
+
+
+def normalize_value(alias_key, value, alias_maps):
+    m = alias_maps.get(alias_key)
+    if m and value in m:
+        return m[value]
+    return value
+
+
+def age_sort_key(value):
+    """Order Age version strings numerically (1.1 < 2.0 < ... < 18.0), with
+    'Unassigned' last. Other enumerated properties sort lexicographically."""
+    if value == "Unassigned":
+        return (100, 0)
+    parts = value.split(".")
+    try:
+        return (int(parts[0]), int(parts[1]) if len(parts) > 1 else 0)
+    except ValueError:
+        return (101, 0)
+
+
+def build_general_category(ucd_dir):
+    """gc ordinal per code point from UnicodeData.txt field 2."""
+    data = [GC_DEFAULT] * REPERTOIRE
+    path = os.path.join(ucd_dir, "UnicodeData.txt")
+    for line in iter_data_lines(path):
+        fields = line.split(";")
+        cp = int(fields[0], 16)
+        gc = fields[2].strip()
+        idx = GC_INDEX.get(gc)
+        if idx is None:
+            sys.exit("ERROR: unknown General_Category '%s' at U+%04X" % (gc, cp))
+        if cp <= MAX_CP:
+            data[cp] = idx
+    return data
+
+
+def build_combining_class(ucd_dir):
+    """ccc numeric value per code point from UnicodeData.txt field 3."""
+    data = [0] * REPERTOIRE
+    path = os.path.join(ucd_dir, "UnicodeData.txt")
+    for line in iter_data_lines(path):
+        fields = line.split(";")
+        cp = int(fields[0], 16)
+        ccc = int(fields[3].strip())
+        if cp <= MAX_CP:
+            data[cp] = ccc
+    return data
+
+
+def build_script(ucd_dir, scripts_h_path, names, tag_to_index):
+    """sc ordinal per code point from Scripts.txt, mapped through the enum.
+    Returns (data, missing_scripts) where missing_scripts are UCD Script values
+    absent from the hand-written enum."""
+    long_to_short = read_script_aliases(ucd_dir)
+    unknown_index = tag_to_index.get("Zzzz")
+    if unknown_index is None:
+        sys.exit("ERROR: script enum has no UNKNOWN/Zzzz entry")
+    data = [unknown_index] * REPERTOIRE
+    missing = {}
+    path = os.path.join(ucd_dir, "Scripts.txt")
+    for line in iter_data_lines(path):
+        head = line.split("#", 1)[0]
+        parts = [p.strip() for p in head.split(";")]
+        start, end = parse_range_field(parts[0])
+        long_name = parts[1]
+        short = long_to_short.get(long_name)
+        if short is None:
+            short = long_name
+        idx = tag_to_index.get(short)
+        if idx is None:
+            missing[long_name] = missing.get(long_name, 0) + (end - start + 1)
+            continue
+        lo = max(start, 0)
+        hi = min(end, MAX_CP)
+        for cp in range(lo, hi + 1):
+            data[cp] = idx
+    return data, missing
+
+
+def build_eastasian_width(ucd_dir):
+    """East_Asian_Width ordinal per code point from EastAsianWidth.txt."""
+    data = [EAW_DEFAULT] * REPERTOIRE
+    path = os.path.join(ucd_dir, "EastAsianWidth.txt")
+    for line in iter_data_lines(path):
+        head = line.split("#", 1)[0]
+        parts = [p.strip() for p in head.split(";")]
+        start, end = parse_range_field(parts[0])
+        val = parts[1]
+        idx = EAW_INDEX.get(val)
+        if idx is None:
+            sys.exit("ERROR: unknown East_Asian_Width '%s'" % val)
+        lo = max(start, 0)
+        hi = min(end, MAX_CP)
+        for cp in range(lo, hi + 1):
+            data[cp] = idx
+    return data
+
+
+def build_bidi_mirroring(ucd_dir):
+    """Bidi_Mirroring_Glyph delta (mirrored - original) per code point from
+    BidiMirroring.txt. 0 means no mirroring glyph."""
+    data = [0] * REPERTOIRE
+    path = os.path.join(ucd_dir, "BidiMirroring.txt")
+    for line in iter_data_lines(path):
+        parts = [p.strip() for p in line.split("#", 1)[0].split(";")]
+        cp = int(parts[0], 16)
+        glyph = int(parts[1], 16)
+        if cp <= MAX_CP:
+            data[cp] = glyph - cp
+    return data
+
+
+def build_decomposition(ucd_dir):
+    """Port of HarfBuzz gen-ucd-table.py decomposition encoding.
+
+    Returns a dict with:
+      dm_data      per-cp ordinal into the decomposition order (0 = none)
+      dm1_p0, dm1_p2   single-target decomposition arrays (uint16)
+      dm2_u32, dm2_u64 two-target decomposition arrays (encoded keys)
+    Only canonical decompositions of 1 or 2 targets are included; Hangul
+    syllables are excluded (handled algorithmically by UCDFunctions).
+    """
+    dm = {}
+    comp_ex = set()
+    ccc = build_combining_class(ucd_dir)
+    path = os.path.join(ucd_dir, "UnicodeData.txt")
+    for line in iter_data_lines(path):
+        fields = line.split(";")
+        cp = int(fields[0], 16)
+        decomp_field = fields[5].strip()
+        if not decomp_field:
+            continue
+        # Compatibility decompositions carry a '<...>' tag; skip them.
+        if decomp_field.startswith("<"):
+            continue
+        targets = tuple(int(v, 16) for v in decomp_field.split())
+        if HANGUL_FIRST <= cp < HANGUL_FIRST + HANGUL_COUNT:
+            continue
+        if len(targets) not in (1, 2):
+            continue
+        dm[cp] = targets
+
+    # Composition Exclusion table (CompositionExclusions.txt): ranges listed.
+    cx_path = os.path.join(ucd_dir, "CompositionExclusions.txt")
+    for line in iter_data_lines(cx_path):
+        start, end = parse_range_field(line.split("#", 1)[0].split(";")[0])
+        for cp in range(start, end + 1):
+            comp_ex.add(cp)
+
+    dm1 = sorted({v for v in dm.values() if len(v) == 1})
+    assert all((v[0] >> 16) in (0, 2) for v in dm1), "single decomp outside planes 0/2"
+    dm1_p0 = [v[0] & 0xFFFF for v in dm1 if (v[0] >> 16) == 0]
+    dm1_p2 = [v[0] & 0xFFFF for v in dm1 if (v[0] >> 16) == 2]
+    dm1_order = {v: i + 1 for i, v in enumerate(dm1)}
+
+    dm2 = sorted(
+        (v + (cp if cp not in comp_ex and ccc[cp] == 0 else 0,), v)
+        for cp, v in dm.items()
+        if len(v) == 2
+    )
+
+    def fits_u32(key):
+        return (
+            (key[0] & 0xFFFFF800) == 0x0000
+            and (key[1] & 0xFFFFFF80) == 0x0300
+            and (key[2] & 0xFFF0C000) == 0x0000
+        )
+
+    # Partition into the 32-bit and 64-bit compose/decompose arrays. Each array
+    # stays sorted by (a,b) (a subsequence of the (a,b,adjustment) sort above),
+    # which compose()'s binary search requires. Ordinals are assigned over the
+    # partitioned order ([u32 then u64]) so decompose()'s index arithmetic
+    # (skip single-target, then u32, then u64) stays consistent even if a future
+    # UCD interleaves the two classes in the raw sort.
+    dm2_items_u32 = [v for v in dm2 if fits_u32(v[0])]
+    dm2_items_u64 = [v for v in dm2 if not fits_u32(v[0])]
+    dm2_u32 = [v[0] for v in dm2_items_u32]
+    dm2_u64 = [v[0] for v in dm2_items_u64]
+    dm2_ordered = dm2_items_u32 + dm2_items_u64
+
+    l = 1 + len(dm1_p0) + len(dm1_p2)
+    dm2_order = {v[1]: i + l for i, v in enumerate(dm2_ordered)}
+
+    dm_order = {None: 0}
+    dm_order.update(dm1_order)
+    dm_order.update(dm2_order)
+
+    dm_data = [0] * REPERTOIRE
+    for cp, targets in dm.items():
+        if cp <= MAX_CP:
+            dm_data[cp] = dm_order[targets]
+
+    return {
+        "dm_data": dm_data,
+        "dm1_p0": dm1_p0,
+        "dm1_p2": dm1_p2,
+        "dm2_u32": dm2_u32,
+        "dm2_u64": dm2_u64,
+    }
+
+
+def build_enumerated(ucd_dir, src, alias_key, alias_maps):
+    """Build a per-code-point ordinal table for an enumerated property from a
+    range file, honouring @missing defaults (main and sub-range) and
+    normalising short/long value spellings.
+
+    Returns (data, value_names, default_ordinal)."""
+    path = os.path.join(ucd_dir, src)
+    main_default = None
+    ranges = []            # explicit data rows: (start, end, value)
+    sub_range_missing = [] # @missing rows covering a sub-range
+    value_set = set()
+
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            if line.lstrip().startswith("#"):
+                if "@missing" in line:
+                    m = re.search(r"@missing:\s*([^;]+);\s*([^\s#]+)", line)
+                    if m:
+                        rng = m.group(1).strip()
+                        val = normalize_value(alias_key, m.group(2).strip(), alias_maps)
+                        start, end = parse_range_field(rng)
+                        value_set.add(val)
+                        if start == 0 and end == MAX_CP:
+                            main_default = val
+                        else:
+                            sub_range_missing.append((start, end, val))
+                continue
+            if not line.strip():
+                continue
+            head = line.split("#", 1)[0]
+            parts = [p.strip() for p in head.split(";")]
+            start, end = parse_range_field(parts[0])
+            val = normalize_value(alias_key, parts[1], alias_maps)
+            value_set.add(val)
+            ranges.append((start, end, val))
+
+    if main_default is None:
+        sys.exit("ERROR: %s has no full-repertoire @missing default" % src)
+
+    sort_key = age_sort_key if alias_key == "age" else None
+    values = sorted(value_set, key=sort_key)
+    value_index = {v: i for i, v in enumerate(values)}
+    default_ordinal = value_index[main_default]
+
+    data = [default_ordinal] * REPERTOIRE
+    for start, end, val in sub_range_missing:
+        for cp in range(max(start, 0), min(end, MAX_CP) + 1):
+            data[cp] = value_index[val]
+    for start, end, val in ranges:
+        for cp in range(max(start, 0), min(end, MAX_CP) + 1):
+            data[cp] = value_index[val]
+
+    return data, values, default_ordinal
+
+
+def collect_binary_props(ucd_dir, src):
+    """Return the sorted list of cleanly-binary property names in a range file:
+    a property is binary when none of its rows carry an explicit value."""
+    path = os.path.join(ucd_dir, src)
+    all_props = set()
+    multi_valued = set()
+    for line in iter_data_lines(path):
+        head = line.split("#", 1)[0]
+        parts = [p.strip() for p in head.split(";")]
+        prop = parts[1]
+        all_props.add(prop)
+        if len(parts) >= 3:
+            multi_valued.add(prop)
+    return sorted(all_props - multi_valued)
+
+
+def build_binary(ucd_dir, src, prop):
+    """Build a per-code-point 0/1 table for a binary property (Y ranges listed,
+    default N)."""
+    path = os.path.join(ucd_dir, src)
+    data = [0] * REPERTOIRE
+    for line in iter_data_lines(path):
+        head = line.split("#", 1)[0]
+        parts = [p.strip() for p in head.split(";")]
+        if parts[1] != prop:
+            continue
+        start, end = parse_range_field(parts[0])
+        val = 1
+        if len(parts) >= 3:
+            val = 1 if parts[2].upper().startswith("Y") else 0
+        for cp in range(max(start, 0), min(end, MAX_CP) + 1):
+            data[cp] = val
+    return data
+
+
+def enum_name_for(prop):
+    """UCD property name -> enum identifier, e.g. 'White_Space' -> 'WHITE_SPACE'."""
+    return re.sub(r"[^A-Za-z0-9]+", "_", prop).upper()
+
+
+def accessor_for(prop):
+    """UCD property name -> packtab accessor short name, e.g. 'White_Space' ->
+    'white_space'."""
+    return re.sub(r"[^A-Za-z0-9]+", "_", prop).lower()
+
+
+def phase2_properties(ucd_dir):
+    """Build the Phase 2 property table: {enum name: property dict}. Property
+    dicts carry enum, accessor, kind ('enum'/'binary'), source and, for enum
+    kind, the alias key and built value names."""
+    alias_maps = build_alias_maps(ucd_dir)
+    props = {}
+    for enum, accessor, src, alias_key in PHASE2_ENUMERATED:
+        data, values, default_ordinal = build_enumerated(ucd_dir, src, alias_key, alias_maps)
+        props[enum] = {
+            "enum": enum, "accessor": accessor, "kind": "enum", "src": src,
+            "data": data, "values": values, "default": default_ordinal,
+        }
+    for src in PHASE2_BINARY_SOURCES:
+        for prop in collect_binary_props(ucd_dir, src):
+            enum = enum_name_for(prop)
+            props[enum] = {
+                "enum": enum, "accessor": accessor_for(prop), "kind": "binary",
+                "src": src, "prop": prop, "data": build_binary(ucd_dir, src, prop),
+                "default": 0,
+            }
+    return props
+
+
+def emit_property_enum(names):
+    """Emit the unicode_property_t enum class text for the given ordered names."""
+    lines = ["enum class unicode_property_t", "{"]
+    for i, n in enumerate(names):
+        comma = "," if i < len(names) - 1 else ""
+        lines.append("    %s%s" % (n, comma))
+    lines.append("};")
+    return "\n".join(lines)
+
+
+def c_string(value):
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def fmt_hex_list(values, per_line=8, fmt="0x%04X"):
+    lines = []
+    for i in range(0, len(values), per_line):
+        chunk = values[i:i + per_line]
+        lines.append("    " + ", ".join(fmt % v for v in chunk) + ",")
+    return "\n".join(lines)
+
+
+def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
+    version = read_ucd_version(ucd_dir)
+    names, tag_to_index = read_script_enum(scripts_h_path)
+
+    # Phase 1 tables.
+    gc = build_general_category(ucd_dir)
+    ccc = build_combining_class(ucd_dir)
+    sc, missing_scripts = build_script(ucd_dir, scripts_h_path, names, tag_to_index)
+    eaw = build_eastasian_width(ucd_dir)
+    bmg = build_bidi_mirroring(ucd_dir)
+    decomp = build_decomposition(ucd_dir)
+
+    # Phase 2 properties + the hand-written property enum.
+    phase2 = phase2_properties(ucd_dir)
+    prop_enum = read_property_enum(property_h_path)
+
+    unknown = [n for n in prop_enum if n not in phase2]
+    if unknown:
+        sys.exit("ERROR: unicode_property_t entries with no Phase 2 table: %s" % ", ".join(unknown))
+    unlisted = [e for e in phase2 if e not in prop_enum]
+    if unlisted:
+        print("WARNING: Phase 2 properties absent from unicode_property_t (add them, then regenerate): %s"
+              % ", ".join(sorted(unlisted)))
+
+    code = packTab.Code("ucd")
+
+    def pack(name, data, default, compression=3):
+        sol = packTab.pack_table(data, default=default, compression=compression)
+        sol.genCode(code, name, var="u", language="c", private=True)
+
+    pack("gc", gc, GC_DEFAULT)
+    pack("sc", sc, tag_to_index.get("Zzzz"))
+    pack("ccc", ccc, 0)
+    pack("bmg", bmg, 0)
+    pack("eaw", eaw, EAW_DEFAULT)
+    pack("dm", decomp["dm_data"], 0)
+    for enum in prop_enum:
+        p = phase2[enum]
+        pack(p["accessor"], p["data"], p["default"])
+
+    import io
+    buf = io.StringIO()
+    code.print_code(file=buf, private=True, language="c")
+    packtab_body = buf.getvalue()
+
+    # Script map: enum value per sc ordinal.
+    sc_map_lines = []
+    for i in range(0, len(names), 4):
+        chunk = names[i:i + 4]
+        sc_map_lines.append("    " + ", ".join("script::" + n for n in chunk) + ",")
+    sc_map_body = "\n".join(sc_map_lines)
+
+    # Decomposition arrays.
+    dm1_p0_body = fmt_hex_list(decomp["dm1_p0"])
+    dm1_p2_body = fmt_hex_list(decomp["dm1_p2"])
+    dm2_u32_body = fmt_hex_list(decomp["dm2_u32"], fmt="encode3_11_7_14 (0x%04X, 0x%04X, 0x%04X)")
+    dm2_u64_body = fmt_hex_list(decomp["dm2_u64"], fmt="encode3 (0x%04X, 0x%04X, 0x%04X)")
+
+    # Phase 2 value-name tables (enumerated properties only).
+    name_table_bodies = []
+    for enum in prop_enum:
+        p = phase2[enum]
+        if p["kind"] != "enum":
+            continue
+        name_table_bodies.append((p["accessor"], p["values"]))
+
+    # Property dispatch: enum -> accessor.
+    dispatch_lines = []
+    for enum in prop_enum:
+        p = phase2[enum]
+        dispatch_lines.append("        case unicode_property_t::%s: return ucd_%s(cp);" % (enum, p["accessor"]))
+    dispatch_body = "\n".join(dispatch_lines)
+
+    # Value-name dispatch: enum -> name table lookup (enumerated only).
+    name_dispatch_lines = []
+    for enum in prop_enum:
+        p = phase2[enum]
+        if p["kind"] != "enum":
+            continue
+        acc = p["accessor"]
+        name_dispatch_lines.append(
+            "        case unicode_property_t::%s:\n"
+            "            return value < (sizeof(ucd_%s_names) / sizeof(ucd_%s_names[0])) ? ucd_%s_names[value] : nullptr;"
+            % (enum, acc, acc, acc))
+    name_dispatch_body = "\n".join(name_dispatch_lines)
+
+    header = []
+    header.append("// Copyright Querysoft Limited 2008 - Present")
+    header.append("// SPDX-License-Identifier: BSL-1.0")
+    header.append("//")
+    header.append("// GENERATED FILE - DO NOT EDIT.")
+    header.append("// Regenerate with tools/ucd-tables/gen_ucd_tables.py from the Unicode")
+    header.append("// Character Database. Source: UCD %s." % version)
+    header.append("//")
+    header.append("#ifndef QOR_PP_H_TEXT_UNICODE_UCDTABLES_GEN")
+    header.append("#define QOR_PP_H_TEXT_UNICODE_UCDTABLES_GEN")
+    header.append("")
+    header.append("#include <stdint.h>")
+    header.append('#include "codepoint.h"')
+    header.append('#include "scripts.h"')
+    header.append('#include "unicodeproperty.h"')
+    header.append("")
+    header.append("namespace qor{ namespace unicode{")
+    header.append("")
+    header.append("    // Code-point packing helpers used by the decomposition tables.")
+    header.append("    constexpr uint64_t encode3(unsigned int x, unsigned int y, unsigned int z)")
+    header.append("    {")
+    header.append("        return (((uint64_t) (x) << 42) | ((uint64_t) (y) << 21) | (uint64_t) (z));")
+    header.append("    }")
+    header.append("")
+    header.append("    constexpr codepoint_t decode3_1(uint64_t v)")
+    header.append("    {")
+    header.append("        return ((codepoint_t) ((v) >> 42));")
+    header.append("    }")
+    header.append("")
+    header.append("    constexpr codepoint_t decode3_2(uint64_t v)")
+    header.append("    {")
+    header.append("        return ((codepoint_t) ((v) >> 21) & 0x1FFFFFu);")
+    header.append("    }")
+    header.append("")
+    header.append("    constexpr codepoint_t decode3_3(uint64_t v)")
+    header.append("    {")
+    header.append("        return ((codepoint_t) (v) & 0x1FFFFFu);")
+    header.append("    }")
+    header.append("")
+    header.append("    constexpr uint32_t encode3_11_7_14(unsigned int x, unsigned int y, unsigned int z)")
+    header.append("    {")
+    header.append("        return (((uint32_t) ((x) & 0x07FFu) << 21) | (((uint32_t) (y) & 0x007Fu) << 14) | (uint32_t) ((z) & 0x3FFFu));")
+    header.append("    }")
+    header.append("")
+    header.append("    constexpr codepoint_t decode3_11_7_14_1(uint64_t v)")
+    header.append("    {")
+    header.append("        return ((codepoint_t) ((v) >> 21));")
+    header.append("    }")
+    header.append("")
+    header.append("    constexpr codepoint_t decode3_11_7_14_2(uint64_t v)")
+    header.append("    {")
+    header.append("        return ((codepoint_t) (((v) >> 14) & 0x007Fu) | 0x0300);")
+    header.append("    }")
+    header.append("")
+    header.append("    constexpr codepoint_t decode3_11_7_14_3(uint64_t v)")
+    header.append("    {")
+    header.append("        return ((codepoint_t) (v) & 0x3FFFu);")
+    header.append("    }")
+    header.append("")
+    header.append("    // packtab-packed property arrays and O(1) accessors.")
+    header.append(packtab_body.rstrip())
+    header.append("")
+    header.append("    // Script enum value per Script ordinal (indexed by ucd_sc()).")
+    header.append("    static const script ucd_sc_map[%d] =" % len(names))
+    header.append("    {")
+    header.append(sc_map_body)
+    header.append("    };")
+    header.append("")
+    header.append("    // Canonical decomposition tables (compose/decompose).")
+    header.append("    static const uint16_t ucd_dm1_p0_map[%d] =" % len(decomp["dm1_p0"]))
+    header.append("    {")
+    header.append(dm1_p0_body)
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint16_t ucd_dm1_p2_map[%d] =" % len(decomp["dm1_p2"]))
+    header.append("    {")
+    header.append(dm1_p2_body)
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint32_t ucd_dm2_u32_map[%d] =" % len(decomp["dm2_u32"]))
+    header.append("    {")
+    header.append(dm2_u32_body)
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint64_t ucd_dm2_u64_map[%d] =" % len(decomp["dm2_u64"]))
+    header.append("    {")
+    header.append(dm2_u64_body)
+    header.append("    };")
+    header.append("")
+    if name_table_bodies:
+        header.append("    // Phase 2 enumerated-property value names, indexed by the property ordinal.")
+        for acc, values in name_table_bodies:
+            header.append("    static const char* ucd_%s_names[%d] =" % (acc, len(values)))
+            header.append("    {")
+            name_lines = []
+            for i in range(0, len(values), 6):
+                chunk = values[i:i + 6]
+                name_lines.append("        " + ", ".join(c_string(v) for v in chunk) + ",")
+            header.append("\n".join(name_lines))
+            header.append("    };")
+            header.append("")
+    header.append("    // Generic property query: dispatch a unicode_property_t to its packed accessor.")
+    header.append("    static uint32_t ucd_property(codepoint_t cp, unicode_property_t prop)")
+    header.append("    {")
+    header.append("        switch (prop)")
+    header.append("        {")
+    header.append(dispatch_body)
+    header.append("            default: return 0;")
+    header.append("        }")
+    header.append("    }")
+    header.append("")
+    header.append("    // Resolve an enumerated property ordinal to its value name; binary")
+    header.append("    // properties and out-of-range ordinals return nullptr.")
+    header.append("    static const char* ucd_property_value_name(unicode_property_t prop, uint32_t value)")
+    header.append("    {")
+    header.append("        switch (prop)")
+    header.append("        {")
+    header.append(name_dispatch_body)
+    header.append("            default: return nullptr;")
+    header.append("        }")
+    header.append("    }")
+    header.append("")
+    header.append("}}//qor::unicode")
+    header.append("")
+    header.append("#endif//QOR_PP_H_TEXT_UNICODE_UCDTABLES_GEN")
+    header.append("")
+
+    with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(header))
+
+    # Report.
+    print("UCD version: %s" % version)
+    print("script enum entries: %d" % len(names))
+    print("dm1_p0=%d dm1_p2=%d dm2_u32=%d dm2_u64=%d" % (
+        len(decomp["dm1_p0"]), len(decomp["dm1_p2"]),
+        len(decomp["dm2_u32"]), len(decomp["dm2_u64"]))
+    )
+    enum_count = sum(1 for p in phase2.values() if p["kind"] == "enum")
+    bin_count = sum(1 for p in phase2.values() if p["kind"] == "binary")
+    print("phase 2 properties: %d enumerated + %d binary = %d" % (enum_count, bin_count, len(phase2)))
+    for enum in prop_enum:
+        p = phase2[enum]
+        if p["kind"] == "enum":
+            print("  %-26s %-5s %3d values" % (enum, p["accessor"], len(p["values"])))
+    if missing_scripts:
+        print("WARNING: UCD Script values missing from the script enum (add them to scripts.h, then regenerate):")
+        for name, count in sorted(missing_scripts.items()):
+            print("  %s (%d code points)" % (name, count))
+    print("wrote %s" % out_path)
+    return 0 if not missing_scripts else 2
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Generate QOR Unicode property tables from the raw UCD.")
+    ap.add_argument("--ucd-dir", required=True, help="directory holding the raw UCD .txt files")
+    ap.add_argument("--scripts-h", required=True, help="hand-written script enum header (scripts.h)")
+    ap.add_argument("--property-h", help="hand-written property enum header (unicodeproperty.h)")
+    ap.add_argument("--out", help="generated C++ header to write")
+    ap.add_argument("--print-enum", action="store_true",
+                    help="print the unicode_property_t enum body and exit (no --out required)")
+    args = ap.parse_args()
+
+    if args.print_enum:
+        props = phase2_properties(args.ucd_dir)
+        # Enumerated first (declaration order), then binary sorted by enum name.
+        enum_order = [e for e, _, _, _ in PHASE2_ENUMERATED]
+        binary_order = sorted(e for e, p in props.items() if p["kind"] == "binary")
+        print(emit_property_enum(enum_order + binary_order))
+        return 0
+
+    if not args.property_h or not args.out:
+        ap.error("--property-h and --out are required unless --print-enum is used")
+    return generate(args.ucd_dir, args.scripts_h, args.property_h, args.out)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,77 @@
+---
+Type: Tool
+Scripts:
+  - File: tools/ucd-tables/gen_ucd_tables.py
+    Usage: "python gen_ucd_tables.py --ucd-dir <dir> --scripts-h <scripts.h> --property-h <unicodeproperty.h> --out <out.hh> — all required, no defaults; or --print-enum to emit the unicode_property_t enum body"
+    Output: "writes the generated C++ header to --out; prints UCD version, script-enum count, Phase 2 property counts, decomposition array counts, and any UCD Script values missing from the enum to stdout"
+---
+
+# ucd-tables
+
+## What it does
+
+Turns the raw Unicode Character Database `.txt` files into the C++ data
+tables and O(1) lookup accessors that back `qor::unicode`'s code-point
+property queries. Phase 1 covers General_Category, Script, Canonical
+Combining Class, Bidi_Mirroring_Glyph, East_Asian_Width, and the canonical
+decomposition mapping (compose/decompose). Phase 2 covers 14 enumerated
+properties (bc, blk, lb, gcb, sb, wb, hst, jt, jg, InSC, InPC, vo, age,
+Numeric_Type) with @missing defaults and PropertyValueAliases short/long
+normalisation, plus 57 binary properties from PropList.txt and
+DerivedCoreProperties.txt; it emits per-property name tables and the
+`ucd_property` / `ucd_property_value_name` dispatch. Enumerated properties
+are packed with `packTab`; the decomposition mapping uses the HarfBuzz
+encode3 scheme. The output is a single generated header (`ucdtables_gen.hh`)
+meant to be `#include`d by exactly one `qor_unicode` translation unit so
+downstream TUs link `qor_unicode` instead of inlining the data.
+
+## Contract
+
+Required arguments (none may default, per TOOL-FORMAT):
+
+- `--ucd-dir` — directory holding the raw UCD `.txt` files (e.g.
+  `src/qor/essentials/text/unicode/ucd`).
+- `--scripts-h` — the hand-written script enum header (`scripts.h`); the
+  generator reads it to map UCD script values onto enum ordinals and reports
+  any UCD Script value the enum does not carry.
+- `--property-h` — the hand-written `unicode_property_t` enum header
+  (`unicodeproperty.h`); the generator validates the enum against the
+  generated property set (unknown entry = error, unlisted property =
+  warning). `--print-enum` re-emits the enum body instead of generating.
+- `--out` — the generated C++ header to write (overwritten wholesale; it is
+  never hand-edited).
+
+Resolved paths the run writes: only `--out`. Nothing else is written; the
+report goes to stdout.
+
+Dependency: `pip install packtab` (1.9.0 used). The script exits `1` with a
+`MISSING dependency` message if packtab is absent.
+
+Exit codes: `0` clean; `2` when one or more UCD Script values are missing
+from `--scripts-h` (the header is still written, but the enum must be
+updated and the tool re-run); `1` on a missing dependency or a parse error.
+
+## Provenance
+
+Ported from HarfBuzz `src/gen-ucd-table.py` plus the `packTab` package, but
+rewritten to read the raw UCD `.txt` files directly (HarfBuzz reads
+`ucd.nounihan.grouped.xml`) and to emit a single self-contained qor header.
+
+Bugs fixed relative to the HarfBuzz original / first draft:
+
+- The decomposition `dm2` u32/u64 split originally relied on the raw
+  `(a,b,adjustment)` sort happening to place every u32-class entry before
+  every u64-class one, and asserted contiguity by comparing mismatched
+  types (keys vs. `(key, targets)` pairs), so it always fired. Replaced with
+  an explicit partition whose ordinals are assigned over `[u32 then u64]`,
+  which stays consistent with `UCDFunctions::decompose`'s index arithmetic
+  regardless of sort interleaving, while each array remains sorted by `(a,b)`
+  for `compose`'s binary search.
+- The `encode3_11_7_14` helper was mis-transcribed (unbalanced parentheses)
+  and the `decode3_*` helpers were missing; both now match `ucdtable.h`
+  verbatim so the generated header is self-contained and compiles.
+
+Validated against the in-tree Unicode-15-era `ucdtable.h`: decomposition
+array counts match exactly (dm1_p0=825, dm1_p2=110, dm2_u32=638,
+dm2_u64=408), and a runtime round-trip of compose/decompose over both the
+32-bit and 64-bit paths plus script/general-category lookups passes.
