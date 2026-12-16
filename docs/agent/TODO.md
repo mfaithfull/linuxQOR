@@ -9,3 +9,4 @@
 [~] [qor_css deferred categories](../future/QorCssDeferredItems/plan.md)
 [~] [Finish winqor_api_setup](../future/FinishWinqorApiSetup/plan.md)
 [~] [Implement winqor_devices](../future/ImplementWinqorDevices/plan.md)
+[~] [qor_text improvements](../future/QORTextImprovements/plan.md)
