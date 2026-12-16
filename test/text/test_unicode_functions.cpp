@@ -334,3 +334,92 @@ qor_pp_test_case(canQueryNormalizationBinaryProperties)
     qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::CHANGES_WHEN_NFKC_CASEFOLDED)).isEqualTo(1u);
     qor_pp_assert_that(funcs.property(0x0061u, unicode_property_t::CHANGES_WHEN_NFKC_CASEFOLDED)).isEqualTo(0u);
 }
+
+qor_pp_test_case(canQuerySimpleCase)
+{
+    UCDFunctions funcs;
+
+    // Lowercase letters map to uppercase; uppercase letters are identity upward.
+    qor_pp_assert_that(funcs.simple_case(0x0061u, case_direction_t::UPPER)).isEqualTo(0x0041u);
+    qor_pp_assert_that(funcs.simple_case(0x0041u, case_direction_t::UPPER)).isEqualTo(0x0041u);
+    qor_pp_assert_that(funcs.simple_case(0x0061u, case_direction_t::LOWER)).isEqualTo(0x0061u);
+    qor_pp_assert_that(funcs.simple_case(0x0041u, case_direction_t::LOWER)).isEqualTo(0x0061u);
+
+    // Titlecase: ordinary letters title to uppercase; the digraph U+01C5 titles
+    // to itself, with uppercase U+01C4 and lowercase U+01C6.
+    qor_pp_assert_that(funcs.simple_case(0x0061u, case_direction_t::TITLE)).isEqualTo(0x0041u);
+    qor_pp_assert_that(funcs.simple_case(0x01C5u, case_direction_t::TITLE)).isEqualTo(0x01C5u);
+    qor_pp_assert_that(funcs.simple_case(0x01C5u, case_direction_t::UPPER)).isEqualTo(0x01C4u);
+    qor_pp_assert_that(funcs.simple_case(0x01C5u, case_direction_t::LOWER)).isEqualTo(0x01C6u);
+
+    // No simple mapping maps to itself: U+00DF SHARP S has no simple uppercase
+    // (its "SS" comes from full/SpecialCasing case); U+03A3 lowercases simply to
+    // U+03C3 (the final-sigma form is full case, not simple); U+03C2 uppercases
+    // to U+03A3.
+    qor_pp_assert_that(funcs.simple_case(0x00DFu, case_direction_t::UPPER)).isEqualTo(0x00DFu);
+    qor_pp_assert_that(funcs.simple_case(0x03A3u, case_direction_t::LOWER)).isEqualTo(0x03C3u);
+    qor_pp_assert_that(funcs.simple_case(0x03C2u, case_direction_t::UPPER)).isEqualTo(0x03A3u);
+}
+
+qor_pp_test_case(canQueryCaseFold)
+{
+    UCDFunctions funcs;
+    codepoint_t out[8];
+    unsigned int n;
+
+    // Common mapping (C) applies in both simple and full folding: A -> a.
+    n = funcs.case_fold(0x0041u, case_fold_mode_t::SIMPLE, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0061u);
+    n = funcs.case_fold(0x0041u, case_fold_mode_t::FULL, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0061u);
+
+    // A code point with no recorded folding folds to itself: a -> a.
+    n = funcs.case_fold(0x0061u, case_fold_mode_t::SIMPLE, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0061u);
+
+    // Sharp S: simple folding keeps it (no C/S entry); full folding expands to s + s.
+    n = funcs.case_fold(0x00DFu, case_fold_mode_t::SIMPLE, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x00DFu);
+    n = funcs.case_fold(0x00DFu, case_fold_mode_t::FULL, out);
+    qor_pp_assert_that(n).isEqualTo(2u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0073u);
+    qor_pp_assert_that(out[1]).isEqualTo(0x0073u);
+
+    // Capital sharp S: simple folding (S) maps to sharp S; full folding (F) to s + s.
+    n = funcs.case_fold(0x1E9Eu, case_fold_mode_t::SIMPLE, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x00DFu);
+    n = funcs.case_fold(0x1E9Eu, case_fold_mode_t::FULL, out);
+    qor_pp_assert_that(n).isEqualTo(2u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0073u);
+    qor_pp_assert_that(out[1]).isEqualTo(0x0073u);
+
+    // Dotted capital I: full folding expands to i + combining dot above; the
+    // Turkic mapping replaces it with plain i in both simple and full modes.
+    n = funcs.case_fold(0x0130u, case_fold_mode_t::FULL, out);
+    qor_pp_assert_that(n).isEqualTo(2u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0069u);
+    qor_pp_assert_that(out[1]).isEqualTo(0x0307u);
+    n = funcs.case_fold(0x0130u, case_fold_mode_t::TURKIC_FULL, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0069u);
+    n = funcs.case_fold(0x0130u, case_fold_mode_t::TURKIC_SIMPLE, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0069u);
+
+    // Capital I: common folding maps to i; the Turkic mapping replaces it with
+    // dotless i in both simple and full modes.
+    n = funcs.case_fold(0x0049u, case_fold_mode_t::SIMPLE, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0069u);
+    n = funcs.case_fold(0x0049u, case_fold_mode_t::TURKIC_SIMPLE, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0131u);
+    n = funcs.case_fold(0x0049u, case_fold_mode_t::TURKIC_FULL, out);
+    qor_pp_assert_that(n).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0131u);
+}

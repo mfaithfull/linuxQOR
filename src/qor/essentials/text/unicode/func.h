@@ -24,6 +24,26 @@ namespace qor{ namespace unicode{
         int64_t denominator;   // always > 0; value = numerator / denominator; reduced by gcd
     };
 
+    // Direction of a simple case mapping (UnicodeData.txt fields 12-14).
+    enum class case_direction_t
+    {
+        UPPER,
+        LOWER,
+        TITLE
+    };
+
+    // Case-folding mode selecting which CaseFolding.txt statuses apply.
+    // SIMPLE folds with the common + simple mappings; FULL with the common +
+    // full mappings (strings may grow); the TURKIC variants additionally apply
+    // the Turkic replacement for uppercase I and dotted I (tr/az locales).
+    enum class case_fold_mode_t
+    {
+        SIMPLE,
+        FULL,
+        TURKIC_SIMPLE,
+        TURKIC_FULL
+    };
+
     class IUnicodeFunctions
     {
     public:
@@ -61,6 +81,18 @@ namespace qor{ namespace unicode{
         virtual unsigned int nfkc_case_fold(codepoint_t _unicode, codepoint_t* out) = 0;
         // NFKC simple case folding (NFKC_SCF); same contract as nfkc_case_fold.
         virtual unsigned int nfkc_simple_case_fold(codepoint_t _unicode, codepoint_t* out) = 0;
+        // Simple case mapping (UnicodeData.txt fields 12-14): the simple
+        // uppercase/lowercase/titlecase mapping for u in the given direction. A
+        // code point with no mapping in that direction maps to itself.
+        // Single-codepoint in/out, so unicode_funcs_t carries an entry for it.
+        virtual codepoint_t simple_case(codepoint_t _unicode, case_direction_t direction) = 0;
+        // Default case folding (CaseFolding.txt) in the given mode. Writes the
+        // folded code-point sequence for u into out and returns its length. A
+        // code point with no recorded folding folds to itself (out[0] = u,
+        // length 1). The caller's buffer must hold the longest fold sequence
+        // (the generator reports the maximum; 3 code points in UCD 18.0). The
+        // signature is plain C, so unicode_funcs_t carries an entry for it.
+        virtual unsigned int case_fold(codepoint_t _unicode, case_fold_mode_t mode, codepoint_t* out) = 0;
     };
 
 struct unicode_funcs_t;
@@ -77,6 +109,8 @@ typedef uint32_t(*unicode_property_func_t)(unicode_funcs_t* ufuncs, codepoint_t 
 typedef const char*(*unicode_property_value_name_func_t)(unicode_funcs_t* ufuncs, unicode_property_t prop, uint32_t value, void* user_data);
 typedef unsigned int(*unicode_nfkc_case_fold_func_t)(unicode_funcs_t* ufuncs, codepoint_t _unicode, codepoint_t* out, void* user_data);
 typedef unsigned int(*unicode_nfkc_simple_case_fold_func_t)(unicode_funcs_t* ufuncs, codepoint_t _unicode, codepoint_t* out, void* user_data);
+typedef codepoint_t(*unicode_simple_case_func_t)(unicode_funcs_t* ufuncs, codepoint_t _unicode, case_direction_t direction, void* user_data);
+typedef unsigned int(*unicode_case_fold_func_t)(unicode_funcs_t* ufuncs, codepoint_t _unicode, case_fold_mode_t mode, codepoint_t* out, void* user_data);
 
 struct unicode_funcs_t
 {
@@ -136,6 +170,16 @@ struct unicode_funcs_t
     unsigned int nfkc_simple_case_fold(codepoint_t u, codepoint_t* out)
     {
         return func.nfkc_simple_case_fold(this, u, out, user_data.nfkc_simple_case_fold);
+    }
+
+    codepoint_t simple_case(codepoint_t u, case_direction_t direction)
+    {
+        return func.simple_case(this, u, direction, user_data.simple_case);
+    }
+
+    unsigned int case_fold(codepoint_t u, case_fold_mode_t mode, codepoint_t* out)
+    {
+        return func.case_fold(this, u, mode, out, user_data.case_fold);
     }
 
     unsigned int modified_combining_class(codepoint_t u)
@@ -339,6 +383,8 @@ struct unicode_funcs_t
         unicode_property_value_name_func_t property_value_name;
         unicode_nfkc_case_fold_func_t nfkc_case_fold;
         unicode_nfkc_simple_case_fold_func_t nfkc_simple_case_fold;
+        unicode_simple_case_func_t simple_case;
+        unicode_case_fold_func_t case_fold;
     } func;
 
     struct
@@ -355,6 +401,8 @@ struct unicode_funcs_t
         void* property_value_name;
         void* nfkc_case_fold;
         void* nfkc_simple_case_fold;
+        void* simple_case;
+        void* case_fold;
     } user_data;
 
     struct
@@ -371,6 +419,8 @@ struct unicode_funcs_t
         qb::destroy_func_t property_value_name;
         qb::destroy_func_t nfkc_case_fold;
         qb::destroy_func_t nfkc_simple_case_fold;
+        qb::destroy_func_t simple_case;
+        qb::destroy_func_t case_fold;
     } destroy;
 };
 

@@ -196,5 +196,67 @@ namespace qor{ namespace unicode {
         return copy_case_fold(ucd_nfkc_scf(cp), ucd_nfkc_scf_unlisted, ucd_nfkc_scf_start, ucd_nfkc_scf_count, ucd_nfkc_scf_flat, cp, out);
     }
 
+    codepoint_t UCDFunctions::simple_case(codepoint_t cp, case_direction_t direction)
+    {
+        uint32_t mapped;
+        switch (direction)
+        {
+        case case_direction_t::UPPER: mapped = ucd_simple_upper(cp); break;
+        case case_direction_t::LOWER: mapped = ucd_simple_lower(cp); break;
+        case case_direction_t::TITLE: mapped = ucd_simple_title(cp); break;
+        default: return cp;
+        }
+        // 0x110000 is the generator's CASE_UNMAPPED sentinel (Unicode repertoire
+        // size, MAX_CP + 1): no simple case mapping in this direction, so the
+        // code point maps to itself.
+        return mapped == 0x110000u ? cp : mapped;
+    }
+
+    unsigned int UCDFunctions::case_fold(codepoint_t cp, case_fold_mode_t mode, codepoint_t* out)
+    {
+        const bool turkic = (mode == case_fold_mode_t::TURKIC_SIMPLE) || (mode == case_fold_mode_t::TURKIC_FULL);
+        const bool full = (mode == case_fold_mode_t::FULL) || (mode == case_fold_mode_t::TURKIC_FULL);
+
+        // Turkic mappings (T) replace the normal mapping for uppercase I and
+        // dotted I (tr/az); they are consulted first so they win over C/F/S.
+        if (turkic)
+        {
+            uint32_t seq = ucd_cf_turkic(cp);
+            if (seq != ucd_cf_unlisted)
+            {
+                return copy_case_fold(seq, ucd_cf_unlisted, ucd_cf_turkic_start, ucd_cf_turkic_count, ucd_cf_turkic_flat, cp, out);
+            }
+        }
+
+        // Common mappings (C) apply in both simple and full folding.
+        uint32_t seq = ucd_cf_common(cp);
+        if (seq != ucd_cf_unlisted)
+        {
+            return copy_case_fold(seq, ucd_cf_unlisted, ucd_cf_common_start, ucd_cf_common_count, ucd_cf_common_flat, cp, out);
+        }
+
+        // Otherwise the simple (S) or full (F) specific mapping.
+        if (full)
+        {
+            seq = ucd_cf_full(cp);
+            if (seq != ucd_cf_unlisted)
+            {
+                return copy_case_fold(seq, ucd_cf_unlisted, ucd_cf_full_start, ucd_cf_full_count, ucd_cf_full_flat, cp, out);
+            }
+        }
+        else
+        {
+            seq = ucd_cf_simple(cp);
+            if (seq != ucd_cf_unlisted)
+            {
+                return copy_case_fold(seq, ucd_cf_unlisted, ucd_cf_simple_start, ucd_cf_simple_count, ucd_cf_simple_flat, cp, out);
+            }
+        }
+
+        // No recorded folding: the code point folds to itself.
+        out[0] = cp;
+        return 1;
+    }
+
 
 }}//qor::unicode

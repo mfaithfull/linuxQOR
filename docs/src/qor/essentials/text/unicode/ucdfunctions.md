@@ -60,6 +60,15 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   (its own codepoint, count 1) and an empty fold (U+00AD) yields count 0.
   Both have `unicode_funcs_t` entries. These are the normalisation folds,
   not CaseFolding.txt.
+- `case_fold` copies the default CaseFolding.txt fold sequence for the
+  given `case_fold_mode_t` mode into the caller's buffer and returns the
+  count. It consults the four generated status tables in order: the Turkic
+  (T) table first when the mode is a TURKIC variant (so it replaces the
+  normal mapping for U+0049 / U+0130), then the common (C) table (which
+  applies in both simple and full folding), then the simple (S) or full
+  (F) table depending on the mode. A codepoint with no entry in any
+  consulted table is the identity (its own codepoint, count 1). The longest
+  fold is 3 codepoints in UCD 18.0. It has a `unicode_funcs_t` entry.
 - All lookups are total over `codepoint_t`: the table accessors bound
   the input and return sentinels outside their coverage, so no lookup
   can read outside the tables.
@@ -85,6 +94,11 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   enumerated (M/N/Y), Full_Composition_Exclusion and
   Changes_When_NFKC_Casefolded are binary, and NFKC_CF / NFKC_SCF are
   sequence arrays behind `nfkc_case_fold` / `nfkc_simple_case_fold`.
+  Phase 3 case mappings are in progress: simple case (UnicodeData.txt
+  fields 12-14) is behind `simple_case`, and the raw CaseFolding.txt
+  common/full/simple/Turkic status tables are behind `case_fold` with a
+  mode selector; full case (SpecialCasing), the string ToUpper/ToLower
+  upgrade and StandardizedVariants remain.
   `test/text/test_unicode_functions.cpp` exercises the public interface
   against verified UCD values.
 - The superseded Unicode-15-era table `ucdtable.h` is no longer included

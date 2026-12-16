@@ -41,12 +41,27 @@ built on them.
   codepoint, length 1); a codepoint whose fold is the empty string (e.g.
   U+00AD SOFT HYPHEN, UAX #44 §4.2.11) returns length 0. The longest fold
   is 18 codepoints (U+FDFA), so callers should provide at least 18 slots.
-  These are the normalisation-based folds, not the full CaseFolding.txt
-  data (Phase 3).
+  These are the normalisation-based folds, not the raw CaseFolding.txt
+  data (see `case_fold` below).
+- `simple_case` returns the simple uppercase/lowercase/titlecase mapping
+  (UnicodeData.txt fields 12-14) for a codepoint in the given
+  `case_direction_t` (UPPER / LOWER / TITLE). A codepoint with no mapping
+  in that direction maps to itself. Single-codepoint in/out, so it has a
+  `unicode_funcs_t` entry.
+- `case_fold` returns the default case-fold sequence from CaseFolding.txt
+  in the given `case_fold_mode_t` mode: SIMPLE applies the common + simple
+  mappings, FULL the common + full mappings (strings may grow), and the
+  TURKIC_SIMPLE / TURKIC_FULL variants additionally apply the Turkic
+  replacement for uppercase I and dotted I (tr/az locales). It takes a
+  caller-supplied `codepoint_t*` out buffer and returns the number of
+  codepoints written; a codepoint with no recorded folding is the identity
+  (length 1). The longest fold is 3 codepoints in UCD 18.0. It has a
+  `unicode_funcs_t` entry. These are the raw CaseFolding.txt folds,
+  distinct from the normalisation-based NFKC folds above.
 - `unicode_funcs_t` mirrors HarfBuzz's function-table shape: a parent
   pointer, a table of function pointers with per-function user data and
-  destroy hooks, now including the two generic property entries and the
-  two NFKC case-fold entries. The
+  destroy hooks, now including the two generic property entries, the two
+  NFKC case-fold entries, `simple_case` and `case_fold`. The
   member wrappers forward to the table, so any implementation adaptable
   to the table shape can be driven through this struct.
 
