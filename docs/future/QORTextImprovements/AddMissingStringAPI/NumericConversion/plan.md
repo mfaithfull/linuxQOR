@@ -3,7 +3,7 @@ Type: Plan
 Title: "Numeric conversion"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Add the numeric parse members to abstractstring.h
     Status: Atomic
@@ -75,3 +75,19 @@ Add test cases to `test/text/test_utf8string.cpp` (test/CMakeLists.txt:78) and `
 ## Run the QORTest gate
 
 Build `QORTest` via cmakebuild (D78) and run the executable (D8: no ctest). Stop condition: exit 0 with the numeric-conversion fixtures included.
+
+## Resume
+
+`Cursor: 5` - all five items are executed. The decision graduated to `docs/agent/decisions/D174.md`.
+
+- **Add the numeric parse members to abstractstring.h**: `ToInteger()` (returns `long long`) and `ToDouble()` (returns `double`) landed as public members, backed by a private `DecodedCodePoints()` helper that walks `cbegin()`/`cend()` through the codec once and returns a `std::vector<uint32_t>`. Both accept an optional `+`/`-` sign then ASCII digits; `ToDouble` adds a `.` fraction and an `e`/`E` exponent with its own sign. Malformed input - no digits, a non-digit, a malformed exponent, trailing input - throws `std::invalid_argument`. No whitespace, no locale. `ToDouble` scales via `std::pow` (`<cmath>` added to the include list) as `mantissa / 10^fractionDigits * 10^exponent`, which keeps `1.5`, `-2.25` and `1.5e2` exact.
+- **Add the numeric format helpers and their doc mirror in a new header**: `src/qor/essentials/text/numeric.h` landed header-only with three free `qor::` templates over the caller's string type - `FormatAscii<StringT>`, `FormatInteger<StringT>(long long)` and `FormatDouble<StringT>(double)`. `std::to_chars` renders into a fixed `char` buffer (32 bytes integer, 64 bytes double); a non-success `std::errc` throws `std::logic_error`. The rendered ASCII is then encoded through the string's own codec via a default-constructed probe string, so the output carries the target type's encoding. **The helpers are separately named, not an overloaded `ToText` pair**: `long long` and `double` overloads are ambiguous for an `int` literal (integral promotion and floating conversion are the same rank). The string type is always explicit since it cannot be deduced from a numeric argument. Its mirror `docs/src/qor/essentials/text/numeric.md` was created in the same change.
+- **Update the abstractstring doc mirror**: Operations records the parse surface, the `std::invalid_argument` contract, the `DecodedCodePoints` helper, and points to `numeric.h` for formatting.
+- **Add numeric conversion tests**: seven fixtures - four in `test/text/test_utf8string.cpp` (integer parsing over positive/negative/explicit-sign/zero; double parsing over a decimal, a negative decimal and an exponent; malformed `"12abc"` and `""` throwing `std::invalid_argument`; a format-then-parse round trip for an integer and a double) and three in `test/text/test_ucs2string.cpp` (parse, malformed, round trip). No CMake change.
+- **Run the QORTest gate**: `[OK](803/803)`, exit 0, with all seven fixtures passing individually via `QORTest.exe <name>`.
+
+### Deviation from the plan's framing
+
+The plan left "the exact signature ... the implementer's choice within this contract". Two choices were made and are recorded in D174: the separate `FormatInteger`/`FormatDouble` names (overload ambiguity), and the explicit string template argument. One compile error was hit and fixed: `IsASCIIDigit` was first written as a non-static member and called from the const parsers, giving MSVC `C2662: cannot convert 'this' pointer` at three sites across both string types; it is now `static inline`.
+
+Out of scope, unchanged: locale-aware number formatting; arbitrary precision; hexadecimal and scientific parsing beyond the integer/double forms; precision, width and fill control on output.

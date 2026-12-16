@@ -3,7 +3,7 @@ Type: Plan
 Title: "Registry lookup"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Add registry lookup by name, alias and MIME
     Status: Atomic
@@ -80,3 +80,13 @@ Create `test/text/test_codepageregistry.cpp` and add it to the `add_executable(Q
 ## Run the QORTest gate
 
 Build `QORTest` via cmakebuild (D78) - reconfigure first, since this plan changed test/CMakeLists.txt - and run the executable (D8: no ctest). Stop condition: exit 0 with the registry fixtures included.
+
+## Resume
+
+`Cursor: 5` - all five items are executed. The decision graduated to `docs/agent/decisions/D176.md`.
+
+- **Add registry lookup by name, alias and MIME**: `CodePage` gained public `GetName()`/`GetMIMEName()`/`GetAliases()` accessors (members stay protected); `CodePageRegistry` gained three secondary `std::map<std::string, Mib>` indexes (name, alias, MIME) built at `Register` time, with `Register` gaining defaulted `name`/`MIMEName`/`aliases` parameters because the registry is type-erased and cannot recover the metadata from the stored `AnyObject`; `GetCodePageByName`/`GetCodePageByAlias`/`GetCodePageByMIME` each resolve to a Mib and reuse the Mib lookup through a private `GetCodePageUnlocked`, returning `AnyObject::EmptyObject()` on any miss. Empty keys are not indexed; index keys are overwritten by later registrations while the Mib map keeps the first page. `CodePageRegEntry` reads the accessors from its page and passes the metadata to `Register`.
+- **Make custom code-page registration safe**: one `std::mutex` guards the Mib map and all three indexes across `Register`/`Unregister`/`GetCodePage` and the new lookups, per the settled Decision (B52's race addressed directly; the documented-constraint alternative stays rejected). The destructor clears all four containers.
+- **Update the codepageregistry doc mirror**: `docs/src/qor/essentials/text/codepage/codepageregistry.md` records the lookup surface, the miss behaviour, the metadata path, the index semantics and the mutex, replacing the "no declared thread-safety" claim. `codepage.md` (accessors) and `codepageregentry.md` (metadata passed to `Register`, indexes pruned on unregister) were updated in the same change.
+- **Add registry tests in a new test_codepageregistry.cpp**: five fixtures - metadata accessors on `UTF8CodePage`; by-name/alias/MIME lookup for UTF-8 and ISOLatin1's `latin1` alias resolving to the same objects as the Mib lookup; misses on all three keys (`IsNull()` plus a null typed codec pointer); the Mib lookup unchanged (UTF16 hit, `Mib::Unicode` miss); and a custom `MinimalTestCodePage` under the unregistered `Mib::ISOLatin5` registered through a scoped `CodePageRegEntry`, found by name, alias (`minimal-test`) and MIME (`text/x-minimal-test`), then unregistered at scope exit so later cases are unaffected. Wired into `QORTest` at test/CMakeLists.txt and reconfigured per D78.
+- **Run the QORTest gate**: `[OK](817/817)`, exit 0, build exit 0 after the D78 reconfigure, all five fixtures green individually via `QORTest.exe <name>`. RED not observed (additive API; the fixtures cannot compile without the new members). The pre-change suite was green at `[OK](812/812)`.

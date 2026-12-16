@@ -3,7 +3,7 @@ Type: Plan
 Title: "Search and inspection"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Add the search and inspection methods to abstractstring.h
     Status: Atomic
@@ -70,3 +70,21 @@ Add test cases to `test/text/test_utf8string.cpp` (test/CMakeLists.txt:78) and `
 ## Run the QORTest gate
 
 Build `QORTest` via cmakebuild (D78) and run the executable (D8: no ctest). Stop condition: exit 0 with the search fixtures included.
+
+## Resume
+
+`Cursor: 4` - all four items are executed and the gate is green. Landed 16 Dec 2026; the shape decision graduated to `docs/agent/decisions/D172.md`.
+
+- **Add the search and inspection methods to abstractstring.h**: `Find`/`Index`, `rfind`, `Contains`, `StartsWith`, `EndsWith`, `Count`, `Split`, `Join`, `Lines` and `Tokenize` landed over `cbegin()`/`cend()` with a private `CodePointsMatchAt` that walks both sides through their own codecs, so every index is a code-point index. `npos` is a `static constexpr size_t` maximum on the base; `Index` aliases `Find`. `Count` is non-overlapping and returns 0 for an empty needle. `Split` keeps empty fields, `Tokenize` drops them. `Join` is a static member template over any range, building through a default-constructed result and `Append`. `Lines` splits on U+000A/U+000D/U+2028/U+2029, counts CRLF as one terminator by peeking at the next code point, and follows getline convention. Split and line building reset the accumulator by move-assigning a fresh `BufferT` rather than `Reset()`, which collapses a shared allocation to zero capacity.
+- **Update the abstractstring doc mirror**: the Operations section records the search surface, the code-point basis, the `npos` sentinel, the non-overlapping `Count`, the Split/Tokenize empty-field difference, the static `Join`, and the `Lines` terminator set with its trailing behaviour.
+- **Add search tests**: six fixtures in `test/text/test_utf8string.cpp` and two in `test/text/test_ucs2string.cpp`; no CMake change, both files are wired.
+- **Run the QORTest gate**: `[OK](793/793)`, exit 0, with all eight fixtures passing individually via `QORTest.exe <name>`.
+
+Two findings changed the shape mid-flight, both recorded in D172:
+
+1. **The plan's "abstractstring.h only" scope forced a deviation.** The first gate run crashed with 0xC0000005, outside the file. `MutableBuffer::end()`/`cend()` computed `m_p + InternalLen()`, and `InternalLen()` dereferences a null header when `m_p` is null. An empty buffer holds no allocation at all (`MutableBuffer(T(&)[N])` copies only when `N > 1`, so `UTF8String(u8"")` leaves `m_p` null), so the constructor's own `UpdateLength()` crashed before any search method ran; `Split` on `"a,,b"` reached the same crash through its empty field. `end()`/`cend()` now return a null iterator like `begin()`/`cbegin()`. `UTF8String().Lines()` cannot be made to work from `abstractstring.h` alone. Reverse iterators still dereference a null header on an empty buffer; nothing here exercises them and reverse multibyte correctness is the out-of-scope B49, so they are left alone.
+2. **`UCS2String` is not a code-point string.** It is `SimpleString<char16_t>`, with raw iterators and a unit-based `Length()`. An astral fixture cannot assert code-point indexing on that type (`u"\U0001F600abc"` is 5 units and raw `++` steps one unit). The astral assertions moved to `UTF8String`, which has smart iterators and a cached code-point `Length()`; the UCS2 fixtures cover BMP content where a unit is a character.
+
+One assertion failure was a test bug caught by the gate: `Index(u8"bc")` on `"a€b€c"` expected 2, but `b`, `€` and `c` are not contiguous, so the needle became the contiguous `u8"b€"` - still multibyte and still discriminating between unit and character indices.
+
+Out of scope, unchanged: regex and general search algorithms; case-insensitive search (Case and Unicode group); a tokenizer with a pluggable predicate.

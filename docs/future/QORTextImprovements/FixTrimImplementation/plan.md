@@ -3,7 +3,7 @@ Type: Plan
 Title: "Fix the Trim implementation"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Rework the Trim family
     Status: Atomic
@@ -101,3 +101,15 @@ Edit `docs/src/qor/essentials/text/abstractstring.md:40-45` to record the new co
 ## Run the QORTest gate
 
 Build `QORTest` via cmakebuild (D78) and run the executable (D8: no ctest). Stop condition: exit 0 with the Trim fixtures (smart-iterator compile case, Unicode whitespace, multibyte boundary) included.
+
+## Resume
+
+`Cursor: 5` - all five items are executed; this plan is complete and its parent advances to item 7. Landed 16 Dec 2026, decision graduated to `docs/agent/decisions/D169.md`.
+
+- Item 1, "Rework the Trim family": `Trim`/`TrimRight` now take their bounds from one forward scan (`ScanTrimBounds`) and write a counted range through `WriteUpToCount`; `WriteUpTo` is deleted. `WhileBlank` takes the codec and the end-stop and decodes the code point; `IsBlankCodePoint` holds the bounded blank set. `std::isblank`, `std::locale` and `#include <locale>` are gone from the header. `TrimLeft` kept its shape and picked up the new predicate.
+- Item 2, smart-iterator tests: five fixtures in `test/text/test_utf8string.cpp` - the plain Trim, TrimLeft/TrimRight, all-blank, Unicode whitespace (U+3000 and U+00A0) and the multibyte trim edge.
+- Item 3, raw-iterator tests: `canTrimUnicodeWhitespaceFromAnISOLatin1String` in `test/text/test_localstring.cpp`; the five existing LocalString Trim fixtures still pass.
+- Item 4, doc mirror: abstractstring.md's Trim bullet records the decoded blank set, the end-stop-bounded scan, iterator-equality emptiness and the counted write.
+- Item 5, gate: `[OK](765/765)`, exit 0.
+
+Three things a resuming session should know. First, the plan's reverse trailing scan was **dropped** in favour of a forward scan: its multibyte correctness depends on the out-of-scope B49, nothing in the tree exercises reverse `available` against `crend()`, and the forward scan removes the cross-kind pointer arithmetic outright. The plan's U+3000 raw-iterator fixture moved to the UTF-8 fixtures because a single-byte code page cannot represent U+3000; the raw-iterator fixture uses U+00A0 instead. Second, `WhileBlank`'s end-stop is taken **by value** - `rawiterator::operator-` is a non-const member, so a const reference would not compile for the raw-iterator family. Third, RED was observed per defect: narrowing the blank set to space/tab gave `[FAIL](2/765)` exit 2, and a probe reproducing the old `end.getPtr() - start.getPtr()` still failed with C2593.

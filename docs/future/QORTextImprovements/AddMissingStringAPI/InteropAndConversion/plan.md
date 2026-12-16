@@ -3,7 +3,7 @@ Type: Plan
 Title: "Interop and conversion"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Add the std interop constructors to the string classes
     Status: Atomic
@@ -94,3 +94,23 @@ Add test cases to `test/text/test_utf8string.cpp` (test/CMakeLists.txt:78) and `
 ## Run the QORTest gate
 
 Build `QORTest` via cmakebuild (D78) and run the executable (D8: no ctest). Stop condition: exit 0 with the interop/conversion fixtures included and the existing suite still green.
+
+## Resume
+
+`Cursor: 7` - all seven items are executed. The decision graduated to `docs/agent/decisions/D175.md`.
+
+- **Add the std interop constructors to the string classes**: `UTF8String` gained constructors from `std::string` and `std::u8string`, `UTF16String` from `std::u16string` and (Windows, `enable_if_t<sizeof(wchar_t)==2>`) `std::wstring`, `SimpleString` from `std::basic_string<charT>` (covering ASCIIString/UCS2String/UCS4String) and `LocalString` from the mapped `std_string_char_for<C>::type` std string with the encoding set from the argument. All are unit copies through `MutableBuffer::Write` - the storage char and the std char are the same width - so embedded NULs survive where the `(pointer, count)` constructors reject a leading one. `LocalString` allocates the buffer and calls `SetEncoding` before the copy so `HeaderOnCopy` carries the encoding through any reallocation. CodeString is out of scope as planned.
+- **Add NUL-terminated c_str()/data() to the string and buffer classes**: `MutableBuffer::c_str()` now guarantees a trailing NUL at `m_p[Length]` without incrementing `Len`, detaching under CoW first (`InternalRefCount() > 1` or `Length() + 1 > Capacity()`, reallocating to `Length + 1`, which preserves `Len` and the content) via a `const_cast` to the non-const private `Reallocate` - the logical-const precedent the file's own `GetHeader` already uses. `EncodedBuffer` inherits it with no separate edit. The string base gained non-mutating `c_str()`/`data()`: mutable types route through `GetModifiableBufferObject()->c_str()` (const_cast, the hook is non-const), CodeString falls back to `view().data()` - NUL-terminated for literal-constructed content, not guaranteed for pointer-constructed `ConstBuffer` (recorded caveat). An empty mutable string yields `nullptr`, matching the buffer's existing contract. `Length()` is unchanged across the call, so this rides A7 without reintroducing it.
+- **Add the symmetric UTF-16 conversion helpers**: `ToUtf16(const std::u32string&) -> std::u16string` and `FromUtf16(const std::u16string&) -> std::u32string` are declared in `utf16.h` (which gained `#include <string>`) with `qor_pp_module_interface` and defined in `utf16.cpp` mirroring the UTF-8 pair against a function-local `UTF16CodePage`. UTF-32 and code-page helpers not added, as planned.
+- **Add the conversion policy parameter**: `enum class ConversionPolicy { Substitute, Strict }` at namespace scope in `abstractstring.h`; `Transcode` gained a policy overload and the private `TranscodeCount` helper a defaulted `policy` parameter, so the default path is unchanged. Strict detection is source-side (the implementer's choice within the conversion path): a private `SourceRoundTrip` re-encodes each decoded code point through the **source** codec and requires the re-encoded units to match the consumed source units byte for byte, throwing `std::invalid_argument` otherwise. Source-side because the codecs already substitute U+FFFD so a range check never fires, and codec-agnostic so truncated, overlong and substituted sequences are caught without a codec change.
+- **Update the doc mirrors**: `abstractstring.md` (c_str/data contract, const_cast routing, CodeString caveat, ConversionPolicy semantics), `buffers/mutablebuffer.md` (the uncounted NUL guarantee and CoW detach), `codepage/codepages/utf16.md` (ToUtf16/FromUtf16), and `strings/utf8string.md`, `utf16string.md`, `simplestring.md`, `localstring.md` (their constructors).
+- **Add interop and conversion tests**: nine fixtures - four in `test/text/test_utf8string.cpp` (std::string/std::u8string construction including UTF-8 euro bytes and an empty source; a mapped-type fixture exercising ASCIIString/UCS2String/ISOLatin1String so all four constructor headers instantiate, since the SimpleString/LocalString forms are template members that would otherwise never compile; c_str() NUL-terminated with Length unchanged, data() aliasing c_str(), and a CoW detach case; Transcode under default and Strict policy including a truncated UTF-8 lead substituting to U+FFFD by default and throwing under Strict) and five in `test/text/test_utf16string.cpp` (std::u16string and Windows std::wstring construction; c_str(); ToUtf16/FromUtf16 round trip over an astral code point and lone-surrogate substitution; Strict transcode over valid astral content). No CMake change.
+- **Run the QORTest gate**: `[OK](812/812)`, exit 0, build exit 0 first try, with all nine fixtures passing individually via `QORTest.exe <name>`. RED not observed (additive API; the fixtures cannot compile without the new constructors, members and enum).
+
+### Deviations from the plan's framing
+
+- The plan's Decisions say "the interop constructors route through the policy-aware path with the default Substitute". That does not apply: the constructor Decision makes them unit copies with no codec round trip, so there is no conversion path for a policy to govern. Exposing the parameter on the constructors is a recorded follow-up.
+- The plan's Context says to guard wchar_t fixtures with `#if sizeof(wchar_t)==2`, which is not preprocessable (MSVC C1017, D166); the fixtures use `#if defined(_WIN32)`, the A12 precedent.
+- A lone surrogate inside a `UTF16String` is unsafe to construct (`AdvanceUTF16ly::advance` steps 2 units for any surrogate and overshoots `cend`), so the UTF-16 Strict fixture uses valid astral content and lone-surrogate substitution is covered at codec level by `FromUtf16`.
+
+Out of scope, unchanged: exposing the policy parameter on the constructors; std-interop assignment operators; UTF-32 and code-page std helpers; an error/replacement hook beyond the policy parameter; `ConstBuffer` pointer-constructed NUL termination.

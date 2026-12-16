@@ -3,7 +3,7 @@ Type: Plan
 Title: "Fix the move and length defects"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Fix the EncodedBuffer move constructor and move assignment
     Status: Atomic
@@ -31,6 +31,24 @@ Items:
 ## Goal
 
 Ownership and length mutations stop corrupting state silently (review A5-A7, A14): `EncodedBuffer` moves actually move and keep the encoding, `data()` hands out a writable pointer without changing `Length`, and `Fill` leaves the cached length correct.
+
+## Resume
+
+EXECUTED 16 Dec 2026. `Cursor: 7` equals the item count - all seven Atomic items closed. The EncodedBuffer
+move constructor delegates to a private two-argument form so the encoding is captured before the base
+move nulls the source; move assignment grabs the encoding into a local and forces
+`base::operator = (std::move(src))`; `PrepareToModify` no longer calls `EnsureNullTermined`, so
+`data()` does not change `Length`; and both `FillUpToCount` overloads call `UpdateLength()`. Six fixtures
+landed across test_localstring.cpp, test_mutablebuffer.cpp and test_utf8string.cpp. The gate ran green:
+`QORTest` built via cmakebuild and `QORTest.exe` printed `[OK](753/753)` with exit code 0. RED was
+observed by reverting all four edits and rebuilding (`[FAIL](6/753)`, every new fixture failing, with
+the review's exact values: 4 where 3 expected for `data()`, ISOLatin1 read back as `Mib::C` for the
+moves, and the stale 11 for both Fill cases). The decisions graduated to
+`docs/agent/decisions/D167.md`, which records that `Fill(CharT)` writing storage units and
+`Fill(CodePoint)` writing characters is kept distinct rather than unified. All three doc mirrors
+(encodedbuffer.md, mutablebuffer.md, abstractstring.md) were updated in the same change. Nothing left
+in this plan; the parent advances to item 5, "Fix the codec value defects"
+(`../FixCodecValueDefects/plan.md`).
 
 ## Context
 

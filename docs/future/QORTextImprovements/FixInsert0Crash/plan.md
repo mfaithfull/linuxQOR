@@ -3,7 +3,7 @@ Type: Plan
 Title: "Fix the Insert(0) crash"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 3
 Items:
   - Title: Fix the Insert shift loop
     Status: Atomic
@@ -19,6 +19,17 @@ Items:
 ## Goal
 
 `MutableBuffer::Insert(0, src)` prepends without corrupting memory (review A1): the shift loop in mutablebuffer.h:440-445 no longer underflows `counter` past 0.
+
+## Resume
+
+EXECUTED 16 Dec 2026. `Cursor: 3` equals the item count - all three Atomic items closed: the
+shift loop is rewritten in `src/qor/essentials/text/buffers/mutablebuffer.h` (mutablebuffer.h:440-448),
+seven Insert regression fixtures are in `test/text/test_mutablebuffer.cpp` (test_mutablebuffer.cpp:920-986),
+and the gate ran green - `QORTest` built via cmakebuild and `QORTest.exe` printed `[OK](731/731)`
+with exit code 0, all seven fixtures executed. The fix-shape decision graduated to
+`docs/agent/decisions/D164.md`, which records one correction to the snippet below: the signed loop
+starts at `oldSize - 1`, not `oldSize`. Nothing left in this plan; the parent advances to its next
+item, "Fix the unit-count confusion" (`../FixUnitCountConfusion/plan.md`).
 
 ## Context
 
@@ -50,6 +61,19 @@ Build, run and test facts (so no research is needed at the gate):
   `for (ptrdiff_t counter = static_cast<ptrdiff_t>(oldSize); counter >= static_cast<ptrdiff_t>(index); --counter) { m_p[counter + srcLen] = m_p[counter]; }`
   For `index > 0` the behaviour is identical to today; for `index == 0` it prepends correctly. The guard, the CoW/Reallocate path (:435-438), the insert loop (:447-452), `InternalLen() += srcLen` (:453) and the `index >= Length()` -> Append fallback are unchanged.
 - **Scope**: A1 only. The `index >= Length()` append semantics and the `data()` length mutation (A7, sibling item) are out of scope here.
+
+### Correction recorded at execution (16 Dec 2026, D164)
+
+The snippet above starts the signed loop at `oldSize`. That start still writes one unit past the
+new content: the first iteration stores to `m_p[oldSize + srcLen]` == `m_p[newSize]`, the slot
+after the last inserted unit. For `T = char` with no reallocation slack that slot is the buffer
+footer - `Reallocate` sizes the allocation as `(24 + 2 + newSize) | 0x10`, so `newSize = 4` gives
+`Alloc = 30` and a 4-unit content region with the footer at byte offset 28, i.e. `m_p[4]`. Writing
+it clobbers the footer's `RefCount`, the header and footer disagree, and `~MutableBuffer` reports
+`BufferOverrunError` via `IErrorReporting().serious()`, which throws out of the destructor - the
+crash moves from the shift loop to teardown. The loop that landed starts at `oldSize - 1`: in
+bounds for every index, correct for all of them, and identical content behaviour for `index > 0`.
+Full reasoning and evidence: `docs/agent/decisions/D164.md`.
 
 ## Fix the Insert shift loop
 

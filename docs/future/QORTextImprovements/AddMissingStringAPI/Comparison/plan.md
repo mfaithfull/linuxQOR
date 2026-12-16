@@ -3,7 +3,7 @@ Type: Plan
 Title: "Comparison"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Add the comparison operators and std::hash to abstractstring.h
     Status: Atomic
@@ -69,3 +69,14 @@ Add test cases to `test/text/test_utf8string.cpp` (test/CMakeLists.txt:78) and `
 ## Run the QORTest gate
 
 Build `QORTest` via cmakebuild (D78) and run the executable (D8: no ctest). Stop condition: exit 0 with the comparison fixtures included.
+
+## Resume
+
+`Cursor: 4` - all four items are executed; this plan is complete and its parent (AddMissingStringAPI) advances to "Mutation". Landed 16 Dec 2026, decision graduated to `docs/agent/decisions/D170.md`.
+
+- Item 1, operators and `std::hash`: `operator!=`, the four relational operators, `CodePointCompare` plus six constrained cross-encoding operators, `operator==`/`!=` against `const CharT*` and `StdStringT`, and `std::hash` over the code-point sequence. `abstractstring.h` holds the operators and `qor::HashCodePoints`; the `std::hash` specializations had to go in `strings.h` because `abstractstring.h` is included by the string headers, so those types are not declared there yet.
+- Item 2, doc mirror: abstractstring.md's Operations section records the new surface and states that `operator==` stays byte-based.
+- Item 3, tests: five fixtures in `test/text/test_utf8string.cpp` and four in `test/text/test_ucs2string.cpp`; no CMake change.
+- Item 4, gate: `[OK](774/774)`, exit 0.
+
+Three things a resuming session should know. First, MSVC 19.50 hits `fatal error C1001` in `<xutility>` on `requires`-clause member operator templates - use a SFINAE default template argument (`typename = decltype(std::declval<const OtherT&>().GetCodec())`) instead. Second, two ordering assertions were written inverted on the first run ("abc" > "abd"); the implementation was correct and the assertions were fixed, so do not "fix" the operators if a comparison fixture fails. Third, RED was taken by swapping `CodePointCompare` for a unit-count comparison (`[FAIL](4/774)`), which confirms the relational and cross-encoding fixtures depend on code-point semantics.

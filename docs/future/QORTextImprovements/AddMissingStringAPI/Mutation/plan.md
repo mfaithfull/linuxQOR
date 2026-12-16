@@ -3,7 +3,7 @@ Type: Plan
 Title: "Mutation"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Add the in-place content mutation methods to abstractstring.h
     Status: Atomic
@@ -80,3 +80,7 @@ Add test cases to `test/text/test_utf8string.cpp` (test/CMakeLists.txt:78) and `
 ## Run the QORTest gate
 
 Build `QORTest` via cmakebuild (D78) and run the executable (D8: no ctest). Stop condition: exit 0 with the mutation fixtures included.
+
+## Resume
+
+`Cursor: 5` - all five atomic items are executed. The mutation surface (Append, operator+=, Insert, EraseInPlace, Replace, Resize, Reserve, Capacity, swap, const CharT* assignment) landed in `abstractstring.h` only, with a private `UnitIndexOf` decode walk mapping character indices to unit indices; the doc mirror was updated; eleven fixtures landed across `test/text/test_utf8string.cpp` and `test/text/test_localstring.cpp`; the gate ran green at `[OK](785/785)`, exit 0. The decision graduated to `docs/agent/decisions/D171.md`, which records the swap access constraint (the derived classes re-declare the buffer hooks protected, so swap routes both sides through a base-class reference) and the Resize NUL-padding semantics.

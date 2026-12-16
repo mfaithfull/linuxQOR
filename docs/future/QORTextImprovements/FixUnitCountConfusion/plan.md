@@ -3,7 +3,7 @@ Type: Plan
 Title: "Fix the unit-count confusion"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Fix the count helpers in abstractstring.h
     Status: Atomic
@@ -28,6 +28,22 @@ Items:
 ## Goal
 
 The library's headline multibyte operations decode correctly (review A2): `WriteUpToCount`, `TranscodeCount`, `UTF8String::operator[]` and `UTF16String::operator[]` pass remaining storage units to `Decode` and count characters separately, so Left/Right/Mid/Erase/Transcode/indexing no longer corrupt text when a multibyte character sits near the cut point.
+
+## Resume
+
+EXECUTED 16 Dec 2026. `Cursor: 6` equals the item count - all six Atomic items closed. The four
+call sites now measure `available` as the remaining storage units before advancing the iterator and
+decrement the character count themselves: `WriteUpToCount` and `TranscodeCount` in
+`src/qor/essentials/text/abstractstring.h`, and `operator[]` in
+`src/qor/essentials/text/strings/utf8string.h` and `utf16string.h`. Eleven fixtures landed - the
+disabled UTF-8 Korean `Right(3)` test re-enabled plus five UTF-8 and five UTF-16 multibyte cases in
+`test/text/test_utf8string.cpp` and `test/text/test_utf16string.cpp`. The gate ran green: `QORTest`
+built via cmakebuild and `QORTest.exe` printed `[OK](742/742)` with exit code 0. RED was observed by
+reverting all four edits and rebuilding (`[FAIL](11/742)`, every new fixture failing). The fix-shape
+decision graduated to `docs/agent/decisions/D165.md`, and `docs/src/qor/essentials/text/abstractstring.md`
+was updated in the same change because it recorded the broken counting convention. Nothing left in this
+plan; the parent advances to item 3, "Fix the conversion surface"
+(`../FixConversionSurface/plan.md`).
 
 ## Context
 

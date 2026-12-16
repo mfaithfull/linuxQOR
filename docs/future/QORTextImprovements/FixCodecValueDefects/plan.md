@@ -3,7 +3,7 @@ Type: Plan
 Title: "Fix the codec value defects"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Fix the UTF-16 lone-surrogate value
     Status: Atomic
@@ -98,3 +98,16 @@ Create test/text/test_codecvalues.cpp and wire it into the QORTest text-test lis
 ## Run the QORTest gate
 
 Build `QORTest` via cmakebuild (D78) and run the executable (D8: no ctest). Stop condition: exit 0 with the rewritten surrogate test and the codec-value fixtures included.
+
+## Resume
+
+`Cursor: 7` - all seven items are executed; this plan is complete and its parent advances to item 6. Landed 16 Dec 2026, decision graduated to `docs/agent/decisions/D168.md`.
+
+- Item 1, lone-surrogate value: the garbage assignment at utf16.cpp:81 is deleted, so a lone high surrogate consumes its unit and returns `ReplacementCodePoint`, matching the lone low surrogate path. utf16.md rewritten to drop the "tolerated / shifted high value" claim.
+- Item 2, ISO available underflow: `available-- > 0` became `available > 0` with `--available` in the body in all four ISO codecs, the shape the rest of the library already used. The four mirrors now record that `available` is left unchanged.
+- Items 3 and 4, signedness: ascii.cpp:32 and c.cpp:31 cast through `unsigned char`. Both mirrors record that 0x80 decodes to 0x80 wherever `char` is signed.
+- Item 5, test rewrite: `utf16DecodeUnpairedHighSurrogateIsTolerated` is now `utf16DecodeUnpairedHighSurrogateYieldsReplacement`, asserting exactly 0xFFFD.
+- Item 6, codec-value tests: `test/text/test_codecvalues.cpp` created with six fixtures and wired at test/CMakeLists.txt:82, then reconfigured.
+- Item 7, gate: RED `[FAIL](7/759)` exit 7 with every value matching the review; GREEN `[OK](759/759)` exit 0.
+
+Two things a resuming session should know. First, the plan predicted the ASCII/C fixtures would pass either way on this toolchain because the review claimed `char` is unsigned on Windows; measured, this MSVC x64 build has **signed** `char` (`CHAR_MIN == -128`) and the un-fixed `Decode` returned 0xFFFFFF80, so all seven edits are load-bearing here. Second, the pre-existing `utility(274): warning C4244 … _Ty2=char8_t` in qor_text appears identically in the RED build and is not caused by these edits.

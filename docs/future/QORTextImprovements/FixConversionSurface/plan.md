@@ -3,7 +3,7 @@ Type: Plan
 Title: "Fix the conversion surface"
 Parent: "../plan.md"
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Fix the wchar_t mapping and align ToStdString overrides
     Status: Atomic
@@ -31,6 +31,24 @@ Items:
 ## Goal
 
 The std conversion surface compiles and does what it promises (review A8-A12): the dead `std_string_char_for` wchar_t mappings work, the base and LocalString conversion operators are well-formed, `Transcode` is callable on a const string, and `UTF16String`/`WindowsString` can be built from wide literals.
+
+## Resume
+
+EXECUTED 16 Dec 2026. `Cursor: 7` equals the item count - all seven Atomic items closed. The mapping
+resolves through conditional typedefs, the SimpleString and UTF16String `ToStdString` overrides
+declare the mapped type, the base conversion operator declares that same mapped type, `Transcode` is
+`const`, LocalString's ill-formed duplicate operator is deleted, and `UTF16String` takes wchar_t
+constructors constrained by `enable_if_t<sizeof(wchar_t)==2>`. Five fixtures landed across
+test_utf8string.cpp, test_localstring.cpp, test_ucs2string.cpp and test_utf16string.cpp, and the gate
+ran green: `QORTest` built via cmakebuild and `QORTest.exe` printed `[OK](747/747)` with exit code 0.
+The plan's compile probes are satisfied by those compiled tests. Three things the compiler forced are
+recorded in `docs/agent/decisions/D166.md`: `#if sizeof(wchar_t)==2` is not preprocessable (C1017), so
+the wchar_t fixtures use `#if defined(_WIN32)`; `qor_pp_assert_that` cannot take a `std::wstring`
+(StringSubject hardcodes `std::string`), so that fixture asserts through a bool comparison; and the
+pre-existing `canEraseFromUTF16String` comparison had to be neutralised against the mapped type. All
+four doc mirrors record the platform-dependent `ToStdString` return type. Nothing left in this plan;
+the parent advances to item 4, "Fix the move and length defects"
+(`../FixMoveAndLengthDefects/plan.md`).
 
 ## Context
 

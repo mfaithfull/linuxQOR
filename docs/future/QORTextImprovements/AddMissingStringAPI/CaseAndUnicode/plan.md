@@ -3,7 +3,7 @@ Type: Plan
 Title: "Case and Unicode"
 Parent: "../plan.md"
 Level: 2
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Add ASCII case conversion and code-point property queries to abstractstring.h
     Status: Atomic
@@ -69,3 +69,24 @@ Add test cases to `test/text/test_utf8string.cpp` (test/CMakeLists.txt:78): ToUp
 ## Run the QORTest gate
 
 Build `QORTest` via cmakebuild (D78) and run the executable (D8: no ctest). Stop condition: exit 0 with the case/Unicode fixtures included.
+
+## Resume
+
+`Cursor: 4` - all four items are executed, but item 1 landed **reduced in scope by user decision**: only `ToUpper`/`ToLower` shipped. The code-point property queries are deferred, not done. The deferral and its reasons graduated to `docs/agent/decisions/D173.md`.
+
+- **Add ASCII case conversion and code-point property queries to abstractstring.h**: `ToUpper()`/`ToLower()` landed with a private `CaseMapped(bool toUpper)` helper. ASCII-only (`a-z` <-> `A-Z`, a 32 offset); each code point is decoded through the codec and re-encoded into a fresh buffer, so a multi-unit code point survives the round trip and the character count is preserved. Non-ASCII passes through unchanged. **The property queries (`IsUpper`/`IsLower`/`IsLetter`/`IsSpace`, `ScriptOf`, `CombiningClass`, `EastAsianWidth`) were NOT implemented** - see the blocker below.
+- **Update the abstractstring doc mirror**: Operations records the ASCII scope, the codec round-trip, and the property-query deferral with its data/link reasons.
+- **Add case and Unicode tests**: three fixtures in `test/text/test_utf8string.cpp` (ASCII mapping with idempotence and length; non-ASCII pass-through on `a€Bć`; empty string). No CMake change.
+- **Run the QORTest gate**: `[OK](796/796)`, exit 0, all three fixtures passing individually.
+
+### The blocker that reduced the scope
+
+The plan's approach - delegate the property queries to a function-local static `qor::unicode::UCDFunctions` instance - is not buildable, and the plan forbids a CMakeLists change. Three verified facts:
+
+1. `qor_unicode` is not linked into anything on this path: `qor_text` links only `qor_module qor_host qor_reporting`, and `QORTest`'s Windows link line has `qor_text` but not `qor_unicode`. No `qor_unicode.lib` import library exists in `cmakebuild` - `CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS` is OFF and nothing is `dllexport`'d, so the DLL exports nothing.
+2. Verified by probe rather than reading: a TU instantiating `UCDFunctions` compiles (`CL_EXIT=0`) but fails to link with `LNK2001` x 8 / `LNK1120`. The failure is at link time, exactly where the no-CMakeLists constraint bites.
+3. `combining_class` and `eastasian_width` are commented out in `ucdfunctions.cpp:26-35`, and `EastAsianWidth` has no data table at all (`ucdtable.h` provides only `ucd_gc`, `ucd_ccc`, `ucd_bmg`, `ucd_sc`, `ucd_dm`; the commented stub returned `1` unconditionally). So the plan's "no new data is needed" was wrong for `EastAsianWidth`.
+
+Three ways forward are recorded in D173 for whoever picks this up: uncomment and link (changes the module dependency graph, contradicts the plan's constraint); bypass `UCDFunctions` by including `ucdtable.h` directly (no linking, but a 205 KB generated header in every TU that includes `abstractstring.h`, and `EastAsianWidth` still impossible); or ship case only - what this decision took.
+
+Deferred, unchanged: Unicode case mapping and NFC/NFD normalization (no in-tree data); locale-aware case; caseless matching.
