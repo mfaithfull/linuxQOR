@@ -4,7 +4,7 @@
 
 #include "src/configuration/configuration.h"
 #include "ucdfunctions.h"
-#include "ucdtable.h"
+#include "ucdtables_gen.hh"
 
 namespace qor{ namespace unicode {
 
@@ -23,7 +23,6 @@ namespace qor{ namespace unicode {
 
         return a < b ? -1 : a > b ? +1 : 0;
     }
-/*
     combining_class_t UCDFunctions::combining_class(codepoint_t cp)
     {
         return (combining_class_t) ucd_ccc(cp);
@@ -31,8 +30,12 @@ namespace qor{ namespace unicode {
 
     unsigned int UCDFunctions::eastasian_width(codepoint_t cp)
     {
-        return 1;
-    }*/
+        // East_Asian_Width ordinal from the generated table: 0=N 1=Na 2=W 3=F
+        // 4=A 5=H. Wide (W) and Fullwidth (F) occupy two terminal cells; every
+        // other category occupies one.
+        unsigned int eaw = ucd_eaw(cp);
+        return (eaw == 2u || eaw == 3u) ? 2u : 1u;
+    }
 
     general_category_t UCDFunctions::general_category(codepoint_t cp)
     {
@@ -131,6 +134,16 @@ namespace qor{ namespace unicode {
     unsigned int UCDFunctions::decompose_compatibility(codepoint_t u, codepoint_t* decomposed)
     {
         return 0;
+    }
+
+    uint32_t UCDFunctions::property(codepoint_t cp, unicode_property_t prop)
+    {
+        return ucd_property(cp, prop);
+    }
+
+    const char* UCDFunctions::property_value_name(unicode_property_t prop, uint32_t value)
+    {
+        return ucd_property_value_name(prop, value);
     }
 
 

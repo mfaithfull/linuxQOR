@@ -9,7 +9,7 @@
 
 namespace qor{ namespace unicode{
 
-    class UCDFunctions : public IUnicodeFunctions
+    class qor_pp_module_interface(QOR_UNICODE) UCDFunctions : public IUnicodeFunctions
     {
     private:
 
@@ -33,6 +33,8 @@ namespace qor{ namespace unicode{
         virtual bool compose(codepoint_t a, codepoint_t b, codepoint_t* ab) override;
         virtual bool decompose(codepoint_t ab, codepoint_t* a, codepoint_t* b) override;
         virtual unsigned int decompose_compatibility(codepoint_t u, codepoint_t* decomposed) override;
+        virtual uint32_t property(codepoint_t cp, unicode_property_t prop) override;
+        virtual const char* property_value_name(unicode_property_t prop, uint32_t value) override;
 
         inline bool compose_hangul(codepoint_t a, codepoint_t b, codepoint_t* ab)
         {

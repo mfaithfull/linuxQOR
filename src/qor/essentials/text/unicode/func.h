@@ -11,6 +11,7 @@
 #include "generalcategory.h"
 #include "combiningclass.h"
 #include "scripts.h"
+#include "unicodeproperty.h"
 
 namespace qor{ namespace unicode{
 
@@ -25,6 +26,12 @@ namespace qor{ namespace unicode{
         virtual bool compose(codepoint_t a, codepoint_t b, codepoint_t* ab) = 0;
         virtual bool decompose(codepoint_t ab, codepoint_t* a, codepoint_t* b) = 0;
         virtual unsigned int decompose_compatibility(codepoint_t u, codepoint_t* decomposed) = 0;
+        // Generic property query. Enumerated properties return a value ordinal
+        // (resolve with property_value_name); binary properties return 0 or 1.
+        virtual uint32_t property(codepoint_t _unicode, unicode_property_t prop) = 0;
+        // Resolve an enumerated property ordinal to its UCD value name. Binary
+        // properties and out-of-range ordinals return nullptr.
+        virtual const char* property_value_name(unicode_property_t prop, uint32_t value) = 0;
     };
 
 struct unicode_funcs_t;
@@ -37,6 +44,8 @@ typedef script(*unicode_script_func_t)(unicode_funcs_t* ufuncs, codepoint_t _uni
 typedef qb::bool_t(*unicode_compose_func_t)(unicode_funcs_t* ufuncs, codepoint_t a, codepoint_t b, codepoint_t* ab, void* user_data);
 typedef qb::bool_t(*unicode_decompose_func_t)(unicode_funcs_t* ufuncs, codepoint_t ab, codepoint_t* a, codepoint_t* b, void* user_data);
 typedef unsigned int(*unicode_decompose_compatibility_func_t)(unicode_funcs_t* ufuncs, codepoint_t u, codepoint_t* decomposed, void* user_data);
+typedef uint32_t(*unicode_property_func_t)(unicode_funcs_t* ufuncs, codepoint_t _unicode, unicode_property_t prop, void* user_data);
+typedef const char*(*unicode_property_value_name_func_t)(unicode_funcs_t* ufuncs, unicode_property_t prop, uint32_t value, void* user_data);
 
 struct unicode_funcs_t
 {
@@ -76,6 +85,16 @@ struct unicode_funcs_t
         }
         decomposed[ret] = 0;
         return ret;
+    }
+
+    uint32_t property(codepoint_t _unicode, unicode_property_t prop)
+    {
+        return func.property(this, _unicode, prop, user_data.property);
+    }
+
+    const char* property_value_name(unicode_property_t prop, uint32_t value)
+    {
+        return func.property_value_name(this, prop, value, user_data.property_value_name);
     }
 
     unsigned int modified_combining_class(codepoint_t u)
@@ -275,6 +294,8 @@ struct unicode_funcs_t
         unicode_compose_func_t compose;
         unicode_decompose_func_t decompose;
         unicode_decompose_compatibility_func_t decompose_compatibility;
+        unicode_property_func_t property;
+        unicode_property_value_name_func_t property_value_name;
     } func;
 
     struct
@@ -287,6 +308,8 @@ struct unicode_funcs_t
         void* compose;
         void* decompose;
         void* decompose_compatibility;
+        void* property;
+        void* property_value_name;
     } user_data;
 
     struct
@@ -299,6 +322,8 @@ struct unicode_funcs_t
         qb::destroy_func_t compose;
         qb::destroy_func_t decompose;
         qb::destroy_func_t decompose_compatibility;
+        qb::destroy_func_t property;
+        qb::destroy_func_t property_value_name;
     } destroy;
 };
 

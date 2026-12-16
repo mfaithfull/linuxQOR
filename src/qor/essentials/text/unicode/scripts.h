@@ -11,14 +11,14 @@
 namespace qor{ namespace unicode{
 
     typedef uint32_t tag_t;
-    
-    constexpr inline tag_t make_tag(unsigned char c1, unsigned char c2, unsigned char c3, unsigned char c4){ 
+
+    constexpr inline tag_t make_tag(unsigned char c1, unsigned char c2, unsigned char c3, unsigned char c4){
         return ((tag_t)((((uint32_t)(c1)&0xFF)<<24)|(((uint32_t)(c2)&0xFF)<<16)|(((uint32_t)(c3)&0xFF)<<8)|((uint32_t)(c4)&0xFF)));
     }
 
     constexpr inline std::array<uint8_t,4> untag(tag_t t)
-    { 
-        std::array<uint8_t,4> a{(uint8_t)(((t)>>24)&0xFF),(uint8_t)(((t)>>16)&0xFF),(uint8_t)(((t)>>8)&0xFF),(uint8_t)((t)&0xFF)}; 
+    {
+        std::array<uint8_t,4> a{(uint8_t)(((t)>>24)&0xFF),(uint8_t)(((t)>>16)&0xFF),(uint8_t)(((t)>>8)&0xFF),(uint8_t)((t)&0xFF)};
         return a;
     }
 
@@ -190,8 +190,7 @@ namespace qor{ namespace unicode{
         TANGSA			    = make_tag('T','n','s','a'),
         TOTO			    = make_tag('T','o','t','o'),
         VITHKUQI			= make_tag('V','i','t','h'),
-        MATH		    	= make_tag('Z','m','t','h'),
-        KAWI			    = make_tag('K','a','w','i'),
+        KAWI	    	    = make_tag('K','a','w','i'),
         NAG_MUNDARI		    = make_tag('N','a','g','m'),
         GARAY			    = make_tag('G','a','r','a'),
         GURUNG_KHEMA		= make_tag('G','u','k','h'),
@@ -204,6 +203,9 @@ namespace qor{ namespace unicode{
         SIDETIC			    = make_tag('S','i','d','t'),
         TAI_YO			    = make_tag('T','a','y','o'),
         TOLONG_SIKI		    = make_tag('T','o','l','s'),
+        JURC			    = make_tag('J','u','r','c'),
+        PROTO_CUNEIFORM	    = make_tag('P','c','u','n'),
+        SEAL			    = make_tag('S','e','a','l'),
         INVALID			    = tag_none(),
         _MAX_VALUE          = tag_max_signed()
     };
