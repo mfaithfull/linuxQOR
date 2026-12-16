@@ -45,4 +45,52 @@ namespace qor{
     typedef typename String::CharT Char;
 }
 
+namespace std
+{
+    template<typename charT>
+    struct hash< qor::SimpleString< charT > >
+    {
+        size_t operator()(const qor::SimpleString< charT >& str) const
+        {
+            return qor::HashCodePoints(str);
+        }
+    };
+
+    template<typename C>
+    struct hash< qor::CodeString< C > >
+    {
+        size_t operator()(const qor::CodeString< C >& str) const
+        {
+            return qor::HashCodePoints(str);
+        }
+    };
+
+    template<typename C, qor::Mib M>
+    struct hash< qor::LocalString< C, M > >
+    {
+        size_t operator()(const qor::LocalString< C, M >& str) const
+        {
+            return qor::HashCodePoints(str);
+        }
+    };
+
+    template<>
+    struct hash< qor::UTF8String >
+    {
+        size_t operator()(const qor::UTF8String& str) const
+        {
+            return qor::HashCodePoints(str);
+        }
+    };
+
+    template<>
+    struct hash< qor::UTF16String >
+    {
+        size_t operator()(const qor::UTF16String& str) const
+        {
+            return qor::HashCodePoints(str);
+        }
+    };
+}
+
 #endif//QOR_PP_H_TEXT_STRINGS_STRINGS

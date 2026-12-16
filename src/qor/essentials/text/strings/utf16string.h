@@ -57,6 +57,18 @@ namespace qor{
             UpdateLength();
         }
 
+        UTF16String(const std::u16string& src) : m_buffer()
+        {
+            m_buffer.Write(src.data(), src.size());
+            UpdateLength();
+        }
+
+        UTF16String(const std::wstring& src, std::enable_if_t<sizeof(wchar_t)==2>* = nullptr) : m_buffer()
+        {
+            m_buffer.Write(reinterpret_cast<const char16_t*>(src.data()), src.size());
+            UpdateLength();
+        }
+
         UTF16String(const UTF16String& src) : m_buffer(src.m_buffer)
         {
             m_cachedLength = src.Length();
@@ -74,6 +86,17 @@ namespace qor{
         UTF16String(const char16_t* pBuffer, size_t stCount ) : m_buffer( pBuffer, stCount )
         {
             UpdateLength();            
+        }
+
+        UTF16String(const wchar_t* pBuffer, size_t stCount, std::enable_if_t<sizeof(wchar_t)==2>* = nullptr) : m_buffer( reinterpret_cast<const char16_t*>(pBuffer), stCount )
+        {
+            UpdateLength();
+        }
+
+        template<size_t N>
+        UTF16String(const wchar_t(&str)[N], std::enable_if_t<sizeof(wchar_t)==2>* = nullptr) noexcept : m_buffer( reinterpret_cast<const char16_t*>(&str[0]), N - 1 )
+        {
+            UpdateLength();
         }
 
         UTF16String(iterator from, iterator to) : m_buffer(from, to - from)
@@ -125,8 +148,8 @@ namespace qor{
             {
                 AbstractCharacterCodec< char16_t >* Codec = GetCodec();
                 const char16_t* input = it;
-                size_t charCount = 1;
-                CodePoint cp = Codec->Decode(input, charCount);
+                size_t available = end() - it;
+                CodePoint cp = Codec->Decode(input, available);
                 return cp.UChar();
             }
             else
@@ -150,9 +173,9 @@ namespace qor{
             return UTF16String();
         }
 
-        inline const std::basic_string<char16_t> ToStdString() const override
+        inline const std::basic_string< typename std_string_char_for< char16_t >::type > ToStdString() const override
         {
-            return m_buffer.ToStdString();
+            return m_buffer.template ToStdString< typename std_string_char_for< char16_t >::type >();
         }
 
         inline size_t size() const override

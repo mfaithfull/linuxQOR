@@ -68,9 +68,8 @@ namespace qor{
             SetEncoding(defaultMib);
         }
 
-        EncodedBuffer(EncodedBuffer&& src) noexcept : base(std::move(src))
+        EncodedBuffer(EncodedBuffer&& src) noexcept : EncodedBuffer(std::move(src), src.GetEncoding())
         {
-            SetEncoding(src.GetEncoding());
         }
 
         EncodedBuffer(size_t initialUnitCapacity) : base(initialUnitCapacity)
@@ -80,8 +79,9 @@ namespace qor{
 
         EncodedBuffer& operator = ( EncodedBuffer&& src ) noexcept 
         {
-            base::operator = (src);
-            SetEncoding(src.GetEncoding());
+            Mib encoding = src.GetEncoding();
+            base::operator = (std::move(src));
+            SetEncoding(encoding);
             return *this;
         }
 
@@ -121,6 +121,13 @@ namespace qor{
                 return header->Encoding;
             }
             return Mib::C;
+        }
+
+    private:
+
+        EncodedBuffer(EncodedBuffer&& src, Mib encoding) : base(std::move(src))
+        {
+            SetEncoding(encoding);
         }
 
     };

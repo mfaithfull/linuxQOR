@@ -48,6 +48,11 @@ namespace qor{
 
         SimpleString(const BufferT& buffer) : m_buffer(buffer){ }
 
+        SimpleString(const std::basic_string< charT >& src)
+        {
+            m_buffer.Write(src.data(), src.size());
+        }
+
         SimpleString(const SimpleString& src) : m_buffer(src.m_buffer){ }
 
         SimpleString(SimpleString&& src) noexcept : m_buffer(std::move(src.m_buffer)){ }
@@ -109,9 +114,9 @@ namespace qor{
             return SimpleString< charT >();
         }
 
-        const std::basic_string<charT> ToStdString() const override
+        const std::basic_string< typename std_string_char_for< charT >::type > ToStdString() const override
         {
-            return m_buffer.ToStdString();
+            return m_buffer.template ToStdString< typename std_string_char_for< charT >::type >();
         }
 
         size_t size() const override

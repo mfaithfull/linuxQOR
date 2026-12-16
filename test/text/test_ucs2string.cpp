@@ -27,8 +27,11 @@
 #include <iostream>
 #include <iomanip>
 #include <ranges>
+#include <unordered_set>
+#include <vector>
 #include "src/qor/tdd/tdd.h"
 #include "src/qor/essentials/text/strings/strings.h"
+#include "src/qor/essentials/text/numeric.h"
 
 using namespace qor;
 using namespace qor::test;
@@ -41,6 +44,61 @@ qor_pp_test_case(canInstanceUCS2String)
     qor_pp_assert_that(ucs2str.At(10)).isEqualTo('d');
 }
 
+#if defined(_WIN32)
+qor_pp_test_case(canConvertUCS2StringToStdWString)
+{
+    UCS2String ucs2str(u"Hello World");
+    std::wstring converted = ucs2str.ToStdString();
+    qor_pp_assert_that((converted == std::wstring(L"Hello World"))).isTrue();
+    qor_pp_assert_that(converted.length()).isEqualTo(11);
+}
+#endif
+
+qor_pp_test_case(canCompareUCS2Strings)
+{
+    UCS2String a(u"abc");
+    UCS2String b(u"abd");
+    qor_pp_assert_that((a == b)).isFalse();
+    qor_pp_assert_that((a != b)).isTrue();
+    qor_pp_assert_that((a < b)).isTrue();
+    qor_pp_assert_that((b > a)).isTrue();
+    qor_pp_assert_that((a <= a)).isTrue();
+    qor_pp_assert_that((a >= a)).isTrue();
+}
+
+qor_pp_test_case(canCompareUCS2StringAgainstTextAndStdString)
+{
+    UCS2String str(u"abc");
+    const char16_t text[] = { 'a', 'b', 'c', 0 };
+    qor_pp_assert_that((str == text)).isTrue();
+    qor_pp_assert_that((str != text)).isFalse();
+#if defined(_WIN32)
+    qor_pp_assert_that((str == std::wstring(L"abc"))).isTrue();
+    qor_pp_assert_that((str != std::wstring(L"abd"))).isTrue();
+#endif
+}
+
+qor_pp_test_case(canCompareUCS2StringCrossEncoding)
+{
+    UTF8String utf8(u8"abc");
+    UCS2String ucs2(u"abc");
+    qor_pp_assert_that((ucs2 == utf8)).isTrue();
+    qor_pp_assert_that((ucs2 != utf8)).isFalse();
+
+    UCS2String ucs2High(u"abd");
+    qor_pp_assert_that((ucs2 < ucs2High)).isTrue();
+    qor_pp_assert_that((ucs2High > utf8)).isTrue();
+}
+
+qor_pp_test_case(canHashUCS2StringInUnorderedContainers)
+{
+    std::unordered_set<UCS2String> set;
+    set.insert(UCS2String(u"abc"));
+    set.insert(UCS2String(u"abc"));
+    set.insert(UCS2String(u"abd"));
+    qor_pp_assert_that(set.size()).isEqualTo(2);
+}
+
 qor_pp_test_case(canGetMiddleOfUCS2String)
 {
     UCS2String ucs2str(u"Hello World");
@@ -48,5 +106,86 @@ qor_pp_test_case(canGetMiddleOfUCS2String)
     qor_pp_assert_that(middle.Length()).isEqualTo(3);
     qor_pp_assert_that(middle[0]).isEqualTo('o');
     qor_pp_assert_that(middle.At(2)).isEqualTo('W');
+}
+
+qor_pp_test_case(canSearchUCS2Strings)
+{
+    UCS2String str(u"abc€d");
+    qor_pp_assert_that(str.Find(UCS2String(u"€"))).isEqualTo(3);
+    qor_pp_assert_that(str.rfind(UCS2String(u"c"))).isEqualTo(2);
+    qor_pp_assert_that(str.Contains(UCS2String(u"bc"))).isTrue();
+    qor_pp_assert_that(str.StartsWith(UCS2String(u"ab"))).isTrue();
+    qor_pp_assert_that(str.EndsWith(UCS2String(u"€d"))).isTrue();
+    qor_pp_assert_that(str.Find(UCS2String(u"x"))).isEqualTo(UCS2String::npos);
+    qor_pp_assert_that(str.Count(UCS2String(u"c"))).isEqualTo(1);
+
+    UCS2String repeated(u"aaab");
+    qor_pp_assert_that(repeated.Count(UCS2String(u"aa"))).isEqualTo(1);
+}
+
+qor_pp_test_case(canSplitJoinAndIterateLinesInUCS2String)
+{
+    UCS2String str(u"a,b;c");
+    std::vector<UCS2String> fields = str.Split(UCS2String(u","));
+    qor_pp_assert_that(fields.size()).isEqualTo(2);
+    qor_pp_assert_that((fields[0] == UCS2String(u"a"))).isTrue();
+    qor_pp_assert_that((fields[1] == UCS2String(u"b;c"))).isTrue();
+
+    std::vector<UCS2String> parts;
+    parts.push_back(UCS2String(u"x"));
+    parts.push_back(UCS2String(u"y"));
+    UCS2String joined = UCS2String::Join(parts, UCS2String(u","));
+    qor_pp_assert_that((joined == UCS2String(u"x,y"))).isTrue();
+
+    UCS2String lines(u"a\nb");
+    qor_pp_assert_that(lines.Lines().size()).isEqualTo(2);
+}
+
+qor_pp_test_case(canParseNumbersInUCS2String)
+{
+    UCS2String positive(u"1234");
+    qor_pp_assert_that(positive.ToInteger()).isEqualTo((long long)1234);
+    UCS2String negative(u"-42");
+    qor_pp_assert_that(negative.ToInteger()).isEqualTo((long long)-42);
+    UCS2String decimal(u"1.5");
+    qor_pp_assert_that(decimal.ToDouble()).isEqualTo(1.5);
+}
+
+qor_pp_test_case(canRejectMalformedNumericInputInUCS2String)
+{
+    UCS2String trailing(u"12abc");
+    bool threw = false;
+    try
+    {
+        trailing.ToInteger();
+    }
+    catch(const std::invalid_argument&)
+    {
+        threw = true;
+    }
+    qor_pp_assert_that(threw).isTrue();
+
+    UCS2String empty(u"");
+    threw = false;
+    try
+    {
+        empty.ToDouble();
+    }
+    catch(const std::invalid_argument&)
+    {
+        threw = true;
+    }
+    qor_pp_assert_that(threw).isTrue();
+}
+
+qor_pp_test_case(canRoundTripFormattedNumbersThroughUCS2String)
+{
+    UCS2String integer = FormatInteger<UCS2String>((long long)-1234);
+    qor_pp_assert_that((integer == UCS2String(u"-1234"))).isTrue();
+    qor_pp_assert_that(integer.ToInteger()).isEqualTo((long long)-1234);
+
+    UCS2String decimal = FormatDouble<UCS2String>(1.5);
+    qor_pp_assert_that((decimal == UCS2String(u"1.5"))).isTrue();
+    qor_pp_assert_that(decimal.ToDouble()).isEqualTo(1.5);
 }
 

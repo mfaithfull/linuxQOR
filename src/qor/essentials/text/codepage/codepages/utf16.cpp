@@ -78,7 +78,6 @@ namespace qor
 						return CodePoint(cp);
 					}
 				}
-				cp = (c - SurrogateHighStart) << 10;
 				chars += 1;
 				--available;
 				return CodePoint(cp);
@@ -97,6 +96,57 @@ namespace qor
 		}
 
 		return CodePoint(cp);
+	}
+
+	std::u16string ToUtf16(const std::u32string& text)
+	{
+		static const UTF16CodePage codePage;
+
+		std::u16string utf16;
+		utf16.reserve(text.size());
+
+		for(char32_t ch : text)
+		{
+			CodePoint codePoint(static_cast<uint32_t>(ch));
+			char16_t space[2];
+			char16_t* out = space;
+			size_t available(sizeof(space));
+
+			if(codePage.Encode(codePoint, out, available))
+			{
+				const size_t consumed(sizeof(space) - available);
+				utf16.append(space, consumed);
+			}
+		}
+
+		return utf16;
+	}
+
+	std::u32string FromUtf16(const std::u16string& text)
+	{
+		static const UTF16CodePage codePage;
+
+		std::u32string result;
+		result.reserve(text.size());
+
+		const char16_t* chars(reinterpret_cast<const char16_t*>(text.data()));
+		const char16_t* end(chars + text.size());
+
+		while(chars < end)
+		{
+			const char16_t* start(chars);
+			size_t available(static_cast<size_t>(end - chars));
+
+			CodePoint cp = codePage.Decode(chars, available);
+			result.push_back(cp.UChar());
+
+			if(chars <= start)
+			{
+				++chars;
+			}
+		}
+
+		return result;
 	}
 
 }//qor

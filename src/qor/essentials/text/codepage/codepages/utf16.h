@@ -5,6 +5,8 @@
 #ifndef QOR_PP_H_TEXT_CODEPAGE_UTF16
 #define QOR_PP_H_TEXT_CODEPAGE_UTF16
 
+#include <string>
+
 #include "../codepage.h"
 
 namespace qor{
@@ -20,6 +22,10 @@ namespace qor{
 		qor_pp_module_interface(QOR_TEXT) virtual bool Encode(const CodePoint & codePoint, char16_t*& space, size_t& available) const override;
 		qor_pp_module_interface(QOR_TEXT) virtual CodePoint Decode(const char16_t*& chars, size_t& available) const override;
     };
+
+	qor_pp_module_interface(QOR_TEXT) std::u16string ToUtf16(const std::u32string& text);
+
+	qor_pp_module_interface(QOR_TEXT) std::u32string FromUtf16(const std::u16string& text);
 
 	template<>
 	struct charset_of<Mib::UTF16>

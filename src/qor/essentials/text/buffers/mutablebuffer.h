@@ -325,6 +325,16 @@ namespace qor{
 
         inline const T* c_str() const
         {
+            if(m_p == nullptr)
+            {
+                return nullptr;
+            }
+            const size_t len = Length();
+            if(InternalRefCount() > 1 || len + 1 > Capacity())
+            {
+                const_cast<MutableBuffer<T, LayoutT>*>(this)->Reallocate(len + 1);
+            }
+            m_p[len] = T(0);
             return m_p;
         }
 
@@ -437,18 +447,14 @@ namespace qor{
                     Reallocate(newSize);
                 }
 
-                size_t counter = oldSize;
-                while (counter >= index)
+                for (std::ptrdiff_t counter = static_cast<std::ptrdiff_t>(oldSize) - 1; counter >= static_cast<std::ptrdiff_t>(index); --counter)
                 {
                     m_p[counter + srcLen] = m_p[counter];			//Move the tail to its new position
-                    --counter;
                 }
 
-                counter = 0;
-                while (counter < srcLen)
+                for (size_t counter = 0; counter < srcLen; counter++)
                 {
                     m_p[index + counter] = src.At(counter);		//Insert elements from the source buffer
-                    ++counter;
                 }
                 InternalLen() += srcLen;
             }
@@ -496,12 +502,12 @@ namespace qor{
 
         inline iterator end() const
         {
-            return iterator(m_p + InternalLen());
+            return m_p ? iterator(m_p + InternalLen()) : iterator(nullptr);
         }
 
         inline const_iterator cend() const
         {
-            return const_iterator(m_p + InternalLen());
+            return m_p ? const_iterator(m_p + InternalLen()) : const_iterator(nullptr);
         }
 
         inline reverse_iterator rbegin() const
@@ -676,14 +682,15 @@ namespace qor{
         }
 
         //Before we hand out a modifiable buffer.
-        //make sure we aren't sharing a buffer and that any string we do have is null terminated
+        //make sure we aren't sharing a buffer
+        //Before we hand out a modifiable buffer.
+        //make sure we aren't sharing a buffer
         inline void PrepareToModify()
         {
             if (InternalRefCount() > 1)
             {
                 Reallocate(Capacity());
             }
-            EnsureNullTermined();
         }
 
         //Write the header for a newly (re)allocated buffer

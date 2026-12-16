@@ -916,3 +916,95 @@ qor_pp_test_case(canGetDataOfMutableBuffer)
     }//Data handle expires here and validates length of buffer
     qor_pp_assert_that(text.Length()).isEqualTo(11);
 }
+
+qor_pp_test_case(insertAtZeroPrependsAndPreservesContents)
+{
+    auto mb = MutableBuffer<char>("bcd");
+    auto src = MutableBuffer<char>("a");
+
+    mb.Insert(0, src);
+
+    qor_pp_assert_that(mb.Length()).isEqualTo((size_t)4);
+    qor_pp_assert_that(std::string(mb)).isEqualTo("abcd");
+}
+
+qor_pp_test_case(insertAtZeroWithEmptySourceLeavesContentsUnchanged)
+{
+    auto mb = MutableBuffer<char>("bcd");
+    MutableBuffer<char> src;
+
+    mb.Insert(0, src);
+
+    qor_pp_assert_that(mb.Length()).isEqualTo((size_t)3);
+    qor_pp_assert_that(std::string(mb)).isEqualTo("bcd");
+}
+
+qor_pp_test_case(insertAtMidIndexShiftsTheTail)
+{
+    auto mb = MutableBuffer<char>("ace");
+    auto src = MutableBuffer<char>("bd");
+
+    mb.Insert(1, src);
+
+    qor_pp_assert_that(mb.Length()).isEqualTo((size_t)5);
+    qor_pp_assert_that(std::string(mb)).isEqualTo("abdce");
+}
+
+qor_pp_test_case(insertAtLastIndexSplitsBeforeTheFinalUnit)
+{
+    auto mb = MutableBuffer<char>("abc");
+    auto src = MutableBuffer<char>("XY");
+
+    mb.Insert(2, src);
+
+    qor_pp_assert_that(mb.Length()).isEqualTo((size_t)5);
+    qor_pp_assert_that(std::string(mb)).isEqualTo("abXYc");
+}
+
+qor_pp_test_case(insertAtZeroIntoEmptyBufferAppends)
+{
+    MutableBuffer<char> mb;
+    auto src = MutableBuffer<char>("abc");
+
+    mb.Insert(0, src);
+
+    qor_pp_assert_that(mb.Length()).isEqualTo((size_t)3);
+    qor_pp_assert_that(std::string(mb)).isEqualTo("abc");
+}
+
+qor_pp_test_case(insertBeyondLengthAppends)
+{
+    auto mb = MutableBuffer<char>("abc");
+    auto src = MutableBuffer<char>("de");
+
+    mb.Insert(5, src);
+
+    qor_pp_assert_that(mb.Length()).isEqualTo((size_t)5);
+    qor_pp_assert_that(std::string(mb)).isEqualTo("abcde");
+}
+
+qor_pp_test_case(insertIntoSharedBufferLeavesTheOtherBufferIntact)
+{
+    auto shared = MutableBuffer<char>("bcd");
+    auto alias = shared;
+    auto src = MutableBuffer<char>("a");
+
+    alias.Insert(0, src);
+
+    qor_pp_assert_that(std::string(alias)).isEqualTo("abcd");
+    qor_pp_assert_that(std::string(shared)).isEqualTo("bcd");
+    qor_pp_assert_that(alias.Length()).isEqualTo((size_t)4);
+    qor_pp_assert_that(shared.Length()).isEqualTo((size_t)3);
+}
+
+qor_pp_test_case(dataDoesNotChangeTheLength)
+{
+    auto mb = MutableBuffer<char>("abc");
+    qor_pp_assert_that(mb.Length()).isEqualTo((size_t)3);
+    {
+        auto handle = mb.data();
+        qor_pp_assert_that(handle.IsNotNull()).isTrue();
+    }
+    qor_pp_assert_that(mb.Length()).isEqualTo((size_t)3);
+    qor_pp_assert_that(std::string(mb)).isEqualTo("abc");
+}

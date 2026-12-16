@@ -61,6 +61,18 @@ namespace qor{
             UpdateLength();
         }
 
+        UTF8String(const std::string& src) : m_buffer()
+        {
+            m_buffer.Write(reinterpret_cast<const char8_t*>(src.data()), src.size());
+            UpdateLength();
+        }
+
+        UTF8String(const std::u8string& src) : m_buffer()
+        {
+            m_buffer.Write(src.data(), src.size());
+            UpdateLength();
+        }
+
         UTF8String(const UTF8String& src) : m_buffer(src.m_buffer)
         {
             m_cachedLength = src.Length();
@@ -134,8 +146,8 @@ namespace qor{
             {
                 AbstractCharacterCodec< CharT >* Codec = GetCodec();
                 const CharT* input = it;
-                size_t charCount = 1;
-                CodePoint cp = Codec->Decode(input, charCount);
+                size_t available = end() - it;
+                CodePoint cp = Codec->Decode(input, available);
                 return cp.UChar();
             }
             else

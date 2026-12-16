@@ -30,6 +30,21 @@ namespace qor{
 
 		virtual ~CodePage() = default;
 
+		const std::string& GetName() const
+		{
+			return m_name;
+		}
+
+		const std::string& GetMIMEName() const
+		{
+			return m_MIMEName;
+		}
+
+		const std::vector< std::string >& GetAliases() const
+		{
+			return m_aliases;
+		}
+
 		virtual inline bool Encode(const CodePoint & codePoint, C*& space, size_t& available) const = 0;
 		virtual inline CodePoint Decode(const charT*& chars, size_t& available) const = 0;
 

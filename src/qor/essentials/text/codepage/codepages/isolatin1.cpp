@@ -558,9 +558,10 @@ namespace qor
 	CodePoint ISOLatin1CodePage::Decode(const char8_t*& chars, size_t& available) const
 	{
         uint32_t cp = 255;
-        if (chars != nullptr && available-- > 0)
+        if (chars != nullptr && available > 0)
         {
             cp = charToCodePoint[*chars++];
+            --available;
         }
 		return CodePoint(cp);
 	}

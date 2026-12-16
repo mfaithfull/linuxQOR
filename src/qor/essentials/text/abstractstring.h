@@ -5,9 +5,11 @@
 #ifndef QOR_PP_H_TEXT_ABSTRACTSTRING
 #define QOR_PP_H_TEXT_ABSTRACTSTRING
 
+#include <cmath>
 #include <stdexcept>
 #include <string>
-#include <locale>
+#include <type_traits>
+#include <vector>
 #include "src/qor/essentials/text/codepage/codepages.h"
 #include "src/qor/essentials/iterators/iterators.h"
 #include "src/qor/essentials/text/codepage/codepageregistry.h"
@@ -27,15 +29,15 @@ namespace qor{
     };
 
     template<>
-    struct std_string_char_for< std::enable_if<sizeof(wchar_t)==2, char16_t > >
+    struct std_string_char_for< char16_t >
     {
-        typedef wchar_t type;
+        typedef std::conditional_t<sizeof(wchar_t)==2, wchar_t, char16_t> type;
     };
 
     template<>
-    struct std_string_char_for< std::enable_if<sizeof(wchar_t)==4, char32_t > >
+    struct std_string_char_for< char32_t >
     {
-        typedef wchar_t type;
+        typedef std::conditional_t<sizeof(wchar_t)==4, wchar_t, char32_t> type;
     };
 
 
@@ -63,15 +65,43 @@ namespace qor{
         typedef UTF32CodePage CodePageT;
     };
 
-    template<typename IteratorT, typename CharT>
-    bool WhileBlank(IteratorT& it, const std::locale& locale)
+    enum class ConversionPolicy
     {
-        CharT c = *it;
-        if(std::isblank<CharT>(c, locale))
+        Substitute,
+        Strict
+    };
+
+    inline bool IsBlankCodePoint(const CodePoint& cp)
+    {
+        const uint32_t value = cp.Value();
+        return (value == 0x0009 || value == 0x0020 || value == 0x00A0 ||
+                (value >= 0x2000 && value <= 0x200A) ||
+                value == 0x2028 || value == 0x2029 || value == 0x3000);
+    }
+
+    template<typename StringT>
+    size_t HashCodePoints(const StringT& str)
+    {
+        auto view = str.view();
+        auto codec = str.GetCodec();
+        auto chars = view.data();
+        size_t available = view.size();
+        size_t hash = 0;
+        while(available > 0)
         {
-            return true;
+            CodePoint cp = codec->Decode(chars, available);
+            hash = (hash * 31) + cp.Value();
         }
-        return false;
+        return hash;
+    }
+
+    template<typename IteratorT, typename CharT>
+    bool WhileBlank(IteratorT& it, IteratorT endstop, AbstractCharacterCodec< CharT >* Codec)
+    {
+        size_t available = static_cast<size_t>(endstop - it);
+        const CharT* input = it;
+        CodePoint cp = Codec->Decode(input, available);
+        return IsBlankCodePoint(cp);
     }
 
     template<typename ImplT, typename BufferT,
@@ -84,6 +114,9 @@ namespace qor{
     public:
 
         typedef typename BufferT::iterator::value_type CharT;
+        typedef std::basic_string< typename std_string_char_for< std::remove_cv_t<CharT> >::type > StdStringT;
+
+        static constexpr size_t npos = static_cast<size_t>(-1);
 
         //All string classes must implement and expose
 
@@ -106,14 +139,588 @@ namespace qor{
         virtual reverse_iterator rend() const = 0;
         virtual const_reverse_iterator crend() const = 0;
 
-        operator std::basic_string<typename std::remove_cv<CharT>::type>() const
+        operator std::basic_string< typename std_string_char_for< std::remove_cv_t<CharT> >::type >() const
         {
             return ToStdString();
+        }
+
+        const CharT* c_str() const
+        {
+            typedef AbstractString< ImplT, BufferT, iterator, const_iterator, reverse_iterator, const_reverse_iterator > SelfT;
+            BufferT* buffer = const_cast<SelfT*>(this)->GetModifiableBufferObject();
+            if(buffer)
+            {
+                return buffer->c_str();
+            }
+            return view().data();
+        }
+
+        const CharT* data() const
+        {
+            return c_str();
         }
 
         bool operator == (const AbstractString& cmp) const
         {
             return this->view() == cmp.view();
+        }
+
+        bool operator != (const AbstractString& cmp) const
+        {
+            return !(this->view() == cmp.view());
+        }
+
+        bool operator < (const AbstractString& cmp) const
+        {
+            return CodePointCompare(cmp) < 0;
+        }
+
+        bool operator <= (const AbstractString& cmp) const
+        {
+            return CodePointCompare(cmp) <= 0;
+        }
+
+        bool operator > (const AbstractString& cmp) const
+        {
+            return CodePointCompare(cmp) > 0;
+        }
+
+        bool operator >= (const AbstractString& cmp) const
+        {
+            return CodePointCompare(cmp) >= 0;
+        }
+
+        bool operator == (const CharT* cmp) const
+        {
+            return this->view() == std::basic_string_view<CharT>(cmp);
+        }
+
+        bool operator != (const CharT* cmp) const
+        {
+            return !(this->view() == std::basic_string_view<CharT>(cmp));
+        }
+
+        bool operator == (const StdStringT& cmp) const
+        {
+            return ToStdString() == cmp;
+        }
+
+        bool operator != (const StdStringT& cmp) const
+        {
+            return !(ToStdString() == cmp);
+        }
+
+        template<typename OtherT, typename = decltype(std::declval<const OtherT&>().GetCodec())>
+        bool operator == (const OtherT& cmp) const
+        {
+            return CodePointCompare(cmp) == 0;
+        }
+
+        template<typename OtherT, typename = decltype(std::declval<const OtherT&>().GetCodec())>
+        bool operator != (const OtherT& cmp) const
+        {
+            return CodePointCompare(cmp) != 0;
+        }
+
+        template<typename OtherT, typename = decltype(std::declval<const OtherT&>().GetCodec())>
+        bool operator < (const OtherT& cmp) const
+        {
+            return CodePointCompare(cmp) < 0;
+        }
+
+        template<typename OtherT, typename = decltype(std::declval<const OtherT&>().GetCodec())>
+        bool operator <= (const OtherT& cmp) const
+        {
+            return CodePointCompare(cmp) <= 0;
+        }
+
+        template<typename OtherT, typename = decltype(std::declval<const OtherT&>().GetCodec())>
+        bool operator > (const OtherT& cmp) const
+        {
+            return CodePointCompare(cmp) > 0;
+        }
+
+        template<typename OtherT, typename = decltype(std::declval<const OtherT&>().GetCodec())>
+        bool operator >= (const OtherT& cmp) const
+        {
+            return CodePointCompare(cmp) >= 0;
+        }
+
+        template<typename OtherT>
+        int CodePointCompare(const OtherT& other) const
+        {
+            AbstractCharacterCodec< CharT >* selfCodec = GetCodec();
+            auto otherCodec = other.GetCodec();
+            const_iterator a = cbegin();
+            const_iterator aEnd = cend();
+            auto b = other.cbegin();
+            auto bEnd = other.cend();
+            typedef std::remove_cv_t<std::remove_reference_t<decltype(*b)>> OtherCharT;
+
+            while(a != aEnd && b != bEnd)
+            {
+                size_t selfAvailable = static_cast<size_t>(aEnd - a);
+                const CharT* selfInput = a;
+                CodePoint selfCp = selfCodec->Decode(selfInput, selfAvailable);
+
+                const OtherCharT* otherInput = b;
+                size_t otherAvailable = static_cast<size_t>(bEnd - b);
+                CodePoint otherCp = otherCodec->Decode(otherInput, otherAvailable);
+
+                if(selfCp.Value() != otherCp.Value())
+                {
+                    return selfCp.Value() < otherCp.Value() ? -1 : 1;
+                }
+
+                ++a;
+                ++b;
+            }
+
+            if(a == aEnd && b == bEnd)
+            {
+                return 0;
+            }
+            return (a == aEnd) ? -1 : 1;
+        }
+
+        ImplT& Append(const ImplT& appended)
+        {
+            BufferT* buffer = GetModifiableBufferObject();
+            if(buffer)
+            {
+                auto view = appended.view();
+                buffer->Append(view.data(), view.size());
+                UpdateLength();
+            }
+            return *static_cast<ImplT*>(this);
+        }
+
+        ImplT& operator += (const ImplT& appended)
+        {
+            return Append(appended);
+        }
+
+        ImplT& Insert(size_t charIndex, const ImplT& inserted)
+        {
+            BufferT* buffer = GetModifiableBufferObject();
+            if(buffer)
+            {
+                size_t unitIndex = UnitIndexOf(charIndex);
+                auto view = inserted.view();
+                BufferT insertBuffer(view.data(), view.size());
+                buffer->Insert(unitIndex, insertBuffer);
+                UpdateLength();
+            }
+            return *static_cast<ImplT*>(this);
+        }
+
+        ImplT& EraseInPlace(size_t charIndex, size_t charCount)
+        {
+            BufferT* buffer = GetModifiableBufferObject();
+            if(buffer && charCount > 0)
+            {
+                size_t unitIndex = UnitIndexOf(charIndex);
+                size_t endUnitIndex = UnitIndexOf(charIndex + charCount);
+                if(endUnitIndex > unitIndex)
+                {
+                    buffer->Remove(unitIndex, endUnitIndex - unitIndex);
+                }
+                UpdateLength();
+            }
+            return *static_cast<ImplT*>(this);
+        }
+
+        ImplT& Replace(size_t charIndex, size_t charCount, const ImplT& replacement)
+        {
+            EraseInPlace(charIndex, charCount);
+            Insert(charIndex, replacement);
+            return *static_cast<ImplT*>(this);
+        }
+
+        ImplT& Resize(size_t charCount)
+        {
+            BufferT* buffer = GetModifiableBufferObject();
+            if(buffer)
+            {
+                size_t current = Length();
+                if(charCount < current)
+                {
+                    EraseInPlace(charCount, current - charCount);
+                }
+                else if(charCount > current)
+                {
+                    CharT zero = CharT(0);
+                    buffer->Append(&zero, charCount - current);
+                }
+                UpdateLength();
+            }
+            return *static_cast<ImplT*>(this);
+        }
+
+        void Reserve(size_t unitCount)
+        {
+            BufferT* buffer = GetModifiableBufferObject();
+            if(buffer)
+            {
+                buffer->Reserve(unitCount);
+            }
+        }
+
+        size_t Capacity()
+        {
+            BufferT* buffer = GetModifiableBufferObject();
+            return buffer ? buffer->Capacity() : 0;
+        }
+
+        void swap(ImplT& other)
+        {
+            typedef AbstractString< ImplT, BufferT, iterator, const_iterator, reverse_iterator, const_reverse_iterator > BaseT;
+            BaseT& selfBase = *this;
+            BaseT& otherBase = other;
+            BufferT* selfBuffer = selfBase.GetModifiableBufferObject();
+            BufferT* otherBuffer = otherBase.GetModifiableBufferObject();
+            if(selfBuffer && otherBuffer)
+            {
+                BufferT held = selfBase.CloneBuffer();
+                *selfBuffer = otherBase.CloneBuffer();
+                *otherBuffer = held;
+                selfBase.UpdateLength();
+                otherBase.UpdateLength();
+            }
+        }
+
+        ImplT& operator = (const CharT* text)
+        {
+            BufferT* buffer = GetModifiableBufferObject();
+            if(buffer)
+            {
+                buffer->Reset();
+                if(text != nullptr)
+                {
+                    size_t unitCount = 0;
+                    while(text[unitCount] != CharT(0))
+                    {
+                        ++unitCount;
+                    }
+                    buffer->Append(text, unitCount);
+                }
+                UpdateLength();
+            }
+            return *static_cast<ImplT*>(this);
+        }
+
+        size_t Find(const ImplT& needle) const
+        {
+            const_iterator it = cbegin();
+            const_iterator end = cend();
+            size_t index = 0;
+            while(it != end)
+            {
+                if(CodePointsMatchAt(it, end, needle))
+                {
+                    return index;
+                }
+                ++it;
+                ++index;
+            }
+            return npos;
+        }
+
+        size_t Index(const ImplT& needle) const
+        {
+            return Find(needle);
+        }
+
+        size_t rfind(const ImplT& needle) const
+        {
+            const_iterator it = cbegin();
+            const_iterator end = cend();
+            size_t found = npos;
+            size_t index = 0;
+            while(it != end)
+            {
+                if(CodePointsMatchAt(it, end, needle))
+                {
+                    found = index;
+                }
+                ++it;
+                ++index;
+            }
+            return found;
+        }
+
+        bool Contains(const ImplT& needle) const
+        {
+            return Find(needle) != npos;
+        }
+
+        bool StartsWith(const ImplT& prefix) const
+        {
+            return CodePointsMatchAt(cbegin(), cend(), prefix);
+        }
+
+        bool EndsWith(const ImplT& suffix) const
+        {
+            size_t suffixLength = suffix.Length();
+            size_t selfLength = Length();
+            if(suffixLength > selfLength)
+            {
+                return false;
+            }
+            const_iterator it = cbegin();
+            OffsetIterator(it, selfLength - suffixLength);
+            return CodePointsMatchAt(it, cend(), suffix);
+        }
+
+        size_t Count(const ImplT& needle) const
+        {
+            size_t needleLength = needle.Length();
+            if(needleLength == 0)
+            {
+                return 0;
+            }
+            size_t count = 0;
+            const_iterator it = cbegin();
+            const_iterator end = cend();
+            while(it != end)
+            {
+                if(CodePointsMatchAt(it, end, needle))
+                {
+                    ++count;
+                    OffsetIterator(it, needleLength);
+                }
+                else
+                {
+                    ++it;
+                }
+            }
+            return count;
+        }
+
+        std::vector<ImplT> Split(const ImplT& separator) const
+        {
+            std::vector<ImplT> fields;
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
+            size_t separatorLength = separator.Length();
+            const_iterator it = cbegin();
+            const_iterator end = cend();
+            BufferT field;
+            while(it != end)
+            {
+                if(separatorLength > 0 && CodePointsMatchAt(it, end, separator))
+                {
+                    fields.push_back(ImplT(field));
+                    field = BufferT();
+                    OffsetIterator(it, separatorLength);
+                }
+                else
+                {
+                    size_t available = static_cast<size_t>(end - it);
+                    const CharT* input = it;
+                    CodePoint cp = Codec->Decode(input, available);
+                    EncodeIntoOutput(field, Codec, cp);
+                    ++it;
+                }
+            }
+            fields.push_back(ImplT(field));
+            return fields;
+        }
+
+        template<typename RangeT>
+        static ImplT Join(const RangeT& parts, const ImplT& separator)
+        {
+            ImplT result;
+            bool first = true;
+            for(const ImplT& part : parts)
+            {
+                if(!first)
+                {
+                    result.Append(separator);
+                }
+                result.Append(part);
+                first = false;
+            }
+            return result;
+        }
+
+        std::vector<ImplT> Lines() const
+        {
+            std::vector<ImplT> lines;
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
+            const_iterator it = cbegin();
+            const_iterator end = cend();
+            BufferT field;
+            bool endedWithTerminator = false;
+            while(it != end)
+            {
+                size_t available = static_cast<size_t>(end - it);
+                const CharT* input = it;
+                CodePoint cp = Codec->Decode(input, available);
+                uint32_t value = cp.Value();
+                bool isTerminator = (value == 0x000A || value == 0x000D || value == 0x2028 || value == 0x2029);
+                if(isTerminator)
+                {
+                    if(value == 0x000D)
+                    {
+                        const_iterator next = it;
+                        ++next;
+                        if(next != end)
+                        {
+                            size_t nextAvailable = static_cast<size_t>(end - next);
+                            const CharT* nextInput = next;
+                            CodePoint nextCp = Codec->Decode(nextInput, nextAvailable);
+                            if(nextCp.Value() == 0x000A)
+                            {
+                                ++it;
+                            }
+                        }
+                    }
+                    lines.push_back(ImplT(field));
+                    field = BufferT();
+                    endedWithTerminator = true;
+                }
+                else
+                {
+                    EncodeIntoOutput(field, Codec, cp);
+                    endedWithTerminator = false;
+                }
+                ++it;
+            }
+            if(!IsEmpty() && !endedWithTerminator)
+            {
+                lines.push_back(ImplT(field));
+            }
+            return lines;
+        }
+
+        std::vector<ImplT> Tokenize(const ImplT& delimiter) const
+        {
+            std::vector<ImplT> tokens;
+            std::vector<ImplT> fields = Split(delimiter);
+            for(size_t i = 0; i < fields.size(); ++i)
+            {
+                if(!fields[i].IsEmpty())
+                {
+                    tokens.push_back(fields[i]);
+                }
+            }
+            return tokens;
+        }
+
+        //ASCII-only case mapping. Unicode case mapping is deferred: there is no
+        //case-conversion data in the unicode/ headers, so a-z <-> A-Z is the
+        //delivered scope and every other code point passes through unchanged.
+        ImplT ToUpper() const
+        {
+            return CaseMapped(true);
+        }
+
+        ImplT ToLower() const
+        {
+            return CaseMapped(false);
+        }
+
+        long long ToInteger() const
+        {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            size_t index = 0;
+            bool negative = false;
+            if(index < codePoints.size() && (codePoints[index] == '+' || codePoints[index] == '-'))
+            {
+                negative = (codePoints[index] == '-');
+                ++index;
+            }
+            if(index >= codePoints.size())
+            {
+                throw std::invalid_argument("ToInteger: no digits");
+            }
+            long long value = 0;
+            while(index < codePoints.size())
+            {
+                const uint32_t codePoint = codePoints[index];
+                if(codePoint < static_cast<uint32_t>('0') || codePoint > static_cast<uint32_t>('9'))
+                {
+                    throw std::invalid_argument("ToInteger: not a digit");
+                }
+                value = value * 10 + static_cast<long long>(codePoint - static_cast<uint32_t>('0'));
+                ++index;
+            }
+            return negative ? -value : value;
+        }
+
+        double ToDouble() const
+        {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            size_t index = 0;
+            bool negative = false;
+            if(index < codePoints.size() && (codePoints[index] == '+' || codePoints[index] == '-'))
+            {
+                negative = (codePoints[index] == '-');
+                ++index;
+            }
+            if(index >= codePoints.size())
+            {
+                throw std::invalid_argument("ToDouble: no digits");
+            }
+            double mantissa = 0.0;
+            size_t fractionDigits = 0;
+            bool anyDigits = false;
+            while(index < codePoints.size() && IsASCIIDigit(codePoints[index]))
+            {
+                mantissa = mantissa * 10.0 + static_cast<double>(codePoints[index] - static_cast<uint32_t>('0'));
+                ++index;
+                anyDigits = true;
+            }
+            if(index < codePoints.size() && codePoints[index] == '.')
+            {
+                ++index;
+                while(index < codePoints.size() && IsASCIIDigit(codePoints[index]))
+                {
+                    mantissa = mantissa * 10.0 + static_cast<double>(codePoints[index] - static_cast<uint32_t>('0'));
+                    ++fractionDigits;
+                    ++index;
+                    anyDigits = true;
+                }
+            }
+            if(!anyDigits)
+            {
+                throw std::invalid_argument("ToDouble: no digits");
+            }
+            long exponent = 0;
+            if(index < codePoints.size() && (codePoints[index] == 'e' || codePoints[index] == 'E'))
+            {
+                ++index;
+                bool exponentNegative = false;
+                if(index < codePoints.size() && (codePoints[index] == '+' || codePoints[index] == '-'))
+                {
+                    exponentNegative = (codePoints[index] == '-');
+                    ++index;
+                }
+                if(index >= codePoints.size())
+                {
+                    throw std::invalid_argument("ToDouble: malformed exponent");
+                }
+                long exponentValue = 0;
+                bool exponentDigits = false;
+                while(index < codePoints.size() && IsASCIIDigit(codePoints[index]))
+                {
+                    exponentValue = exponentValue * 10 + static_cast<long>(codePoints[index] - static_cast<uint32_t>('0'));
+                    ++index;
+                    exponentDigits = true;
+                }
+                if(!exponentDigits)
+                {
+                    throw std::invalid_argument("ToDouble: malformed exponent");
+                }
+                exponent = exponentNegative ? -exponentValue : exponentValue;
+            }
+            if(index < codePoints.size())
+            {
+                throw std::invalid_argument("ToDouble: trailing input");
+            }
+            double value = mantissa / std::pow(10.0, static_cast<double>(fractionDigits));
+            value *= std::pow(10.0, static_cast<double>(exponent));
+            return negative ? -value : value;
         }
 
         ImplT operator + (const AbstractString& appended) const
@@ -131,7 +738,13 @@ namespace qor{
 
         //All string classes inherit and expose
         template<class Target>
-        Target Transcode()
+        Target Transcode() const
+        {
+            return Transcode< Target >(ConversionPolicy::Substitute);
+        }
+
+        template<class Target>
+        Target Transcode(ConversionPolicy policy) const
         {
             if(IsEmpty())
             {
@@ -142,7 +755,7 @@ namespace qor{
             Target temp;
             AbstractCharacterCodec< typename Target::BufferT::iterator::value_type >* targetCodec = temp.GetCodec();
             const_iterator it = cbegin();
-            TranscodeCount(it, Length(), output, targetCodec);
+            TranscodeCount(it, Length(), output, targetCodec, policy);
             return Target(output);
         }
 
@@ -217,16 +830,17 @@ namespace qor{
 
         ImplT Trim() const
         {
-            BufferT output;
-            const_iterator start = cbegin();
-            OffsetIterator<const_iterator>(start, &WhileBlank<const_iterator, CharT>, cend());
-            const_reverse_iterator end = crbegin();
-            OffsetIterator<const_reverse_iterator>(end, &WhileBlank<const_reverse_iterator, CharT>, crend());
-            if( end.getPtr() - start.getPtr() < 0 )
+            size_t leading = 0;
+            size_t lastContent = 0;
+            if(!ScanTrimBounds(leading, lastContent))
             {
                 return ImplT();
             }
-            WriteUpTo(start, output, end);
+            BufferT output;
+            const_iterator it = cbegin();
+            OffsetIterator(it, leading);
+            size_t charCount = lastContent - leading + 1;
+            WriteUpToCount(it, charCount, output);
             return ImplT(output);
         }
 
@@ -245,15 +859,16 @@ namespace qor{
 
         ImplT TrimRight() const
         {
-            BufferT output;
-            const_iterator start = cbegin();
-            const_reverse_iterator end = crbegin();
-            OffsetIterator<const_reverse_iterator>(end, &WhileBlank<const_reverse_iterator, CharT>, crend());
-            if( end.getPtr() - start.getPtr() < 0 )
+            size_t leading = 0;
+            size_t lastContent = 0;
+            if(!ScanTrimBounds(leading, lastContent))
             {
                 return ImplT();
             }
-            WriteUpTo(start, output, end);
+            BufferT output;
+            const_iterator it = cbegin();
+            size_t charCount = lastContent + 1;
+            WriteUpToCount(it, charCount, output);
             return ImplT(output);
         }
 
@@ -322,10 +937,10 @@ namespace qor{
         }
 
         template<typename iterator_type>
-        inline void OffsetIterator(iterator_type& it, bool(*pred)(iterator_type&, const std::locale&), const iterator_type& endstop) const
+        inline void OffsetIterator(iterator_type& it, bool(*pred)(iterator_type&, iterator_type, AbstractCharacterCodec< CharT >*), const iterator_type& endstop) const
         {
-            auto locale = std::locale("");
-            while(it != endstop && pred(it, locale))
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
+            while(it != endstop && pred(it, endstop, Codec))
             {
                 ++it;
             }
@@ -340,16 +955,41 @@ namespace qor{
             }
         }
 
-        inline void WriteUpTo(const_iterator& in, BufferT& output, const_reverse_iterator end) const
+        inline bool ScanTrimBounds(size_t& leadingCount, size_t& lastContentIndex) const
         {
+            const_iterator end = cend();
+            const_iterator it = cbegin();
             AbstractCharacterCodec< CharT >* Codec = GetCodec();
-            while(in.getPtr() <= end.getPtr())
+            size_t index = 0;
+            size_t leading = 0;
+            size_t lastContent = 0;
+            bool hasContent = false;
+            bool skipping = true;
+            while(it != end)
             {
-                size_t charCount = cend() - in;
-                const CharT* input = in++;
-                CodePoint cp = Codec->Decode(input, charCount);
-                EncodeIntoOutput(output, Codec, cp);
+                if(WhileBlank(it, end, Codec))
+                {
+                    if(skipping)
+                    {
+                        ++leading;
+                    }
+                }
+                else
+                {
+                    skipping = false;
+                    hasContent = true;
+                    lastContent = index;
+                }
+                ++it;
+                ++index;
             }
+            if(!hasContent)
+            {
+                return false;
+            }
+            leadingCount = leading;
+            lastContentIndex = lastContent;
+            return true;
         }
 
         inline void WriteRemaining(const_iterator& in, BufferT& output) const
@@ -364,6 +1004,104 @@ namespace qor{
             }
         }
 
+        inline bool CodePointsMatchAt(const_iterator it, const_iterator end, const ImplT& needle) const
+        {
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
+            auto needleIt = needle.cbegin();
+            auto needleEnd = needle.cend();
+            while(it != end && needleIt != needleEnd)
+            {
+                size_t available = static_cast<size_t>(end - it);
+                const CharT* input = it;
+                CodePoint selfCp = Codec->Decode(input, available);
+
+                size_t needleAvailable = static_cast<size_t>(needleEnd - needleIt);
+                const CharT* needleInput = needleIt;
+                CodePoint needleCp = Codec->Decode(needleInput, needleAvailable);
+
+                if(selfCp.Value() != needleCp.Value())
+                {
+                    return false;
+                }
+                ++it;
+                ++needleIt;
+            }
+            return needleIt == needleEnd;
+        }
+
+        inline ImplT CaseMapped(bool toUpper) const
+        {
+            BufferT output;
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
+            const_iterator it = cbegin();
+            const_iterator end = cend();
+            while(it != end)
+            {
+                size_t available = static_cast<size_t>(end - it);
+                const CharT* input = it;
+                CodePoint cp = Codec->Decode(input, available);
+                uint32_t value = cp.Value();
+                if(toUpper)
+                {
+                    if(value >= 'a' && value <= 'z')
+                    {
+                        value -= 32;
+                    }
+                }
+                else
+                {
+                    if(value >= 'A' && value <= 'Z')
+                    {
+                        value += 32;
+                    }
+                }
+                EncodeIntoOutput(output, Codec, CodePoint(value));
+                ++it;
+            }
+            return ImplT(output);
+        }
+
+        static inline bool IsASCIIDigit(uint32_t codePoint)
+        {
+            return codePoint >= static_cast<uint32_t>('0') && codePoint <= static_cast<uint32_t>('9');
+        }
+
+        inline std::vector<uint32_t> DecodedCodePoints() const
+        {
+            std::vector<uint32_t> codePoints;
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
+            const_iterator it = cbegin();
+            const_iterator end = cend();
+            while(it != end)
+            {
+                size_t available = static_cast<size_t>(end - it);
+                const CharT* input = it;
+                codePoints.push_back(Codec->Decode(input, available).Value());
+                ++it;
+            }
+            return codePoints;
+        }
+
+        inline size_t UnitIndexOf(size_t charIndex) const
+        {
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
+            const_iterator it = cbegin();
+            const_iterator end = cend();
+            size_t units = 0;
+            size_t remaining = charIndex;
+            while(remaining > 0 && it != end)
+            {
+                size_t available = static_cast<size_t>(end - it);
+                const CharT* input = it;
+                const CharT* start = input;
+                Codec->Decode(input, available);
+                units += static_cast<size_t>(input - start);
+                ++it;
+                --remaining;
+            }
+            return units;
+        }
+
         inline void FillUpToCount(CharT c, size_t count)
         {
             BufferT* buffer = GetModifiableBufferObject();
@@ -374,6 +1112,7 @@ namespace qor{
                 {
                     buffer->Write(&c, 1);
                 }
+                UpdateLength();
             }
         }
 
@@ -392,6 +1131,7 @@ namespace qor{
                     Codec->Encode(cp, space, capacity);
                     buffer->Write(interBuffer, space - &interBuffer[0]);
                 }
+                UpdateLength();
             }
         }
 
@@ -400,9 +1140,11 @@ namespace qor{
             AbstractCharacterCodec< CharT >* Codec = GetCodec();
             while(it != cend() && charCount > 0)
             {
+                size_t available = cend() - it;
                 const CharT* input = it++;
-                CodePoint cp = Codec->Decode(input, charCount);
+                CodePoint cp = Codec->Decode(input, available);
                 EncodeIntoOutput(output, Codec, cp);
+                --charCount;
             }
         }
 
@@ -417,15 +1159,47 @@ namespace qor{
         }
 
         template<typename TargetBufferT, typename TargetCodec>
-        inline void TranscodeCount(const_iterator& it, size_t charCount, TargetBufferT& output, TargetCodec* targetCodec) const
+        inline void TranscodeCount(const_iterator& it, size_t charCount, TargetBufferT& output, TargetCodec* targetCodec, ConversionPolicy policy = ConversionPolicy::Substitute) const
         {
             AbstractCharacterCodec< CharT >* sourceCodec = GetCodec();
             while(it != cend() && charCount > 0)
             {
-                const CharT* input = it++;
-                CodePoint cp = sourceCodec->Decode(input, charCount);
+                size_t available = cend() - it;
+                const CharT* input = it;
+                const CharT* start = input;
+                CodePoint cp = sourceCodec->Decode(input, available);
+                if(policy == ConversionPolicy::Strict)
+                {
+                    if(!SourceRoundTrip(sourceCodec, start, static_cast<size_t>(input - start), cp))
+                    {
+                        throw std::invalid_argument("Transcode: invalid source input");
+                    }
+                }
                 EncodeIntoOutput<TargetBufferT>(output, targetCodec, cp);
+                ++it;
+                --charCount;
             }
+        }
+
+        inline bool SourceRoundTrip(AbstractCharacterCodec< CharT >* Codec, const CharT* start, size_t consumed, const CodePoint& cp) const
+        {
+            CharT reEncoded[kMaxCodeUnitsPerCodePoint]{0};
+            CharT* space = reEncoded;
+            size_t capacity = kMaxCodeUnitsPerCodePoint;
+            Codec->Encode(cp, space, capacity);
+            const size_t written = kMaxCodeUnitsPerCodePoint - capacity;
+            if(written != consumed)
+            {
+                return false;
+            }
+            for(size_t unit = 0; unit < written; ++unit)
+            {
+                if(reEncoded[unit] != start[unit])
+                {
+                    return false;
+                }
+            }
+            return true;
         }
     };
 }//qor

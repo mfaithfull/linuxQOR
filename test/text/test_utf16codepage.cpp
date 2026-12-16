@@ -145,9 +145,9 @@ qor_pp_test_case(utf16DecodeLoneLowSurrogateYieldsReplacement)
     qor_pp_assert_that(cp.Value()).isEqualTo(0xFFFD);
 }
 
-// An unpaired high surrogate is tolerated (Windows compatibility) rather than
-// rejected, so it must not decode to the replacement character.
-qor_pp_test_case(utf16DecodeUnpairedHighSurrogateIsTolerated)
+// A lone high surrogate with no following low surrogate is malformed and
+// decodes to the replacement character, matching the lone low surrogate path.
+qor_pp_test_case(utf16DecodeUnpairedHighSurrogateYieldsReplacement)
 {
     UTF16CodePage page;
     const char16_t lone[1] = { 0xD83D };
@@ -156,7 +156,7 @@ qor_pp_test_case(utf16DecodeUnpairedHighSurrogateIsTolerated)
 
     CodePoint cp = page.Decode(chars, available);
 
-    qor_pp_assert_that(cp.Value()).isNotEqualTo(0xFFFD);
+    qor_pp_assert_that(cp.Value()).isEqualTo(0xFFFD);
 }
 
 // An astral code point needs two units; with only one available the encode must

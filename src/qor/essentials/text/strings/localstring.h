@@ -58,6 +58,12 @@ namespace qor{
 
         LocalString(const BufferT& buffer) : m_buffer(buffer){ }
 
+        LocalString(const std::basic_string< typename std_string_char_for< C >::type >& src, Mib charSet = defaultMib) : m_buffer((size_t)1)
+        {
+            SetEncoding(charSet);
+            m_buffer.Write(reinterpret_cast<const C*>(src.data()), src.size());
+        }
+
         LocalString(const LocalString& src) : m_buffer(src.m_buffer){ }
 
         LocalString(LocalString&& src) noexcept : m_buffer(std::move(src.m_buffer)){ }
@@ -126,11 +132,6 @@ namespace qor{
         inline const std::basic_string< typename std_string_char_for< C >::type > ToStdString() const override
         {
             return m_buffer.template ToStdString< typename std_string_char_for< C >::type >();
-        }
-
-        operator std::basic_string<C>() const
-        {
-            return ToStdString();
         }
 
         inline size_t size() const override

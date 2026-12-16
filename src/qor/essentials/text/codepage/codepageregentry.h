@@ -17,7 +17,7 @@ namespace qor {
 
         inline CodePageRegEntry(CodePage< C, M >* cp)
         {
-            TheCodePageRegistry()->Register( M, TypedAny< AbstractCharacterCodec< C > >(cp));
+            TheCodePageRegistry()->Register( M, TypedAny< AbstractCharacterCodec< C > >(cp), cp->GetName(), cp->GetMIMEName(), cp->GetAliases() );
         }
 
         ~CodePageRegEntry()

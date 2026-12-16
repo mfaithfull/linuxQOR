@@ -28,9 +28,13 @@
 #include <iostream>
 #include <iomanip>
 #include <ranges>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 #include "src/qor/tdd/tdd.h"
 #include "src/framework/event/delegate/delegate.h"
 #include "src/qor/essentials/text/strings/strings.h"
+#include "src/qor/essentials/text/numeric.h"
 
 using namespace qor;
 using namespace qor::test;
@@ -69,7 +73,6 @@ qor_pp_test_case(canHoldMultiByteCharsInUTF8String)
     qor_pp_assert_that(length).isGreaterThan(10);
 }
 
-/*
 qor_pp_test_case(canGetRightCharsInUTF8String)
 {
     UTF8String korean(u8"﻿중앙일보 - 사건/사회 - 극지탐험　협회결");
@@ -77,7 +80,82 @@ qor_pp_test_case(canGetRightCharsInUTF8String)
     qor_pp_assert_that(result.Length()).isEqualTo(3);
     UTF8String oneglyph(u8"결");
     qor_pp_assert_that(result[2]).isEqualTo(oneglyph[0]);
-}*/
+}
+
+qor_pp_test_case(canGetLeftCharsAcrossAMultibyteCutInUTF8String)
+{
+    UTF8String mixed(u8"a€b");
+    auto result = mixed.Left(2);
+    qor_pp_assert_that(result.Length()).isEqualTo(2);
+    qor_pp_assert_that(result[1]).isEqualTo((char32_t)0x20AC);
+}
+
+qor_pp_test_case(canGetMidCharsAcrossAMultibyteCutInUTF8String)
+{
+    UTF8String mixed(u8"a€b");
+    auto result = mixed.Mid(1, 2);
+    qor_pp_assert_that(result.Length()).isEqualTo(2);
+    qor_pp_assert_that(result[0]).isEqualTo((char32_t)0x20AC);
+}
+
+qor_pp_test_case(canEraseAfterAMultibyteCharInUTF8String)
+{
+    UTF8String mixed(u8"€ab");
+    auto result = mixed.Erase(1, 1);
+    qor_pp_assert_that(result.Length()).isEqualTo(2);
+    qor_pp_assert_that(result[0]).isEqualTo((char32_t)0x20AC);
+    qor_pp_assert_that(result[1]).isEqualTo((char32_t)'b');
+}
+
+qor_pp_test_case(canIndexAMultibyteCharInUTF8String)
+{
+    UTF8String mixed(u8"a€b");
+    qor_pp_assert_that(mixed[0]).isEqualTo((char32_t)'a');
+    qor_pp_assert_that(mixed[1]).isEqualTo((char32_t)0x20AC);
+    qor_pp_assert_that(mixed[2]).isEqualTo((char32_t)'b');
+}
+
+qor_pp_test_case(canTranscodeAMultibyteUTF8StringToUTF16)
+{
+    UTF8String mixed(u8"a€b");
+    auto result = mixed.Transcode<UTF16String>();
+    qor_pp_assert_that(result.Length()).isEqualTo(3);
+    qor_pp_assert_that(result[1]).isEqualTo((char32_t)0x20AC);
+}
+
+qor_pp_test_case(canConvertUTF8StringImplicitlyToStdString)
+{
+    UTF8String utf8str(u8"Hello World");
+    std::string converted = utf8str;
+    qor_pp_assert_that(converted).isEqualTo(std::string("Hello World"));
+}
+
+qor_pp_test_case(canTranscodeAConstUTF8String)
+{
+    const UTF8String utf8str(u8"a€b");
+    auto result = utf8str.Transcode<UTF16String>();
+    qor_pp_assert_that(result.Length()).isEqualTo(3);
+    qor_pp_assert_that(result[1]).isEqualTo((char32_t)0x20AC);
+}
+
+qor_pp_test_case(canFillAUTF8StringWithStorageUnits)
+{
+    UTF8String str(u8"Hello World");
+    char8_t fillUnit = u8'x';
+    str.Fill(fillUnit, 5);
+
+    qor_pp_assert_that(str.Length()).isEqualTo(5);
+    qor_pp_assert_that(str.size()).isEqualTo(5);
+}
+
+qor_pp_test_case(canFillAUTF8StringWithACodePoint)
+{
+    UTF8String str(u8"Hello World");
+    str.Fill(CodePoint(0x20AC), 3);
+
+    qor_pp_assert_that(str.Length()).isEqualTo(3);
+    qor_pp_assert_that(str[0]).isEqualTo((char32_t)0x20AC);
+}
 
 qor_pp_test_case(canUseUTF8StringWithRangesViewsAndAlgorithms)
 {
@@ -94,6 +172,454 @@ qor_pp_test_case(canEraseFromUTF8String)
     UTF8String input{u8"Something NOT good"};
     auto output = input.Erase(10,4);
     qor_pp_assert_that(output.ToStdString()).isEqualTo(std::string("Something good"));
+}
+
+qor_pp_test_case(canTrimAUTF8String)
+{
+    UTF8String str(u8"  Spacy String . ");
+    auto result = str.Trim();
+    qor_pp_assert_that(result.ToStdString()).isEqualTo(std::string("Spacy String ."));
+}
+
+qor_pp_test_case(canTrimLeftAndRightAUTF8String)
+{
+    UTF8String str(u8"  ab  ");
+    qor_pp_assert_that(str.TrimLeft().ToStdString()).isEqualTo(std::string("ab  "));
+    qor_pp_assert_that(str.TrimRight().ToStdString()).isEqualTo(std::string("  ab"));
+}
+
+qor_pp_test_case(canTrimAllBlankUTF8String)
+{
+    UTF8String str(u8"   ");
+    auto result = str.Trim();
+    qor_pp_assert_that(result.IsEmpty()).isTrue();
+}
+
+qor_pp_test_case(canTrimUnicodeWhitespaceFromAUTF8String)
+{
+    const char8_t content[] = { 0xE3, 0x80, 0x80, 'a', 'b', 0xC2, 0xA0 };
+    UTF8String str(content, 7);
+    auto result = str.Trim();
+    qor_pp_assert_that(result.ToStdString()).isEqualTo(std::string("ab"));
+}
+
+qor_pp_test_case(canNotCutAMultibyteCharacterAtATrimEdge)
+{
+    const char8_t content[] = { ' ', 0xE2, 0x82, 0xAC, ' ' };
+    UTF8String str(content, 5);
+    auto result = str.Trim();
+    qor_pp_assert_that(result.Length()).isEqualTo(1);
+    qor_pp_assert_that(result[0]).isEqualTo((char32_t)0x20AC);
+}
+
+qor_pp_test_case(canCompareUTF8Strings)
+{
+    UTF8String a(u8"abc");
+    UTF8String b(u8"abd");
+    qor_pp_assert_that((a == b)).isFalse();
+    qor_pp_assert_that((a != b)).isTrue();
+    qor_pp_assert_that((a < b)).isTrue();
+    qor_pp_assert_that((b > a)).isTrue();
+    qor_pp_assert_that((a <= a)).isTrue();
+    qor_pp_assert_that((a >= a)).isTrue();
+}
+
+qor_pp_test_case(canCompareUTF8StringAgainstTextAndStdString)
+{
+    UTF8String str(u8"abc");
+    qor_pp_assert_that((str == u8"abc")).isTrue();
+    qor_pp_assert_that((str != u8"abd")).isTrue();
+    qor_pp_assert_that((str == std::string("abc"))).isTrue();
+    qor_pp_assert_that((str != std::string("abd"))).isTrue();
+}
+
+qor_pp_test_case(canOrderUTF8StringsByCodePointAcrossMultibyte)
+{
+    UTF8String euro(u8"€a");
+    UTF8String ab(u8"ab");
+    qor_pp_assert_that((euro > ab)).isTrue();
+    qor_pp_assert_that((ab < euro)).isTrue();
+}
+
+qor_pp_test_case(canCompareUTF8StringCrossEncoding)
+{
+    UTF8String utf8(u8"abc");
+    UCS2String ucs2(u"abc");
+    qor_pp_assert_that((utf8 == ucs2)).isTrue();
+    qor_pp_assert_that((utf8 != ucs2)).isFalse();
+
+    UTF8String utf8High(u8"abd");
+    qor_pp_assert_that((utf8 < utf8High)).isTrue();
+    qor_pp_assert_that((utf8High > ucs2)).isTrue();
+
+    UTF8String utf8Euro(u8"€");
+    UCS2String ucs2Euro(u"€");
+    qor_pp_assert_that((utf8Euro == ucs2Euro)).isTrue();
+}
+
+qor_pp_test_case(canHashUTF8StringInUnorderedContainers)
+{
+    std::unordered_map<UTF8String, int> map;
+    map[UTF8String(u8"abc")] = 1;
+    map[UTF8String(u8"abd")] = 2;
+    qor_pp_assert_that(map.size()).isEqualTo(2);
+    qor_pp_assert_that(map.at(UTF8String(u8"abc"))).isEqualTo(1);
+
+    std::unordered_set<UTF8String> set;
+    set.insert(UTF8String(u8"abc"));
+    set.insert(UTF8String(u8"abc"));
+    qor_pp_assert_that(set.size()).isEqualTo(1);
+}
+
+qor_pp_test_case(canAppendAndOperatorPlusExtendAUTF8String)
+{
+    UTF8String str(u8"abc");
+    str.Append(UTF8String(u8"def"));
+    qor_pp_assert_that(str.Length()).isEqualTo(6);
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("abcdef"));
+
+    str += UTF8String(u8"!");
+    qor_pp_assert_that(str.Length()).isEqualTo(7);
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("abcdef!"));
+}
+
+qor_pp_test_case(canInsertAtZeroInAUTF8String)
+{
+    UTF8String str(u8"bc");
+    str.Insert(0, UTF8String(u8"a"));
+    qor_pp_assert_that(str.Length()).isEqualTo(3);
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("abc"));
+}
+
+qor_pp_test_case(canEraseInPlaceAndReplaceInAUTF8String)
+{
+    UTF8String str(u8"abcdef");
+    str.EraseInPlace(1, 2);
+    qor_pp_assert_that(str.Length()).isEqualTo(4);
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("adef"));
+
+    str.Replace(1, 1, UTF8String(u8"XX"));
+    qor_pp_assert_that(str.Length()).isEqualTo(5);
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("aXXef"));
+}
+
+qor_pp_test_case(canResizeAUTF8String)
+{
+    UTF8String str(u8"abcdef");
+    str.Resize(3);
+    qor_pp_assert_that(str.Length()).isEqualTo(3);
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("abc"));
+
+    str.Resize(5);
+    qor_pp_assert_that(str.Length()).isEqualTo(5);
+}
+
+qor_pp_test_case(canReserveAndReportCapacityInAUTF8String)
+{
+    UTF8String str(u8"abc");
+    size_t before = str.Capacity();
+    str.Reserve(before + 10);
+    bool grew = (str.Capacity() >= before + 10);
+    qor_pp_assert_that(grew).isTrue();
+    qor_pp_assert_that(str.Length()).isEqualTo(3);
+}
+
+qor_pp_test_case(canSwapTwoUTF8Strings)
+{
+    UTF8String a(u8"abc");
+    UTF8String b(u8"xyz");
+    a.swap(b);
+    qor_pp_assert_that(a.ToStdString()).isEqualTo(std::string("xyz"));
+    qor_pp_assert_that(b.ToStdString()).isEqualTo(std::string("abc"));
+}
+
+qor_pp_test_case(canAssignFromTextInAUTF8String)
+{
+    UTF8String str(u8"old");
+    str = u8"new";
+    qor_pp_assert_that(str.Length()).isEqualTo(3);
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("new"));
+}
+
+qor_pp_test_case(canMutateMultibyteContentByCharacterCount)
+{
+    UTF8String str(u8"a€b");
+    qor_pp_assert_that(str.Length()).isEqualTo(3);
+
+    str.Insert(1, UTF8String(u8"X"));
+    qor_pp_assert_that(str.Length()).isEqualTo(4);
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("aX€b"));
+
+    str.EraseInPlace(1, 1);
+    qor_pp_assert_that(str.Length()).isEqualTo(3);
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("a€b"));
+}
+
+qor_pp_test_case(canFindAndRfindUTF8StringsByCodePoint)
+{
+    UTF8String str(u8"a€b€c");
+    qor_pp_assert_that(str.Find(UTF8String(u8"€"))).isEqualTo(1);
+    qor_pp_assert_that(str.Index(UTF8String(u8"b€"))).isEqualTo(2);
+    qor_pp_assert_that(str.rfind(UTF8String(u8"€"))).isEqualTo(3);
+    qor_pp_assert_that(str.Find(UTF8String(u8"x"))).isEqualTo(UTF8String::npos);
+    qor_pp_assert_that(str.rfind(UTF8String(u8"x"))).isEqualTo(UTF8String::npos);
+
+    UTF8String astral(u8"\U0001F600abc");
+    qor_pp_assert_that(astral.Length()).isEqualTo(4);
+    qor_pp_assert_that(astral.Find(UTF8String(u8"a"))).isEqualTo(1);
+    qor_pp_assert_that(astral.rfind(UTF8String(u8"c"))).isEqualTo(3);
+}
+
+qor_pp_test_case(canTestContainsStartsWithEndsWithInUTF8String)
+{
+    UTF8String str(u8"a€b€c");
+    qor_pp_assert_that(str.Contains(UTF8String(u8"€b"))).isTrue();
+    qor_pp_assert_that(str.Contains(UTF8String(u8"cb"))).isFalse();
+    qor_pp_assert_that(str.StartsWith(UTF8String(u8"a€"))).isTrue();
+    qor_pp_assert_that(str.StartsWith(UTF8String(u8"€"))).isFalse();
+    qor_pp_assert_that(str.EndsWith(UTF8String(u8"€c"))).isTrue();
+    qor_pp_assert_that(str.EndsWith(UTF8String(u8"c€"))).isFalse();
+}
+
+qor_pp_test_case(canCountNonOverlappingOccurrencesInUTF8String)
+{
+    UTF8String str(u8"aaaa");
+    qor_pp_assert_that(str.Count(UTF8String(u8"aa"))).isEqualTo(2);
+    qor_pp_assert_that(str.Count(UTF8String(u8"a"))).isEqualTo(4);
+    UTF8String euro(u8"€€€");
+    qor_pp_assert_that(euro.Count(UTF8String(u8"€"))).isEqualTo(3);
+    UTF8String empty(u8"");
+    qor_pp_assert_that(empty.Count(UTF8String(u8"a"))).isEqualTo(0);
+}
+
+qor_pp_test_case(canSplitAndJoinUTF8Strings)
+{
+    UTF8String str(u8"a€b€c");
+    std::vector<UTF8String> fields = str.Split(UTF8String(u8"€"));
+    qor_pp_assert_that(fields.size()).isEqualTo(3);
+    qor_pp_assert_that((fields[0] == UTF8String(u8"a"))).isTrue();
+    qor_pp_assert_that((fields[1] == UTF8String(u8"b"))).isTrue();
+    qor_pp_assert_that((fields[2] == UTF8String(u8"c"))).isTrue();
+
+    std::vector<UTF8String> parts;
+    parts.push_back(UTF8String(u8"x"));
+    parts.push_back(UTF8String(u8"y"));
+    UTF8String joined = UTF8String::Join(parts, UTF8String(u8"€"));
+    qor_pp_assert_that(joined.ToStdString()).isEqualTo(std::string("x€y"));
+
+    UTF8String withEmpties(u8"a,,b");
+    qor_pp_assert_that(withEmpties.Split(UTF8String(u8",")).size()).isEqualTo(3);
+    qor_pp_assert_that(withEmpties.Tokenize(UTF8String(u8",")).size()).isEqualTo(2);
+}
+
+qor_pp_test_case(canIterateLinesInUTF8String)
+{
+    UTF8String str(u8"a€\nbb\u2028c");
+    std::vector<UTF8String> lines = str.Lines();
+    qor_pp_assert_that(lines.size()).isEqualTo(3);
+    qor_pp_assert_that((lines[0] == UTF8String(u8"a€"))).isTrue();
+    qor_pp_assert_that((lines[1] == UTF8String(u8"bb"))).isTrue();
+    qor_pp_assert_that((lines[2] == UTF8String(u8"c"))).isTrue();
+
+    UTF8String crlf(u8"a\r\nb");
+    std::vector<UTF8String> crlfLines = crlf.Lines();
+    qor_pp_assert_that(crlfLines.size()).isEqualTo(2);
+    qor_pp_assert_that((crlfLines[0] == UTF8String(u8"a"))).isTrue();
+    qor_pp_assert_that((crlfLines[1] == UTF8String(u8"b"))).isTrue();
+
+    UTF8String trailing(u8"a\n");
+    qor_pp_assert_that(trailing.Lines().size()).isEqualTo(1);
+
+    UTF8String emptyLines(u8"");
+    qor_pp_assert_that(emptyLines.Lines().size()).isEqualTo(0);
+}
+
+qor_pp_test_case(canTokenizeAUTF8StringOnADelimiter)
+{
+    UTF8String str(u8"a,,b,,,c");
+    std::vector<UTF8String> tokens = str.Tokenize(UTF8String(u8","));
+    qor_pp_assert_that(tokens.size()).isEqualTo(3);
+    qor_pp_assert_that((tokens[0] == UTF8String(u8"a"))).isTrue();
+    qor_pp_assert_that((tokens[1] == UTF8String(u8"b"))).isTrue();
+    qor_pp_assert_that((tokens[2] == UTF8String(u8"c"))).isTrue();
+}
+
+qor_pp_test_case(canCaseMapASCIIInUTF8String)
+{
+    UTF8String str(u8"Hello World");
+    qor_pp_assert_that(str.ToUpper().ToStdString()).isEqualTo(std::string("HELLO WORLD"));
+    qor_pp_assert_that(str.ToLower().ToStdString()).isEqualTo(std::string("hello world"));
+    qor_pp_assert_that(str.ToUpper().Length()).isEqualTo(11);
+    qor_pp_assert_that(str.ToUpper().ToUpper().ToStdString()).isEqualTo(std::string("HELLO WORLD"));
+}
+
+qor_pp_test_case(canLeaveNonASCIICharactersUnchangedWhenCaseMappingUTF8String)
+{
+    UTF8String str(u8"a€Bć");
+    qor_pp_assert_that(str.ToUpper().ToStdString()).isEqualTo(std::string("A€Bć"));
+    qor_pp_assert_that(str.ToLower().ToStdString()).isEqualTo(std::string("a€bć"));
+    qor_pp_assert_that(str.ToUpper().Length()).isEqualTo(4);
+}
+
+qor_pp_test_case(canCaseMapAnEmptyUTF8String)
+{
+    UTF8String empty(u8"");
+    qor_pp_assert_that(empty.ToUpper().IsEmpty()).isTrue();
+    qor_pp_assert_that(empty.ToLower().IsEmpty()).isTrue();
+}
+
+qor_pp_test_case(canParseIntegersFromUTF8String)
+{
+    UTF8String positive(u8"1234");
+    qor_pp_assert_that(positive.ToInteger()).isEqualTo((long long)1234);
+    UTF8String negative(u8"-42");
+    qor_pp_assert_that(negative.ToInteger()).isEqualTo((long long)-42);
+    UTF8String explicitSign(u8"+7");
+    qor_pp_assert_that(explicitSign.ToInteger()).isEqualTo((long long)7);
+    UTF8String zero(u8"0");
+    qor_pp_assert_that(zero.ToInteger()).isEqualTo((long long)0);
+}
+
+qor_pp_test_case(canParseDoublesFromUTF8String)
+{
+    UTF8String decimal(u8"1.5");
+    qor_pp_assert_that(decimal.ToDouble()).isEqualTo(1.5);
+    UTF8String negativeDecimal(u8"-2.25");
+    qor_pp_assert_that(negativeDecimal.ToDouble()).isEqualTo(-2.25);
+    UTF8String scaled(u8"1.5e2");
+    qor_pp_assert_that(scaled.ToDouble()).isEqualTo(150.0);
+}
+
+qor_pp_test_case(canRejectMalformedNumericInputInUTF8String)
+{
+    UTF8String trailing(u8"12abc");
+    bool threw = false;
+    try
+    {
+        trailing.ToInteger();
+    }
+    catch(const std::invalid_argument&)
+    {
+        threw = true;
+    }
+    qor_pp_assert_that(threw).isTrue();
+
+    UTF8String empty(u8"");
+    threw = false;
+    try
+    {
+        empty.ToDouble();
+    }
+    catch(const std::invalid_argument&)
+    {
+        threw = true;
+    }
+    qor_pp_assert_that(threw).isTrue();
+}
+
+qor_pp_test_case(canRoundTripFormattedNumbersThroughUTF8String)
+{
+    UTF8String integer = FormatInteger<UTF8String>((long long)-1234);
+    qor_pp_assert_that((integer == UTF8String(u8"-1234"))).isTrue();
+    qor_pp_assert_that(integer.ToInteger()).isEqualTo((long long)-1234);
+
+    UTF8String decimal = FormatDouble<UTF8String>(1.5);
+    qor_pp_assert_that((decimal == UTF8String(u8"1.5"))).isTrue();
+    qor_pp_assert_that(decimal.ToDouble()).isEqualTo(1.5);
+}
+
+qor_pp_test_case(canConstructUTF8StringFromStdStrings)
+{
+    std::string fromStd("Hello");
+    UTF8String viaStd(fromStd);
+    qor_pp_assert_that(viaStd.Length()).isEqualTo(5);
+    qor_pp_assert_that((viaStd == UTF8String(u8"Hello"))).isTrue();
+
+    std::string euroBytes("\xE2\x82\xAC");
+    UTF8String viaEuro(euroBytes);
+    qor_pp_assert_that(viaEuro.Length()).isEqualTo(1);
+    qor_pp_assert_that((viaEuro == UTF8String(u8"€"))).isTrue();
+
+    std::u8string fromU8(u8"World");
+    UTF8String viaU8(fromU8);
+    qor_pp_assert_that(viaU8.Length()).isEqualTo(5);
+    qor_pp_assert_that((viaU8 == UTF8String(u8"World"))).isTrue();
+
+    std::string empty;
+    UTF8String viaEmpty(empty);
+    qor_pp_assert_that(viaEmpty.IsEmpty()).isTrue();
+}
+
+qor_pp_test_case(canConstructStringsFromMappedStdStrings)
+{
+    ASCIIString fromStd(std::string("abc"));
+    qor_pp_assert_that(fromStd.Length()).isEqualTo(3);
+    qor_pp_assert_that((fromStd == ASCIIString("abc"))).isTrue();
+
+    UCS2String fromU16(std::u16string(u"abc"));
+    qor_pp_assert_that(fromU16.Length()).isEqualTo(3);
+    qor_pp_assert_that((fromU16 == UCS2String(u"abc"))).isTrue();
+
+    ISOLatin1String fromLatin(std::string("abc"));
+    qor_pp_assert_that(fromLatin.Length()).isEqualTo(3);
+    qor_pp_assert_that((fromLatin.GetEncoding() == Mib::ISOLatin1)).isTrue();
+}
+
+qor_pp_test_case(canGetNulTerminatedCStrFromUTF8String)
+{
+    UTF8String str(u8"Hello");
+    size_t lengthBefore = str.Length();
+    const char8_t* ptr = str.c_str();
+    qor_pp_assert_that(str.Length()).isEqualTo(lengthBefore);
+    qor_pp_assert_that((ptr != nullptr)).isTrue();
+    qor_pp_assert_that((ptr[0] == (char8_t)'H')).isTrue();
+    qor_pp_assert_that((ptr[5] == (char8_t)0)).isTrue();
+    qor_pp_assert_that((str.data() == ptr)).isTrue();
+
+    UTF8String shared(u8"abc");
+    UTF8String alias(shared);
+    const char8_t* sharedPtr = shared.c_str();
+    qor_pp_assert_that((sharedPtr[3] == (char8_t)0)).isTrue();
+    qor_pp_assert_that((alias.ToStdString() == std::string("abc"))).isTrue();
+    qor_pp_assert_that((shared.ToStdString() == std::string("abc"))).isTrue();
+}
+
+qor_pp_test_case(canTranscodeUTF8StringWithConversionPolicy)
+{
+    UTF8String str(u8"Hello");
+    UTF16String defaultPolicy = str.Transcode<UTF16String>();
+    qor_pp_assert_that((defaultPolicy == UTF16String(u"Hello"))).isTrue();
+    UTF16String strict = str.Transcode<UTF16String>(ConversionPolicy::Strict);
+    qor_pp_assert_that((strict == UTF16String(u"Hello"))).isTrue();
+
+    UTF8String euro(u8"a€b");
+    bool strictMultibyteThrew = false;
+    try
+    {
+        euro.Transcode<UTF16String>(ConversionPolicy::Strict);
+    }
+    catch(const std::invalid_argument&)
+    {
+        strictMultibyteThrew = true;
+    }
+    qor_pp_assert_that(strictMultibyteThrew).isFalse();
+
+    std::string truncated("\xE2\x82");
+    UTF8String malformed((const char*)truncated.data(), truncated.size());
+    UTF16String substituted = malformed.Transcode<UTF16String>();
+    bool isReplacement = (substituted.Length() == 1) && (substituted[0] == (char32_t)0xFFFD);
+    qor_pp_assert_that(isReplacement).isTrue();
+
+    bool strictThrew = false;
+    try
+    {
+        malformed.Transcode<UTF16String>(ConversionPolicy::Strict);
+    }
+    catch(const std::invalid_argument&)
+    {
+        strictThrew = true;
+    }
+    qor_pp_assert_that(strictThrew).isTrue();
 }
 
 qor_pp_test_case(canUseUTF8StringWithRangesViewsAndAlgorithmsAndMultibyteInCertainCases)

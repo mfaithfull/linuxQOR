@@ -29,7 +29,7 @@ namespace qor
 		uint32_t cp = 255;
 		if (chars != nullptr && available > 0)
 		{
-			cp = static_cast<uint32_t>(*chars++);
+			cp = static_cast<uint32_t>(static_cast<unsigned char>(*chars++));
 			--available;
 		}
 		return CodePoint(cp);

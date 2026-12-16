@@ -76,6 +76,58 @@ qor_pp_test_case(canGetRightCharsInUTF16String)
     qor_pp_assert_that(result[2]).isEqualTo(oneglyph[0]);
 }
 
+#if defined(_WIN32)
+qor_pp_test_case(canInstanceUTF16StringFromWideLiterals)
+{
+    WindowsString win(L"Hello World");
+    qor_pp_assert_that(win.Length()).isEqualTo(11);
+    qor_pp_assert_that(win[0]).isEqualTo('H');
+    UTF16String direct(L"hi");
+    qor_pp_assert_that(direct.Length()).isEqualTo(2);
+    qor_pp_assert_that(direct[1]).isEqualTo('i');
+}
+#endif
+
+qor_pp_test_case(canIndexASurrogatePairInUTF16String)
+{
+    UTF16String mixed(u"a\U0001F600b");
+    qor_pp_assert_that(mixed.Length()).isEqualTo(3);
+    qor_pp_assert_that(mixed[1]).isEqualTo((char32_t)0x1F600);
+}
+
+qor_pp_test_case(canGetLeftCharsAcrossASurrogatePairInUTF16String)
+{
+    UTF16String mixed(u"a\U0001F600b");
+    auto result = mixed.Left(2);
+    qor_pp_assert_that(result.Length()).isEqualTo(2);
+    qor_pp_assert_that(result[1]).isEqualTo((char32_t)0x1F600);
+}
+
+qor_pp_test_case(canGetRightCharsAcrossASurrogatePairInUTF16String)
+{
+    UTF16String mixed(u"a\U0001F600b");
+    auto result = mixed.Right(2);
+    qor_pp_assert_that(result.Length()).isEqualTo(2);
+    qor_pp_assert_that(result[0]).isEqualTo((char32_t)0x1F600);
+}
+
+qor_pp_test_case(canGetMidCharsAcrossASurrogatePairInUTF16String)
+{
+    UTF16String mixed(u"a\U0001F600b");
+    auto result = mixed.Mid(1, 1);
+    qor_pp_assert_that(result.Length()).isEqualTo(1);
+    qor_pp_assert_that(result[0]).isEqualTo((char32_t)0x1F600);
+}
+
+qor_pp_test_case(canEraseAfterASurrogatePairInUTF16String)
+{
+    UTF16String mixed(u"\U0001F600ab");
+    auto result = mixed.Erase(1, 1);
+    qor_pp_assert_that(result.Length()).isEqualTo(2);
+    qor_pp_assert_that(result[0]).isEqualTo((char32_t)0x1F600);
+    qor_pp_assert_that(result[1]).isEqualTo((char32_t)'b');
+}
+
 qor_pp_test_case(canUseUTF16StringWithRangesViewsAndAlgorithms)
 {
     UTF16String test{u"    Something easy."};
@@ -90,5 +142,73 @@ qor_pp_test_case(canEraseFromUTF16String)
 {
     UTF16String input{u"Something NOT good"};
     auto output = input.Erase(10,4);
-    qor_pp_assert_that(output.ToStdString() == std::u16string(u"Something good")).isTrue();
+    UTF16String expected(u"Something good");
+    qor_pp_assert_that(output.ToStdString() == expected.ToStdString()).isTrue();
+}
+
+qor_pp_test_case(canConstructUTF16StringFromStdStrings)
+{
+    std::u16string fromU16(u"Hello");
+    UTF16String viaU16(fromU16);
+    qor_pp_assert_that(viaU16.Length()).isEqualTo(5);
+    qor_pp_assert_that((viaU16 == UTF16String(u"Hello"))).isTrue();
+
+    std::u16string empty;
+    UTF16String viaEmpty(empty);
+    qor_pp_assert_that(viaEmpty.IsEmpty()).isTrue();
+}
+
+#if defined(_WIN32)
+qor_pp_test_case(canConstructUTF16StringFromStdWstring)
+{
+    std::wstring fromWide(L"Hello");
+    UTF16String viaWide(fromWide);
+    qor_pp_assert_that(viaWide.Length()).isEqualTo(5);
+    qor_pp_assert_that((viaWide == UTF16String(u"Hello"))).isTrue();
+}
+#endif
+
+qor_pp_test_case(canGetNulTerminatedCStrFromUTF16String)
+{
+    UTF16String str(u"Hello");
+    size_t lengthBefore = str.Length();
+    const char16_t* ptr = str.c_str();
+    qor_pp_assert_that(str.Length()).isEqualTo(lengthBefore);
+    qor_pp_assert_that((ptr != nullptr)).isTrue();
+    qor_pp_assert_that((ptr[5] == (char16_t)0)).isTrue();
+    qor_pp_assert_that((str.data() == ptr)).isTrue();
+}
+
+qor_pp_test_case(canRoundTripUtf16Helpers)
+{
+    std::u32string source = U"Hello \U0001F600";
+    std::u16string utf16 = ToUtf16(source);
+    qor_pp_assert_that(utf16.size()).isEqualTo(8);
+    std::u32string back = FromUtf16(utf16);
+    qor_pp_assert_that((back == source)).isTrue();
+
+    std::u16string loneSurrogate(1, (char16_t)0xD83D);
+    std::u32string replaced = FromUtf16(loneSurrogate);
+    bool isReplacement = (replaced.size() == 1) && (replaced[0] == (char32_t)0xFFFD);
+    qor_pp_assert_that(isReplacement).isTrue();
+}
+
+qor_pp_test_case(canTranscodeUTF16StringWithConversionPolicy)
+{
+    UTF16String str(u"a\U0001F600b");
+    bool strictThrew = false;
+    UTF8String converted;
+    try
+    {
+        converted = str.Transcode<UTF8String>(ConversionPolicy::Strict);
+    }
+    catch(const std::invalid_argument&)
+    {
+        strictThrew = true;
+    }
+    qor_pp_assert_that(strictThrew).isFalse();
+    qor_pp_assert_that((converted == UTF8String(u8"a\U0001F600b"))).isTrue();
+
+    UTF16String defaultPolicy = str.Transcode<UTF16String>();
+    qor_pp_assert_that((defaultPolicy == str)).isTrue();
 }

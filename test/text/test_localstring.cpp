@@ -109,6 +109,65 @@ qor_pp_test_case(canTrimAllBlankLocalString)
     qor_pp_assert_that(result.IsEmpty()).isTrue();
 }
 
+qor_pp_test_case(canTrimUnicodeWhitespaceFromAnISOLatin1String)
+{
+    const char8_t content[] = { 0xA0, 'a', 'b', 0xA0 };
+    ISOLatin1String str(content, 4);
+    qor_pp_assert_that(str.Trim().ToStdString()).isEqualTo(std::string("ab"));
+    qor_pp_assert_that(str.TrimLeft().Length()).isEqualTo(3);
+    qor_pp_assert_that(str.TrimRight().Length()).isEqualTo(3);
+}
+
+qor_pp_test_case(canMutateALocalString)
+{
+    LocalString<char> str("abc");
+    str.Append(LocalString<char>("def"));
+    qor_pp_assert_that(str.Length()).isEqualTo(6);
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("abcdef"));
+
+    str.Insert(0, LocalString<char>("!"));
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("!abcdef"));
+
+    str.EraseInPlace(0, 1);
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("abcdef"));
+
+    str.Replace(0, 3, LocalString<char>("XYZ"));
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("XYZdef"));
+
+    str.Resize(3);
+    qor_pp_assert_that(str.ToStdString()).isEqualTo(std::string("XYZ"));
+}
+
+qor_pp_test_case(canSwapAndAssignALocalString)
+{
+    LocalString<char> a("abc");
+    LocalString<char> b("xyz");
+    a.swap(b);
+    qor_pp_assert_that(a.ToStdString()).isEqualTo(std::string("xyz"));
+    qor_pp_assert_that(b.ToStdString()).isEqualTo(std::string("abc"));
+
+    a = "text";
+    qor_pp_assert_that(a.ToStdString()).isEqualTo(std::string("text"));
+    qor_pp_assert_that(a.Length()).isEqualTo(4);
+}
+
+qor_pp_test_case(canReserveAndReportCapacityInALocalString)
+{
+    LocalString<char> str("abc");
+    size_t before = str.Capacity();
+    str.Reserve(before + 10);
+    bool grew = (str.Capacity() >= before + 10);
+    qor_pp_assert_that(grew).isTrue();
+    qor_pp_assert_that(str.Length()).isEqualTo(3);
+}
+
+qor_pp_test_case(canConvertISOLatin1StringImplicitlyToStdString)
+{
+    ISOLatin1String str(u8"Hello World");
+    std::string converted = str;
+    qor_pp_assert_that(converted).isEqualTo(std::string("Hello World"));
+}
+
 qor_pp_test_case(canHoldISOLatin1CharsInLocalString)
 {
     ISOLatin1String str(u8"avlsmænd og urtemænd, 121 soldater, 97 daglejere, 139 enlige kvinder og");    
@@ -116,4 +175,35 @@ qor_pp_test_case(canHoldISOLatin1CharsInLocalString)
     qor_pp_assert_that(result.Length()).isEqualTo(10);
     qor_pp_assert_that(result[0]).isEqualTo('a');
     qor_pp_assert_that(result.At(9)).isEqualTo(str.At(9));
+}
+
+qor_pp_test_case(canMoveAnEncodedBufferAndKeepItsEncoding)
+{
+    EncodedBuffer<char8_t, Mib::ISOLatin1> source(u8"Hello World", 11);
+    EncodedBuffer<char8_t, Mib::ISOLatin1> moved(std::move(source));
+
+    qor_pp_assert_that(moved.GetEncoding() == Mib::ISOLatin1).isTrue();
+    qor_pp_assert_that(source.IsEmpty()).isTrue();
+    qor_pp_assert_that(moved.Length()).isEqualTo(11);
+}
+
+qor_pp_test_case(canMoveAssignAnEncodedBufferAndEmptyTheSource)
+{
+    EncodedBuffer<char8_t, Mib::ISOLatin1> target(u8"aaaaaaaaaa", 10);
+    EncodedBuffer<char8_t, Mib::ISOLatin1> source(u8"Hello World", 11);
+
+    target = std::move(source);
+
+    qor_pp_assert_that(target.GetEncoding() == Mib::ISOLatin1).isTrue();
+    qor_pp_assert_that(source.IsEmpty()).isTrue();
+    qor_pp_assert_that(target.Length()).isEqualTo(11);
+}
+
+qor_pp_test_case(canMoveALocalStringAndKeepItsEncoding)
+{
+    ISOLatin1String source(u8"Hello World");
+    ISOLatin1String moved(std::move(source));
+
+    qor_pp_assert_that(moved.GetEncoding() == Mib::ISOLatin1).isTrue();
+    qor_pp_assert_that(moved.Length()).isEqualTo(11);
 }

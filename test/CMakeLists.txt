@@ -78,7 +78,9 @@ text/test_ucs2string.cpp
 text/test_utf8string.cpp
 text/test_utf16string.cpp
 text/test_utf16codepage.cpp
-text/test_utf8codepage.cpp)
+text/test_utf8codepage.cpp
+text/test_codecvalues.cpp
+text/test_codepageregistry.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 
