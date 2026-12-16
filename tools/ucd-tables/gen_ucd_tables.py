@@ -10,8 +10,32 @@ Phase 2 properties (single-valued, exposed through the generic
 IUnicodeFunctions::property query): the enumerated properties bidi_class,
 block, line_break, grapheme_cluster_break, sentence_break, word_break,
 hangul_syllable_type, joining_type, joining_group, indic_syllabic_category,
-indic_positional_category, vertical_orientation, age and numeric_type, plus
-every cleanly-binary property in PropList.txt and DerivedCoreProperties.txt.
+indic_positional_category, indic_conjunct_break, vertical_orientation, age
+and numeric_type, plus every cleanly-binary property in PropList.txt and
+DerivedCoreProperties.txt.
+
+Script_Extensions (multi-valued) is generated separately from
+ScriptExtensions.txt as per-codepoint set ordinals over contiguous script
+lists, exposed through IUnicodeFunctions::script_extensions (a std::span),
+not through the property query.
+
+Numeric_Value is generated separately from UnicodeData.txt field 8 as a
+sparse sorted-key rational table: three parallel arrays of length N (sorted
+ascending codepoints, numerators, denominators reduced by gcd with a positive
+denominator), exposed through IUnicodeFunctions::numeric_value (a
+std::optional<numeric_value_t>), not through the property query. packtab does
+not fit a sparse rational, so it is not packed.
+
+Normalisation is generated from DerivedNormalizationProps.txt: the four Quick
+Check properties (NFC_QC, NFD_QC, NFKC_QC, NFKD_QC; values Y/N/M, default Y)
+join the enumerated property query, and Full_Composition_Exclusion and
+Changes_When_NFKC_Casefolded join the binary property query. The deprecated
+FC_NFKC and Expands_On_* properties are skipped. NFKC_CF and NFKC_SCF (case
+folding: code point -> sequence, default <code point>, empty field -> empty
+string) are generated separately as per-code-point sequence ordinals over a
+deduplicated flat sequence array, exposed through IUnicodeFunctions::
+nfkc_case_fold / nfkc_simple_case_fold (out-param, C-compatible), not through
+the property query.
 
 Inputs (all required, no task-encoding defaults):
   --ucd-dir      directory holding the raw UCD .txt files
@@ -35,6 +59,7 @@ Requires: pip install packtab
 """
 
 import argparse
+import math
 import os
 import re
 import sys
@@ -69,32 +94,54 @@ EAW_DEFAULT = 0
 HANGUL_FIRST = 0xAC00
 HANGUL_COUNT = 11172
 
+# Script_Extensions sentinel: a codepoint not listed in ScriptExtensions.txt is
+# single-script, so its Script_Extensions value is its Script property value.
+SCX_UNLISTED = 0xFFFF
+
 # Phase 2 enumerated properties: (enum name, accessor short name, UCD file,
-# PropertyValueAliases key used to normalise short/long value spellings).
+# PropertyValueAliases key used to normalise short/long value spellings, and
+# the property-name filter for multi-property range files). prop_filter is None
+# for single-property files whose rows are 'range ; value'; for a file that
+# carries several properties (e.g. DerivedCoreProperties.txt) it names the one
+# property to collect, so data rows are read as 'range ; prop ; value' and the
+# @missing line as 'range ; prop ; value'.
 PHASE2_ENUMERATED = [
-    ("BIDI_CLASS",                "bc",   "extracted/DerivedBidiClass.txt",      "bc"),
-    ("BLOCK",                     "blk",  "Blocks.txt",                          "blk"),
-    ("LINE_BREAK",                "lb",   "extracted/DerivedLineBreak.txt",      "lb"),
-    ("GRAPHENE_CLUSTER_BREAK",    "gcb",  "auxiliary/GraphemeBreakProperty.txt", "gcb"),
-    ("SENTENCE_BREAK",            "sb",   "auxiliary/SentenceBreakProperty.txt", "sb"),
-    ("WORD_BREAK",                "wb",   "auxiliary/WordBreakProperty.txt",     "wb"),
-    ("HANGUL_SYLLABLE_TYPE",      "hst",  "HangulSyllableType.txt",              "hst"),
-    ("JOINING_TYPE",              "jt",   "extracted/DerivedJoiningType.txt",    "jt"),
-    ("JOINING_GROUP",             "jg",   "extracted/DerivedJoiningGroup.txt",   "jg"),
-    ("INDIC_SYLLABIC_CATEGORY",   "insc", "IndicSyllabicCategory.txt",           "isc"),
-    ("INDIC_POSITIONAL_CATEGORY", "inpc", "IndicPositionalCategory.txt",         "ipc"),
-    ("VERTICAL_ORIENTATION",      "vo",   "VerticalOrientation.txt",             "vo"),
-    ("AGE",                       "age",  "DerivedAge.txt",                      "age"),
-    ("NUMERIC_TYPE",              "nt",   "extracted/DerivedNumericType.txt",    "nt"),
+    ("BIDI_CLASS",                "bc",   "extracted/DerivedBidiClass.txt",      "bc",   None),
+    ("BLOCK",                     "blk",  "Blocks.txt",                          "blk",  None),
+    ("LINE_BREAK",                "lb",   "extracted/DerivedLineBreak.txt",      "lb",   None),
+    ("GRAPHENE_CLUSTER_BREAK",    "gcb",  "auxiliary/GraphemeBreakProperty.txt", "gcb",  None),
+    ("SENTENCE_BREAK",            "sb",   "auxiliary/SentenceBreakProperty.txt", "sb",   None),
+    ("WORD_BREAK",                "wb",   "auxiliary/WordBreakProperty.txt",     "wb",   None),
+    ("HANGUL_SYLLABLE_TYPE",      "hst",  "HangulSyllableType.txt",              "hst",  None),
+    ("JOINING_TYPE",              "jt",   "extracted/DerivedJoiningType.txt",    "jt",   None),
+    ("JOINING_GROUP",             "jg",   "extracted/DerivedJoiningGroup.txt",   "jg",   None),
+    ("INDIC_SYLLABIC_CATEGORY",   "insc", "IndicSyllabicCategory.txt",           "isc",  None),
+    ("INDIC_POSITIONAL_CATEGORY", "inpc", "IndicPositionalCategory.txt",         "ipc",  None),
+    ("VERTICAL_ORIENTATION",      "vo",   "VerticalOrientation.txt",             "vo",   None),
+    ("AGE",                       "age",  "DerivedAge.txt",                      "age",  None),
+    ("NUMERIC_TYPE",              "nt",   "extracted/DerivedNumericType.txt",    "nt",   None),
+    ("INDIC_CONJUNCT_BREAK",      "incb", "DerivedCoreProperties.txt",           "InCB", "InCB"),
+    ("NFC_QC",                    "nfcqc",  "DerivedNormalizationProps.txt",     "NFC_QC",  "NFC_QC"),
+    ("NFD_QC",                    "ndqc",   "DerivedNormalizationProps.txt",     "NFD_QC",  "NFD_QC"),
+    ("NFKC_QC",                   "nfkcqc", "DerivedNormalizationProps.txt",     "NFKC_QC", "NFKC_QC"),
+    ("NFKD_QC",                   "nfkdqc", "DerivedNormalizationProps.txt",     "NFKD_QC", "NFKD_QC"),
 ]
 
-# Phase 2 binary property sources. Each file is scanned for properties; a
-# property is binary when none of its rows carry an explicit value (a third
-# field), which excludes multi-valued properties such as InCB.
+# Phase 2 binary property sources. Each entry is (file, whitelist): the file is
+# scanned for properties; a property is binary when none of its rows carry an
+# explicit value (a third field), which excludes multi-valued properties such as
+# InCB. When the whitelist is not None, only those named properties are collected
+# (DerivedNormalizationProps.txt also carries deprecated Expands_On_* binaries
+# that must be skipped).
 PHASE2_BINARY_SOURCES = [
-    "PropList.txt",
-    "DerivedCoreProperties.txt",
+    ("PropList.txt", None),
+    ("DerivedCoreProperties.txt", None),
+    ("DerivedNormalizationProps.txt", {"Full_Composition_Exclusion", "Changes_When_NFKC_Casefolded"}),
 ]
+
+# NFKC_CF / NFKC_SCF (case folding) sentinel: a code point absent from
+# DerivedNormalizationProps.txt folds to itself (the <code point> default).
+CF_UNLISTED = 0xFFFF
 
 
 def parse_range_field(field):
@@ -413,10 +460,115 @@ def build_decomposition(ucd_dir):
     }
 
 
-def build_enumerated(ucd_dir, src, alias_key, alias_maps):
+def build_numeric_value(ucd_dir):
+    """Build the Numeric_Value table from UnicodeData.txt field 8.
+
+    Numeric_Value is per-code-point, sparse and rational (plain integers and
+    n/d fractions), so packtab does not fit. It is emitted as three parallel
+    arrays of length N: codepoints sorted ascending (the lookup contract),
+    numerators and denominators. Each value is reduced by gcd with a positive
+    denominator; plain integers get denominator 1. Codepoints whose field 8 is
+    empty are absent from the table (the caller returns std::nullopt for them).
+
+    Returns {"keys", "num", "den"} sorted by codepoint."""
+    path = os.path.join(ucd_dir, "UnicodeData.txt")
+    entries = []
+    for line in iter_data_lines(path):
+        fields = line.split(";")
+        if len(fields) < 9:
+            continue
+        cp = int(fields[0], 16)
+        if cp > MAX_CP:
+            continue
+        nv = fields[8].strip()
+        if not nv:
+            continue
+        if "/" in nv:
+            num_s, den_s = nv.split("/")
+            num = int(num_s)
+            den = int(den_s)
+        else:
+            num = int(nv)
+            den = 1
+        # Keep the denominator positive, then reduce by gcd.
+        if den < 0:
+            num = -num
+            den = -den
+        g = math.gcd(abs(num), den)
+        if g:
+            num //= g
+            den //= g
+        entries.append((cp, num, den))
+    entries.sort(key=lambda e: e[0])
+    return {
+        "keys": [e[0] for e in entries],
+        "num": [e[1] for e in entries],
+        "den": [e[2] for e in entries],
+    }
+
+
+def build_case_fold(ucd_dir, prop):
+    """Build the NFKC_CF / NFKC_SCF case-folding table from
+    DerivedNormalizationProps.txt.
+
+    Each listed code point (or range) maps to a sequence of code points. An
+    empty value field means the code point maps to the EMPTY string (it is
+    removed by case folding — UAX #44 section 4.2.11); a code point absent from
+    the file folds to itself (the <code point> default) and keeps CF_UNLISTED.
+    Identical sequences are deduplicated so the flat array stores each distinct
+    fold once, mirroring build_script_extensions.
+
+    Returns {"data", "flat", "starts", "counts", "max_len"} where set s occupies
+    flat[starts[s] : starts[s] + counts[s]] (counts[s] may be 0 for the empty
+    fold)."""
+    path = os.path.join(ucd_dir, "DerivedNormalizationProps.txt")
+    data = [CF_UNLISTED] * REPERTOIRE
+    seqs = {}          # tuple(codepoints) -> sequence ordinal
+    flat = []          # code points, folds concatenated
+    starts = []        # flat offset per sequence ordinal
+    counts = []        # fold length per sequence ordinal
+    max_len = 0
+
+    for line in iter_data_lines(path):
+        head = line.split("#", 1)[0]
+        parts = [p.strip() for p in head.split(";")]
+        if len(parts) < 3 or parts[1] != prop:
+            continue
+        val = parts[2].strip()
+        seq = tuple(int(v, 16) for v in val.split()) if val else ()
+        if any(cp > MAX_CP for cp in seq):
+            sys.exit("ERROR: %s fold for U+%s contains an out-of-range code point" % (prop, parts[0]))
+        max_len = max(max_len, len(seq))
+        if seq in seqs:
+            so = seqs[seq]
+        else:
+            so = len(starts)
+            seqs[seq] = so
+            starts.append(len(flat))
+            counts.append(len(seq))
+            flat.extend(seq)
+        start, end = parse_range_field(parts[0])
+        for cp in range(max(start, 0), min(end, MAX_CP) + 1):
+            data[cp] = so
+
+    if len(starts) > 0xFFFF:
+        sys.exit("ERROR: %s has %d distinct folds, exceeding the uint16 set-ordinal range" % (prop, len(starts)))
+
+    return {"data": data, "flat": flat, "starts": starts, "counts": counts, "max_len": max_len}
+
+
+def build_enumerated(ucd_dir, src, alias_key, alias_maps, prop_filter=None):
     """Build a per-code-point ordinal table for an enumerated property from a
     range file, honouring @missing defaults (main and sub-range) and
     normalising short/long value spellings.
+
+    When prop_filter is None the file is single-property: data rows are
+    'range ; value' and @missing lines carry the value after the range. When
+    prop_filter is set the file carries several properties and rows name the
+    property explicitly: data rows are 'range ; prop ; value' and @missing
+    lines are 'range ; prop ; value'. Only rows whose property field equals
+    prop_filter are collected, and the value is the third field; a 2-field
+    @missing line (no property field) is ignored.
 
     Returns (data, value_names, default_ordinal)."""
     path = os.path.join(ucd_dir, src)
@@ -430,23 +582,40 @@ def build_enumerated(ucd_dir, src, alias_key, alias_maps):
             line = line.rstrip("\n")
             if line.lstrip().startswith("#"):
                 if "@missing" in line:
-                    m = re.search(r"@missing:\s*([^;]+);\s*([^\s#]+)", line)
-                    if m:
-                        rng = m.group(1).strip()
-                        val = normalize_value(alias_key, m.group(2).strip(), alias_maps)
-                        start, end = parse_range_field(rng)
-                        value_set.add(val)
-                        if start == 0 and end == MAX_CP:
-                            main_default = val
-                        else:
-                            sub_range_missing.append((start, end, val))
+                    if prop_filter is not None:
+                        m = re.search(r"@missing:\s*([^;]+);\s*([^;]+);\s*([^\s#]+)", line)
+                        if m and m.group(2).strip() == prop_filter:
+                            rng = m.group(1).strip()
+                            val = normalize_value(alias_key, m.group(3).strip(), alias_maps)
+                            start, end = parse_range_field(rng)
+                            value_set.add(val)
+                            if start == 0 and end == MAX_CP:
+                                main_default = val
+                            else:
+                                sub_range_missing.append((start, end, val))
+                    else:
+                        m = re.search(r"@missing:\s*([^;]+);\s*([^\s#]+)", line)
+                        if m:
+                            rng = m.group(1).strip()
+                            val = normalize_value(alias_key, m.group(2).strip(), alias_maps)
+                            start, end = parse_range_field(rng)
+                            value_set.add(val)
+                            if start == 0 and end == MAX_CP:
+                                main_default = val
+                            else:
+                                sub_range_missing.append((start, end, val))
                 continue
             if not line.strip():
                 continue
             head = line.split("#", 1)[0]
             parts = [p.strip() for p in head.split(";")]
             start, end = parse_range_field(parts[0])
-            val = normalize_value(alias_key, parts[1], alias_maps)
+            if prop_filter is not None:
+                if len(parts) < 3 or parts[1] != prop_filter:
+                    continue
+                val = normalize_value(alias_key, parts[2], alias_maps)
+            else:
+                val = normalize_value(alias_key, parts[1], alias_maps)
             value_set.add(val)
             ranges.append((start, end, val))
 
@@ -509,6 +678,63 @@ def enum_name_for(prop):
     return re.sub(r"[^A-Za-z0-9]+", "_", prop).upper()
 
 
+def build_script_extensions(ucd_dir, tag_to_index, names):
+    """Build the Script_Extensions table from ScriptExtensions.txt.
+
+    Each listed codepoint maps to a set ordinal; identical script sets are
+    deduplicated so the flat array stores each distinct set once. Unlisted
+    codepoints keep SCX_UNLISTED (their Script_Extensions value is their Script
+    property value, resolved by the caller from ucd_sc/ucd_sc_map).
+
+    Returns {"data", "flat" (script ordinals), "starts", "counts", "missing"}.
+    'flat'/'starts'/'counts' are parallel per-set arrays: set s occupies
+    flat[starts[s] : starts[s]+counts[s]]."""
+    path = os.path.join(ucd_dir, "ScriptExtensions.txt")
+    data = [SCX_UNLISTED] * REPERTOIRE
+    missing = set()
+    sets = {}          # tuple(sorted script ordinals) -> set ordinal
+    flat = []          # script ordinals, sets concatenated
+    starts = []        # flat offset per set ordinal
+    counts = []        # set size per set ordinal
+
+    def get_set(ordinals):
+        key = tuple(sorted(set(ordinals)))
+        if key in sets:
+            return sets[key]
+        so = len(starts)
+        sets[key] = so
+        starts.append(len(flat))
+        counts.append(len(key))
+        flat.extend(key)
+        return so
+
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            if not line or line.lstrip().startswith("#"):
+                continue
+            head = line.split("#", 1)[0]
+            parts = [p.strip() for p in head.split(";")]
+            start, end = parse_range_field(parts[0])
+            ordinals = []
+            ok = True
+            for abbr in parts[1].split():
+                idx = tag_to_index.get(abbr)
+                if idx is None:
+                    missing.add(abbr)
+                    ok = False
+                    break
+                ordinals.append(idx)
+            if not ok:
+                continue
+            so = get_set(ordinals)
+            for cp in range(max(start, 0), min(end, MAX_CP) + 1):
+                data[cp] = so
+
+    return {"data": data, "flat": flat, "starts": starts,
+            "counts": counts, "missing": sorted(missing)}
+
+
 def accessor_for(prop):
     """UCD property name -> packtab accessor short name, e.g. 'White_Space' ->
     'white_space'."""
@@ -521,14 +747,16 @@ def phase2_properties(ucd_dir):
     kind, the alias key and built value names."""
     alias_maps = build_alias_maps(ucd_dir)
     props = {}
-    for enum, accessor, src, alias_key in PHASE2_ENUMERATED:
-        data, values, default_ordinal = build_enumerated(ucd_dir, src, alias_key, alias_maps)
+    for enum, accessor, src, alias_key, prop_filter in PHASE2_ENUMERATED:
+        data, values, default_ordinal = build_enumerated(ucd_dir, src, alias_key, alias_maps, prop_filter)
         props[enum] = {
             "enum": enum, "accessor": accessor, "kind": "enum", "src": src,
             "data": data, "values": values, "default": default_ordinal,
         }
-    for src in PHASE2_BINARY_SOURCES:
+    for src, whitelist in PHASE2_BINARY_SOURCES:
         for prop in collect_binary_props(ucd_dir, src):
+            if whitelist is not None and prop not in whitelist:
+                continue
             enum = enum_name_for(prop)
             props[enum] = {
                 "enum": enum, "accessor": accessor_for(prop), "kind": "binary",
@@ -571,6 +799,15 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     eaw = build_eastasian_width(ucd_dir)
     bmg = build_bidi_mirroring(ucd_dir)
     decomp = build_decomposition(ucd_dir)
+    nv = build_numeric_value(ucd_dir)
+    cf = build_case_fold(ucd_dir, "NFKC_CF")
+    scf = build_case_fold(ucd_dir, "NFKC_SCF")
+
+    # Script_Extensions (multi-valued): set ordinal per codepoint.
+    scx = build_script_extensions(ucd_dir, tag_to_index, names)
+    if scx["missing"]:
+        sys.exit("ERROR: ScriptExtensions.txt uses script values absent from the script enum: %s"
+                 % ", ".join(scx["missing"]))
 
     # Phase 2 properties + the hand-written property enum.
     phase2 = phase2_properties(ucd_dir)
@@ -596,6 +833,9 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     pack("bmg", bmg, 0)
     pack("eaw", eaw, EAW_DEFAULT)
     pack("dm", decomp["dm_data"], 0)
+    pack("scx", scx["data"], SCX_UNLISTED)
+    pack("nfkc_cf", cf["data"], CF_UNLISTED)
+    pack("nfkc_scf", scf["data"], CF_UNLISTED)
     for enum in prop_enum:
         p = phase2[enum]
         pack(p["accessor"], p["data"], p["default"])
@@ -617,6 +857,13 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     dm1_p2_body = fmt_hex_list(decomp["dm1_p2"])
     dm2_u32_body = fmt_hex_list(decomp["dm2_u32"], fmt="encode3_11_7_14 (0x%04X, 0x%04X, 0x%04X)")
     dm2_u64_body = fmt_hex_list(decomp["dm2_u64"], fmt="encode3 (0x%04X, 0x%04X, 0x%04X)")
+
+    # Numeric_Value: sparse sorted-key rational arrays (field 8 of UnicodeData.txt).
+    # Codepoints render as hex; numerators/denominators render as plain decimal so
+    # values beyond 32 bits (up to 10^12) keep their full magnitude.
+    nv_keys_body = fmt_hex_list(nv["keys"], fmt="0x%04X")
+    nv_num_body = fmt_hex_list(nv["num"], fmt="%d")
+    nv_den_body = fmt_hex_list(nv["den"], fmt="%d")
 
     # Phase 2 value-name tables (enumerated properties only).
     name_table_bodies = []
@@ -714,6 +961,30 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     header.append(sc_map_body)
     header.append("    };")
     header.append("")
+    header.append("    // Script_Extensions: per-set script lists. ucd_scx(cp) gives the set")
+    header.append("    // ordinal, or ucd_scx_unlisted for single-script codepoints (whose")
+    header.append("    // Script_Extensions value is their Script property value).")
+    header.append("    constexpr uint16_t ucd_scx_unlisted = %d;" % SCX_UNLISTED)
+    header.append("")
+    header.append("    static const script ucd_scx_flat[%d] =" % len(scx["flat"]))
+    header.append("    {")
+    flat_lines = []
+    for i in range(0, len(scx["flat"]), 6):
+        chunk = scx["flat"][i:i + 6]
+        flat_lines.append("        " + ", ".join("script::" + names[o] for o in chunk) + ",")
+    header.append("\n".join(flat_lines))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint16_t ucd_scx_start[%d] =" % len(scx["starts"]))
+    header.append("    {")
+    header.append(fmt_hex_list(scx["starts"]))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint16_t ucd_scx_count[%d] =" % len(scx["counts"]))
+    header.append("    {")
+    header.append(fmt_hex_list(scx["counts"]))
+    header.append("    };")
+    header.append("")
     header.append("    // Canonical decomposition tables (compose/decompose).")
     header.append("    static const uint16_t ucd_dm1_p0_map[%d] =" % len(decomp["dm1_p0"]))
     header.append("    {")
@@ -735,6 +1006,55 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     header.append(dm2_u64_body)
     header.append("    };")
     header.append("")
+    header.append("    // Numeric_Value (UnicodeData.txt field 8): sparse sorted-key rational")
+    header.append("    // table. ucd_nv_keys is ascending (the lookup contract); a codepoint")
+    header.append("    // absent from the table has no Numeric_Value. ucd_nv_num/ucd_nv_den are")
+    header.append("    // parallel arrays, each value reduced by gcd with denominator > 0.")
+    header.append("    static const uint32_t ucd_nv_keys[%d] =" % len(nv["keys"]))
+    header.append("    {")
+    header.append(nv_keys_body)
+    header.append("    };")
+    header.append("")
+    header.append("    static const int64_t ucd_nv_num[%d] =" % len(nv["num"]))
+    header.append("    {")
+    header.append(nv_num_body)
+    header.append("    };")
+    header.append("")
+    header.append("    static const int64_t ucd_nv_den[%d] =" % len(nv["den"]))
+    header.append("    {")
+    header.append(nv_den_body)
+    header.append("    };")
+    header.append("")
+
+    # NFKC_CF / NFKC_SCF case folding: per-code-point fold-sequence ordinals over
+    # a deduplicated flat sequence array. ucd_<x>_unlisted marks code points that
+    # fold to themselves; a zero count means the fold is the empty string.
+    for prefix, table in (("nfkc_cf", cf), ("nfkc_scf", scf)):
+        header.append("    // %s case folding (DerivedNormalizationProps.txt). ucd_%s(cp) gives the" % (prefix.replace("_", " ").upper(), prefix))
+        header.append("    // fold-sequence ordinal, or ucd_%s_unlisted for code points that fold to" % prefix)
+        header.append("    // themselves; a zero count means the code point folds to the empty string.")
+        header.append("    constexpr uint16_t ucd_%s_unlisted = %d;" % (prefix, CF_UNLISTED))
+        header.append("")
+        header.append("    static const uint32_t ucd_%s_flat[%d] =" % (prefix, len(table["flat"])))
+        header.append("    {")
+        flat_lines = []
+        for i in range(0, len(table["flat"]), 8):
+            chunk = table["flat"][i:i + 8]
+            flat_lines.append("        " + ", ".join("0x%04X" % c for c in chunk) + ",")
+        header.append("\n".join(flat_lines))
+        header.append("    };")
+        header.append("")
+        header.append("    static const uint16_t ucd_%s_start[%d] =" % (prefix, len(table["starts"])))
+        header.append("    {")
+        header.append(fmt_hex_list(table["starts"]))
+        header.append("    };")
+        header.append("")
+        header.append("    static const uint16_t ucd_%s_count[%d] =" % (prefix, len(table["counts"])))
+        header.append("    {")
+        header.append(fmt_hex_list(table["counts"]))
+        header.append("    };")
+        header.append("")
+
     if name_table_bodies:
         header.append("    // Phase 2 enumerated-property value names, indexed by the property ordinal.")
         for acc, values in name_table_bodies:
@@ -786,6 +1106,10 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     enum_count = sum(1 for p in phase2.values() if p["kind"] == "enum")
     bin_count = sum(1 for p in phase2.values() if p["kind"] == "binary")
     print("phase 2 properties: %d enumerated + %d binary = %d" % (enum_count, bin_count, len(phase2)))
+    print("script_extensions: %d sets, %d entries" % (len(scx["starts"]), len(scx["flat"])))
+    print("numeric_value: %d entries" % len(nv["keys"]))
+    print("nfkc_case_fold: %d folds, %d code points, max length %d" % (len(cf["starts"]), len(cf["flat"]), cf["max_len"]))
+    print("nfkc_simple_case_fold: %d folds, %d code points, max length %d" % (len(scf["starts"]), len(scf["flat"]), scf["max_len"]))
     for enum in prop_enum:
         p = phase2[enum]
         if p["kind"] == "enum":
@@ -811,7 +1135,7 @@ def main():
     if args.print_enum:
         props = phase2_properties(args.ucd_dir)
         # Enumerated first (declaration order), then binary sorted by enum name.
-        enum_order = [e for e, _, _, _ in PHASE2_ENUMERATED]
+        enum_order = [e[0] for e in PHASE2_ENUMERATED]
         binary_order = sorted(e for e, p in props.items() if p["kind"] == "binary")
         print(emit_property_enum(enum_order + binary_order))
         return 0
