@@ -37,6 +37,15 @@ deduplicated flat sequence array, exposed through IUnicodeFunctions::
 nfkc_case_fold / nfkc_simple_case_fold (out-param, C-compatible), not through
 the property query.
 
+SpecialCasing.txt is generated as per-codepoint candidate blocks over a flat
+candidate array: each row contributes one candidate per direction
+(LOWER/TITLE/UPPER) carrying the row's condition tags (BCP 47 language tags
+tr/az/lt and casing contexts Final_Sigma/After_I/More_Above/After_Soft_Dotted/
+Not_Before_Dot; an empty mapping sequence means the code point is removed in
+that direction), exposed through IUnicodeFunctions::special_casing (a
+std::span of special_casing_mapping_t, C++-only), not through the property
+query.
+
 Inputs (all required, no task-encoding defaults):
   --ucd-dir      directory holding the raw UCD .txt files
   --scripts-h    the hand-written script enum header (qor::unicode::script)
@@ -147,6 +156,10 @@ CF_UNLISTED = 0xFFFF
 # code point maps to itself (identity). Mapped values are code points <= MAX_CP,
 # so this sentinel sits just above the repertoire and is never a real mapping.
 CASE_UNMAPPED = REPERTOIRE
+
+# SpecialCasing sentinel: a code point absent from SpecialCasing.txt has no
+# full-case candidate rows; its full case is its simple mapping or identity.
+SPCL_UNLISTED = 0xFFFF
 
 
 def parse_range_field(field):
@@ -650,6 +663,125 @@ def build_simple_case(ucd_dir):
     return upper, lower, title
 
 
+def build_special_casing(ucd_dir):
+    """Build the SpecialCasing.txt full-case candidate table.
+
+    Each row is '<code>; <lower>; <title>; <upper>; (<condition_list>;)? #
+    <name>'. An empty mapping sequence field means the code point is removed in
+    that direction; a code point absent from the file has no candidates (its
+    full case is its simple mapping or identity). The optional condition list
+    holds BCP 47 language tags (tr/az/lt) and casing contexts (Final_Sigma,
+    After_I, More_Above, After_Soft_Dotted, Not_Before_Dot); no condition list
+    means the mapping is unconditional. Case distinctions in the condition list
+    are not significant (file header); tags are stored as spelled in the file.
+
+    Every row contributes one candidate per direction (LOWER, TITLE, UPPER, in
+    that order), grouped per code point into a block. Identical mapping
+    sequences are deduplicated into a flat array, mirroring build_case_fold.
+    Condition tags are stored as a flat string array with per-candidate ranges.
+
+    Returns {"data", "block_start", "block_count", "cand_dir", "cand_seq_start",
+    "cand_seq_count", "cand_cond_start", "cand_cond_count", "seq_flat",
+    "cond_flat", "n_rows", "n_uncond", "n_cond", "n_seqs", "max_len"} where
+    data[cp] is the candidate-block ordinal (SPCL_UNLISTED when absent) and
+    block s occupies the candidates [block_start[s] : block_start[s] +
+    block_count[s]]."""
+    path = os.path.join(ucd_dir, "SpecialCasing.txt")
+    rows = []            # (cp, (lower, title, upper) tuples, conditions tuple)
+    n_uncond = 0
+    n_cond = 0
+    max_len = 0
+
+    for line in iter_data_lines(path):
+        head = line.split("#", 1)[0]
+        parts = [p.strip() for p in head.split(";")]
+        if len(parts) < 4:
+            continue
+        cp = int(parts[0], 16)
+        if cp > MAX_CP:
+            sys.exit("ERROR: SpecialCasing.txt has an out-of-range code point U+%s" % parts[0])
+        seqs = []
+        for field in parts[1:4]:
+            seq = tuple(int(v, 16) for v in field.split()) if field else ()
+            if any(c > MAX_CP for c in seq):
+                sys.exit("ERROR: SpecialCasing.txt mapping for U+%04X contains an out-of-range code point" % cp)
+            max_len = max(max_len, len(seq))
+            seqs.append(seq)
+        conditions = tuple(parts[4].split()) if len(parts) >= 5 and parts[4] else ()
+        if conditions:
+            n_cond += 1
+        else:
+            n_uncond += 1
+        rows.append((cp, seqs, conditions))
+
+    rows.sort(key=lambda r: r[0])
+
+    seqs = {}            # sequence tuple -> sequence ordinal
+    seq_flat = []        # code points, mapping sequences concatenated
+    seq_start = []       # flat offset per sequence ordinal
+    seq_count = []       # sequence length per sequence ordinal
+    cond_flat = []       # condition tags, row conditions concatenated
+
+    data = [SPCL_UNLISTED] * REPERTOIRE
+    block_start = []     # candidate offset per codepoint block
+    block_count = []     # candidate count per codepoint block
+    cand_dir = []        # direction per candidate: 0=LOWER 1=TITLE 2=UPPER
+    cand_seq_start = []  # seq_flat offset per candidate
+    cand_seq_count = []  # sequence length per candidate (0 = removed)
+    cand_cond_start = [] # cond_flat offset per candidate
+    cand_cond_count = [] # tag count per candidate (0 = unconditional)
+
+    prev_cp = None
+    for cp, row_seqs, conditions in rows:
+        if prev_cp is None or cp != prev_cp:
+            block_start.append(len(cand_dir))
+            block_count.append(0)
+            prev_cp = cp
+        block = len(block_start) - 1
+        data[cp] = block
+        cond_start = len(cond_flat)
+        cond_flat.extend(conditions)
+        cond_count = len(conditions)
+        for d, seq in enumerate(row_seqs):
+            if seq in seqs:
+                so = seqs[seq]
+            else:
+                so = len(seq_start)
+                seqs[seq] = so
+                seq_start.append(len(seq_flat))
+                seq_count.append(len(seq))
+                seq_flat.extend(seq)
+            cand_dir.append(d)
+            cand_seq_start.append(seq_start[so])
+            cand_seq_count.append(seq_count[so])
+            cand_cond_start.append(cond_start)
+            cand_cond_count.append(cond_count)
+        block_count[block] += len(row_seqs)
+
+    if len(block_start) > 0xFFFF:
+        sys.exit("ERROR: SpecialCasing.txt has %d codepoints with candidates, exceeding the uint16 block-ordinal range" % len(block_start))
+    if len(cand_dir) > 0xFFFF:
+        sys.exit("ERROR: SpecialCasing.txt has %d candidates, exceeding the uint16 range" % len(cand_dir))
+
+    return {
+        "data": data,
+        "block_start": block_start,
+        "block_count": block_count,
+        "cand_dir": cand_dir,
+        "cand_seq_start": cand_seq_start,
+        "cand_seq_count": cand_seq_count,
+        "cand_cond_start": cand_cond_start,
+        "cand_cond_count": cand_cond_count,
+        "seq_flat": seq_flat,
+        "cond_flat": cond_flat,
+        "n_rows": len(rows),
+        "n_uncond": n_uncond,
+        "n_cond": n_cond,
+        "n_seqs": len(seq_start),
+        "max_len": max_len,
+    }
+
+
 def build_enumerated(ucd_dir, src, alias_key, alias_maps, prop_filter=None):
     """Build a per-code-point ordinal table for an enumerated property from a
     range file, honouring @missing defaults (main and sub-range) and
@@ -897,6 +1029,7 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     scf = build_case_fold(ucd_dir, "NFKC_SCF")
     cf_status = build_case_folding(ucd_dir)
     simple_upper, simple_lower, simple_title = build_simple_case(ucd_dir)
+    spcl = build_special_casing(ucd_dir)
 
     # Script_Extensions (multi-valued): set ordinal per codepoint.
     scx = build_script_extensions(ucd_dir, tag_to_index, names)
@@ -938,6 +1071,7 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     pack("simple_upper", simple_upper, CASE_UNMAPPED)
     pack("simple_lower", simple_lower, CASE_UNMAPPED)
     pack("simple_title", simple_title, CASE_UNMAPPED)
+    pack("special_casing", spcl["data"], SPCL_UNLISTED)
     for enum in prop_enum:
         p = phase2[enum]
         pack(p["accessor"], p["data"], p["default"])
@@ -1007,7 +1141,10 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     header.append("#define QOR_PP_H_TEXT_UNICODE_UCDTABLES_GEN")
     header.append("")
     header.append("#include <stdint.h>")
+    header.append("#include <span>")
+    header.append("#include <string_view>")
     header.append('#include "codepoint.h"')
+    header.append('#include "func.h"')
     header.append('#include "scripts.h"')
     header.append('#include "unicodeproperty.h"')
     header.append("")
@@ -1192,6 +1329,68 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
         header.append("    };")
         header.append("")
 
+    # SpecialCasing.txt full case mappings: per-codepoint candidate blocks over
+    # a flat candidate array. ucd_special_casing(cp) gives the candidate-block
+    # ordinal, or ucd_special_casing_unlisted for code points absent from the
+    # file. Each block is a run of candidate mappings (one per direction, in
+    # LOWER/TITLE/UPPER order) carrying the row's condition tags; an empty
+    # mapped sequence means the code point is removed in that direction, and
+    # empty conditions means the mapping is unconditional.
+    header.append("    // SpecialCasing.txt full case mappings. ucd_special_casing(cp) gives the")
+    header.append("    // candidate-block ordinal, or ucd_special_casing_unlisted for code points")
+    header.append("    // absent from the file (their full case is their simple mapping or identity).")
+    header.append("    // Each block is a run of candidate mappings, one per direction in")
+    header.append("    // LOWER/TITLE/UPPER order, each carrying the row's condition tags (BCP 47")
+    header.append("    // language tags and casing contexts); an empty mapped sequence means the")
+    header.append("    // code point is removed in that direction, empty conditions means the")
+    header.append("    // mapping is unconditional.")
+    header.append("    constexpr uint16_t ucd_special_casing_unlisted = %d;" % SPCL_UNLISTED)
+    header.append("")
+    header.append("    static const uint16_t ucd_spcl_block_start[%d] =" % len(spcl["block_start"]))
+    header.append("    {")
+    header.append(fmt_hex_list(spcl["block_start"]))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint16_t ucd_spcl_block_count[%d] =" % len(spcl["block_count"]))
+    header.append("    {")
+    header.append(fmt_hex_list(spcl["block_count"]))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint32_t ucd_spcl_seq_flat[%d] =" % len(spcl["seq_flat"]))
+    header.append("    {")
+    seq_flat_lines = []
+    for i in range(0, len(spcl["seq_flat"]), 8):
+        chunk = spcl["seq_flat"][i:i + 8]
+        seq_flat_lines.append("        " + ", ".join("0x%04X" % c for c in chunk) + ",")
+    header.append("\n".join(seq_flat_lines))
+    header.append("    };")
+    header.append("")
+    header.append("    static const std::string_view ucd_spcl_cond_flat[%d] =" % len(spcl["cond_flat"]))
+    header.append("    {")
+    cond_lines = []
+    for i in range(0, len(spcl["cond_flat"]), 6):
+        chunk = spcl["cond_flat"][i:i + 6]
+        cond_lines.append("        " + ", ".join(c_string(t) for t in chunk) + ",")
+    header.append("\n".join(cond_lines))
+    header.append("    };")
+    header.append("")
+    header.append("    // Candidate mappings: direction + mapped sequence + condition tags, with")
+    header.append("    // pre-built spans over the flat arrays above. ucd_spcl_cand is indexed by")
+    header.append("    // the candidate range of a code point's block.")
+    header.append("    static const special_casing_mapping_t ucd_spcl_cand[%d] =" % len(spcl["cand_dir"]))
+    header.append("    {")
+    dir_names = ("LOWER", "TITLE", "UPPER")
+    cand_lines = []
+    for i in range(len(spcl["cand_dir"])):
+        cs, cc = spcl["cand_cond_start"][i], spcl["cand_cond_count"][i]
+        ss, sc = spcl["cand_seq_start"][i], spcl["cand_seq_count"][i]
+        mapped = ("std::span<const codepoint_t>(&ucd_spcl_seq_flat[%d], %d)" % (ss, sc)) if sc else "std::span<const codepoint_t>()"
+        conds = ("std::span<const std::string_view>(&ucd_spcl_cond_flat[%d], %d)" % (cs, cc)) if cc else "std::span<const std::string_view>()"
+        cand_lines.append("        { case_direction_t::%s, %s, %s }," % (dir_names[spcl["cand_dir"][i]], mapped, conds))
+    header.append("\n".join(cand_lines))
+    header.append("    };")
+    header.append("")
+
     if name_table_bodies:
         header.append("    // Phase 2 enumerated-property value names, indexed by the property ordinal.")
         for acc, values in name_table_bodies:
@@ -1255,6 +1454,10 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
         sum(1 for v in simple_upper if v != CASE_UNMAPPED),
         sum(1 for v in simple_lower if v != CASE_UNMAPPED),
         sum(1 for v in simple_title if v != CASE_UNMAPPED)))
+    print("special_casing: %d rows (%d unconditional + %d conditional), %d candidates, %d sequences, %d condition tags, max length %d" % (
+        spcl["n_rows"], spcl["n_uncond"], spcl["n_cond"],
+        len(spcl["cand_dir"]), spcl["n_seqs"],
+        len(spcl["cond_flat"]), spcl["max_len"]))
     for enum in prop_enum:
         p = phase2[enum]
         if p["kind"] == "enum":
