@@ -4,12 +4,15 @@ PageType: module
 Title: "qor_reporting"
 Target: qor_reporting
 Status: current
-LastVerified: 2026-11-16
+LastVerified: 2026-12-16
 Claims: 4
 Summary: "Forwarding reporting proxy with a fallback, so low-level libs can report without depending on qor_error."
 Anchors:
   - { kind: in-tree, path: src/qor/essentials/reporting, symbol: qor_reporting, verified: 2026-11-16 }
   - { kind: in-tree, path: src/qor/essentials/reporting/CMakeLists.txt, symbol: qor_reporting, verified: 2026-11-16 }
+  - { kind: in-tree, path: src/qor/essentials/reporting/CMakeLists.txt, anchor: commit:2312486c3d54049a45f757066d69a4ef18afcafd, verified: 2026-12-15 }
+Sources:
+  - hook-2312486c3d-qor_reporting
 Judges:
   - cmake --build cmakebuild --target qor_reporting --parallel 8
 ---

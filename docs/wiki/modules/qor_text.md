@@ -4,15 +4,17 @@ PageType: module
 Title: "qor_text"
 Target: qor_text
 Status: current
-LastVerified: 2026-12-06
+LastVerified: 2026-12-16
 Claims: 5
 Summary: "String classes for UTF-8, UTF-16 and UCS4 plus code-page encodings; qor::String is UTF8String."
 Anchors:
   - { kind: in-tree, path: src/qor/essentials/text, symbol: qor_text, verified: 2026-12-06 }
   - { kind: in-tree, path: src/qor/essentials/text/CMakeLists.txt, symbol: qor_text, verified: 2026-12-06 }
   - { kind: in-tree, path: src/qor/essentials/text/CMakeLists.txt, anchor: commit:e22bfa2c1df676c76c0497874594c60af05b3270, verified: 2026-12-06 }
+  - { kind: in-tree, path: src/qor/essentials/text/CMakeLists.txt, anchor: commit:2312486c3d54049a45f757066d69a4ef18afcafd, verified: 2026-12-15 }
 Sources:
   - hook-e22bfa2c1d-qor_text
+  - hook-2312486c3d-qor_text
 Judges:
   - cmake --build cmakebuild --target qor_text --parallel 8
 ---

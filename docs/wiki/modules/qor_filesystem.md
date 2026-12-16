@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_filesystem"
 Target: qor_filesystem
 Status: current
-LastVerified: 2026-12-03
+LastVerified: 2026-12-16
 Claims: 11
 Summary: "std::filesystem facade over an injected platform pimpl; its path properties are process-wide statics that a Windows build fills with POSIX defaults."
 Anchors:
@@ -16,9 +16,11 @@ Anchors:
   - { kind: in-tree, path: test/platform/test_filesystem.cpp, symbol: canGetRootFolder, verified: 2026-11-17 }
   - { kind: in-tree, path: src/framework/io/filesystem/CMakeLists.txt, anchor: commit:35e2dfe157ca7cd53ca42789b334254d4b5bdaeb, verified: 2026-11-29 }
   - { kind: in-tree, path: src/framework/io/filesystem/CMakeLists.txt, anchor: commit:681ed64aa397aad7a460c8a046079d66fc3bbb47, verified: 2026-12-03 }
+  - { kind: in-tree, path: src/framework/io/filesystem/CMakeLists.txt, anchor: commit:a7015a9bc928197483365540af72ac5acf6ef728, verified: 2026-12-14 }
 Sources:
   - hook-35e2dfe157-qor_filesystem
   - hook-681ed64aa3-qor_filesystem
+  - hook-a7015a9bc9-qor_filesystem
 Judges:
   - cmake --build cmakebuild --target qor_filesystem --parallel 8
 ---

@@ -4,15 +4,17 @@ PageType: module
 Title: "qor_thread"
 Target: qor_thread
 Status: current
-LastVerified: 2026-12-03
+LastVerified: 2026-12-16
 Claims: 12
 Summary: "std::jthread wrapper plus a vendored MIT thread pool; the default constructor starts the thread before the object is a derived object."
 Sources:
   - hook-6ff222bf20-qor_thread
+  - hook-a7015a9bc9-qor_thread
 Anchors:
   - { kind: in-tree, path: src/framework/parallel/thread, symbol: qor_thread, verified: 2026-11-18 }
   - { kind: in-tree, path: src/framework/parallel/thread/CMakeLists.txt, symbol: qor_thread, verified: 2026-11-18 }
   - { kind: in-tree, path: src/framework/parallel/thread/CMakeLists.txt, anchor: commit:6ff222bf202df9cae4f630f69df2b01532329006, verified: 2026-12-03 }
+  - { kind: in-tree, path: src/framework/parallel/thread/CMakeLists.txt, anchor: commit:a7015a9bc928197483365540af72ac5acf6ef728, verified: 2026-12-14 }
   - { kind: in-tree, path: src/framework/parallel/thread/thread.h, symbol: Thread, verified: 2026-11-18 }
   - { kind: in-tree, path: src/framework/parallel/thread/thread.cpp, symbol: swap, verified: 2026-11-18 }
   - { kind: in-tree, path: src/framework/parallel/thread/threadpool.h, symbol: ThreadPool, verified: 2026-11-18 }

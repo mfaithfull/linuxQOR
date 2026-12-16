@@ -4,12 +4,15 @@ PageType: module
 Title: "qor_current"
 Target: qor_current
 Status: current
-LastVerified: 2026-11-16
+LastVerified: 2026-12-16
 Claims: 4
 Summary: "Current-thread and current-process abstractions; the platform supplies the implementation."
 Anchors:
   - { kind: in-tree, path: src/qor/essentials/current, symbol: qor_current, verified: 2026-11-16 }
   - { kind: in-tree, path: src/qor/essentials/current/CMakeLists.txt, symbol: qor_current, verified: 2026-11-16 }
+  - { kind: in-tree, path: src/qor/essentials/current/CMakeLists.txt, anchor: commit:2312486c3d54049a45f757066d69a4ef18afcafd, verified: 2026-12-15 }
+Sources:
+  - hook-2312486c3d-qor_current
 Judges:
   - cmake --build cmakebuild --target qor_current --parallel 8
 ---
