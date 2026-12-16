@@ -143,6 +143,11 @@ PHASE2_BINARY_SOURCES = [
 # DerivedNormalizationProps.txt folds to itself (the <code point> default).
 CF_UNLISTED = 0xFFFF
 
+# Simple case mapping sentinel: an empty UnicodeData simple-case field means the
+# code point maps to itself (identity). Mapped values are code points <= MAX_CP,
+# so this sentinel sits just above the repertoire and is never a real mapping.
+CASE_UNMAPPED = REPERTOIRE
+
 
 def parse_range_field(field):
     """'X..Y' or 'X' -> (start, end) inclusive, as ints."""
@@ -557,6 +562,94 @@ def build_case_fold(ucd_dir, prop):
     return {"data": data, "flat": flat, "starts": starts, "counts": counts, "max_len": max_len}
 
 
+def build_case_folding(ucd_dir):
+    """Build the four CaseFolding.txt status tables (common/full/simple/turkic).
+
+    Each row is '<code>; <status>; <mapping>; # <name>'. Status semantics from the
+    CaseFolding.txt header:
+      C = common, shared by both simple and full folding
+      F = full, strings grow (may be multi-code-point)
+      S = simple, a single character where it differs from the full mapping
+      T = Turkic replacement for uppercase I and dotted I (tr/az only; default off)
+    Simple folding uses C + S; full folding uses C + F; T replaces the normal
+    mapping for its code points. Code points not listed fold to themselves.
+    Identical sequences are deduplicated per table, mirroring build_case_fold.
+
+    Returns {"common", "full", "simple", "turkic"}, each
+    {"data", "flat", "starts", "counts", "max_len"}."""
+    path = os.path.join(ucd_dir, "CaseFolding.txt")
+    status_keys = ("C", "F", "S", "T")
+    tables = {}
+    for status in status_keys:
+        tables[status] = {
+            "data": [CF_UNLISTED] * REPERTOIRE,
+            "seqs": {}, "flat": [], "starts": [], "counts": [], "max_len": 0,
+        }
+
+    for line in iter_data_lines(path):
+        head = line.split("#", 1)[0]
+        parts = [p.strip() for p in head.split(";")]
+        if len(parts) < 3:
+            continue
+        status = parts[1]
+        if status not in tables:
+            sys.exit("ERROR: CaseFolding.txt has an unknown status '%s'" % status)
+        table = tables[status]
+        val = parts[2].strip()
+        seq = tuple(int(v, 16) for v in val.split()) if val else ()
+        if any(cp > MAX_CP for cp in seq):
+            sys.exit("ERROR: CaseFolding.txt fold for U+%s contains an out-of-range code point" % parts[0])
+        table["max_len"] = max(table["max_len"], len(seq))
+        if seq in table["seqs"]:
+            so = table["seqs"][seq]
+        else:
+            so = len(table["starts"])
+            table["seqs"][seq] = so
+            table["starts"].append(len(table["flat"]))
+            table["counts"].append(len(seq))
+            table["flat"].extend(seq)
+        start, end = parse_range_field(parts[0])
+        for cp in range(max(start, 0), min(end, MAX_CP) + 1):
+            table["data"][cp] = so
+
+    for status in status_keys:
+        table = tables[status]
+        if len(table["starts"]) > 0xFFFF:
+            sys.exit("ERROR: CaseFolding.txt status %s has %d distinct folds, exceeding the uint16 set-ordinal range" % (status, len(table["starts"])))
+
+    return {
+        "common": tables["C"],
+        "full": tables["F"],
+        "simple": tables["S"],
+        "turkic": tables["T"],
+    }
+
+
+def build_simple_case(ucd_dir):
+    """Simple case mappings per direction from UnicodeData.txt fields 12-14
+    (simple uppercase, lowercase, titlecase).
+
+    An empty field means the code point maps to itself (identity) and is stored
+    as the CASE_UNMAPPED sentinel; a non-empty field stores the mapped code
+    point, which may equal the code point itself (titlecase digraphs such as
+    U+01C5). Returns (upper, lower, title) dense arrays indexed by code point.
+    """
+    upper = [CASE_UNMAPPED] * REPERTOIRE
+    lower = [CASE_UNMAPPED] * REPERTOIRE
+    title = [CASE_UNMAPPED] * REPERTOIRE
+    path = os.path.join(ucd_dir, "UnicodeData.txt")
+    for line in iter_data_lines(path):
+        fields = line.split(";")
+        cp = int(fields[0], 16)
+        if cp > MAX_CP:
+            continue
+        for data, fnum in ((upper, 12), (lower, 13), (title, 14)):
+            val = fields[fnum].strip()
+            if val:
+                data[cp] = int(val, 16)
+    return upper, lower, title
+
+
 def build_enumerated(ucd_dir, src, alias_key, alias_maps, prop_filter=None):
     """Build a per-code-point ordinal table for an enumerated property from a
     range file, honouring @missing defaults (main and sub-range) and
@@ -802,6 +895,8 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     nv = build_numeric_value(ucd_dir)
     cf = build_case_fold(ucd_dir, "NFKC_CF")
     scf = build_case_fold(ucd_dir, "NFKC_SCF")
+    cf_status = build_case_folding(ucd_dir)
+    simple_upper, simple_lower, simple_title = build_simple_case(ucd_dir)
 
     # Script_Extensions (multi-valued): set ordinal per codepoint.
     scx = build_script_extensions(ucd_dir, tag_to_index, names)
@@ -836,6 +931,13 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     pack("scx", scx["data"], SCX_UNLISTED)
     pack("nfkc_cf", cf["data"], CF_UNLISTED)
     pack("nfkc_scf", scf["data"], CF_UNLISTED)
+    pack("cf_common", cf_status["common"]["data"], CF_UNLISTED)
+    pack("cf_full", cf_status["full"]["data"], CF_UNLISTED)
+    pack("cf_simple", cf_status["simple"]["data"], CF_UNLISTED)
+    pack("cf_turkic", cf_status["turkic"]["data"], CF_UNLISTED)
+    pack("simple_upper", simple_upper, CASE_UNMAPPED)
+    pack("simple_lower", simple_lower, CASE_UNMAPPED)
+    pack("simple_title", simple_title, CASE_UNMAPPED)
     for enum in prop_enum:
         p = phase2[enum]
         pack(p["accessor"], p["data"], p["default"])
@@ -1055,6 +1157,41 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
         header.append("    };")
         header.append("")
 
+    # CaseFolding.txt default case folding: four status tables (common/full/
+    # simple/turkic). Simple folding uses common + simple; full folding uses
+    # common + full; turkic (T) replaces the normal mapping for uppercase I and
+    # dotted I (tr/az locales).
+    header.append("    // CaseFolding.txt default case folding. Four status tables: common (C),")
+    header.append("    // full (F), simple (S), turkic (T). ucd_cf_<status>(cp) gives the fold-")
+    header.append("    // sequence ordinal, or ucd_cf_unlisted for code points that fold to themselves.")
+    header.append("    // Simple folding = common + simple; full folding = common + full; turkic")
+    header.append("    // replaces the normal mapping for U+0049 and U+0130 (tr/az).")
+    header.append("    constexpr uint16_t ucd_cf_unlisted = %d;" % CF_UNLISTED)
+    header.append("")
+    for prefix, table in (("cf_common", cf_status["common"]),
+                          ("cf_full", cf_status["full"]),
+                          ("cf_simple", cf_status["simple"]),
+                          ("cf_turkic", cf_status["turkic"])):
+        header.append("    static const uint32_t ucd_%s_flat[%d] =" % (prefix, len(table["flat"])))
+        header.append("    {")
+        flat_lines = []
+        for i in range(0, len(table["flat"]), 8):
+            chunk = table["flat"][i:i + 8]
+            flat_lines.append("        " + ", ".join("0x%04X" % c for c in chunk) + ",")
+        header.append("\n".join(flat_lines))
+        header.append("    };")
+        header.append("")
+        header.append("    static const uint16_t ucd_%s_start[%d] =" % (prefix, len(table["starts"])))
+        header.append("    {")
+        header.append(fmt_hex_list(table["starts"]))
+        header.append("    };")
+        header.append("")
+        header.append("    static const uint16_t ucd_%s_count[%d] =" % (prefix, len(table["counts"])))
+        header.append("    {")
+        header.append(fmt_hex_list(table["counts"]))
+        header.append("    };")
+        header.append("")
+
     if name_table_bodies:
         header.append("    // Phase 2 enumerated-property value names, indexed by the property ordinal.")
         for acc, values in name_table_bodies:
@@ -1110,6 +1247,14 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     print("numeric_value: %d entries" % len(nv["keys"]))
     print("nfkc_case_fold: %d folds, %d code points, max length %d" % (len(cf["starts"]), len(cf["flat"]), cf["max_len"]))
     print("nfkc_simple_case_fold: %d folds, %d code points, max length %d" % (len(scf["starts"]), len(scf["flat"]), scf["max_len"]))
+    print("case_folding: common=%d full=%d simple=%d turkic=%d folds, max length %d" % (
+        len(cf_status["common"]["starts"]), len(cf_status["full"]["starts"]),
+        len(cf_status["simple"]["starts"]), len(cf_status["turkic"]["starts"]),
+        max(cf_status[k]["max_len"] for k in ("common", "full", "simple", "turkic"))))
+    print("simple_case: %d upper, %d lower, %d title mappings" % (
+        sum(1 for v in simple_upper if v != CASE_UNMAPPED),
+        sum(1 for v in simple_lower if v != CASE_UNMAPPED),
+        sum(1 for v in simple_title if v != CASE_UNMAPPED)))
     for enum in prop_enum:
         p = phase2[enum]
         if p["kind"] == "enum":

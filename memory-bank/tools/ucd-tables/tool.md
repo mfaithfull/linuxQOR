@@ -3,7 +3,7 @@ Type: Tool
 Scripts:
   - File: tools/ucd-tables/gen_ucd_tables.py
     Usage: "python gen_ucd_tables.py --ucd-dir <dir> --scripts-h <scripts.h> --property-h <unicodeproperty.h> --out <out.hh> — all required, no defaults; or --print-enum to emit the unicode_property_t enum body"
-    Output: "writes the generated C++ header to --out; prints UCD version, script-enum count, Phase 2 property counts, Script_Extensions set/entry counts, NFKC case-fold fold/codepoint counts, decomposition array counts, and any UCD Script values missing from the enum to stdout"
+    Output: "writes the generated C++ header to --out; prints UCD version, script-enum count, Phase 2 property counts, Script_Extensions set/entry counts, NFKC case-fold fold/codepoint counts, CaseFolding common/full/simple/Turkic fold counts and max fold length, simple-case upper/lower/title mapping counts, decomposition array counts, and any UCD Script values missing from the enum to stdout"
 ---
 
 # ucd-tables
@@ -30,7 +30,15 @@ over contiguous script lists (`ucd_scx`, `ucd_scx_flat`, `ucd_scx_start`,
 generated separately from DerivedNormalizationProps.txt as per-codepoint fold
 sequences (flat sequence array + per-cp starts/counts, identity default = the
 codepoint, empty fold = removed), exposed via the `nfkc_case_fold` /
-`nfkc_simple_case_fold` out-param methods. Enumerated properties
+`nfkc_simple_case_fold` out-param methods. CaseFolding.txt is generated as
+four status tables — common (C), full (F), simple (S) and Turkic (T) — each a
+per-codepoint fold-sequence ordinal over a deduplicated flat array
+(`ucd_cf_common`/`ucd_cf_full`/`ucd_cf_simple`/`ucd_cf_turkic` + flat/start/
+count), exposed via the `case_fold` out-param method with a `case_fold_mode_t`
+selector (simple = C+S, full = C+F, Turkic variants replace the normal mapping
+for U+0049/U+0130). Simple case mappings (UnicodeData.txt fields 12-14) are
+packed per direction (upper/lower/title) with a CASE_UNMAPPED sentinel,
+exposed via `simple_case`. Enumerated properties
 are packed with `packTab`; the decomposition mapping uses the HarfBuzz
 encode3 scheme. The output is a single generated header (`ucdtables_gen.hh`)
 meant to be `#include`d by exactly one `qor_unicode` translation unit so
