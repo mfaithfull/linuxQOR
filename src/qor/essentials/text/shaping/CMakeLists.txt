@@ -1,8 +1,8 @@
 set(target qor_textshaping)
 
-add_library(${target} SHARED 
+add_library(${target} SHARED
 qor_textshaping.cpp
-textshaping.cpp)
+kb_text_shape.c)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
