@@ -46,6 +46,15 @@ that direction), exposed through IUnicodeFunctions::special_casing (a
 std::span of special_casing_mapping_t, C++-only), not through the property
 query.
 
+StandardizedVariants.txt is generated as a sorted (base, selector) key table
+with pre-built appearance rows: each row is a two-codepoint sequence (base +
+variation selector) whose appearance is standardised, carrying a free-form
+description and the shaping environments (isolate/initial/medial/final) in
+which the appearance differs, exposed through IUnicodeFunctions::
+standardized_variant (a std::optional<standardized_variant_t>, C++-only), not
+through the property query. Ideographic (UTS #37) and emoji (UTS #51)
+variation sequences are deliberately not in this file and are not generated.
+
 Inputs (all required, no task-encoding defaults):
   --ucd-dir      directory holding the raw UCD .txt files
   --scripts-h    the hand-written script enum header (qor::unicode::script)
@@ -160,6 +169,12 @@ CASE_UNMAPPED = REPERTOIRE
 # SpecialCasing sentinel: a code point absent from SpecialCasing.txt has no
 # full-case candidate rows; its full case is its simple mapping or identity.
 SPCL_UNLISTED = 0xFFFF
+
+# StandardizedVariants.txt field 2 shaping environments, in the order they may
+# appear in the file and in qor::unicode::shaping_environment_t (hand-written,
+# stable). An absent field 2 means the file records no environment restriction.
+SV_ENV_ORDER = ["isolate", "initial", "medial", "final"]
+SV_ENV_INDEX = {v: i for i, v in enumerate(SV_ENV_ORDER)}
 
 
 def parse_range_field(field):
@@ -782,6 +797,79 @@ def build_special_casing(ucd_dir):
     }
 
 
+def build_standardized_variants(ucd_dir):
+    """Build the StandardizedVariants.txt standardised-variation-sequence table.
+
+    Each row is '<base> <selector>; <description>; [<shaping environments>] #
+    <name>'. Every row is exactly a two-codepoint sequence (base + variation
+    selector) and every sequence in the file is distinct; there is no
+    variant-to-canonical mapping, the file is a whitelist of standardised
+    sequences. Field 1 is a free-form appearance description (parentheses are
+    forbidden by the file header). Field 2 lists the shaping environments
+    (isolate/initial/medial/final) in which the appearance differs; an absent
+    field 2 means the file records no environment restriction.
+
+    Rows are keyed by (base, selector) packed into a uint64 and sorted
+    ascending for binary search. Environments are stored as a flat ordinal
+    array with per-row ranges; appearance rows are pre-built as
+    standardized_variant_t entries (description string_view + environments
+    span), mirroring the special_casing candidate array.
+
+    Returns {"keys", "desc", "env_flat", "env_start", "env_count", "n_rows",
+    "n_with_envs", "n_env_tokens"} where keys[i] = (base << 32) | selector."""
+    path = os.path.join(ucd_dir, "StandardizedVariants.txt")
+    rows = []            # (key, description, environment ordinals tuple)
+    seen = set()
+
+    for line in iter_data_lines(path):
+        head = line.split("#", 1)[0]
+        parts = [p.strip() for p in head.split(";")]
+        if len(parts) < 2:
+            continue
+        seq = parts[0].split()
+        if len(seq) != 2:
+            sys.exit("ERROR: StandardizedVariants.txt row '%s' is not a two-codepoint sequence" % parts[0])
+        base = int(seq[0], 16)
+        selector = int(seq[1], 16)
+        if base > MAX_CP or selector > MAX_CP:
+            sys.exit("ERROR: StandardizedVariants.txt row '%s' contains an out-of-range code point" % parts[0])
+        key = (base << 32) | selector
+        if key in seen:
+            sys.exit("ERROR: StandardizedVariants.txt has a duplicate sequence U+%04X U+%04X" % (base, selector))
+        seen.add(key)
+        description = parts[1]
+        if len(parts) >= 3 and parts[2]:
+            tokens = parts[2].split()
+            for t in tokens:
+                if t not in SV_ENV_INDEX:
+                    sys.exit("ERROR: StandardizedVariants.txt row U+%04X U+%04X has an unknown shaping environment '%s'" % (base, selector, t))
+            envs = tuple(SV_ENV_INDEX[t] for t in tokens)
+        else:
+            envs = ()
+        rows.append((key, description, envs))
+
+    rows.sort(key=lambda r: r[0])
+
+    env_flat = []        # environment ordinals, row environments concatenated
+    env_start = []       # env_flat offset per row
+    env_count = []       # environment count per row (0 = no restriction)
+    for key, description, envs in rows:
+        env_start.append(len(env_flat))
+        env_count.append(len(envs))
+        env_flat.extend(envs)
+
+    return {
+        "keys": [r[0] for r in rows],
+        "desc": [r[1] for r in rows],
+        "env_flat": env_flat,
+        "env_start": env_start,
+        "env_count": env_count,
+        "n_rows": len(rows),
+        "n_with_envs": sum(1 for r in rows if r[2]),
+        "n_env_tokens": len(env_flat),
+    }
+
+
 def build_enumerated(ucd_dir, src, alias_key, alias_maps, prop_filter=None):
     """Build a per-code-point ordinal table for an enumerated property from a
     range file, honouring @missing defaults (main and sub-range) and
@@ -1030,6 +1118,7 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     cf_status = build_case_folding(ucd_dir)
     simple_upper, simple_lower, simple_title = build_simple_case(ucd_dir)
     spcl = build_special_casing(ucd_dir)
+    sv = build_standardized_variants(ucd_dir)
 
     # Script_Extensions (multi-valued): set ordinal per codepoint.
     scx = build_script_extensions(ucd_dir, tag_to_index, names)
@@ -1391,6 +1480,48 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     header.append("    };")
     header.append("")
 
+    # StandardizedVariants.txt standardised variation sequences: a sorted
+    # (base, selector) key array for binary search, a flat shaping-environment
+    # ordinal array, and pre-built appearance rows. ucd_sv_rows[i] corresponds
+    # to ucd_sv_keys[i].
+    header.append("    // StandardizedVariants.txt standardised variation sequences. Each row is a")
+    header.append("    // two-codepoint sequence (base + variation selector) whose appearance is")
+    header.append("    // standardised. ucd_sv_keys holds the (base << 32) | selector keys sorted")
+    header.append("    // ascending for binary search; ucd_sv_rows[i] is the pre-built appearance")
+    header.append("    // row for ucd_sv_keys[i]: the description plus the shaping environments in")
+    header.append("    // which the appearance differs (an empty environments span means the file")
+    header.append("    // records no environment restriction).")
+    header.append("")
+    header.append("    static const uint64_t ucd_sv_keys[%d] =" % len(sv["keys"]))
+    header.append("    {")
+    key_lines = []
+    for i in range(0, len(sv["keys"]), 4):
+        chunk = sv["keys"][i:i + 4]
+        key_lines.append("        " + ", ".join("0x%016Xull" % k for k in chunk) + ",")
+    header.append("\n".join(key_lines))
+    header.append("    };")
+    header.append("")
+    header.append("    static const shaping_environment_t ucd_sv_env_flat[%d] =" % len(sv["env_flat"]))
+    header.append("    {")
+    sv_env_names = ("ISOLATE", "INITIAL", "MEDIAL", "FINAL")
+    env_lines = []
+    for i in range(0, len(sv["env_flat"]), 8):
+        chunk = sv["env_flat"][i:i + 8]
+        env_lines.append("        " + ", ".join("shaping_environment_t::" + sv_env_names[e] for e in chunk) + ",")
+    header.append("\n".join(env_lines))
+    header.append("    };")
+    header.append("")
+    header.append("    static const standardized_variant_t ucd_sv_rows[%d] =" % len(sv["keys"]))
+    header.append("    {")
+    row_lines = []
+    for i in range(len(sv["keys"])):
+        es, ec = sv["env_start"][i], sv["env_count"][i]
+        envs = ("std::span<const shaping_environment_t>(&ucd_sv_env_flat[%d], %d)" % (es, ec)) if ec else "std::span<const shaping_environment_t>()"
+        row_lines.append("        { %s, %s }," % (c_string(sv["desc"][i]), envs))
+    header.append("\n".join(row_lines))
+    header.append("    };")
+    header.append("")
+
     if name_table_bodies:
         header.append("    // Phase 2 enumerated-property value names, indexed by the property ordinal.")
         for acc, values in name_table_bodies:
@@ -1458,6 +1589,8 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
         spcl["n_rows"], spcl["n_uncond"], spcl["n_cond"],
         len(spcl["cand_dir"]), spcl["n_seqs"],
         len(spcl["cond_flat"]), spcl["max_len"]))
+    print("standardized_variants: %d sequences (%d with shaping environments, %d environment tokens)" % (
+        sv["n_rows"], sv["n_with_envs"], sv["n_env_tokens"]))
     for enum in prop_enum:
         p = phase2[enum]
         if p["kind"] == "enum":
