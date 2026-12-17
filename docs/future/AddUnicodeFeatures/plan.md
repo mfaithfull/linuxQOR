@@ -3,7 +3,7 @@ Type: Plan
 Title: "Add Unicode features"
 Parent:
 Level: 0
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Normalization
     Status: Refined
@@ -34,7 +34,7 @@ Add the qor_unicode functionality the review marked "Yes" - normalization, compa
 
 ## Resume
 
-`Cursor: 0` - charted 17 Dec 2026. Items 1 (Normalization), 2 (Compatibility decomposition), 3 (String-level case folding), 4 (Collation), 5 (Decimal API) and 7 (Runtime UCD version reporting) are refined into their child plans (all Refined, subtrees terminal). Item 6 (Variation sequence application) is Deferred by the user 17 Dec 2026 - no shaping yet - and the review's verdict was updated to "(Defer - needs shaping)". The tree is TERMINAL: every item is Refined or Deferred. Collation's refinement (17 Dec 2026) applied the scope decisions locked the same day - UCA root (DUCET 18.0.0 from `https://www.unicode.org/Public/UCA/latest/`, verified the official 18.0.0 release), Tertiary strength, normalize-internal (NFD per UTS #10 S1.1), CLDR deferred - and corrected the buffer-toolkit wording with evidence: the toolkit compiles into qor_text, which links qor_unicode (cycle), so the decision's own fallback `qor::pipeline::PODBuffer<uint16_t>` applies (recorded in the child plan's Decisions). Decimal API's refinement (17 Dec 2026) resolved the item's API-shape question: a per-codepoint `digit_value` on the interface (Nd-only, 0-9, `std::optional<uint8_t>`) plus a free-function `ParseDecimal` driver in a new `decimal.h`/`decimal.cpp` TU pair (`std::span` in, `std::optional<int64_t>` out, nullopt on empty/non-Nd/overflow), digits only - no sign/grouping/locale/exponent - and no new UCD data (both halves derive from the generated gc + numeric_value tables). Runtime UCD version reporting's refinement (17 Dec 2026) locked: the generator emits a `static constexpr std::string_view ucd_version` constant into `ucdtables_gen.hh` (it already reads the version from ReadMe.txt), exposed via a free function `qor::unicode::UcdVersion()` returning `std::string_view` - NOT an interface method (the version is a module fact, not per-codepoint). Execution has not started; see Handoff.
+`Cursor: 5` - charted 17 Dec 2026. Items 1 (Normalization), 2 (Compatibility decomposition), 3 (String-level case folding), 4 (Collation), 5 (Decimal API) and 7 (Runtime UCD version reporting) are refined and fully executed (all leaves complete). Item 6 (Variation sequence application) is Deferred by the user 17 Dec 2026 - no shaping yet - and the review's verdict was updated to "(Defer - needs shaping)"; it is the only item not executed, so the Cursor points at it and nothing remains to run. The tree is TERMINAL: every item is Refined or Deferred, and every in-scope item is complete. See Handoff for the current state.
 
 ## Context
 
@@ -97,7 +97,7 @@ Decisions locked 17 Dec 2026 (user), applied by the refinement the same day:
 
 - **Model:** UCA root (DUCET) now; CLDR locale tailoring deferred to a follow-up.
 - **Strength:** expose Tertiary (primary + secondary + tertiary). Reminder note: when CLDR lands, upgrade to Quaternary with CLDR-driven Alternate (shifted/non-shifted) handling.
-- **API:** sort keys. The variable-length key buffer is handled by the existing toolkit - qor::MutableBuffer / qor::ConstBuffer / qor::EncodedBuffer (src/qor/essentials/text/buffers/), falling back to qor::pipeline::PODBuffer<T> (src/framework/data/pipeline/podbuffer.h) - not a raw unsized out-param. Correction recorded in the child plan: the toolkit compiles into qor_text, which links qor_unicode (src/qor/essentials/text/CMakeLists.txt:32), so qor_unicode cannot use it (link cycle; header-only use also fails - instantiated write paths reference qor_text's exports); the fallback `qor::pipeline::PODBuffer<uint16_t>` applies (qor_pipeline is cycle-free).
+- **API:** sort keys. The variable-length key buffer is handled by the existing toolkit - qor::MutableBuffer / qor::ConstBuffer / qor::EncodedBuffer (src/qor/essentials/text/buffers/), falling back to qor::pipeline::PODBuffer<T> (src/framework/data/pipeline/podbuffer.h) - not a raw unsized out-param. Correction recorded in the child plan: the toolkit compiles into qor_text, which links qor_unicode (src/qor/essentials/text/CMakeLists.txt:32), so qor_unicode cannot use it (link cycle; header-only use also fails - instantiated write paths reference qor_text's exports); the fallback `qor::pipeline::PODBuffer<uint16_t>` applies (qor_pipeline is cycle-free). Second correction at execution (17 Dec 2026): `qor_pipeline` is NOT cycle-free for this module - linking it closes `qor_unicode -> qor_pipeline -> qor_error -> qor_text -> qor_unicode`, because `src/qor/flyers/error` links `qor_text` and genuinely needs it - so CMake refuses the generate step and the key is a `std::vector<uint16_t>`, the `FullCaseMapping` precedent. Evidence in `./Collation/plan.md` Resume and `docs/src/qor/essentials/text/unicode/collation.md`.
 - **Data:** DUCET pinned to UCA 18.0.0 (parallel to UCD 18.0.0); added under `ucd/` and emitted by the generator. Verified 17 Dec 2026: UCA 18.0.0 has no versioned directory (latest numbered is 16.0.0); `https://www.unicode.org/Public/UCA/latest/` IS the official 18.0.0 release (ReadMe.txt: "version 18.0.0 of UTS #10"; allkeys.txt dated 2026-08-25).
 - **Normalization:** normalize-internal - collation normalizes its input before weighting (externally sourced input cannot be assumed normalized). Applied as UTS #10 §7.1 S1.1 prescribes: NFD (required by the spec) + canonical ordering (UAX #15), internal to the collation driver - no dependency on item 1 landing.
 
@@ -133,14 +133,18 @@ Refined 17 Dec 2026 into `./UCDVersionReporting/plan.md` (atomic leaves: emit th
 
 ## Handoff
 
-The tree is terminal - every item is Refined or Deferred - and no execution has started. For whichever item you pick to implement, its deepest complete plan is its child `plan.md` (all leaves Atomic, execution-ready):
+The tree is terminal - every item is Refined or Deferred - and every in-scope item is fully executed. Items 1 (Normalization), 2 (Compatibility decomposition), 3 (String-level case folding), 4 (Collation), 5 (Decimal API) and 7 (Runtime UCD version reporting) are complete (all leaves). Item 6 (Variation sequence application) is Deferred by the user - no shaping yet - and returns when a shaping/rendering integration lands.
 
-- Normalization -> `./Normalization/plan.md` (NFKC/NFKD leaves blocked until Compatibility decomposition lands; NFD/NFC unblocked)
-- Compatibility decomposition -> `./CompatDecomposition/plan.md` (prerequisite for Normalization's NFK*)
-- String-level case folding -> `./StringLevelCaseFolding/plan.md`
-- Collation -> `./Collation/plan.md` (largest; DUCET 18.0.0 root, Tertiary)
-- Decimal API -> `./DecimalAPI/plan.md`
-- Runtime UCD version reporting -> `./UCDVersionReporting/plan.md` (smallest)
+There is no further execution work in this tree. The recorded follow-ups live in the child plans and their contract docs: CLDR locale tailoring with the shifted/non-shifted Alternate and Quaternary weighting, proper Hangul collation, `AbstractString` wiring for collation and case folding, merged sort keys, and the optional conformance suites (`NormalizationTest.txt`, `CollationTest.zip`).
+
+Completed items and their child plans:
+
+- Normalization -> `./Normalization/plan.md` (all 5 leaves complete: API surface, NFD/NFC, NFKC/NFKD, tests, docs)
+- Compatibility decomposition -> `./CompatDecomposition/plan.md` (all 4 leaves complete: generate data, implement, tests, docs)
+- String-level case folding -> `./StringLevelCaseFolding/plan.md` (all 4 leaves complete: API surface, implement, tests, docs)
+- Decimal API -> `./DecimalAPI/plan.md` (all 6 leaves complete: digit_value surface, implement digit_value, ParseDecimal driver, digit_value tests, ParseDecimal tests, docs)
+- Runtime UCD version reporting -> `./UCDVersionReporting/plan.md` (all 4 leaves complete: emit constant, accessor, tests, docs)
+- Collation -> `./Collation/plan.md` (all 7 leaves complete: DUCET data file, generate weight tables, API surface, implement sort key + comparison, sort-key tests, comparison tests, docs)
 - Variation sequence application -> Deferred (needs shaping); no plan.
 
-Pick an item and run `/implement` (or `/to-tickets`) to do the work. Suggested order if you want dependencies respected: Compatibility decomposition before Normalization's NFKC/NFKD; the other four are independent and can proceed in any order.
+Test suite status: `[OK](901/901)` exit 0 after all implemented items.

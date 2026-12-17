@@ -3,7 +3,7 @@ Type: Plan
 Title: "Collation"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Add the DUCET data file
     Status: Atomic
@@ -34,7 +34,21 @@ Add UCA collation - sort keys and comparison at Tertiary strength over the DUCET
 
 ## Resume
 
-`Cursor: 0` - charted 17 Dec 2026 as the refinement of root item 4, applying the scope decisions locked 17 Dec 2026 (UCA root DUCET 18.0.0, Tertiary strength, normalize-internal, CLDR deferred); the test leaf was split into two Atomic leaves on review (17 Dec 2026) because its cases exceeded the 10-unit leaf budget. All seven items are Atomic leaves; the subtree is terminal and the plan is execution-ready. Order matters: leaf 1 (data) lands before leaf 2 (tables); leaf 3 (API surface) before leaf 4 (the definition reads the declaration); leaves 5-6 (tests) after leaf 4; leaf 7 (docs) last. The root's buffer-toolkit wording is corrected here with evidence - the decision's own fallback, `qor::pipeline::PODBuffer<uint16_t>`, applies (see Decisions).
+`Cursor: 7` - charted 17 Dec 2026 as the refinement of root item 4. All seven leaves executed 17 Dec 2026:
+
+- Leaf 1 (Add the DUCET data file): `allkeys.txt` (UCA 18.0.0, 2.2M) fetched from `https://www.unicode.org/Public/UCA/latest/` and placed under `ucd/` with the correct header (allkeys-18.0.0.txt, Date: 2026-08-25, `@version 18.0.0`, `@implicitweights` lines present).
+- Leaf 2 (Generate the collation weight tables): `build_collation` added to `tools/ucd-tables/gen_ucd_tables.py`; `ucdtables_gen.hh` regenerated with 39493 listed codepoints, 974 contractions (max length 3), 36162 distinct CE lists, 42148 CEs, 8 `@implicitweights` lines and 0 fourth weights; every prior count line unchanged and the `// doc:` line survives. Builder output verified row-by-row against `allkeys.txt` before the tables were trusted.
+- Leaf 3 (Add the collation API surface): `collation.h` declares `CollationSortKey`/`CollationCompare`; `collation_weight_t` lands in `func.h` (not `ucdfunctions.h`) so the generated header, which includes `func.h`, stays self-contained; the CE-lookup declarations land in `ucdfunctions.h`.
+- Leaf 4 (Implement the collation sort key and comparison): `collation.cpp` implements NFD (canonical decomposition + UAX #15 canonical ordering), the longest-contiguous-match CE mapping, Table 16 derived weights and the §7.3 key; `ucdfunctions.cpp` implements `collation_elements`, `collation_contraction` and `implicit_weight`.
+- Leaves 5-6 (tests): `test/text/test_collation.cpp`, 13 cases, wired into `test/CMakeLists.txt`; `QORTest` `[OK](901/901)` exit 0.
+- Leaf 7 (Document the collation contract): `collation.md` and `ucdfunctions.md`.
+
+Two corrections to locked decisions, recorded with evidence per the CompatDecomposition precedent:
+
+- **Buffer - `PODBuffer` is unreachable, not cycle-free.** The plan locked `qor::pipeline::PODBuffer<uint16_t>` on the claim that `qor_pipeline` does not reach `qor_unicode`. Linking it closes the cycle `qor_unicode -> qor_pipeline -> qor_error -> qor_text -> qor_unicode`: `src/qor/flyers/error` links `qor_text` and genuinely needs it (`error.h` includes the qor_text string headers), and `src/qor/essentials/text` links `qor_unicode`. CMake refuses the generate step for a cycle among shared libraries. The key is a `std::vector<uint16_t>` - the `FullCaseMapping` precedent - which also removes the `WriteRequest` silent-clamp sizing hazard and the ring-buffer read idiom.
+- **Derived-weight placement.** Table 16 needs the `@implicitweights` ranges, `Unified_Ideograph` and block membership, all of which live in `ucdtables_gen.hh` and are reachable only from `ucdfunctions.cpp` under the one-TU rule. `implicit_weight` therefore exposes the lead unit and the base of the smallest range sharing that lead; the driver keeps the arithmetic, so the weights are still computed at runtime rather than baked into tables.
+
+The plan is executed. Follow-ups recorded, not started: CLDR locale tailoring with the shifted/non-shifted Alternate and Quaternary weighting, proper Hangul collation (§10.1.6 tailoring methods), `AbstractString` wiring, merged sort keys (§1.6), and `CollationTest.zip` as optional conformance ground truth.
 
 ## Context
 

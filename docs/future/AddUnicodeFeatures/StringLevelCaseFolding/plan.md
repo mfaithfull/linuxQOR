@@ -3,7 +3,7 @@ Type: Plan
 Title: "String-level case folding"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Add the case-fold driver API surface
     Status: Atomic
@@ -25,7 +25,7 @@ Add a string-level (sequence) driver for case folding - the review's "no sequenc
 
 ## Resume
 
-`Cursor: 0` - charted 17 Dec 2026 as the refinement of root item 3. All four items are Atomic leaves; the subtree is terminal and the plan is execution-ready. Order matters: leaf 1 (API surface) lands before leaf 2 (the definition reads the declaration); leaf 3 (tests) after leaf 2; leaf 4 (docs) last. The root's open question on this item - what "case folding with locale/context" means at the string level - is resolved in Decisions below.
+`Cursor: 4` - charted 17 Dec 2026 as the refinement of root item 3. All four leaves executed 17 Dec 2026: leaf 1 (API surface) declared `CaseFoldMapping` in fullcase.h; leaf 2 (implement) defined the driver using the per-codepoint `case_fold` primitive with a fixed stack buffer; leaf 3 (tests) pinned all modes (SIMPLE, FULL, TURKIC_SIMPLE, TURKIC_FULL) with verified codepoints; leaf 4 (docs) recorded the full contract in fullcase.md. `qor_unicode` builds, `QORTest` runs `[OK](888/888)` exit 0. The item is complete.
 
 ## Context
 

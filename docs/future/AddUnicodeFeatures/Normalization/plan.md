@@ -3,7 +3,7 @@ Type: Plan
 Title: "Normalization"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Add the normalize API surface
     Status: Atomic
@@ -28,7 +28,7 @@ Add a `Normalize()` entry point for NFC/NFD/NFKC/NFKD, built from the module's e
 
 ## Resume
 
-`Cursor: 0` - charted 17 Dec 2026 as the refinement of root item 1. All five items are Atomic leaves; the plan is execution-ready. The NFKC/NFKD leaf is blocked on the root's Compatibility decomposition item (root item 2), which is Refined but not yet executed; the NFD/NFC leaf is not blocked (canonical tables are present).
+`Cursor: 5` - charted 17 Dec 2026 as the refinement of root item 1. All five leaves executed 17 Dec 2026: leaf 1 (API surface) added `normalization_form_t` and the pure-virtual `normalize` to the interface; leaf 2 (NFD/NFC) implemented canonical decomposition + canonical ordering + greedy recomposition; leaf 3 (NFKC/NFKD) implemented compatibility decomposition + canonical decomposition + canonical ordering + greedy recomposition; leaf 4 (tests) pinned all four forms with verified codepoints; leaf 5 (docs) recorded the full contract. `qor_unicode` builds, `QORTest` runs `[OK](888/888)` exit 0. The item is complete.
 
 ## Context
 

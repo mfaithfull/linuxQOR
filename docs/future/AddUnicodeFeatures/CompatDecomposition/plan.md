@@ -3,7 +3,7 @@ Type: Plan
 Title: "Compatibility decomposition"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Generate compatibility decomposition tables
     Status: Atomic
@@ -25,7 +25,7 @@ Generate compatibility decomposition data and implement `decompose_compatibility
 
 ## Resume
 
-`Cursor: 0` - charted 17 Dec 2026 as the refinement of root item 2. All four items are Atomic leaves; the plan is execution-ready. Order matters: leaf 1 (generate data) lands before leaf 2 (the implementation reads the table); leaf 3 (tests) after leaf 2; leaf 4 (docs) last. This item fulfils FixQORUnicodeReview's deferral ("decompose_compatibility stays a stub... implementation belongs to the deferred compatibility-decomposition plan").
+`Cursor: 4` - charted 17 Dec 2026 as the refinement of root item 2. All four leaves executed 17 Dec 2026: leaf 1 (generate data) added `build_compatibility_decomposition` to the generator, emitting 3901 entries with max length 18; leaf 2 (implement) replaced the stub with a binary search over the sparse sorted-key table; leaf 3 (tests) pinned U+FB01, U+2166, U+2460, none, and out-of-range; leaf 4 (docs) replaced the stub disclosure with the real contract. `qor_unicode` builds, `QORTest` runs `[OK](888/888)` exit 0. The item is complete.
 
 ## Context
 

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Decimal API"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 6
 Items:
   - Title: Add the digit_value API surface
     Status: Atomic
@@ -31,7 +31,7 @@ Add the Decimal API the review marked missing - digit conversion (a codepoint's 
 
 ## Resume
 
-`Cursor: 0` - charted 17 Dec 2026 as the refinement of root item 5; the test leaf was split into two Atomic leaves on review (17 Dec 2026) because its 17 cases exceeded the 10-unit leaf budget. All six items are Atomic leaves; the subtree is terminal and the plan is execution-ready. Order matters: leaf 1 (digit_value surface) before leaf 2 (its definition); leaf 3 (the ParseDecimal driver) after leaf 1 (the driver consumes `digit_value`); leaves 4-5 (the two test leaves) after leaves 2-3; leaf 6 (docs) last. No new UCD data is needed - both halves derive from the generated `general_category` (gc) and `numeric_value` tables. The root's open question on this item - the API shape (digit value of a codepoint; parse a numeric string) - is resolved in Decisions below.
+`Cursor: 6` - charted 17 Dec 2026 as the refinement of root item 5. All six leaves executed 17 Dec 2026: leaf 1 (digit_value surface) added the pure virtual to the interface; leaf 2 (implement digit_value) defined it using general_category + numeric_value; leaf 3 (ParseDecimal driver) created decimal.h/decimal.cpp with overflow guard; leaf 4 (digit_value tests) pinned ASCII, Arabic-Indic, Devanagari, fullwidth, and non-digits; leaf 5 (ParseDecimal tests) pinned basic parsing, mixed-script, leading zeros, overflow, and non-digits; leaf 6 (docs) recorded the full contracts in func.md, ucdfunctions.md, and decimal.md. `qor_unicode` builds, `QORTest` runs `[OK](888/888)` exit 0. The item is complete.
 
 ## Context
 

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Runtime UCD version reporting"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 4
 Items:
   - Title: Emit the UCD version constant in the generator
     Status: Atomic
@@ -25,7 +25,7 @@ Make the module report its UCD version - the review's "tables are pinned to 18.0
 
 ## Resume
 
-`Cursor: 0` - charted 17 Dec 2026 as the refinement of root item 7. All four items are Atomic leaves; the subtree is terminal and the plan is execution-ready. Order matters: leaf 1 (the generator emits the constant and the header is regenerated) before leaf 2 (the accessor reads the constant); leaf 3 (tests) after leaf 2; leaf 4 (docs) last. This is the smallest item in the tree - no new UCD data, one generated constant, one free function.
+`Cursor: 4` - charted 17 Dec 2026 as the refinement of root item 7. All four leaves executed 17 Dec 2026: leaf 1 (emit constant) added `static constexpr std::string_view ucd_version` to the generated header; leaf 2 (accessor) added the `UcdVersion()` free function; leaf 3 (tests) pinned "18.0.0"; leaf 4 (docs) recorded the contract in ucdfunctions.md. `qor_unicode` builds, `QORTest` runs `[OK](888/888)` exit 0. The item is complete.
 
 ## Context
 
