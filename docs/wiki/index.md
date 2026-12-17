@@ -81,7 +81,7 @@
 
 - [[build-commands]] - build-commands | id: build-commands - One QOR lib is the unit of verification and only the touched lib rebuilds - the rule text now names cmakebuild and --parallel 8, matching how the tree runs; the earlier build/-j4 drift was corrected 30 Nov 2026 (D78).
 - [[green-is-ok-and-exit-zero]] - green-is-ok-and-exit-zero | id: green-is-ok-and-exit-zero - Green means [OK](n/n) in the output AND shell exit code 0 - the only definition of green in the repo, and no shipped instrument checks the pair; a 0-exit run with no [OK] is not green.
-- [[lint]] - lint | id: lint - clang-tidy over the build tree is the lint rule - and as of 18 Nov 2026 it is unjudgeable on this tree: no compilation database exists in either configured directory, so the page carries its red judge openly.
+- [[lint]] - lint | id: lint - clang-tidy over the build tree is the lint rule - and it is unjudgeable on this tree: no compilation database exists in either configured directory, so the page carries its red judge openly.
 - [[test]] - test | id: test - Tests run as standalone binaries, not ctest - the green ladder now covers 20 configured QORTest binaries, not the three of mid-November, but most libs still have no falsifiable behavior claim, and nothing enforces the no-ctest half.
 
 ## module (98)

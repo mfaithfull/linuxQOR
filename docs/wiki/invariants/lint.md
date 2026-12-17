@@ -3,9 +3,9 @@ Type: WikiPage
 PageType: invariant
 Title: "lint"
 Status: current
-LastVerified: 2026-11-18
+LastVerified: 2026-12-17
 Claims: 5
-Summary: "clang-tidy over the build tree is the lint rule - and as of 18 Nov 2026 it is unjudgeable on this tree: no compilation database exists in either configured directory, so the page carries its red judge openly."
+Summary: "clang-tidy over the build tree is the lint rule - and it is unjudgeable on this tree: no compilation database exists in either configured directory, so the page carries its red judge openly."
 Anchors:
   - { kind: in-tree, path: docs/agent/verification.md, symbol: clang-tidy, verified: 2026-11-18 }
 Judges:
@@ -19,8 +19,9 @@ The assertion, from `docs/agent/verification.md` section "Lint": linting this re
 ad-hoc invocation. If it fails, style and bug-pattern claims in module pages ("0 warnings",
 "C4100 sites") rest on a check nobody can re-run.
 
-- The judge carried here is **red, and the page says so**: measured 18 Nov 2026,
-  `clang-tidy -p cmakebuild src/qor/essentials/current/qor_current.cpp` exits **-1** with
+- The judge carried here is **red, and the page says so**: measured 18 Nov 2026 (exit -1) and
+  re-weighed 17 Dec 2026 (exit 1),
+  `clang-tidy -p cmakebuild src/qor/essentials/current/qor_current.cpp` fails with
   `Could not auto-detect compilation database` - there is no `compile_commands.json` in `build/`
   or `cmakebuild/`, and the Visual Studio generator the tree configures with does not emit one.
 - So the rule as written cannot currently be exercised on this tree at all. The break is in the
