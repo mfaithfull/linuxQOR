@@ -67,7 +67,7 @@ namespace qor{
 			return op ? op->operator T *() : nullptr;
 		}
 
-		static const AnyObject const& EmptyObject() noexcept
+		static const AnyObject& EmptyObject() noexcept
 		{
 			static const AnyObject _emptyObject;
 			return _emptyObject;

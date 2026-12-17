@@ -10,9 +10,6 @@
 namespace qor{ namespace unicode{
 
     typedef uint32_t codepoint_t;
-
-    constexpr unsigned int UNICODE_MAX = 0x10FFFFu;
-
 }}//qor::unicode
 
 #endif//QOR_PP_H_TEXT_UNICODE_CODEPOINT

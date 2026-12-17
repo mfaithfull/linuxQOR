@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/compiler/msvc/msvc.md
 
 /*Define here the things that are intrinsic to all MSVC compilers and specific to
 MSVC compilers. Anything specific to a subset of MSVC versions or common to all
@@ -40,7 +41,7 @@ static constexpr int function_stride = 1;
 #define qor_pp_export			__declspec(dllexport)
 #define qor_pp_import			__declspec(dllimport)
 #define qor_pp_thread_local     __declspec(thread)
-#define qor_pp_forceinline		inline
+#define qor_pp_forceinline		__forceinline
 #define qor_pp_noinline			__declspec(noinline)
 #define qor_pp_funcsig          __FUNCSIG__
 #define qor_pp_allocator        __declspec(allocator)

@@ -24,6 +24,58 @@ namespace qor{ namespace unicode {
 
         return a < b ? -1 : a > b ? +1 : 0;
     }
+
+    template <typename Type, unsigned int n>
+    static inline unsigned int ARRAY_LENGTH (const Type (&)[n]) { return n; }
+
+    template <typename V, typename K, typename ...Ts>
+    static inline bool hb_bsearch_impl (unsigned *pos, /* Out */ const K& key, V* base, size_t nmemb, size_t stride, int (*compar)(const void *_key, const void *_item, Ts... _ds), Ts... ds)
+    {
+        int min = 0, max = (int) nmemb - 1;
+        while (min <= max)
+        {
+            int mid = ((unsigned int) min + (unsigned int) max) / 2;
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcast-align"
+            V* p = (V*) (((const char *) base) + (mid * stride));
+#pragma GCC diagnostic pop
+            int c = compar ((const void *) std::addressof (key), (const void *) p, ds...);
+            if (c < 0)
+                max = mid - 1;
+            else if (c > 0)
+                min = mid + 1;
+            else
+            {
+                *pos = mid;
+                return true;
+            }
+        }
+        *pos = min;
+        return false;
+    }
+
+    template <typename V, typename K>
+    static inline V* hb_bsearch (const K& key, V* base, size_t nmemb, size_t stride /*= sizeof (V)*/, int (*compar)(const void *_key, const void *_item) /*= _hb_cmp_method<K, V>*/)
+    {
+        unsigned pos;
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcast-align"
+        return hb_bsearch_impl (&pos, key, base, nmemb, stride, compar) ?
+            (V*) (((const char *) base) + (pos * stride)) : nullptr;
+#pragma GCC diagnostic pop
+    }
+
+    template <typename V, typename K, typename ...Ts>
+    static inline V* hb_bsearch (const K& key, V* base, size_t nmemb, size_t stride, int (*compar)(const void *_key, const void *_item, Ts... _ds), Ts... ds)
+    {
+        unsigned pos;
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcast-align"
+        return hb_bsearch_impl (&pos, key, base, nmemb, stride, compar, ds...) ?
+            (V*) (((const char *) base) + (pos * stride)) : nullptr;
+#pragma GCC diagnostic pop
+    }
+
     combining_class_t UCDFunctions::combining_class(codepoint_t cp)
     {
         return (combining_class_t) ucd_ccc(cp);
@@ -64,7 +116,7 @@ namespace qor{ namespace unicode {
         {
             // If "a" is small enough and "b" is in the U+0300 range, the composition data is encoded in a 32bit array sorted by "a,b" pair.
             uint32_t k = encode3_11_7_14(a, b, 0);
-            const uint32_t *v = qb::hb_bsearch (k, ucd_dm2_u32_map, qb::ARRAY_LENGTH(ucd_dm2_u32_map), sizeof (*ucd_dm2_u32_map), _cmp_pair_11_7_14);
+            const uint32_t *v = hb_bsearch (k, ucd_dm2_u32_map, ARRAY_LENGTH(ucd_dm2_u32_map), sizeof (*ucd_dm2_u32_map), _cmp_pair_11_7_14);
             if(!v) return false;
             u = decode3_11_7_14_3(*v);
         }
@@ -72,7 +124,7 @@ namespace qor{ namespace unicode {
         {
             // Otherwise it is stored in a 64bit array sorted by "a,b" pair.
             uint64_t k = encode3(a, b, 0);
-            const uint64_t *v = qb::hb_bsearch(k, ucd_dm2_u64_map, qb::ARRAY_LENGTH(ucd_dm2_u64_map), sizeof (*ucd_dm2_u64_map), _cmp_pair);
+            const uint64_t *v = hb_bsearch(k, ucd_dm2_u64_map, ARRAY_LENGTH(ucd_dm2_u64_map), sizeof (*ucd_dm2_u64_map), _cmp_pair);
             if(!v) return false;
             u = decode3_3(*v);
         }
@@ -93,10 +145,10 @@ namespace qor{ namespace unicode {
         i--;
 
         //Check if it's a single-character decomposition.
-        if( i < qb::ARRAY_LENGTH(ucd_dm1_p0_map) + qb::ARRAY_LENGTH(ucd_dm1_p2_map))
+        if( i < ARRAY_LENGTH(ucd_dm1_p0_map) + ARRAY_LENGTH(ucd_dm1_p2_map))
         {
             // Single-character decompositions currently are only in plane 0 or plane 2.
-            if (i < qb::ARRAY_LENGTH(ucd_dm1_p0_map))
+            if (i < ARRAY_LENGTH(ucd_dm1_p0_map))
             {
                 // Plane 0
                 *a = ucd_dm1_p0_map[i];
@@ -104,17 +156,17 @@ namespace qor{ namespace unicode {
             else
             {
                 // Plane 2.
-                i -= qb::ARRAY_LENGTH(ucd_dm1_p0_map);
+                i -= ARRAY_LENGTH(ucd_dm1_p0_map);
                 *a = 0x20000 | ucd_dm1_p2_map[i];
             }
             *b = 0;
             return true;
         }
 
-        i -= qb::ARRAY_LENGTH(ucd_dm1_p0_map) + qb::ARRAY_LENGTH(ucd_dm1_p2_map);
+        i -= ARRAY_LENGTH(ucd_dm1_p0_map) + ARRAY_LENGTH(ucd_dm1_p2_map);
 
         // Otherwise they are encoded either in a 32bit array or a 64bit array.
-        if(i < qb::ARRAY_LENGTH(ucd_dm2_u32_map))
+        if(i < ARRAY_LENGTH(ucd_dm2_u32_map))
         {
             // 32bit array.
             uint32_t v = ucd_dm2_u32_map[i];
@@ -123,7 +175,7 @@ namespace qor{ namespace unicode {
             return true;
         }
 
-        i -= qb::ARRAY_LENGTH(ucd_dm2_u32_map);
+        i -= ARRAY_LENGTH(ucd_dm2_u32_map);
 
         // 64bit array.
         uint64_t v = ucd_dm2_u64_map[i];
@@ -160,7 +212,7 @@ namespace qor{ namespace unicode {
 
     std::optional<numeric_value_t> UCDFunctions::numeric_value(codepoint_t cp)
     {
-        const uint32_t* end = ucd_nv_keys + qb::ARRAY_LENGTH(ucd_nv_keys);
+        const uint32_t* end = ucd_nv_keys + ARRAY_LENGTH(ucd_nv_keys);
         const uint32_t* it = std::lower_bound(ucd_nv_keys, end, cp);
         if (it != end && *it == cp)
         {
@@ -278,7 +330,7 @@ namespace qor{ namespace unicode {
         // ascending; a miss means the sequence is not a standardised
         // variation sequence.
         const uint64_t key = ((uint64_t) base << 32) | selector;
-        const uint64_t* end = ucd_sv_keys + qb::ARRAY_LENGTH(ucd_sv_keys);
+        const uint64_t* end = ucd_sv_keys + ARRAY_LENGTH(ucd_sv_keys);
         const uint64_t* it = std::lower_bound(ucd_sv_keys, end, key);
         if (it != end && *it == key)
         {
