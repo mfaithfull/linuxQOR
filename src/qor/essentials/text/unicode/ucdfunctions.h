@@ -25,6 +25,7 @@ namespace qor{ namespace unicode{
 
     public:
 
+        ~UCDFunctions() override = default;
         virtual combining_class_t combining_class(codepoint_t cp) override;
         virtual unsigned int eastasian_width(codepoint_t cp) override;
         virtual general_category_t general_category(codepoint_t cp) override;

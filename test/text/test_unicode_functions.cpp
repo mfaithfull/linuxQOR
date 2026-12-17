@@ -29,6 +29,7 @@
 #include <string_view>
 #include "src/qor/tdd/tdd.h"
 #include "src/qor/essentials/text/unicode/ucdfunctions.h"
+#include "src/qor/essentials/text/unicode/ucdtables_gen.hh"
 
 using namespace qor;
 using namespace qor::test;
@@ -121,6 +122,29 @@ qor_pp_test_case(canQueryEnumeratedBidiClassAndLineBreak)
     qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::LINE_BREAK, funcs.property(0x0020u, unicode_property_t::LINE_BREAK)))).isEqualTo("SP");
     qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::LINE_BREAK, funcs.property(0x4E00u, unicode_property_t::LINE_BREAK)))).isEqualTo("ID");
     qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::LINE_BREAK, funcs.property(0x0028u, unicode_property_t::LINE_BREAK)))).isEqualTo("OP");
+}
+
+qor_pp_test_case(canQueryEastAsianWidthProperty)
+{
+    UCDFunctions funcs;
+
+    // East_Asian_Width is queryable as an enumerated property; the value ordinal
+    // resolves to the PropertyValueAliases short name. Codepoints verified against
+    // EastAsianWidth.txt: U+0000 N, U+0020 Na, U+4E00 W, U+FF01 F, U+0391 A, U+FF61 H.
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::EAST_ASIAN_WIDTH, funcs.property(0x0000u, unicode_property_t::EAST_ASIAN_WIDTH)))).isEqualTo("N");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::EAST_ASIAN_WIDTH, funcs.property(0x0020u, unicode_property_t::EAST_ASIAN_WIDTH)))).isEqualTo("Na");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::EAST_ASIAN_WIDTH, funcs.property(0x4E00u, unicode_property_t::EAST_ASIAN_WIDTH)))).isEqualTo("W");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::EAST_ASIAN_WIDTH, funcs.property(0xFF01u, unicode_property_t::EAST_ASIAN_WIDTH)))).isEqualTo("F");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::EAST_ASIAN_WIDTH, funcs.property(0x0391u, unicode_property_t::EAST_ASIAN_WIDTH)))).isEqualTo("A");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::EAST_ASIAN_WIDTH, funcs.property(0xFF61u, unicode_property_t::EAST_ASIAN_WIDTH)))).isEqualTo("H");
+
+    // Pin the ordinals (A=0, F=1, H=2, N=3 the @missing default, Na=4, W=5).
+    qor_pp_assert_that(funcs.property(0x0391u, unicode_property_t::EAST_ASIAN_WIDTH) == 0u).isTrue();
+    qor_pp_assert_that(funcs.property(0xFF01u, unicode_property_t::EAST_ASIAN_WIDTH) == 1u).isTrue();
+    qor_pp_assert_that(funcs.property(0xFF61u, unicode_property_t::EAST_ASIAN_WIDTH) == 2u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0000u, unicode_property_t::EAST_ASIAN_WIDTH) == 3u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0020u, unicode_property_t::EAST_ASIAN_WIDTH) == 4u).isTrue();
+    qor_pp_assert_that(funcs.property(0x4E00u, unicode_property_t::EAST_ASIAN_WIDTH) == 5u).isTrue();
 }
 
 qor_pp_test_case(canQueryHangulJoiningNumericAgeAndBlock)
@@ -567,4 +591,1297 @@ qor_pp_test_case(canQueryStandardizedVariants)
     qor_pp_assert_that(!funcs.standardized_variant(0x0041u, 0xFE00u).has_value()).isTrue();
     qor_pp_assert_that(!funcs.standardized_variant(0x0030u, 0xFE01u).has_value()).isTrue();
     qor_pp_assert_that(!funcs.standardized_variant(0x13139u, 0xFE07u).has_value()).isTrue();
+}
+
+qor_pp_test_case(canQueryOutOfRangeCategoriesAndScripts)
+{
+    UCDFunctions funcs;
+
+    // Out-of-range codepoints hit each accessor's bounds sentinel: gc returns 2
+    // (the UNASSIGNED ordinal), script the UNKNOWN map entry, ccc 0, mirroring
+    // delta 0, and East_Asian_Width ordinal 0 (N) -> one cell.
+    for (codepoint_t cp : { 0x110000u, 0xFFFFFFFEu, 0xFFFFFFFFu })
+    {
+        qor_pp_assert_that(funcs.general_category(cp) == general_category_t::UNASSIGNED).isTrue();
+        qor_pp_assert_that(funcs.script(cp) == script::UNKNOWN).isTrue();
+        qor_pp_assert_that(funcs.combining_class(cp) == combining_class_t::NOT_REORDERED).isTrue();
+        qor_pp_assert_that(funcs.mirroring(cp) == cp).isTrue();
+        qor_pp_assert_that(funcs.eastasian_width(cp) == 1u).isTrue();
+    }
+}
+
+qor_pp_test_case(canQueryOutOfRangeCaseTables)
+{
+    UCDFunctions funcs;
+    codepoint_t out[8];
+    unsigned int n;
+
+    for (codepoint_t cp : { 0x110000u, 0xFFFFFFFEu, 0xFFFFFFFFu })
+    {
+        // Simple case: the CASE_UNMAPPED sentinel (0x110000) maps to identity.
+        qor_pp_assert_that(funcs.simple_case(cp, case_direction_t::UPPER) == cp).isTrue();
+        qor_pp_assert_that(funcs.simple_case(cp, case_direction_t::LOWER) == cp).isTrue();
+        qor_pp_assert_that(funcs.simple_case(cp, case_direction_t::TITLE) == cp).isTrue();
+
+        // CaseFolding: every consulted status table returns the unlisted
+        // sentinel, so the codepoint folds to itself in every mode.
+        n = funcs.case_fold(cp, case_fold_mode_t::SIMPLE, out);
+        qor_pp_assert_that(n).isEqualTo(1u);
+        qor_pp_assert_that(out[0]).isEqualTo(cp);
+        n = funcs.case_fold(cp, case_fold_mode_t::FULL, out);
+        qor_pp_assert_that(n).isEqualTo(1u);
+        qor_pp_assert_that(out[0]).isEqualTo(cp);
+        n = funcs.case_fold(cp, case_fold_mode_t::TURKIC_SIMPLE, out);
+        qor_pp_assert_that(n).isEqualTo(1u);
+        qor_pp_assert_that(out[0]).isEqualTo(cp);
+        n = funcs.case_fold(cp, case_fold_mode_t::TURKIC_FULL, out);
+        qor_pp_assert_that(n).isEqualTo(1u);
+        qor_pp_assert_that(out[0]).isEqualTo(cp);
+
+        // NFKC folds: identity for both the full and the simple fold.
+        n = funcs.nfkc_case_fold(cp, out);
+        qor_pp_assert_that(n).isEqualTo(1u);
+        qor_pp_assert_that(out[0]).isEqualTo(cp);
+        n = funcs.nfkc_simple_case_fold(cp, out);
+        qor_pp_assert_that(n).isEqualTo(1u);
+        qor_pp_assert_that(out[0]).isEqualTo(cp);
+
+        // SpecialCasing: no candidate block -> empty span.
+        qor_pp_assert_that(funcs.special_casing(cp).size()).isEqualTo(0u);
+    }
+}
+
+qor_pp_test_case(canQueryOutOfRangePropertyDispatch)
+{
+    UCDFunctions funcs;
+
+    // Binary properties bounds-check to 0 outside the repertoire.
+    qor_pp_assert_that(funcs.property(0x110000u, unicode_property_t::WHITE_SPACE)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0xFFFFFFFEu, unicode_property_t::ALPHABETIC)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0xFFFFFFFFu, unicode_property_t::WHITE_SPACE)).isEqualTo(0u);
+
+    // Enumerated properties return their bounds sentinel ordinal.
+    qor_pp_assert_that(funcs.property(0x110000u, unicode_property_t::BIDI_CLASS)).isEqualTo(9u);
+    qor_pp_assert_that(funcs.property(0xFFFFFFFEu, unicode_property_t::EAST_ASIAN_WIDTH)).isEqualTo(3u);
+    qor_pp_assert_that(funcs.property(0xFFFFFFFFu, unicode_property_t::AGE)).isEqualTo(29u);
+
+    // Deviation from the plan: these sentinels are valid ordinals of their name
+    // tables, so property_value_name resolves them instead of returning nullptr.
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::BIDI_CLASS, funcs.property(0x110000u, unicode_property_t::BIDI_CLASS)))).isEqualTo("L");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::EAST_ASIAN_WIDTH, funcs.property(0xFFFFFFFEu, unicode_property_t::EAST_ASIAN_WIDTH)))).isEqualTo("N");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::AGE, funcs.property(0xFFFFFFFFu, unicode_property_t::AGE)))).isEqualTo("NA");
+
+    // nullptr only for binary properties and values past the name table.
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::WHITE_SPACE, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::BIDI_CLASS, 23u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::EAST_ASIAN_WIDTH, 6u)).isNull();
+}
+
+qor_pp_test_case(canQueryOutOfRangeNumericAndVariants)
+{
+    UCDFunctions funcs;
+
+    for (codepoint_t cp : { 0x110000u, 0xFFFFFFFEu, 0xFFFFFFFFu })
+    {
+        // Sparse key searches over the fixed sorted arrays always miss.
+        qor_pp_assert_that(funcs.numeric_value(cp).has_value()).isFalse();
+        qor_pp_assert_that(!funcs.standardized_variant(cp, 0xFE00u).has_value()).isTrue();
+        qor_pp_assert_that(!funcs.standardized_variant(0x0030u, cp).has_value()).isTrue();
+
+        // Script_Extensions: the unlisted sentinel synthesises a single-script
+        // span from the script bounds sentinel (UNKNOWN).
+        std::span<const enum script> ext = funcs.script_extensions(cp);
+        qor_pp_assert_that(ext.size()).isEqualTo(1u);
+        qor_pp_assert_that((ext[0] == script::UNKNOWN)).isTrue();
+    }
+}
+
+qor_pp_test_case(canQueryOutOfRangeComposeDecompose)
+{
+    UCDFunctions funcs;
+    codepoint_t ab = 0, a = 0, b = 0;
+
+    for (codepoint_t cp : { 0x110000u, 0xFFFFFFFEu, 0xFFFFFFFFu })
+    {
+        // compose: the Hangul range check rejects, and the 64-bit pair key
+        // (cp << 42 | ...) exceeds every stored base, so the search misses.
+        qor_pp_assert_that(funcs.compose(cp, 0x0300u, &ab)).isFalse();
+        qor_pp_assert_that(funcs.compose(cp, 0x1161u, &ab)).isFalse();
+        qor_pp_assert_that(funcs.compose(0x0041u, cp, &ab)).isFalse();
+
+        // decompose: the decomposition index sentinel 0 means no decomposition.
+        qor_pp_assert_that(funcs.decompose(cp, &a, &b)).isFalse();
+
+        // decompose_compatibility is a stub returning 0 without reading any
+        // table (disclosure, not a data claim).
+        qor_pp_assert_that(funcs.decompose_compatibility(cp, &a)).isEqualTo(0u);
+    }
+}
+
+qor_pp_test_case(canQueryOutOfRangeHangulHelpers)
+{
+    UCDFunctions funcs;
+    codepoint_t ab = 0, a = 0, b = 0;
+
+    // compose_hangul's L/V/T range checks reject every out-of-range operand.
+    for (codepoint_t cp : { 0x110000u, 0xFFFFFFFEu, 0xFFFFFFFFu })
+    {
+        qor_pp_assert_that(funcs.compose_hangul(cp, 0x1161u, &ab)).isFalse();
+        qor_pp_assert_that(funcs.compose_hangul(cp, 0x11A8u, &ab)).isFalse();
+        qor_pp_assert_that(funcs.compose_hangul(0xAC00u, cp, &ab)).isFalse();
+        qor_pp_assert_that(funcs.compose_hangul(0x1100u, cp, &ab)).isFalse();
+    }
+
+    // decompose_hangul rejects syllables outside [SBASE, SBASE + SCOUNT);
+    // the unsigned index underflow for ab < SBASE also fails the range check.
+    for (codepoint_t cp : { 0x110000u, 0xFFFFFFFEu, 0xFFFFFFFFu })
+    {
+        qor_pp_assert_that(funcs.decompose_hangul(cp, &a, &b)).isFalse();
+    }
+    qor_pp_assert_that(funcs.decompose_hangul(0x0041u, &a, &b)).isFalse();
+    qor_pp_assert_that(funcs.decompose_hangul(0xFFFFu, &a, &b)).isFalse();
+}
+
+qor_pp_test_case(canQueryGeneralCategorySpecialClasses)
+{
+    UCDFunctions funcs;
+
+    // FORMAT (Cf): U+00AD SOFT HYPHEN, U+0600 ARABIC NUMBER SIGN and
+    // U+200B ZERO WIDTH SPACE are Cf rows in UnicodeData.txt.
+    qor_pp_assert_that(funcs.general_category(0x00ADu) == general_category_t::FORMAT).isTrue();
+    qor_pp_assert_that(funcs.general_category(0x0600u) == general_category_t::FORMAT).isTrue();
+    qor_pp_assert_that(funcs.general_category(0x200Bu) == general_category_t::FORMAT).isTrue();
+
+    // UNASSIGNED (Cn): U+0530 and U+2065 have no UnicodeData.txt row, so the
+    // table default (Cn) applies. The out-of-range gc sentinel is also the
+    // UNASSIGNED ordinal (pinned by canQueryOutOfRangeCategoriesAndScripts).
+    qor_pp_assert_that(funcs.general_category(0x0530u) == general_category_t::UNASSIGNED).isTrue();
+    qor_pp_assert_that(funcs.general_category(0x2065u) == general_category_t::UNASSIGNED).isTrue();
+
+    // PRIVATE_USE (Co): U+E000, U+F8FF and U+F0000 are Co rows in UnicodeData.txt.
+    qor_pp_assert_that(funcs.general_category(0xE000u) == general_category_t::PRIVATE_USE).isTrue();
+    qor_pp_assert_that(funcs.general_category(0xF8FFu) == general_category_t::PRIVATE_USE).isTrue();
+    qor_pp_assert_that(funcs.general_category(0xF0000u) == general_category_t::PRIVATE_USE).isTrue();
+
+    // SURROGATE (Cs): U+D800, U+DBFF, U+DC00 and U+DFFF are Cs rows in
+    // UnicodeData.txt.
+    qor_pp_assert_that(funcs.general_category(0xD800u) == general_category_t::SURROGATE).isTrue();
+    qor_pp_assert_that(funcs.general_category(0xDBFFu) == general_category_t::SURROGATE).isTrue();
+    qor_pp_assert_that(funcs.general_category(0xDC00u) == general_category_t::SURROGATE).isTrue();
+    qor_pp_assert_that(funcs.general_category(0xDFFFu) == general_category_t::SURROGATE).isTrue();
+}
+
+qor_pp_test_case(canQueryEastAsianWidthNarrowAmbiguousHalfwidth)
+{
+    UCDFunctions funcs;
+
+    // East_Asian_Width ordinals (ucdfunctions.cpp): 0=N 1=Na 2=W 3=F 4=A 5=H;
+    // only W and F occupy two cells, so every other category reports one cell.
+    // EastAsianWidth.txt: U+0020 Na, U+0391..03A1 A, U+FF61/FF62/FF70 H.
+    // U+0041 is Na (row 0041..005A), not A.
+    qor_pp_assert_that(funcs.eastasian_width(0x0020u) == 1u).isTrue();
+    qor_pp_assert_that(funcs.eastasian_width(0x0391u) == 1u).isTrue();
+    qor_pp_assert_that(funcs.eastasian_width(0x03A1u) == 1u).isTrue();
+    qor_pp_assert_that(funcs.eastasian_width(0xFF61u) == 1u).isTrue();
+    qor_pp_assert_that(funcs.eastasian_width(0xFF62u) == 1u).isTrue();
+    qor_pp_assert_that(funcs.eastasian_width(0xFF70u) == 1u).isTrue();
+
+    // U+037E is N (row "037E ; N"), covering ordinal 0 so the whole
+    // cell-count mapping is pinned alongside the already-pinned W/F.
+    qor_pp_assert_that(funcs.eastasian_width(0x037Eu) == 1u).isTrue();
+}
+
+qor_pp_test_case(canQueryMirroringNonBmpAndIdentity)
+{
+    UCDFunctions funcs;
+
+    // BidiMirroring.txt lists seven non-BMP rows (U+1DB03..U+1DB10); the
+    // mirrored glyph is the listed one, e.g. U+1DB03 -> U+1DB04 and the
+    // cross-plane U+1DB10 -> U+221D.
+    qor_pp_assert_that(funcs.mirroring(0x1DB03u) == 0x1DB04u).isTrue();
+    qor_pp_assert_that(funcs.mirroring(0x1DB04u) == 0x1DB03u).isTrue();
+    qor_pp_assert_that(funcs.mirroring(0x1DB08u) == 0x1DB09u).isTrue();
+    qor_pp_assert_that(funcs.mirroring(0x1DB10u) == 0x221Du).isTrue();
+
+    // Non-BMP codepoints absent from the file mirror to themselves:
+    // U+1F600 and U+20000 have no BidiMirroring.txt row.
+    qor_pp_assert_that(funcs.mirroring(0x1F600u) == 0x1F600u).isTrue();
+    qor_pp_assert_that(funcs.mirroring(0x20000u) == 0x20000u).isTrue();
+
+    // The file has no row whose mirror is itself, so identity mirroring only
+    // arises from absence: U+0391 has no row (U+0041 identity is already
+    // pinned by canQueryCombiningClassEastAsianWidthAndMirroring).
+    qor_pp_assert_that(funcs.mirroring(0x0391u) == 0x0391u).isTrue();
+}
+
+qor_pp_test_case(canComposeVia64BitTable)
+{
+    UCDFunctions funcs;
+
+    // Base U+0930 (>= U+0800) with the U+093C NUKTA mark (Mn, ccc 7) resolves
+    // through the 64-bit composition table, bypassing the compact 32-bit path
+    // pinned by the U+0041 + U+0300 case. UnicodeData.txt row
+    // "0931;DEVANAGARI LETTER RRA;Lo;0;L;0930 093C;;;;N;;;;;" composes the
+    // pair to U+0931, which is absent from CompositionExclusions.txt. The
+    // generated table carries it with a non-zero third field:
+    // encode3 (0x0930, 0x093C, 0x0931) in ucd_dm2_u64_map.
+    codepoint_t ab = 0;
+    qor_pp_assert_that(funcs.compose(0x0930u, 0x093Cu, &ab)).isTrue();
+    qor_pp_assert_that(ab == 0x0931u).isTrue();
+
+    codepoint_t a = 0, b = 0;
+    qor_pp_assert_that(funcs.decompose(0x0931u, &a, &b)).isTrue();
+    qor_pp_assert_that(a == 0x0930u).isTrue();
+    qor_pp_assert_that(b == 0x093Cu).isTrue();
+}
+
+qor_pp_test_case(canComposeAndDecomposeHangulLVT)
+{
+    UCDFunctions funcs;
+
+    // Three-part Hangul: L U+1100 CHOSEONG KIYEOK, V U+1161 JUNGSEONG A,
+    // T U+11A8 JONGSEONG KIYEOK (UnicodeData.txt jamo rows). The LV syllable
+    // U+AC00 (GA) carries no T; the LVT syllable U+AC01 (GAG) carries
+    // T U+11A8. HangulSyllableType.txt: "AC00 ; LV" and
+    // "AC01..AC1B ; LVT ... HANGUL SYLLABLE GAG..HANGUL SYLLABLE GAH".
+    // UnicodeData.txt represents the syllable block by its AC00/D7A3 range
+    // markers (no per-syllable rows); names and decompositions are algorithmic
+    // per UAX #15, as encoded by the compose_hangul/decompose_hangul range
+    // arithmetic in ucdfunctions.h.
+    codepoint_t ab = 0, a = 0, b = 0;
+    qor_pp_assert_that(funcs.compose(0x1100u, 0x1161u, &ab)).isTrue();
+    qor_pp_assert_that(ab == 0xAC00u).isTrue();
+    qor_pp_assert_that(funcs.compose(0xAC00u, 0x11A8u, &ab)).isTrue();
+    qor_pp_assert_that(ab == 0xAC01u).isTrue();
+
+    qor_pp_assert_that(funcs.decompose(0xAC01u, &a, &b)).isTrue();
+    qor_pp_assert_that(a == 0xAC00u).isTrue();
+    qor_pp_assert_that(b == 0x11A8u).isTrue();
+    qor_pp_assert_that(funcs.decompose(0xAC00u, &a, &b)).isTrue();
+    qor_pp_assert_that(a == 0x1100u).isTrue();
+    qor_pp_assert_that(b == 0x1161u).isTrue();
+}
+
+qor_pp_test_case(canDecomposeCompositionExcludedCodepoint)
+{
+    UCDFunctions funcs;
+
+    // U+2126 OHM SIGN is in CompositionExclusions.txt (section (3) singleton
+    // reference "# 2126                 OHM SIGN"; its Full_Composition_
+    // Exclusion property is pinned by canQueryNormalizationBinaryProperties)
+    // yet decomposes canonically. UnicodeData.txt row
+    // "2126;OHM SIGN;Lu;0;L;03A9;;;;N;OHM;;;03C9;" gives the single-target
+    // decomposition U+03A9, carried by ucd_dm1_p0_map as 0x03A9.
+    codepoint_t a = 0, b = 0;
+    qor_pp_assert_that(funcs.decompose(0x2126u, &a, &b)).isTrue();
+    qor_pp_assert_that(a == 0x03A9u).isTrue();
+    qor_pp_assert_that(b == 0u).isTrue();
+}
+
+qor_pp_test_case(canRejectCompositionOfExcludedPair)
+{
+    UCDFunctions funcs;
+
+    // U+0958 DEVANAGARI LETTER QA is an active CompositionExclusions.txt row
+    // ("0958    #  DEVANAGARI LETTER QA") whose canonical decomposition is
+    // two-part: UnicodeData.txt "0958;DEVANAGARI LETTER QA;Lo;0;L;0915
+    // 093C;;;;N;;;;;". The generated 64-bit table carries the pair with a
+    // zeroed third field - encode3 (0x0915, 0x093C, 0x0000) in
+    // ucd_dm2_u64_map - so compose() yields 0 and returns false: the excluded
+    // codepoint is never produced from its decomposed parts. (The plan's
+    // U+2126 example decomposes to a single target, so no (base, mark) pair
+    // applies to it; U+0958 is the faithful instance of the bullet.)
+    codepoint_t ab = 0;
+    qor_pp_assert_that(funcs.compose(0x0915u, 0x093Cu, &ab)).isFalse();
+    qor_pp_assert_that(ab != 0x0958u).isTrue();
+
+    // The exclusion affects composition only: U+0958 still decomposes to its
+    // parts through the same 64-bit table.
+    codepoint_t a = 0, b = 0;
+    qor_pp_assert_that(funcs.decompose(0x0958u, &a, &b)).isTrue();
+    qor_pp_assert_that(a == 0x0915u).isTrue();
+    qor_pp_assert_that(b == 0x093Cu).isTrue();
+}
+
+qor_pp_test_case(canQueryLargeMagnitudeNumericValues)
+{
+    UCDFunctions funcs;
+
+    // U+16B61 PAHAWH HMONG NUMBER TRILLIONS: UnicodeData.txt row
+    // "16B61;PAHAWH HMONG NUMBER TRILLIONS;No;0;L;;;;1000000000000;N;;;;;"
+    // gives 10^12 - the largest magnitude in the file and the value the
+    // func.md int64 claim rests on. 1000000000000 is ~465x INT32_MAX, so a
+    // width regression would overflow rather than round.
+    std::optional<numeric_value_t> trillions = funcs.numeric_value(0x16B61u);
+    qor_pp_assert_that(trillions.has_value()).isTrue();
+    qor_pp_assert_that(trillions->numerator).isEqualTo(1000000000000LL);
+    qor_pp_assert_that(trillions->denominator).isEqualTo(1);
+
+    // U+16B60 PAHAWH HMONG NUMBER TEN BILLIONS: "16B60;PAHAWH HMONG NUMBER
+    // TEN BILLIONS;No;0;L;;;;10000000000;N;;;;;" gives 10^10, the
+    // second-largest magnitude in the file.
+    std::optional<numeric_value_t> tenBillions = funcs.numeric_value(0x16B60u);
+    qor_pp_assert_that(tenBillions.has_value()).isTrue();
+    qor_pp_assert_that(tenBillions->numerator).isEqualTo(10000000000LL);
+    qor_pp_assert_that(tenBillions->denominator).isEqualTo(1);
+}
+
+qor_pp_test_case(canQueryRomanNumeralNumericValues)
+{
+    UCDFunctions funcs;
+
+    // Roman numerals carry plain-integer Numeric_Values (denominator 1).
+    // UnicodeData.txt rows:
+    // "2160;ROMAN NUMERAL ONE;Nl;0;L;<compat> 0049;;;1;N;;;;2170;"
+    // "2169;ROMAN NUMERAL TEN;Nl;0;L;<compat> 0058;;;10;N;;;;2179;"
+    // "216C;ROMAN NUMERAL FIFTY;Nl;0;L;<compat> 004C;;;50;N;;;;217C;"
+    // "216D;ROMAN NUMERAL ONE HUNDRED;Nl;0;L;<compat> 0043;;;100;N;;;;217D;"
+    // "216F;ROMAN NUMERAL ONE THOUSAND;Nl;0;L;<compat> 004D;;;1000;N;;;;217F;"
+    std::optional<numeric_value_t> one = funcs.numeric_value(0x2160u);
+    qor_pp_assert_that(one.has_value()).isTrue();
+    qor_pp_assert_that(one->numerator).isEqualTo(1);
+    qor_pp_assert_that(one->denominator).isEqualTo(1);
+
+    std::optional<numeric_value_t> ten = funcs.numeric_value(0x2169u);
+    qor_pp_assert_that(ten.has_value()).isTrue();
+    qor_pp_assert_that(ten->numerator).isEqualTo(10);
+    qor_pp_assert_that(ten->denominator).isEqualTo(1);
+
+    std::optional<numeric_value_t> fifty = funcs.numeric_value(0x216Cu);
+    qor_pp_assert_that(fifty.has_value()).isTrue();
+    qor_pp_assert_that(fifty->numerator).isEqualTo(50);
+    qor_pp_assert_that(fifty->denominator).isEqualTo(1);
+
+    std::optional<numeric_value_t> hundred = funcs.numeric_value(0x216Du);
+    qor_pp_assert_that(hundred.has_value()).isTrue();
+    qor_pp_assert_that(hundred->numerator).isEqualTo(100);
+    qor_pp_assert_that(hundred->denominator).isEqualTo(1);
+
+    std::optional<numeric_value_t> thousand = funcs.numeric_value(0x216Fu);
+    qor_pp_assert_that(thousand.has_value()).isTrue();
+    qor_pp_assert_that(thousand->numerator).isEqualTo(1000);
+    qor_pp_assert_that(thousand->denominator).isEqualTo(1);
+}
+
+qor_pp_test_case(canQueryGraphemeSentenceAndWordBreaks)
+{
+    UCDFunctions funcs;
+
+    // GraphemeClusterBreak (auxiliary/GraphemeBreakProperty.txt), ordinals over
+    // ucd_gcb_names (CR, Control, Extend, L, LF, LV, LVT, Other, Prepend,
+    // Regional_Indicator, SpacingMark, T, V, ZWJ); @missing default Other=7.
+    // Rows: 000D CR (41), 000A LF (47), 0300..036F Extend (84), 1100..115F L
+    // (684), 0600..0605 Prepend (21), 0903 SpacingMark (521), 200D ZWJ (1515);
+    // U+0020 is unlisted, so the @missing Other applies (line 17).
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::GRAPHENE_CLUSTER_BREAK, funcs.property(0x000Du, unicode_property_t::GRAPHENE_CLUSTER_BREAK)))).isEqualTo("CR");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::GRAPHENE_CLUSTER_BREAK, funcs.property(0x000Au, unicode_property_t::GRAPHENE_CLUSTER_BREAK)))).isEqualTo("LF");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::GRAPHENE_CLUSTER_BREAK, funcs.property(0x0300u, unicode_property_t::GRAPHENE_CLUSTER_BREAK)))).isEqualTo("Extend");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::GRAPHENE_CLUSTER_BREAK, funcs.property(0x1100u, unicode_property_t::GRAPHENE_CLUSTER_BREAK)))).isEqualTo("L");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::GRAPHENE_CLUSTER_BREAK, funcs.property(0x0600u, unicode_property_t::GRAPHENE_CLUSTER_BREAK)))).isEqualTo("Prepend");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::GRAPHENE_CLUSTER_BREAK, funcs.property(0x0903u, unicode_property_t::GRAPHENE_CLUSTER_BREAK)))).isEqualTo("SpacingMark");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::GRAPHENE_CLUSTER_BREAK, funcs.property(0x200Du, unicode_property_t::GRAPHENE_CLUSTER_BREAK)))).isEqualTo("ZWJ");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::GRAPHENE_CLUSTER_BREAK, funcs.property(0x0020u, unicode_property_t::GRAPHENE_CLUSTER_BREAK)))).isEqualTo("Other");
+    qor_pp_assert_that(funcs.property(0x000Du, unicode_property_t::GRAPHENE_CLUSTER_BREAK) == 0u).isTrue();
+    qor_pp_assert_that(funcs.property(0x000Au, unicode_property_t::GRAPHENE_CLUSTER_BREAK) == 4u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0300u, unicode_property_t::GRAPHENE_CLUSTER_BREAK) == 2u).isTrue();
+    qor_pp_assert_that(funcs.property(0x1100u, unicode_property_t::GRAPHENE_CLUSTER_BREAK) == 3u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0600u, unicode_property_t::GRAPHENE_CLUSTER_BREAK) == 8u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0903u, unicode_property_t::GRAPHENE_CLUSTER_BREAK) == 10u).isTrue();
+    qor_pp_assert_that(funcs.property(0x200Du, unicode_property_t::GRAPHENE_CLUSTER_BREAK) == 13u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0020u, unicode_property_t::GRAPHENE_CLUSTER_BREAK) == 7u).isTrue();
+
+    // SentenceBreak (auxiliary/SentenceBreakProperty.txt), ordinals over
+    // ucd_sb_names (ATerm, CR, Close, Extend, Format, LF, Lower, Numeric,
+    // OLetter, Other, SContinue, STerm, Sep, Sp, Upper); @missing default
+    // Other=9. Rows: 002E ATerm (2761), 0021 STerm (2770), 000D CR (21),
+    // 0061..007A Lower (652), 0041..005A Upper (1365), 0030..0039 Numeric
+    // (2676), 0009 Sp (638); U+0000 is unlisted (line 17).
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::SENTENCE_BREAK, funcs.property(0x002Eu, unicode_property_t::SENTENCE_BREAK)))).isEqualTo("ATerm");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::SENTENCE_BREAK, funcs.property(0x0021u, unicode_property_t::SENTENCE_BREAK)))).isEqualTo("STerm");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::SENTENCE_BREAK, funcs.property(0x000Du, unicode_property_t::SENTENCE_BREAK)))).isEqualTo("CR");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::SENTENCE_BREAK, funcs.property(0x0061u, unicode_property_t::SENTENCE_BREAK)))).isEqualTo("Lower");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::SENTENCE_BREAK, funcs.property(0x0041u, unicode_property_t::SENTENCE_BREAK)))).isEqualTo("Upper");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::SENTENCE_BREAK, funcs.property(0x0030u, unicode_property_t::SENTENCE_BREAK)))).isEqualTo("Numeric");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::SENTENCE_BREAK, funcs.property(0x0009u, unicode_property_t::SENTENCE_BREAK)))).isEqualTo("Sp");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::SENTENCE_BREAK, funcs.property(0x0000u, unicode_property_t::SENTENCE_BREAK)))).isEqualTo("Other");
+    qor_pp_assert_that(funcs.property(0x002Eu, unicode_property_t::SENTENCE_BREAK) == 0u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0021u, unicode_property_t::SENTENCE_BREAK) == 11u).isTrue();
+    qor_pp_assert_that(funcs.property(0x000Du, unicode_property_t::SENTENCE_BREAK) == 1u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0061u, unicode_property_t::SENTENCE_BREAK) == 6u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::SENTENCE_BREAK) == 14u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0030u, unicode_property_t::SENTENCE_BREAK) == 7u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0009u, unicode_property_t::SENTENCE_BREAK) == 13u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0000u, unicode_property_t::SENTENCE_BREAK) == 9u).isTrue();
+
+    // WordBreak (auxiliary/WordBreakProperty.txt), ordinals over ucd_wb_names
+    // (ALetter, CR, Double_Quote, Extend, ExtendNumLet, Format, Hebrew_Letter,
+    // Katakana, LF, MidLetter, MidNum, MidNumLet, Newline, Numeric, Other,
+    // Regional_Indicator, Single_Quote, WSegSpace, ZWJ); @missing default
+    // Other=14. Rows: 0041..005A ALetter (696), 0030..0039 Numeric (1446),
+    // 0020 WSegSpace (1549), 000A LF (54), 000D CR (48), 0300..036F Extend (69),
+    // 05D0..05EA Hebrew_Letter (33), 200D ZWJ (1543); U+0000 unlisted (17).
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::WORD_BREAK, funcs.property(0x0041u, unicode_property_t::WORD_BREAK)))).isEqualTo("ALetter");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::WORD_BREAK, funcs.property(0x0030u, unicode_property_t::WORD_BREAK)))).isEqualTo("Numeric");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::WORD_BREAK, funcs.property(0x0020u, unicode_property_t::WORD_BREAK)))).isEqualTo("WSegSpace");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::WORD_BREAK, funcs.property(0x000Au, unicode_property_t::WORD_BREAK)))).isEqualTo("LF");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::WORD_BREAK, funcs.property(0x000Du, unicode_property_t::WORD_BREAK)))).isEqualTo("CR");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::WORD_BREAK, funcs.property(0x0300u, unicode_property_t::WORD_BREAK)))).isEqualTo("Extend");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::WORD_BREAK, funcs.property(0x05D0u, unicode_property_t::WORD_BREAK)))).isEqualTo("Hebrew_Letter");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::WORD_BREAK, funcs.property(0x200Du, unicode_property_t::WORD_BREAK)))).isEqualTo("ZWJ");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::WORD_BREAK, funcs.property(0x0000u, unicode_property_t::WORD_BREAK)))).isEqualTo("Other");
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::WORD_BREAK) == 0u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0030u, unicode_property_t::WORD_BREAK) == 13u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0020u, unicode_property_t::WORD_BREAK) == 17u).isTrue();
+    qor_pp_assert_that(funcs.property(0x000Au, unicode_property_t::WORD_BREAK) == 8u).isTrue();
+    qor_pp_assert_that(funcs.property(0x000Du, unicode_property_t::WORD_BREAK) == 1u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0300u, unicode_property_t::WORD_BREAK) == 3u).isTrue();
+    qor_pp_assert_that(funcs.property(0x05D0u, unicode_property_t::WORD_BREAK) == 6u).isTrue();
+    qor_pp_assert_that(funcs.property(0x200Du, unicode_property_t::WORD_BREAK) == 18u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0000u, unicode_property_t::WORD_BREAK) == 14u).isTrue();
+}
+
+qor_pp_test_case(canQueryJoiningGroupIndicAndVerticalOrientation)
+{
+    UCDFunctions funcs;
+
+    // Joining_Group (extracted/DerivedJoiningGroup.txt), 116 values over
+    // ucd_jg_names; @missing default No_Joining_Group=82 (line 17). Rows:
+    // 0627 Alef (40), 0644 Lam (200), 0645 Meem (216), 10AC0 Manichaean_Aleph
+    // (475); U+0041 is unlisted.
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::JOINING_GROUP, funcs.property(0x0627u, unicode_property_t::JOINING_GROUP)))).isEqualTo("Alef");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::JOINING_GROUP, funcs.property(0x0644u, unicode_property_t::JOINING_GROUP)))).isEqualTo("Lam");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::JOINING_GROUP, funcs.property(0x0645u, unicode_property_t::JOINING_GROUP)))).isEqualTo("Meem");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::JOINING_GROUP, funcs.property(0x10AC0u, unicode_property_t::JOINING_GROUP)))).isEqualTo("Manichaean_Aleph");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::JOINING_GROUP, funcs.property(0x0041u, unicode_property_t::JOINING_GROUP)))).isEqualTo("No_Joining_Group");
+    qor_pp_assert_that(funcs.property(0x0627u, unicode_property_t::JOINING_GROUP) == 5u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0644u, unicode_property_t::JOINING_GROUP) == 40u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0645u, unicode_property_t::JOINING_GROUP) == 80u).isTrue();
+    qor_pp_assert_that(funcs.property(0x10AC0u, unicode_property_t::JOINING_GROUP) == 53u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::JOINING_GROUP) == 82u).isTrue();
+
+    // Indic_Syllabic_Category (IndicSyllabicCategory.txt), 37 values over
+    // ucd_insc_names; @missing default Other=25 (line 62). Rows: 0915..0939
+    // Consonant (819), 093C Nukta (234), 094D Virama (277), 0903 Visarga (155),
+    // 0904..0914 Vowel_Independent (392); U+0000 unlisted.
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_SYLLABIC_CATEGORY, funcs.property(0x0915u, unicode_property_t::INDIC_SYLLABIC_CATEGORY)))).isEqualTo("Consonant");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_SYLLABIC_CATEGORY, funcs.property(0x093Cu, unicode_property_t::INDIC_SYLLABIC_CATEGORY)))).isEqualTo("Nukta");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_SYLLABIC_CATEGORY, funcs.property(0x094Du, unicode_property_t::INDIC_SYLLABIC_CATEGORY)))).isEqualTo("Virama");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_SYLLABIC_CATEGORY, funcs.property(0x0903u, unicode_property_t::INDIC_SYLLABIC_CATEGORY)))).isEqualTo("Visarga");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_SYLLABIC_CATEGORY, funcs.property(0x0904u, unicode_property_t::INDIC_SYLLABIC_CATEGORY)))).isEqualTo("Vowel_Independent");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_SYLLABIC_CATEGORY, funcs.property(0x0000u, unicode_property_t::INDIC_SYLLABIC_CATEGORY)))).isEqualTo("Other");
+    qor_pp_assert_that(funcs.property(0x0915u, unicode_property_t::INDIC_SYLLABIC_CATEGORY) == 4u).isTrue();
+    qor_pp_assert_that(funcs.property(0x093Cu, unicode_property_t::INDIC_SYLLABIC_CATEGORY) == 22u).isTrue();
+    qor_pp_assert_that(funcs.property(0x094Du, unicode_property_t::INDIC_SYLLABIC_CATEGORY) == 32u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0903u, unicode_property_t::INDIC_SYLLABIC_CATEGORY) == 33u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0904u, unicode_property_t::INDIC_SYLLABIC_CATEGORY) == 36u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0000u, unicode_property_t::INDIC_SYLLABIC_CATEGORY) == 25u).isTrue();
+
+    // Indic_Positional_Category (IndicPositionalCategory.txt), 16 values over
+    // ucd_inpc_names; @missing default Not_Applicable=5 (line 132). Rows:
+    // 093C Bottom (625), 0903 Right (138), 0900..0902 Top (412), 0E40..0E44
+    // Visual_Order_Left (384); U+0000 unlisted.
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_POSITIONAL_CATEGORY, funcs.property(0x093Cu, unicode_property_t::INDIC_POSITIONAL_CATEGORY)))).isEqualTo("Bottom");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_POSITIONAL_CATEGORY, funcs.property(0x0903u, unicode_property_t::INDIC_POSITIONAL_CATEGORY)))).isEqualTo("Right");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_POSITIONAL_CATEGORY, funcs.property(0x0900u, unicode_property_t::INDIC_POSITIONAL_CATEGORY)))).isEqualTo("Top");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_POSITIONAL_CATEGORY, funcs.property(0x0E40u, unicode_property_t::INDIC_POSITIONAL_CATEGORY)))).isEqualTo("Visual_Order_Left");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::INDIC_POSITIONAL_CATEGORY, funcs.property(0x0000u, unicode_property_t::INDIC_POSITIONAL_CATEGORY)))).isEqualTo("Not_Applicable");
+    qor_pp_assert_that(funcs.property(0x093Cu, unicode_property_t::INDIC_POSITIONAL_CATEGORY) == 0u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0903u, unicode_property_t::INDIC_POSITIONAL_CATEGORY) == 7u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0900u, unicode_property_t::INDIC_POSITIONAL_CATEGORY) == 8u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0E40u, unicode_property_t::INDIC_POSITIONAL_CATEGORY) == 15u).isTrue();
+    qor_pp_assert_that(funcs.property(0x0000u, unicode_property_t::INDIC_POSITIONAL_CATEGORY) == 5u).isTrue();
+
+    // Vertical_Orientation (VerticalOrientation.txt), 4 values over ucd_vo_names
+    // (R, Tr, Tu, U); @missing default R=0 (line 78). Rows: 0000..001F R (79),
+    // 2018 Tr (857), 3001..3002 Tu (1198), 00A7 U (113), 4E00..9FFF U (1330).
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::VERTICAL_ORIENTATION, funcs.property(0x0000u, unicode_property_t::VERTICAL_ORIENTATION)))).isEqualTo("R");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::VERTICAL_ORIENTATION, funcs.property(0x2018u, unicode_property_t::VERTICAL_ORIENTATION)))).isEqualTo("Tr");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::VERTICAL_ORIENTATION, funcs.property(0x3001u, unicode_property_t::VERTICAL_ORIENTATION)))).isEqualTo("Tu");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::VERTICAL_ORIENTATION, funcs.property(0x00A7u, unicode_property_t::VERTICAL_ORIENTATION)))).isEqualTo("U");
+    qor_pp_assert_that(std::string(funcs.property_value_name(unicode_property_t::VERTICAL_ORIENTATION, funcs.property(0x4E00u, unicode_property_t::VERTICAL_ORIENTATION)))).isEqualTo("U");
+    qor_pp_assert_that(funcs.property(0x0000u, unicode_property_t::VERTICAL_ORIENTATION) == 0u).isTrue();
+    qor_pp_assert_that(funcs.property(0x2018u, unicode_property_t::VERTICAL_ORIENTATION) == 1u).isTrue();
+    qor_pp_assert_that(funcs.property(0x3001u, unicode_property_t::VERTICAL_ORIENTATION) == 2u).isTrue();
+    qor_pp_assert_that(funcs.property(0x00A7u, unicode_property_t::VERTICAL_ORIENTATION) == 3u).isTrue();
+    qor_pp_assert_that(funcs.property(0x4E00u, unicode_property_t::VERTICAL_ORIENTATION) == 3u).isTrue();
+}
+
+qor_pp_test_case(canQueryAsciiHexDigitBidiControlAndCased)
+{
+    UCDFunctions funcs;
+
+    // ASCII_Hex_Digit (PropList.txt lines 436-438: 0030..0039, 0041..0046,
+    // 0061..0066). U+0047 'G' sits outside the A-F rows, and U+FF10 is a
+    // Hex_Digit (line 428) but not an ASCII one.
+    qor_pp_assert_that(funcs.property(0x0030u, unicode_property_t::ASCII_HEX_DIGIT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0046u, unicode_property_t::ASCII_HEX_DIGIT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0066u, unicode_property_t::ASCII_HEX_DIGIT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0047u, unicode_property_t::ASCII_HEX_DIGIT)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0xFF10u, unicode_property_t::ASCII_HEX_DIGIT)).isEqualTo(0u);
+
+    // Bidi_Control (PropList.txt lines 28-31: 061C, 200E..200F, 202A..202E,
+    // 2066..2069 - 12 code points). U+000D is White_Space (line 12) but is not
+    // listed here, so it is not a Bidi_Control in UCD 18.0.
+    qor_pp_assert_that(funcs.property(0x061Cu, unicode_property_t::BIDI_CONTROL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x200Eu, unicode_property_t::BIDI_CONTROL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x202Au, unicode_property_t::BIDI_CONTROL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2066u, unicode_property_t::BIDI_CONTROL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x000Du, unicode_property_t::BIDI_CONTROL)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::BIDI_CONTROL)).isEqualTo(0u);
+
+    // Cased (DerivedCoreProperties.txt lines 2904-2906: 0041..005A, 0061..007A,
+    // 00AA). U+0300 and U+0020 carry no Cased row.
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::CASED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0061u, unicode_property_t::CASED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x00AAu, unicode_property_t::CASED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0300u, unicode_property_t::CASED)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0020u, unicode_property_t::CASED)).isEqualTo(0u);
+
+    // Binary properties have no value-name table (ucd_property_value_name has
+    // no case for them), so every ordinal resolves to nullptr.
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::ASCII_HEX_DIGIT, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::ASCII_HEX_DIGIT, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::BIDI_CONTROL, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::BIDI_CONTROL, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CASED, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CASED, 1u)).isNull();
+}
+
+qor_pp_test_case(canQueryNumericValueOfUnlistedCodepoints)
+{
+    UCDFunctions funcs;
+
+    // ucd_nv_keys spans [0x0030, 0x2F890] (2263 ascending entries).
+    // Below the first key: U+002F SOLIDUS, UnicodeData.txt row
+    // "002F;SOLIDUS;Po;0;CS;;;;;N;SLASH;;;;" has an empty numeric column.
+    qor_pp_assert_that(funcs.numeric_value(0x002Fu).has_value()).isFalse();
+
+    // In range but absent: U+003A COLON, "003A;COLON;Po;0;CS;;;;;N;;;;;" is
+    // empty; the keys jump from 0x0039 to 0x00B2, so the search lands on
+    // 0x00B2 and misses.
+    qor_pp_assert_that(funcs.numeric_value(0x003Au).has_value()).isFalse();
+
+    // Above the last key: U+2F891 has a UnicodeData.txt row
+    // "2F891;CJK COMPATIBILITY IDEOGRAPH-2F891;Lo;0;L;22331;;;;N;;;;;" but
+    // an empty numeric column, and the table ends at 0x2F890 (CJK
+    // COMPATIBILITY IDEOGRAPH-2F890, numeric column 9).
+    qor_pp_assert_that(funcs.numeric_value(0x2F891u).has_value()).isFalse();
+
+    // U+10FFFF, the last codepoint of the space, has no UnicodeData.txt row.
+    qor_pp_assert_that(funcs.numeric_value(0x10FFFFu).has_value()).isFalse();
+}
+
+qor_pp_test_case(canQueryCaseIgnorableAndCaseChangeBinaries)
+{
+    UCDFunctions funcs;
+
+    // CASE_IGNORABLE (DerivedCoreProperties.txt line 3095: 0027 APOSTROPHE; the
+    // rows run 0027, 002E, 003A, 005E, so U+0041 carries no Case_Ignorable row).
+    qor_pp_assert_that(funcs.property(0x0027u, unicode_property_t::CASE_IGNORABLE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::CASE_IGNORABLE)).isEqualTo(0u);
+
+    // CHANGES_WHEN_CASEFOLDED (DerivedCoreProperties.txt line 5604: 0041..005A
+    // LATIN CAPITAL LETTER A..Z; U+0061 carries no row - the next is 00B5).
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::CHANGES_WHEN_CASEFOLDED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0061u, unicode_property_t::CHANGES_WHEN_CASEFOLDED)).isEqualTo(0u);
+
+    // CHANGES_WHEN_CASEMAPPED (DerivedCoreProperties.txt line 6264: 0041..005A;
+    // U+0030 carries no row - it precedes the first row).
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::CHANGES_WHEN_CASEMAPPED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0030u, unicode_property_t::CHANGES_WHEN_CASEMAPPED)).isEqualTo(0u);
+
+    // CHANGES_WHEN_LOWERCASED (DerivedCoreProperties.txt line 3630: 0041..005A;
+    // U+0061 carries no row - the next is 00C0..00D6).
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::CHANGES_WHEN_LOWERCASED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0061u, unicode_property_t::CHANGES_WHEN_LOWERCASED)).isEqualTo(0u);
+
+    // CHANGES_WHEN_TITLECASED (DerivedCoreProperties.txt line 4941: 0061..007A;
+    // U+0041 carries no row - it precedes the first row).
+    qor_pp_assert_that(funcs.property(0x0061u, unicode_property_t::CHANGES_WHEN_TITLECASED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::CHANGES_WHEN_TITLECASED)).isEqualTo(0u);
+
+    // CHANGES_WHEN_UPPERCASED (DerivedCoreProperties.txt line 4277: 0061..007A;
+    // U+0041 carries no row - it precedes the first row).
+    qor_pp_assert_that(funcs.property(0x0061u, unicode_property_t::CHANGES_WHEN_UPPERCASED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::CHANGES_WHEN_UPPERCASED)).isEqualTo(0u);
+
+    // Binary properties have no value-name table, so every ordinal resolves to nullptr.
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CASE_IGNORABLE, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CASE_IGNORABLE, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CHANGES_WHEN_CASEFOLDED, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CHANGES_WHEN_CASEFOLDED, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CHANGES_WHEN_CASEMAPPED, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CHANGES_WHEN_CASEMAPPED, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CHANGES_WHEN_LOWERCASED, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CHANGES_WHEN_LOWERCASED, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CHANGES_WHEN_TITLECASED, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CHANGES_WHEN_TITLECASED, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CHANGES_WHEN_UPPERCASED, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::CHANGES_WHEN_UPPERCASED, 1u)).isNull();
+}
+
+qor_pp_test_case(canQueryDashDeprecatedDiacriticAndDefaultIgnorableCodePoint)
+{
+    UCDFunctions funcs;
+
+    // DASH (PropList.txt line 43: 002D HYPHEN-MINUS; U+0041 carries no row - the
+    // next is 058A).
+    qor_pp_assert_that(funcs.property(0x002Du, unicode_property_t::DASH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::DASH)).isEqualTo(0u);
+
+    // DEFAULT_IGNORABLE_CODE_POINT (DerivedCoreProperties.txt, UCD 18.0): the
+    // drift-closing pin - the generated property replaces the removed hardcoded
+    // Unicode-14.0 is_default_ignorable list. Line 10942: 00AD SOFT HYPHEN; line
+    // 10950: 200B..200F ZERO WIDTH SPACE..RIGHT-TO-LEFT MARK. U+0041 carries no row.
+    qor_pp_assert_that(funcs.property(0x00ADu, unicode_property_t::DEFAULT_IGNORABLE_CODE_POINT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x200Bu, unicode_property_t::DEFAULT_IGNORABLE_CODE_POINT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::DEFAULT_IGNORABLE_CODE_POINT)).isEqualTo(0u);
+
+    // DEPRECATED (PropList.txt line 1433: 0149 LATIN SMALL LETTER N PRECEDED BY
+    // APOSTROPHE; U+0041 carries no row - it precedes the first row).
+    qor_pp_assert_that(funcs.property(0x0149u, unicode_property_t::DEPRECATED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::DEPRECATED)).isEqualTo(0u);
+
+    // DIACRITIC (PropList.txt line 914: 005E CIRCUMFLEX ACCENT; U+0041 carries no
+    // row - it precedes the first row).
+    qor_pp_assert_that(funcs.property(0x005Eu, unicode_property_t::DIACRITIC)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::DIACRITIC)).isEqualTo(0u);
+
+    // Binary properties have no value-name table, so every ordinal resolves to nullptr.
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::DASH, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::DASH, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::DEFAULT_IGNORABLE_CODE_POINT, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::DEFAULT_IGNORABLE_CODE_POINT, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::DEPRECATED, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::DEPRECATED, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::DIACRITIC, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::DIACRITIC, 1u)).isNull();
+}
+
+qor_pp_test_case(canQueryGraphemeBaseLinkExtenderAndIdeographic)
+{
+    UCDFunctions funcs;
+
+    // GRAPHEME_BASE (DerivedCoreProperties.txt rows 11414-13232): U+0020, U+0041,
+    // U+4E00 are bases; U+0300/U+000D/U+200D carry no row (Extend/Cc/Cf).
+    qor_pp_assert_that(funcs.property(0x0020u, unicode_property_t::GRAPHEME_BASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::GRAPHEME_BASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x4E00u, unicode_property_t::GRAPHEME_BASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0300u, unicode_property_t::GRAPHEME_BASE)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x000Du, unicode_property_t::GRAPHEME_BASE)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x200Du, unicode_property_t::GRAPHEME_BASE)).isEqualTo(0u);
+
+    // GRAPHEME_LINK (DerivedCoreProperties.txt, deprecated section from 13238):
+    // U+094D (13242), U+09CD (13243), U+1714 (13257); U+0041 precedes the first row.
+    qor_pp_assert_that(funcs.property(0x094Du, unicode_property_t::GRAPHEME_LINK)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x09CDu, unicode_property_t::GRAPHEME_LINK)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x1714u, unicode_property_t::GRAPHEME_LINK)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::GRAPHEME_LINK)).isEqualTo(0u);
+
+    // EXTENDER (PropList.txt, first row U+00B7 at 1193): U+02D0 (1194), U+0640
+    // (1195); U+0041 carries no row - it precedes the first row.
+    qor_pp_assert_that(funcs.property(0x00B7u, unicode_property_t::EXTENDER)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x02D0u, unicode_property_t::EXTENDER)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0640u, unicode_property_t::EXTENDER)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::EXTENDER)).isEqualTo(0u);
+
+    // IDEOGRAPHIC (PropList.txt, first row U+3006 at 883): U+3007 (884), the CJK
+    // block U+4E00..9FFF (888); U+0041 and U+3000 precede the first row.
+    qor_pp_assert_that(funcs.property(0x3006u, unicode_property_t::IDEOGRAPHIC)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x3007u, unicode_property_t::IDEOGRAPHIC)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x4E00u, unicode_property_t::IDEOGRAPHIC)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::IDEOGRAPHIC)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x3000u, unicode_property_t::IDEOGRAPHIC)).isEqualTo(0u);
+
+    // Binary properties have no value-name table, so every ordinal resolves to nullptr.
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::GRAPHEME_BASE, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::GRAPHEME_BASE, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::GRAPHEME_LINK, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::GRAPHEME_LINK, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::EXTENDER, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::EXTENDER, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::IDEOGRAPHIC, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::IDEOGRAPHIC, 1u)).isNull();
+}
+
+qor_pp_test_case(canQueryHexDigitHyphenIdsAndIdCompatMathContinue)
+{
+    UCDFunctions funcs;
+
+    // HEX_DIGIT (PropList.txt rows 425-430): U+0030..0039, 0041..0046, 0061..0066,
+    // FF10..FF19, FF21..FF26, FF41..FF46; U+0047/U+003A/U+FF1A/U+007A fall in gaps.
+    qor_pp_assert_that(funcs.property(0x0030u, unicode_property_t::HEX_DIGIT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0046u, unicode_property_t::HEX_DIGIT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0066u, unicode_property_t::HEX_DIGIT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xFF19u, unicode_property_t::HEX_DIGIT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0047u, unicode_property_t::HEX_DIGIT)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x003Au, unicode_property_t::HEX_DIGIT)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0xFF1Au, unicode_property_t::HEX_DIGIT)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x007Au, unicode_property_t::HEX_DIGIT)).isEqualTo(0u);
+
+    // HYPHEN (PropList.txt rows 72-81): U+002D, U+00AD, U+2010, U+30FB, U+FF0D;
+    // U+0041 and U+002E sit in the gap between U+002D (72) and U+00AD (73).
+    qor_pp_assert_that(funcs.property(0x002Du, unicode_property_t::HYPHEN)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x00ADu, unicode_property_t::HYPHEN)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2010u, unicode_property_t::HYPHEN)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x30FBu, unicode_property_t::HYPHEN)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xFF0Du, unicode_property_t::HYPHEN)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::HYPHEN)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x002Eu, unicode_property_t::HYPHEN)).isEqualTo(0u);
+
+    // IDS_BINARY_OPERATOR (PropList.txt rows 1368-1370): U+2FF0..2FF1, 2FF4..2FFD,
+    // 31EF; U+2FF2 is IDS_Trinary (1376), U+0041 carries no row.
+    qor_pp_assert_that(funcs.property(0x2FF0u, unicode_property_t::IDS_BINARY_OPERATOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2FF4u, unicode_property_t::IDS_BINARY_OPERATOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2FFDu, unicode_property_t::IDS_BINARY_OPERATOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x31EFu, unicode_property_t::IDS_BINARY_OPERATOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2FF2u, unicode_property_t::IDS_BINARY_OPERATOR)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::IDS_BINARY_OPERATOR)).isEqualTo(0u);
+
+    // IDS_TRINARY_OPERATOR (PropList.txt row 1376): U+2FF2..2FF3; U+2FF0 is
+    // IDS_Binary (1368), U+0041 carries no row.
+    qor_pp_assert_that(funcs.property(0x2FF2u, unicode_property_t::IDS_TRINARY_OPERATOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2FF3u, unicode_property_t::IDS_TRINARY_OPERATOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2FF0u, unicode_property_t::IDS_TRINARY_OPERATOR)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::IDS_TRINARY_OPERATOR)).isEqualTo(0u);
+
+    // IDS_UNARY_OPERATOR (PropList.txt row 1382): U+2FFE..2FFF; U+2FFD is
+    // IDS_Binary (1369), U+0041 carries no row.
+    qor_pp_assert_that(funcs.property(0x2FFEu, unicode_property_t::IDS_UNARY_OPERATOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2FFFu, unicode_property_t::IDS_UNARY_OPERATOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2FFDu, unicode_property_t::IDS_UNARY_OPERATOR)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::IDS_UNARY_OPERATOR)).isEqualTo(0u);
+
+    // ID_COMPAT_MATH_CONTINUE (PropList.txt rows 1521-1544): U+00B2..00B3, U+00B9,
+    // U+2070, U+2202, U+221E; U+0041 precedes U+00B2, U+00B1 sits in a gap.
+    qor_pp_assert_that(funcs.property(0x00B2u, unicode_property_t::ID_COMPAT_MATH_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x00B9u, unicode_property_t::ID_COMPAT_MATH_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2070u, unicode_property_t::ID_COMPAT_MATH_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2202u, unicode_property_t::ID_COMPAT_MATH_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x221Eu, unicode_property_t::ID_COMPAT_MATH_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::ID_COMPAT_MATH_CONTINUE)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x00B1u, unicode_property_t::ID_COMPAT_MATH_CONTINUE)).isEqualTo(0u);
+
+    // Binary properties have no value-name table, so every ordinal resolves to nullptr.
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::HEX_DIGIT, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::HEX_DIGIT, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::HYPHEN, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::HYPHEN, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::IDS_BINARY_OPERATOR, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::IDS_BINARY_OPERATOR, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::IDS_TRINARY_OPERATOR, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::IDS_TRINARY_OPERATOR, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::IDS_UNARY_OPERATOR, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::IDS_UNARY_OPERATOR, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::ID_COMPAT_MATH_CONTINUE, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::ID_COMPAT_MATH_CONTINUE, 1u)).isNull();
+}
+
+qor_pp_test_case(canQueryIdCompatMathStartJoinControlLogicalOrderAndModifierMarks)
+{
+    UCDFunctions funcs;
+
+    // ID_COMPAT_MATH_START (PropList.txt rows 1550-1562, 13 code points):
+    // U+2202 PARTIAL DIFFERENTIAL (1550), U+2207 NABLA (1551), U+221E INFINITY
+    // (1552), U+1D6C1 MATHEMATICAL BOLD NABLA (1553). U+2203 THERE EXISTS sits
+    // in the gap between U+2202 and U+2207; U+0041 precedes the first row.
+    qor_pp_assert_that(funcs.property(0x2202u, unicode_property_t::ID_COMPAT_MATH_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2207u, unicode_property_t::ID_COMPAT_MATH_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x221Eu, unicode_property_t::ID_COMPAT_MATH_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x1D6C1u, unicode_property_t::ID_COMPAT_MATH_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2203u, unicode_property_t::ID_COMPAT_MATH_START)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::ID_COMPAT_MATH_START)).isEqualTo(0u);
+
+    // JOIN_CONTROL (PropList.txt row 37): U+200C ZERO WIDTH NON-JOINER and
+    // U+200D ZERO WIDTH JOINER are the only two rows. U+200B ZERO WIDTH SPACE is
+    // a Default_Ignorable_Code_Point (DerivedCoreProperties.txt row 10950) but
+    // carries no Join_Control row; U+0041 precedes the first row.
+    qor_pp_assert_that(funcs.property(0x200Cu, unicode_property_t::JOIN_CONTROL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x200Du, unicode_property_t::JOIN_CONTROL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x200Bu, unicode_property_t::JOIN_CONTROL)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::JOIN_CONTROL)).isEqualTo(0u);
+
+    // LOGICAL_ORDER_EXCEPTION (PropList.txt rows 1488-1494, 19 code points):
+    // U+0E40 THAI CHARACTER SARA E and U+0E44 (1488, the 0E40..0E44 row),
+    // U+0EC0 LAO VOWEL SIGN E (1489), U+19BA NEW TAI LUE VOWEL SIGN AY (1491),
+    // U+AAB9 TAI VIET VOWEL UEA (1493). U+0E45 THAI CHARACTER LAKKHANGYAO
+    // carries no row; U+0041 precedes the first row.
+    qor_pp_assert_that(funcs.property(0x0E40u, unicode_property_t::LOGICAL_ORDER_EXCEPTION)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0E44u, unicode_property_t::LOGICAL_ORDER_EXCEPTION)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0EC0u, unicode_property_t::LOGICAL_ORDER_EXCEPTION)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x19BAu, unicode_property_t::LOGICAL_ORDER_EXCEPTION)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xAAB9u, unicode_property_t::LOGICAL_ORDER_EXCEPTION)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0E45u, unicode_property_t::LOGICAL_ORDER_EXCEPTION)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::LOGICAL_ORDER_EXCEPTION)).isEqualTo(0u);
+
+    // MATH (DerivedCoreProperties.txt rows 15-261, 2384 code points): U+002B
+    // PLUS SIGN (15), U+00AC NOT SIGN (20), U+03D0 GREEK BETA SYMBOL (24, first
+    // of 03D0..03D2). U+002C COMMA sits in the gap between U+002B (15) and
+    // U+003C..U+003E (16); U+0041 precedes the first row.
+    qor_pp_assert_that(funcs.property(0x002Bu, unicode_property_t::MATH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x00ACu, unicode_property_t::MATH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x03D0u, unicode_property_t::MATH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x002Cu, unicode_property_t::MATH)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::MATH)).isEqualTo(0u);
+
+    // MODIFIER_COMBINING_MARK (PropList.txt rows 1964-1975, 17 code points):
+    // U+0654 ARABIC HAMZA ABOVE (1964, first of 0654..0655), U+0658 ARABIC MARK
+    // NOON GHUNNA (1965), U+06DC ARABIC SMALL HIGH SEEN (1966), U+06E7 ARABIC
+    // SMALL HIGH YEH (1968). U+0656 ARABIC SUBSCRIPT ALEF sits in the gap
+    // between U+0655 and U+0658; U+0041 precedes the first row.
+    qor_pp_assert_that(funcs.property(0x0654u, unicode_property_t::MODIFIER_COMBINING_MARK)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0658u, unicode_property_t::MODIFIER_COMBINING_MARK)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x06DCu, unicode_property_t::MODIFIER_COMBINING_MARK)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x06E7u, unicode_property_t::MODIFIER_COMBINING_MARK)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0656u, unicode_property_t::MODIFIER_COMBINING_MARK)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::MODIFIER_COMBINING_MARK)).isEqualTo(0u);
+
+    // Binary properties have no value-name table, so every ordinal resolves to nullptr.
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::ID_COMPAT_MATH_START, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::ID_COMPAT_MATH_START, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::JOIN_CONTROL, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::JOIN_CONTROL, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::LOGICAL_ORDER_EXCEPTION, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::LOGICAL_ORDER_EXCEPTION, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::MATH, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::MATH, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::MODIFIER_COMBINING_MARK, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::MODIFIER_COMBINING_MARK, 1u)).isNull();
+}
+
+qor_pp_test_case(canQueryNoncharacterCodePointAndOtherPropertyFamily)
+{
+    UCDFunctions funcs;
+
+    // NONCHARACTER_CODE_POINT (PropList.txt rows 1288-1305, 66 code points):
+    // U+FDD0 (1288, first of FDD0..FDEF), U+FFFE (1289), U+10FFFE (1305, the
+    // last row). U+FFC0 OBJECT REPLACEMENT CHARACTER is unassigned (no
+    // UnicodeData.txt row) and carries no Noncharacter_Code_Point row; U+0041
+    // precedes the first row.
+    qor_pp_assert_that(funcs.property(0xFDD0u, unicode_property_t::NONCHARACTER_CODE_POINT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xFFFEu, unicode_property_t::NONCHARACTER_CODE_POINT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x10FFFEu, unicode_property_t::NONCHARACTER_CODE_POINT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xFFC0u, unicode_property_t::NONCHARACTER_CODE_POINT)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::NONCHARACTER_CODE_POINT)).isEqualTo(0u);
+
+    // OTHER_ALPHABETIC (PropList.txt rows 444-877, 1520 code points) mirrors
+    // ALPHABETIC (DerivedCoreProperties.txt rows 270-1494): every
+    // Other_Alphabetic codepoint is Alphabetic - the set difference against the
+    // raw files is empty. U+0345 COMBINING GREEK YPOGEGRAMMENI is in both
+    // (PropList 444, DerivedCore 289); U+0903 DEVANAGARI SIGN VISARGA (470),
+    // U+24B6 CIRCLED LATIN CAPITAL LETTER A (652), U+1F130 SQUARED LATIN
+    // CAPITAL LETTER A (875). U+3164 HANGUL FILLER is Alphabetic (DerivedCore
+    // 814, row 3131..318E) but carries no Other_Alphabetic row; U+0041 precedes
+    // the first row.
+    qor_pp_assert_that(funcs.property(0x0345u, unicode_property_t::OTHER_ALPHABETIC)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0345u, unicode_property_t::ALPHABETIC)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0903u, unicode_property_t::OTHER_ALPHABETIC)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x24B6u, unicode_property_t::OTHER_ALPHABETIC)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x1F130u, unicode_property_t::OTHER_ALPHABETIC)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x3164u, unicode_property_t::OTHER_ALPHABETIC)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x3164u, unicode_property_t::ALPHABETIC)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::OTHER_ALPHABETIC)).isEqualTo(0u);
+
+    // OTHER_DEFAULT_IGNORABLE_CODE_POINT (PropList.txt rows 1417-1427, 3776
+    // code points) mirrors DEFAULT_IGNORABLE_CODE_POINT (DerivedCoreProperties
+    // .txt rows 10942-10968): every Other_Default_Ignorable codepoint is
+    // Default_Ignorable - the set difference against the raw files is empty.
+    // U+034F COMBINING GRAPHEME JOINER is in both (PropList 1417, DerivedCore
+    // 10943); U+115F HANGUL CHOSEONG FILLER (1418), U+2065 (1420), U+3164
+    // HANGUL FILLER (1421), U+FFA0 HALFWIDTH HANGUL FILLER (1422), U+E0000
+    // (1424). U+061C ARABIC LETTER MARK is Default_Ignorable (DerivedCore
+    // 10944) but carries no Other_Default_Ignorable row; U+0041 precedes the
+    // first row.
+    qor_pp_assert_that(funcs.property(0x034Fu, unicode_property_t::OTHER_DEFAULT_IGNORABLE_CODE_POINT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x115Fu, unicode_property_t::OTHER_DEFAULT_IGNORABLE_CODE_POINT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2065u, unicode_property_t::OTHER_DEFAULT_IGNORABLE_CODE_POINT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x3164u, unicode_property_t::OTHER_DEFAULT_IGNORABLE_CODE_POINT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xFFA0u, unicode_property_t::OTHER_DEFAULT_IGNORABLE_CODE_POINT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xE0000u, unicode_property_t::OTHER_DEFAULT_IGNORABLE_CODE_POINT)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x061Cu, unicode_property_t::OTHER_DEFAULT_IGNORABLE_CODE_POINT)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::OTHER_DEFAULT_IGNORABLE_CODE_POINT)).isEqualTo(0u);
+
+    // OTHER_GRAPHEME_EXTEND (PropList.txt rows 1311-1362, 166 code points)
+    // mirrors GRAPHEME_EXTEND (DerivedCoreProperties.txt rows 10979-11403,
+    // generated from Me + Mn + Other_Grapheme_Extend per row 10975): every
+    // Other_Grapheme_Extend codepoint is Grapheme_Extend - the set difference
+    // against the raw files is empty. U+09BE BENGALI VOWEL SIGN AA is in both
+    // (PropList 1311, DerivedCore 11015); U+200C ZERO WIDTH NON-JOINER (1334),
+    // U+302E HANGUL SINGLE DOT TONE MARK (1335), U+E0020 TAG SPACE (1362).
+    // U+0301 COMBINING ACUTE ACCENT is Grapheme_Extend (DerivedCore 10979, row
+    // 0300..036F) but carries no Other_Grapheme_Extend row; U+0041 precedes the
+    // first row.
+    qor_pp_assert_that(funcs.property(0x09BEu, unicode_property_t::OTHER_GRAPHEME_EXTEND)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x09BEu, unicode_property_t::GRAPHEME_EXTEND)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x200Cu, unicode_property_t::OTHER_GRAPHEME_EXTEND)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x302Eu, unicode_property_t::OTHER_GRAPHEME_EXTEND)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xE0020u, unicode_property_t::OTHER_GRAPHEME_EXTEND)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0301u, unicode_property_t::OTHER_GRAPHEME_EXTEND)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0301u, unicode_property_t::GRAPHEME_EXTEND)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::OTHER_GRAPHEME_EXTEND)).isEqualTo(0u);
+
+    // OTHER_ID_CONTINUE (PropList.txt rows 1509-1515, 16 code points) mirrors
+    // ID_CONTINUE (DerivedCoreProperties.txt rows 7224-8660): every
+    // Other_ID_Continue codepoint is ID_Continue - the set difference against
+    // the raw files is empty. U+00B7 MIDDLE DOT is in both (PropList 1509,
+    // DerivedCore 7230); U+0387 GREEK ANO TELEIA (1510), U+1369 ETHIOPIC DIGIT
+    // ONE (1511), U+30FB KATAKANA MIDDLE DOT (1514), U+FF65 HALFWIDTH KATAKANA
+    // MIDDLE DOT (1515). U+0300 COMBINING GRAVE ACCENT is ID_Continue
+    // (DerivedCore 7246, row 0300..036F) but carries no Other_ID_Continue row;
+    // U+0041 precedes the first row.
+    qor_pp_assert_that(funcs.property(0x00B7u, unicode_property_t::OTHER_ID_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x00B7u, unicode_property_t::ID_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0387u, unicode_property_t::OTHER_ID_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x1369u, unicode_property_t::OTHER_ID_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x30FBu, unicode_property_t::OTHER_ID_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xFF65u, unicode_property_t::OTHER_ID_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0300u, unicode_property_t::OTHER_ID_CONTINUE)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0300u, unicode_property_t::ID_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::OTHER_ID_CONTINUE)).isEqualTo(0u);
+
+    // Binary properties have no value-name table, so every ordinal resolves to nullptr.
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::NONCHARACTER_CODE_POINT, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::NONCHARACTER_CODE_POINT, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_ALPHABETIC, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_ALPHABETIC, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_DEFAULT_IGNORABLE_CODE_POINT, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_DEFAULT_IGNORABLE_CODE_POINT, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_GRAPHEME_EXTEND, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_GRAPHEME_EXTEND, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_ID_CONTINUE, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_ID_CONTINUE, 1u)).isNull();
+}
+
+qor_pp_test_case(canQueryOtherIdStartLowercaseMathAndUppercase)
+{
+    UCDFunctions funcs;
+
+    // OTHER_ID_START (PropList.txt lines 1500-1503, 6 code points: 1885..1886,
+    // 2118, 212E, 309B..309C) mirrors ID_START (DerivedCoreProperties.txt lines
+    // 6420-7208): every Other_ID_Start codepoint is ID_Start - the set difference
+    // against the raw files is empty. U+1885 MONGOLIAN LETTER ALI GALI BALUDA is
+    // in both (PropList 1500, DerivedCore 6646); U+2118 SCRIPT CAPITAL P (1501,
+    // 6706); U+309B KATAKANA-HIRAGANA VOICED SOUND MARK (1503, 6750). U+0041 is
+    // ID_Start (DerivedCore 6420) but carries no Other_ID_Start row - it precedes
+    // the first row at line 1500.
+    qor_pp_assert_that(funcs.property(0x1885u, unicode_property_t::OTHER_ID_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x1885u, unicode_property_t::ID_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2118u, unicode_property_t::OTHER_ID_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2118u, unicode_property_t::ID_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x309Bu, unicode_property_t::OTHER_ID_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x309Bu, unicode_property_t::ID_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::OTHER_ID_START)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::ID_START)).isEqualTo(1u);
+
+    // OTHER_LOWERCASE (PropList.txt lines 1242-1272, 374 code points) mirrors
+    // LOWERCASE (DerivedCoreProperties.txt lines 1498-2208): every Other_Lowercase
+    // codepoint is Lowercase - the set difference against the raw files is empty.
+    // U+00AA FEMININE ORDINAL INDICATOR is in both (PropList 1242, DerivedCore
+    // 1499); U+02B0 MODIFIER LETTER SMALL H (1244, 1646); U+2170 SMALL ROMAN
+    // NUMERAL ONE (1258, 1945). U+0061 is Lowercase (DerivedCore 1498) but carries
+    // no Other_Lowercase row - it precedes the first row at line 1242.
+    qor_pp_assert_that(funcs.property(0x00AAu, unicode_property_t::OTHER_LOWERCASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x00AAu, unicode_property_t::LOWERCASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x02B0u, unicode_property_t::OTHER_LOWERCASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x02B0u, unicode_property_t::LOWERCASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2170u, unicode_property_t::OTHER_LOWERCASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2170u, unicode_property_t::LOWERCASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0061u, unicode_property_t::OTHER_LOWERCASE)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0061u, unicode_property_t::LOWERCASE)).isEqualTo(1u);
+
+    // OTHER_MATH (PropList.txt lines 242-419, 1379 code points) mirrors MATH
+    // (DerivedCoreProperties.txt lines 15-261): every Other_Math codepoint is
+    // Math - the set difference against the raw files is empty. U+005E CIRCUMFLEX
+    // ACCENT is in both (PropList 242, DerivedCore 17); U+03D0 GREEK BETA SYMBOL
+    // (243, 24); U+2032 PRIME (248, 31). U+002B PLUS SIGN is Math (DerivedCore 15)
+    // but carries no Other_Math row - it precedes the first row at line 242.
+    qor_pp_assert_that(funcs.property(0x005Eu, unicode_property_t::OTHER_MATH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x005Eu, unicode_property_t::MATH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x03D0u, unicode_property_t::OTHER_MATH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x03D0u, unicode_property_t::MATH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2032u, unicode_property_t::OTHER_MATH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2032u, unicode_property_t::MATH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x002Bu, unicode_property_t::OTHER_MATH)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x002Bu, unicode_property_t::MATH)).isEqualTo(1u);
+
+    // OTHER_UPPERCASE (PropList.txt lines 1278-1282, 120 code points) mirrors
+    // UPPERCASE (DerivedCoreProperties.txt lines 2217-2894): every Other_Uppercase
+    // codepoint is Uppercase - the set difference against the raw files is empty.
+    // U+2160 ROMAN NUMERAL ONE is in both (PropList 1278, DerivedCore 2648);
+    // U+24B6 CIRCLED LATIN CAPITAL LETTER A (1279, 2650); U+1F170 NEGATIVE SQUARED
+    // LATIN CAPITAL LETTER A (1282, 2894). U+0041 is Uppercase (DerivedCore 2217)
+    // but carries no Other_Uppercase row - it precedes the first row at line 1278.
+    qor_pp_assert_that(funcs.property(0x2160u, unicode_property_t::OTHER_UPPERCASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2160u, unicode_property_t::UPPERCASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x24B6u, unicode_property_t::OTHER_UPPERCASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x24B6u, unicode_property_t::UPPERCASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x1F170u, unicode_property_t::OTHER_UPPERCASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x1F170u, unicode_property_t::UPPERCASE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::OTHER_UPPERCASE)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::UPPERCASE)).isEqualTo(1u);
+
+    // Binary properties have no value-name table, so every ordinal resolves to nullptr.
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_ID_START, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_ID_START, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_LOWERCASE, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_LOWERCASE, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_MATH, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_MATH, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_UPPERCASE, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::OTHER_UPPERCASE, 1u)).isNull();
+}
+
+qor_pp_test_case(canQueryPatternSyntaxQuotationRadicalAndRegionalIndicator)
+{
+    UCDFunctions funcs;
+
+    // PATTERN_SYNTAX (PropList.txt lines 1682-1940, 2760 code points): U+0021
+    // EXCLAMATION MARK (1682, first of 0021..0023), U+0024 DOLLAR SIGN (1683),
+    // U+FE45 SESAME DOT (1940, the last row). U+0020 SPACE is Pattern_White_Space
+    // (1672) but carries no Pattern_Syntax row - it precedes the first row at
+    // line 1682; U+0041 precedes it too.
+    qor_pp_assert_that(funcs.property(0x0021u, unicode_property_t::PATTERN_SYNTAX)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0024u, unicode_property_t::PATTERN_SYNTAX)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xFE45u, unicode_property_t::PATTERN_SYNTAX)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0020u, unicode_property_t::PATTERN_SYNTAX)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::PATTERN_SYNTAX)).isEqualTo(0u);
+
+    // PATTERN_WHITE_SPACE (PropList.txt lines 1671-1676, 11 code points): U+0009
+    // (1671, first of 0009..000D), U+0020 SPACE (1672), U+2029 PARAGRAPH SEPARATOR
+    // (1676, the last row). U+0008 precedes the first row; U+0021 EXCLAMATION MARK
+    // is Pattern_Syntax (1682) but carries no Pattern_White_Space row.
+    qor_pp_assert_that(funcs.property(0x0009u, unicode_property_t::PATTERN_WHITE_SPACE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0020u, unicode_property_t::PATTERN_WHITE_SPACE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2029u, unicode_property_t::PATTERN_WHITE_SPACE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0008u, unicode_property_t::PATTERN_WHITE_SPACE)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0021u, unicode_property_t::PATTERN_WHITE_SPACE)).isEqualTo(0u);
+
+    // PREPENDED_CONCATENATION_MARK (PropList.txt lines 1946-1952, 13 code points):
+    // U+0600 ARABIC NUMBER SIGN (1946, first of 0600..0605), U+06DD ARABIC END OF
+    // AYAH (1947), U+110CD KAITHI NUMBER SIGN ABOVE (1952, the last row). U+0606
+    // sits in the gap between U+0605 (1946) and U+06DD (1947); U+0041 precedes the
+    // first row.
+    qor_pp_assert_that(funcs.property(0x0600u, unicode_property_t::PREPENDED_CONCATENATION_MARK)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x06DDu, unicode_property_t::PREPENDED_CONCATENATION_MARK)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x110CDu, unicode_property_t::PREPENDED_CONCATENATION_MARK)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0606u, unicode_property_t::PREPENDED_CONCATENATION_MARK)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::PREPENDED_CONCATENATION_MARK)).isEqualTo(0u);
+
+    // QUOTATION_MARK (PropList.txt lines 87-114, 30 code points): U+0022 QUOTATION
+    // MARK (87), U+201C LEFT DOUBLE QUOTATION MARK (94, last of 201B..201C), U+FF02
+    // FULLWIDTH QUOTATION MARK (111). U+0021 EXCLAMATION MARK is Pattern_Syntax
+    // (1682) but carries no Quotation_Mark row - it precedes the first row at
+    // line 87; U+0041 precedes it too.
+    qor_pp_assert_that(funcs.property(0x0022u, unicode_property_t::QUOTATION_MARK)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x201Cu, unicode_property_t::QUOTATION_MARK)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xFF02u, unicode_property_t::QUOTATION_MARK)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0021u, unicode_property_t::QUOTATION_MARK)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::QUOTATION_MARK)).isEqualTo(0u);
+
+    // RADICAL (PropList.txt lines 1388-1390, 329 code points): U+2E80 CJK RADICAL
+    // REPEAT (1388, first of 2E80..2E99), U+2E9B CJK RADICAL CHOKE (1389, first of
+    // 2E9B..2EF3), U+2FD5 KANGXI RADICAL FLUTE (1390, the last row). U+2E9A sits
+    // in the gap between U+2E99 (1388) and U+2E9B (1389); U+0041 precedes the
+    // first row.
+    qor_pp_assert_that(funcs.property(0x2E80u, unicode_property_t::RADICAL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2E9Bu, unicode_property_t::RADICAL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2FD5u, unicode_property_t::RADICAL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x2E9Au, unicode_property_t::RADICAL)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::RADICAL)).isEqualTo(0u);
+
+    // REGIONAL_INDICATOR (PropList.txt line 1958: 1F1E6..1F1FF, 26 code points -
+    // the U+1F1E6..U+1F1FF class the plan names): U+1F1E6 REGIONAL INDICATOR
+    // SYMBOL LETTER A, U+1F1E7 LETTER B, U+1F1FF LETTER Z. U+1F1E5 precedes the
+    // row and U+1F200 follows it.
+    qor_pp_assert_that(funcs.property(0x1F1E6u, unicode_property_t::REGIONAL_INDICATOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x1F1E7u, unicode_property_t::REGIONAL_INDICATOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x1F1FFu, unicode_property_t::REGIONAL_INDICATOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x1F1E5u, unicode_property_t::REGIONAL_INDICATOR)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x1F200u, unicode_property_t::REGIONAL_INDICATOR)).isEqualTo(0u);
+
+    // Binary properties have no value-name table, so every ordinal resolves to nullptr.
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::PATTERN_SYNTAX, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::PATTERN_SYNTAX, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::PATTERN_WHITE_SPACE, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::PATTERN_WHITE_SPACE, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::PREPENDED_CONCATENATION_MARK, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::PREPENDED_CONCATENATION_MARK, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::QUOTATION_MARK, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::QUOTATION_MARK, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::RADICAL, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::RADICAL, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::REGIONAL_INDICATOR, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::REGIONAL_INDICATOR, 1u)).isNull();
+}
+
+qor_pp_test_case(canQuerySentenceTerminalSoftDottedTerminalPunctuationUnifiedIdeographVariationSelectorAndXid)
+{
+    UCDFunctions funcs;
+
+    // SENTENCE_TERMINAL (PropList.txt lines 1568-1570, 1572, 1579): U+0021
+    // EXCLAMATION MARK (1568), U+002E FULL STOP (1569), U+003F QUESTION MARK
+    // (1570), U+061D ARABIC END OF TEXT MARK (1572, first of 061D..061F),
+    // U+0964 DEVANAGARI DANDA (1579, first of 0964..0965). U+0020 SPACE precedes
+    // the first row; U+0041 sits in the gap between U+003F (1570) and U+0589
+    // (1571).
+    qor_pp_assert_that(funcs.property(0x0021u, unicode_property_t::SENTENCE_TERMINAL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x002Eu, unicode_property_t::SENTENCE_TERMINAL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x003Fu, unicode_property_t::SENTENCE_TERMINAL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x061Du, unicode_property_t::SENTENCE_TERMINAL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0964u, unicode_property_t::SENTENCE_TERMINAL)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0020u, unicode_property_t::SENTENCE_TERMINAL)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::SENTENCE_TERMINAL)).isEqualTo(0u);
+
+    // SOFT_DOTTED (PropList.txt lines 1447-1482, 54 code points): U+0069 LATIN
+    // SMALL LETTER I (1447, first of 0069..006A), U+006A (1447), U+012F LATIN
+    // SMALL LETTER I WITH OGONEK (1448), U+0456 CYRILLIC SMALL LETTER
+    // BYELORUSSIAN-UKRAINIAN I (1454), U+1ECB LATIN SMALL LETTER I WITH DOT BELOW
+    // (1461). This is the property fullcase.cpp's After_Soft_Dotted context scan
+    // reads - fullcase.cpp:148-153 scans backward to a boundary and tests
+    // funcs.property(boundary, SOFT_DOTTED) != 0 at line 152 - so the assertion
+    // pins the property the context scan depends on. U+0049 LATIN CAPITAL LETTER I
+    // is not soft-dotted (only lowercase forms carry rows); U+006B LATIN SMALL
+    // LETTER K sits in the gap between U+006A (1447) and U+012F (1448); U+0041
+    // precedes the first row.
+    qor_pp_assert_that(funcs.property(0x0069u, unicode_property_t::SOFT_DOTTED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x006Au, unicode_property_t::SOFT_DOTTED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x012Fu, unicode_property_t::SOFT_DOTTED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0456u, unicode_property_t::SOFT_DOTTED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x1ECBu, unicode_property_t::SOFT_DOTTED)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0049u, unicode_property_t::SOFT_DOTTED)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x006Bu, unicode_property_t::SOFT_DOTTED)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::SOFT_DOTTED)).isEqualTo(0u);
+
+    // TERMINAL_PUNCTUATION (PropList.txt lines 120-124, 171): U+0021 EXCLAMATION
+    // MARK (120), U+002C COMMA (121), U+002E FULL STOP (122), U+003A COLON (123,
+    // first of 003A..003B), U+003F QUESTION MARK (124), U+3002 IDEOGRAPHIC FULL
+    // STOP (171, last of 3001..3002). U+0020 SPACE precedes the first row; U+002D
+    // HYPHEN-MINUS sits in the gap between U+002C (121) and U+002E (122); U+0041
+    // sits in the gap between U+003F (124) and U+037E (125).
+    qor_pp_assert_that(funcs.property(0x0021u, unicode_property_t::TERMINAL_PUNCTUATION)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x002Cu, unicode_property_t::TERMINAL_PUNCTUATION)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x002Eu, unicode_property_t::TERMINAL_PUNCTUATION)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x003Au, unicode_property_t::TERMINAL_PUNCTUATION)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x003Fu, unicode_property_t::TERMINAL_PUNCTUATION)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x3002u, unicode_property_t::TERMINAL_PUNCTUATION)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0020u, unicode_property_t::TERMINAL_PUNCTUATION)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x002Du, unicode_property_t::TERMINAL_PUNCTUATION)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::TERMINAL_PUNCTUATION)).isEqualTo(0u);
+
+    // UNIFIED_IDEOGRAPH (PropList.txt lines 1396-1411): U+3400 CJK UNIFIED
+    // IDEOGRAPH-3400 (1396, first of 3400..4DBF), U+4E00 CJK UNIFIED
+    // IDEOGRAPH-4E00 (1397, first of 4E00..9FFF), U+9FFF (1397, last of that
+    // range), U+FA0E CJK COMPATIBILITY IDEOGRAPH-FA0E (1398, first of FA0E..FA0F),
+    // U+20000 CJK UNIFIED IDEOGRAPH-20000 (1405, first of 20000..2A6DF), U+30000
+    // CJK UNIFIED IDEOGRAPH-30000 (1410, first of 30000..3134A). U+0041 and
+    // U+3000 IDEOGRAPHIC SPACE precede the first row (U+3000 is Ideographic but
+    // not Unified_Ideograph); U+4DC0 YIN YANG sits in the gap between U+4DBF
+    // (1396) and U+4E00 (1397); U+3134F sits in the gap between U+3134A (1410)
+    // and U+31350 (1411).
+    qor_pp_assert_that(funcs.property(0x3400u, unicode_property_t::UNIFIED_IDEOGRAPH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x4E00u, unicode_property_t::UNIFIED_IDEOGRAPH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x9FFFu, unicode_property_t::UNIFIED_IDEOGRAPH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xFA0Eu, unicode_property_t::UNIFIED_IDEOGRAPH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x20000u, unicode_property_t::UNIFIED_IDEOGRAPH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x30000u, unicode_property_t::UNIFIED_IDEOGRAPH)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::UNIFIED_IDEOGRAPH)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x3000u, unicode_property_t::UNIFIED_IDEOGRAPH)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x4DC0u, unicode_property_t::UNIFIED_IDEOGRAPH)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x3134Fu, unicode_property_t::UNIFIED_IDEOGRAPH)).isEqualTo(0u);
+
+    // VARIATION_SELECTOR (PropList.txt lines 1662-1665): U+180B MONGOLIAN FREE
+    // VARIATION SELECTOR ONE (1662, first of 180B..180D), U+180F MONGOLIAN FREE
+    // VARIATION SELECTOR FOUR (1663), U+FE00 VARIATION SELECTOR-1 (1664, first of
+    // FE00..FE0F), U+FE0F VARIATION SELECTOR-16 (1664, last of that range),
+    // U+E0100 VARIATION SELECTOR-17 (1665, first of E0100..E01EF), U+E01EF
+    // VARIATION SELECTOR-256 (1665, the last row). U+0041 precedes the first row;
+    // U+180E MONGOLIAN VOWEL SEPARATOR sits in the gap between U+180D (1662) and
+    // U+180F (1663); U+FE10 sits in the gap between U+FE0F (1664) and U+E0100
+    // (1665); U+E0000 precedes U+E0100.
+    qor_pp_assert_that(funcs.property(0x180Bu, unicode_property_t::VARIATION_SELECTOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x180Fu, unicode_property_t::VARIATION_SELECTOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xFE00u, unicode_property_t::VARIATION_SELECTOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xFE0Fu, unicode_property_t::VARIATION_SELECTOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xE0100u, unicode_property_t::VARIATION_SELECTOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0xE01EFu, unicode_property_t::VARIATION_SELECTOR)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::VARIATION_SELECTOR)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x180Eu, unicode_property_t::VARIATION_SELECTOR)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0xFE10u, unicode_property_t::VARIATION_SELECTOR)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0xE0000u, unicode_property_t::VARIATION_SELECTOR)).isEqualTo(0u);
+
+    // XID_CONTINUE (DerivedCoreProperties.txt lines 9477-9499, 10118): U+0030
+    // DIGIT ZERO (9477, first of 0030..0039), U+0041 LATIN CAPITAL LETTER A
+    // (9478, first of 0041..005A), U+00B7 MIDDLE DOT (9483), U+0300 COMBINING
+    // GRAVE ACCENT (9499, first of 0300..036F), U+4E00 CJK UNIFIED
+    // IDEOGRAPH-4E00 (10118, first of 4E00..A014). U+0020 SPACE and U+0021
+    // EXCLAMATION MARK precede the first row; U+00B2 SUPERSCRIPT TWO sits in the
+    // gap between U+00AA (9481) and U+00B5 (9482).
+    qor_pp_assert_that(funcs.property(0x0030u, unicode_property_t::XID_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::XID_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x00B7u, unicode_property_t::XID_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0300u, unicode_property_t::XID_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x4E00u, unicode_property_t::XID_CONTINUE)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0020u, unicode_property_t::XID_CONTINUE)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0021u, unicode_property_t::XID_CONTINUE)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x00B2u, unicode_property_t::XID_CONTINUE)).isEqualTo(0u);
+
+    // XID_START (DerivedCoreProperties.txt lines 8673-8692, 9012): U+0041 LATIN
+    // CAPITAL LETTER A (8673, first of 0041..005A), U+00AA FEMININE ORDINAL
+    // INDICATOR (8675), U+0370 GREEK CAPITAL LETTER HETA (8692, first of
+    // 0370..0373), U+4E00 CJK UNIFIED IDEOGRAPH-4E00 (9012, first of 4E00..A014).
+    // XID_START is the subset of XID_CONTINUE that may begin an identifier:
+    // U+0030 DIGIT ZERO and U+0300 COMBINING GRAVE ACCENT are XID_Continue
+    // (9477, 9499) but not XID_Start - digits and combining marks continue but
+    // never start (U+0300 sits in the gap between U+02EE (8691) and U+0370
+    // (8692)). U+0020 SPACE precedes the first row.
+    qor_pp_assert_that(funcs.property(0x0041u, unicode_property_t::XID_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x00AAu, unicode_property_t::XID_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0370u, unicode_property_t::XID_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x4E00u, unicode_property_t::XID_START)).isEqualTo(1u);
+    qor_pp_assert_that(funcs.property(0x0030u, unicode_property_t::XID_START)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0300u, unicode_property_t::XID_START)).isEqualTo(0u);
+    qor_pp_assert_that(funcs.property(0x0020u, unicode_property_t::XID_START)).isEqualTo(0u);
+
+    // Binary properties have no value-name table, so every ordinal resolves to nullptr.
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::SENTENCE_TERMINAL, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::SENTENCE_TERMINAL, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::SOFT_DOTTED, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::SOFT_DOTTED, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::TERMINAL_PUNCTUATION, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::TERMINAL_PUNCTUATION, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::UNIFIED_IDEOGRAPH, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::UNIFIED_IDEOGRAPH, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::VARIATION_SELECTOR, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::VARIATION_SELECTOR, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::XID_CONTINUE, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::XID_CONTINUE, 1u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::XID_START, 0u)).isNull();
+    qor_pp_assert_that(funcs.property_value_name(unicode_property_t::XID_START, 1u)).isNull();
+}
+
+qor_pp_test_case(canResolveEveryEnumeratedValueSet)
+{
+    UCDFunctions funcs;
+
+    // Round-trip every enumerated property's full value set: for each of the 20
+    // enumerated properties (the leading entries of unicode_property_t,
+    // BIDI_CLASS..EAST_ASIAN_WIDTH), every ordinal 0..count-1 resolves to a
+    // non-null value name, and the first ordinal past the set (count) returns
+    // nullptr. The counts come from the generated ucd_enum_value_count table,
+    // derived from the generated name tables, so regeneration keeps them
+    // honest. This pins the full ordinal range of the seven previously-
+    // uncovered enumerated properties (GRAPHENE_CLUSTER_BREAK, SENTENCE_BREAK,
+    // WORD_BREAK, JOINING_GROUP, INDIC_SYLLABIC_CATEGORY,
+    // INDIC_POSITIONAL_CATEGORY, VERTICAL_ORIENTATION).
+    const size_t n = sizeof(ucd_enum_value_count) / sizeof(ucd_enum_value_count[0]);
+    for (size_t i = 0; i < n; ++i)
+    {
+        const unicode_property_t prop = static_cast<unicode_property_t>(i);
+        const uint32_t count = ucd_enum_value_count[i];
+        for (uint32_t v = 0; v < count; ++v)
+        {
+            qor_pp_assert_that(funcs.property_value_name(prop, v)).isNotNull();
+        }
+        qor_pp_assert_that(funcs.property_value_name(prop, count)).isNull();
+    }
 }

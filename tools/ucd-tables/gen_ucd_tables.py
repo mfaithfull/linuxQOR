@@ -63,8 +63,11 @@ Inputs (all required, no task-encoding defaults):
 
 The generated header holds only generated code: packtab-packed arrays plus the
 thin lookup accessors, the script map, the decomposition arrays, the Phase 2
-value-name tables, and the property dispatch. It is #included by exactly one
-qor_unicode translation unit; downstream TUs link qor_unicode instead.
+value-name tables, the property dispatch, and ucd_enum_value_count (each
+enumerated property's value count, derived from its name table). Within
+qor_unicode it is #included by exactly one translation unit; downstream TUs
+link qor_unicode instead. The test TU also includes it to read the value
+counts.
 Regeneration overwrites --out and touches nothing hand-written, except that
 this tool reports any UCD Script value missing from --scripts-h so a human can
 add it. The property enum (--property-h) is hand-written and lists the Phase 2
@@ -143,6 +146,7 @@ PHASE2_ENUMERATED = [
     ("NFD_QC",                    "ndqc",   "DerivedNormalizationProps.txt",     "NFD_QC",  "NFD_QC"),
     ("NFKC_QC",                   "nfkcqc", "DerivedNormalizationProps.txt",     "NFKC_QC", "NFKC_QC"),
     ("NFKD_QC",                   "nfkdqc", "DerivedNormalizationProps.txt",     "NFKD_QC", "NFKD_QC"),
+    ("EAST_ASIAN_WIDTH",          "ea",     "EastAsianWidth.txt",                "ea",     None),
 ]
 
 # Phase 2 binary property sources. Each entry is (file, whitelist): the file is
@@ -1190,13 +1194,13 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     nv_num_body = fmt_hex_list(nv["num"], fmt="%d")
     nv_den_body = fmt_hex_list(nv["den"], fmt="%d")
 
-    # Phase 2 value-name tables (enumerated properties only).
+    # Phase 2 value-name tables (enumerated properties only), in enum order.
     name_table_bodies = []
     for enum in prop_enum:
         p = phase2[enum]
         if p["kind"] != "enum":
             continue
-        name_table_bodies.append((p["accessor"], p["values"]))
+        name_table_bodies.append((enum, p["accessor"], p["values"]))
 
     # Property dispatch: enum -> accessor.
     dispatch_lines = []
@@ -1221,7 +1225,7 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     header = []
     header.append("// Copyright Querysoft Limited 2008 - Present")
     header.append("// SPDX-License-Identifier: BSL-1.0")
-    header.append("//")
+    header.append("// doc: docs/src/qor/essentials/text/unicode/ucdtables_gen.md")
     header.append("// GENERATED FILE - DO NOT EDIT.")
     header.append("// Regenerate with tools/ucd-tables/gen_ucd_tables.py from the Unicode")
     header.append("// Character Database. Source: UCD %s." % version)
@@ -1524,7 +1528,7 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
 
     if name_table_bodies:
         header.append("    // Phase 2 enumerated-property value names, indexed by the property ordinal.")
-        for acc, values in name_table_bodies:
+        for enum, acc, values in name_table_bodies:
             header.append("    static const char* ucd_%s_names[%d] =" % (acc, len(values)))
             header.append("    {")
             name_lines = []
@@ -1534,6 +1538,26 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
             header.append("\n".join(name_lines))
             header.append("    };")
             header.append("")
+        # Per-enumerated-property value counts, derived from the name tables
+        # above (never hand-copied): one entry per enumerated property, indexed
+        # by the property's enum ordinal. The enumerated entries are the leading
+        # entries of unicode_property_t (BIDI_CLASS..EAST_ASIAN_WIDTH); binary
+        # properties have no name table and are not represented here.
+        counts = [len(values) for enum, acc, values in name_table_bodies]
+        header.append("    // Phase 2 enumerated-property value counts, indexed by the property's enum")
+        header.append("    // ordinal: entry i is the number of value names in the ucd_<accessor>_names")
+        header.append("    // table of the i-th enumerated entry of unicode_property_t (the leading")
+        header.append("    // entries, BIDI_CLASS..EAST_ASIAN_WIDTH). Derived from the name tables above;")
+        header.append("    // binary properties have no name table and are absent from this table.")
+        header.append("    static const uint32_t ucd_enum_value_count[%d] =" % len(counts))
+        header.append("    {")
+        count_lines = []
+        for i in range(0, len(counts), 10):
+            chunk = counts[i:i + 10]
+            count_lines.append("        " + ", ".join("%d" % c for c in chunk) + ",")
+        header.append("\n".join(count_lines))
+        header.append("    };")
+        header.append("")
     header.append("    // Generic property query: dispatch a unicode_property_t to its packed accessor.")
     header.append("    static uint32_t ucd_property(codepoint_t cp, unicode_property_t prop)")
     header.append("    {")

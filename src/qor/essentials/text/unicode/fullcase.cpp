@@ -36,9 +36,8 @@ namespace qor{ namespace unicode{
         return true;
     }
 
-    //The primary language subtag of a BCP 47 tag: everything before the first
-    //'-' or '_' (the UCD treats the two separators equivalently). Empty for the
-    //root locale or a tag with no leading subtag, so no language row matches.
+    //Primary language subtag of a BCP 47 tag: everything before the first '-'
+    //or '_'; empty for the root locale, so no language row matches.
     static std::string_view PrimaryLanguageSubtag(std::string_view locale)
     {
         size_t end = 0;
@@ -49,11 +48,8 @@ namespace qor{ namespace unicode{
         return locale.substr(0, end);
     }
 
-    //A condition token is a casing context when it contains an underscore:
-    //every UCD context tag is spelled with '_' (Final_Sigma, After_I,
-    //More_Above, After_Soft_Dotted, Before_Dot), while BCP 47 language IDs
-    //never are. Anything else is a language tag matched against the locale's
-    //primary subtag.
+    //A condition token is a casing context when it contains '_' (the UCD
+    //spelling convention); anything else is a language tag.
     static bool IsCasingContextToken(std::string_view token)
     {
         for(char c : token)
@@ -66,12 +62,8 @@ namespace qor{ namespace unicode{
         return false;
     }
 
-    //Final_Sigma (core-spec Table 3-17): C is preceded by a cased letter and
-    //then zero or more case-ignorables, and is not followed by zero or more
-    //case-ignorables and then a cased letter. Both scans are possessive - the
-    //maximal run of case-ignorables is skipped first - because the cased and
-    //case-ignorable sets overlap (e.g. U+0345 COMBINING GREEK YPOGEGRAMMENI is
-    //both), so "find the first cased neighbour" would be wrong.
+    //Final_Sigma (core-spec Table 3-17): preceded by a Cased letter and not
+    //followed by one; possessive scans over Case_Ignorable (the sets overlap).
     static bool FinalSigmaContext(const std::vector<codepoint_t>& in, size_t i, IUnicodeFunctions& funcs)
     {
         bool preceded = false;
@@ -96,9 +88,8 @@ namespace qor{ namespace unicode{
         return preceded && !followed;
     }
 
-    //The dot-above contexts are phrased as "with no intervening character of
-    //combining class 0 or 230 (Above)", so each reduces to a single test on the
-    //nearest neighbour whose canonical combining class is 0 (a starter) or 230.
+    //Dot-above contexts reduce to the nearest neighbour whose canonical
+    //combining class is 0 (starter) or 230 (Above); backward and forward.
     static bool CccBoundaryBackward(const std::vector<codepoint_t>& in, size_t i, IUnicodeFunctions& funcs, codepoint_t& boundary)
     {
         const uint32_t notReordered = static_cast<uint32_t>(combining_class_t::NOT_REORDERED);
@@ -132,10 +123,8 @@ namespace qor{ namespace unicode{
         return false;
     }
 
-    //One condition token over the original sequence. A "Not_" prefix negates
-    //the context (Not_Before_Dot). An unknown context never satisfies - negated
-    //or not - so a candidate carrying one is rejected rather than misapplied;
-    //future UCD additions degrade to the simple mapping instead of guessing.
+    //One condition token over the original sequence; "Not_" negates it and an
+    //unknown context never satisfies. Context semantics: fullcase.md.
     static bool ContextConditionMatches(std::string_view condition, const std::vector<codepoint_t>& in, size_t i, IUnicodeFunctions& funcs)
     {
         std::string_view name = condition;

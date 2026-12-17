@@ -7,13 +7,8 @@
 
 namespace qor{ namespace unicode{
 
-    // Unicode property identifiers for the generic IUnicodeFunctions::property
-    // query. Hand-written and stable: the generated tables in ucdtables_gen.hh
-    // provide one packed accessor per entry and a dispatch keyed on these
-    // identifiers. Enumerated properties return a value ordinal (resolve it with
-    // property_value_name); binary properties return 0 or 1. Regenerate the
-    // tables with tools/ucd-tables/gen_ucd_tables.py when the property set or the
-    // UCD version changes; --print-enum re-emits this list.
+    // Unicode property identifiers for IUnicodeFunctions::property; hand-written
+    // and stable, mirrored by the generated tables. Contract: unicodeproperty.md.
 
     enum class unicode_property_t
     {
@@ -36,6 +31,7 @@ namespace qor{ namespace unicode{
         NFD_QC,
         NFKC_QC,
         NFKD_QC,
+        EAST_ASIAN_WIDTH,
         ALPHABETIC,
         ASCII_HEX_DIGIT,
         BIDI_CONTROL,
