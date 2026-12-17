@@ -272,5 +272,20 @@ namespace qor{ namespace unicode {
             ucd_spcl_block_count[block]);
     }
 
+    std::optional<standardized_variant_t> UCDFunctions::standardized_variant(codepoint_t base, codepoint_t selector)
+    {
+        // StandardizedVariants.txt keys are (base << 32) | selector, sorted
+        // ascending; a miss means the sequence is not a standardised
+        // variation sequence.
+        const uint64_t key = ((uint64_t) base << 32) | selector;
+        const uint64_t* end = ucd_sv_keys + qb::ARRAY_LENGTH(ucd_sv_keys);
+        const uint64_t* it = std::lower_bound(ucd_sv_keys, end, key);
+        if (it != end && *it == key)
+        {
+            return ucd_sv_rows[it - ucd_sv_keys];
+        }
+        return std::nullopt;
+    }
+
 
 }}//qor::unicode

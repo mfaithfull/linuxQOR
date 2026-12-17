@@ -8,11 +8,13 @@
 #include <cmath>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <vector>
 #include "src/qor/essentials/text/codepage/codepages.h"
 #include "src/qor/essentials/iterators/iterators.h"
 #include "src/qor/essentials/text/codepage/codepageregistry.h"
+#include "src/qor/essentials/text/unicode/fullcase.h"
 
 namespace qor{
 
@@ -607,17 +609,32 @@ namespace qor{
             return tokens;
         }
 
-        //ASCII-only case mapping. Unicode case mapping is deferred: there is no
-        //case-conversion data in the unicode/ headers, so a-z <-> A-Z is the
-        //delivered scope and every other code point passes through unchanged.
+        //Full Unicode case mapping (core-spec 3.13 "Default Case Algorithms"):
+        //the SpecialCasing.txt full mappings plus the UnicodeData.txt simple
+        //mappings, with BCP 47 locale tailoring (tr/az/lt) and casing contexts
+        //(Final_Sigma, After_I, More_Above, After_Soft_Dotted, Not_Before_Dot)
+        //evaluated over the original string. An empty locale selects the root
+        //locale, where the language-insensitive rows (e.g. final sigma) still
+        //apply. Titlecase is not exposed here: it needs UAX #29 word
+        //segmentation. Implemented by qor::unicode::FullCaseMapping.
         ImplT ToUpper() const
         {
-            return CaseMapped(true);
+            return CaseMapped(qor::unicode::case_direction_t::UPPER, std::string_view());
         }
 
         ImplT ToLower() const
         {
-            return CaseMapped(false);
+            return CaseMapped(qor::unicode::case_direction_t::LOWER, std::string_view());
+        }
+
+        ImplT ToUpper(std::string_view locale) const
+        {
+            return CaseMapped(qor::unicode::case_direction_t::UPPER, locale);
+        }
+
+        ImplT ToLower(std::string_view locale) const
+        {
+            return CaseMapped(qor::unicode::case_direction_t::LOWER, locale);
         }
 
         long long ToInteger() const
@@ -1029,34 +1046,16 @@ namespace qor{
             return needleIt == needleEnd;
         }
 
-        inline ImplT CaseMapped(bool toUpper) const
+        inline ImplT CaseMapped(qor::unicode::case_direction_t direction, std::string_view locale) const
         {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            std::vector<uint32_t> mapped;
+            qor::unicode::FullCaseMapping(mapped, codePoints, direction, locale);
             BufferT output;
             AbstractCharacterCodec< CharT >* Codec = GetCodec();
-            const_iterator it = cbegin();
-            const_iterator end = cend();
-            while(it != end)
+            for(size_t i = 0; i < mapped.size(); ++i)
             {
-                size_t available = static_cast<size_t>(end - it);
-                const CharT* input = it;
-                CodePoint cp = Codec->Decode(input, available);
-                uint32_t value = cp.Value();
-                if(toUpper)
-                {
-                    if(value >= 'a' && value <= 'z')
-                    {
-                        value -= 32;
-                    }
-                }
-                else
-                {
-                    if(value >= 'A' && value <= 'Z')
-                    {
-                        value += 32;
-                    }
-                }
-                EncodeIntoOutput(output, Codec, CodePoint(value));
-                ++it;
+                EncodeIntoOutput(output, Codec, CodePoint(mapped[i]));
             }
             return ImplT(output);
         }

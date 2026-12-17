@@ -118,22 +118,24 @@ point at a cut point from corrupting the text.
   reset the accumulating buffer by move-assigning a fresh one, not by `Reset()`
   — `MutableBuffer::Reset` collapses the allocation to zero capacity when the
   buffer is shared, which would defeat the accumulation.
-- `ToUpper`/`ToLower` map **ASCII only** (`a-z` <-> `A-Z`, a 32 offset) and
-  return a new string built by decoding each code point through the codec and
-  re-encoding it, so a multi-unit code point survives the round trip unchanged
-  and the character count is preserved. Non-ASCII characters pass through as
-  they are. Unicode case mapping is **not** provided: the `unicode/` headers
-  carry no case-conversion table, so the ASCII scope is the delivered behaviour
-  and the gap is recorded rather than papered over with a locale.
-- Code-point property queries (`IsUpper`/`IsLower`/`IsLetter`/`IsSpace`,
-  `ScriptOf`, `CombiningClass`, `EastAsianWidth`) are **not** provided. They
-  would delegate to `qor::unicode::UCDFunctions`, but that type is not
-  reachable from this layer: `qor_unicode` is a separate shared library that
-  neither `qor_text` nor `QORTest` links, its DLL exports nothing (no import
-  library is produced and `CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS` is off), and
-  `combining_class`/`eastasian_width` are commented out in its implementation.
-  `EastAsianWidth` has no in-tree data table at all. Deferred as a data/link
-  gap; see D173.
+- `ToUpper`/`ToLower` perform **full Unicode case mapping** (core-spec 3.13
+  "Default Case Algorithms"): the string is decoded to code points, handed to
+  `qor::unicode::FullCaseMapping`, and the mapped sequence is re-encoded into
+  a new string, so a code point mapping to several (ß -> SS, ﬀ -> FF) or to
+  none (a mark a locale rule removes) is handled and multi-unit code points
+  survive the round trip unchanged. A `std::string_view` locale overload
+  (`ToUpper(locale)`/`ToLower(locale)`) applies BCP 47 tailoring (tr/az/lt,
+  matched on the primary subtag); the no-argument form uses the root locale,
+  where the language-insensitive rows (final sigma) still apply. Titlecase is
+  not exposed: it needs UAX #29 word segmentation. This supersedes the
+  ASCII-only mapping recorded in D173; `qor_text` links `qor_unicode`, so the
+  case data is reachable from this layer.
+- Code-point property queries on the string surface (`IsUpper`/`IsLower`/
+  `IsLetter`/`IsSpace`, `ScriptOf`, `CombiningClass`, `EastAsianWidth`) are
+  still **not** provided. The data/link gap that motivated D173 is closed
+  (generated tables, `qor_unicode` linked by `qor_text` and `QORTest`,
+  `combining_class`/`eastasian_width` implemented), so adding them is a pure
+  API decision over `UCDFunctions`, not a data gap. See D173.
 - `ToInteger`/`ToDouble` parse the decoded code points into a numeric value: an
   optional `+`/`-` sign, then ASCII digits, with `ToDouble` additionally
   accepting a `.` fraction and an `e`/`E` exponent. Malformed input throws

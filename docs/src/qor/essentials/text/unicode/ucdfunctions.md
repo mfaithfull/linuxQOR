@@ -75,11 +75,19 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   (`ucd_spcl_cand`, one candidate per direction per row, each with its
   mapped sequence from `ucd_spcl_seq_flat` and condition tags from
   `ucd_spcl_cond_flat`) via `ucd_spcl_block_start` / `ucd_spcl_block_count`.
-  The sentinel `ucd_special_casing_unlisted` means no row for the codepoint,
-  so the span is empty (its full case is its simple mapping or identity). An
-  empty mapped sequence means the codepoint is removed in that direction;
-  empty conditions means the mapping is unconditional. Like `script_extensions`
-  and `numeric_value`, it is C++-only and has no `unicode_funcs_t` entry.
+   The sentinel `ucd_special_casing_unlisted` means no row for the codepoint,
+   so the span is empty (its full case is its simple mapping or identity). An
+   empty mapped sequence means the codepoint is removed in that direction;
+   empty conditions means the mapping is unconditional. Like `script_extensions`
+   and `numeric_value`, it is C++-only and has no `unicode_funcs_t` entry.
+- `standardized_variant` returns a `std::optional<standardized_variant_t>`
+  over the generated StandardizedVariants.txt tables: the (base << 32) |
+  selector keys are stored sorted ascending in `ucd_sv_keys` and a binary
+  search locates the pair, returning the pre-built appearance row
+  `ucd_sv_rows` — the description plus the environments spanning
+  `ucd_sv_env_flat` (an empty span means no environment restriction). A pair
+  absent from the tables yields `std::nullopt`. Like `script_extensions` and
+  `special_casing`, it is C++-only and has no `unicode_funcs_t` entry.
 - All lookups are total over `codepoint_t`: the table accessors bound
   the input and return sentinels outside their coverage, so no lookup
   can read outside the tables.
@@ -110,10 +118,14 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   common/full/simple/Turkic status tables are behind `case_fold` with a
   mode selector, and the SpecialCasing.txt candidate mappings (locale +
   context conditions) are behind `special_casing` as the codepoint-level
-  primitive; the string-level full-case scan and the string ToUpper/ToLower
-  upgrade (which apply the final-sigma / After_I / More_Above /
-  After_Soft_Dotted scans over a context window) and StandardizedVariants
-  remain.
+  primitive. The string-level full-case scan is done as
+  `qor::unicode::FullCaseMapping` (fullcase.h/.cpp), which consumes these
+  primitives to apply the final-sigma / After_I / More_Above /
+  After_Soft_Dotted scans over a context window with BCP 47 locale
+  selection; `AbstractString::ToUpper`/`ToLower` use it. StandardizedVariants
+  is behind `standardized_variant`: the pair lookup returns the appearance
+  description and shaping environments for a standardised variation
+  sequence. Phase 3 is complete.
   `test/text/test_unicode_functions.cpp` exercises the public interface
   against verified UCD values.
 - The superseded Unicode-15-era table `ucdtable.h` is no longer included

@@ -3,7 +3,7 @@ Type: Tool
 Scripts:
   - File: tools/ucd-tables/gen_ucd_tables.py
     Usage: "python gen_ucd_tables.py --ucd-dir <dir> --scripts-h <scripts.h> --property-h <unicodeproperty.h> --out <out.hh> — all required, no defaults; or --print-enum to emit the unicode_property_t enum body"
-    Output: "writes the generated C++ header to --out; prints UCD version, script-enum count, Phase 2 property counts, Script_Extensions set/entry counts, NFKC case-fold fold/codepoint counts, CaseFolding common/full/simple/Turkic fold counts and max fold length, SpecialCasing row/candidate/sequence/condition-tag counts and max mapping length, simple-case upper/lower/title mapping counts, decomposition array counts, and any UCD Script values missing from the enum to stdout"
+    Output: "writes the generated C++ header to --out; prints UCD version, script-enum count, Phase 2 property counts, Script_Extensions set/entry counts, NFKC case-fold fold/codepoint counts, CaseFolding common/full/simple/Turkic fold counts and max fold length, SpecialCasing row/candidate/sequence/condition-tag counts and max mapping length, StandardizedVariants sequence and shaping-environment counts, simple-case upper/lower/title mapping counts, decomposition array counts, and any UCD Script values missing from the enum to stdout"
 ---
 
 # ucd-tables
@@ -43,8 +43,15 @@ ordinal + `ucd_spcl_block_start`/`ucd_spcl_block_count` + `ucd_spcl_cand`,
 per direction (LOWER/TITLE/UPPER) carrying its condition tags (BCP 47 language
 tags tr/az/lt and casing contexts Final_Sigma/After_I/More_Above/
 After_Soft_Dotted/Not_Before_Dot; an empty mapping sequence means the code
-point is removed in that direction), exposed via `IUnicodeFunctions::
-special_casing` (a `std::span` of `special_casing_mapping_t`, C++-only).
+ point is removed in that direction), exposed via `IUnicodeFunctions::
+ special_casing` (a `std::span` of `special_casing_mapping_t`, C++-only).
+StandardizedVariants.txt is generated as a sorted (base << 32) | selector
+uint64 key array (`ucd_sv_keys`) plus pre-built appearance rows
+(`ucd_sv_rows`: description string_view + shaping-environment span over
+`ucd_sv_env_flat`; an empty span means no environment restriction), exposed
+via `IUnicodeFunctions::standardized_variant` (a
+`std::optional<standardized_variant_t>`, C++-only). Ideographic (UTS #37)
+and emoji (UTS #51) variation sequences are deliberately excluded.
 Simple case mappings (UnicodeData.txt fields 12-14) are
 packed per direction (upper/lower/title) with a CASE_UNMAPPED sentinel,
 exposed via `simple_case`. Enumerated properties

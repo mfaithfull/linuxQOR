@@ -2,7 +2,8 @@ set(target qor_unicode)
 
 add_library(${target} SHARED 
 qor_unicode.cpp
-ucdfunctions.cpp)
+ucdfunctions.cpp
+fullcase.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")

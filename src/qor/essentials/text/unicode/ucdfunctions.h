@@ -42,6 +42,7 @@ namespace qor{ namespace unicode{
         virtual codepoint_t simple_case(codepoint_t cp, case_direction_t direction) override;
         virtual unsigned int case_fold(codepoint_t cp, case_fold_mode_t mode, codepoint_t* out) override;
         virtual std::span<const special_casing_mapping_t> special_casing(codepoint_t cp) override;
+        virtual std::optional<standardized_variant_t> standardized_variant(codepoint_t base, codepoint_t selector) override;
 
         inline bool compose_hangul(codepoint_t a, codepoint_t b, codepoint_t* ab)
         {

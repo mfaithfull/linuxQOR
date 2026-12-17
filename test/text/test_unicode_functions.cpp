@@ -524,3 +524,47 @@ qor_pp_test_case(canQuerySpecialCasing)
     qor_pp_assert_that(funcs.special_casing(0x0041u).size()).isEqualTo(0u);
     qor_pp_assert_that(funcs.special_casing(0x0061u).size()).isEqualTo(0u);
 }
+
+qor_pp_test_case(canQueryStandardizedVariants)
+{
+    UCDFunctions funcs;
+
+    // Text presentation selector: U+0030 + U+FE00 is a standardised sequence
+    // with no shaping-environment restriction.
+    std::optional<standardized_variant_t> zero = funcs.standardized_variant(0x0030u, 0xFE00u);
+    qor_pp_assert_that(zero.has_value()).isTrue();
+    qor_pp_assert_that(zero->description == std::string_view("short diagonal stroke form")).isTrue();
+    qor_pp_assert_that(zero->environments.size()).isEqualTo(0u);
+
+    // Shaping-environment restriction: U+10AC5 + U+FE00 (Manichaean daleth)
+    // differs only in the isolate environment.
+    std::optional<standardized_variant_t> daleth = funcs.standardized_variant(0x10AC5u, 0xFE00u);
+    qor_pp_assert_that(daleth.has_value()).isTrue();
+    qor_pp_assert_that(daleth->description == std::string_view("alternate form")).isTrue();
+    qor_pp_assert_that(daleth->environments.size()).isEqualTo(1u);
+    qor_pp_assert_that(daleth->environments[0] == shaping_environment_t::ISOLATE).isTrue();
+
+    // All four environments: U+1820 + U+180B (Mongolian letter A, second
+    // form) lists isolate, initial, medial and final in file order.
+    std::optional<standardized_variant_t> mongolian = funcs.standardized_variant(0x1820u, 0x180Bu);
+    qor_pp_assert_that(mongolian.has_value()).isTrue();
+    qor_pp_assert_that(mongolian->description == std::string_view("second form")).isTrue();
+    qor_pp_assert_that(mongolian->environments.size()).isEqualTo(4u);
+    qor_pp_assert_that(mongolian->environments[0] == shaping_environment_t::ISOLATE).isTrue();
+    qor_pp_assert_that(mongolian->environments[1] == shaping_environment_t::INITIAL).isTrue();
+    qor_pp_assert_that(mongolian->environments[2] == shaping_environment_t::MEDIAL).isTrue();
+    qor_pp_assert_that(mongolian->environments[3] == shaping_environment_t::FINAL).isTrue();
+
+    // A base with several variants: U+13139 (Egyptian hieroglyph F051) has
+    // seven rotation variants U+FE00..U+FE06.
+    std::optional<standardized_variant_t> rotated = funcs.standardized_variant(0x13139u, 0xFE00u);
+    qor_pp_assert_that(rotated.has_value()).isTrue();
+    qor_pp_assert_that(rotated->description == std::string_view("rotated 90 degrees")).isTrue();
+    qor_pp_assert_that(rotated->environments.size()).isEqualTo(0u);
+
+    // Unlisted pairs: a base with no variants, and a selector the base does
+    // not carry, are not standardised variation sequences.
+    qor_pp_assert_that(!funcs.standardized_variant(0x0041u, 0xFE00u).has_value()).isTrue();
+    qor_pp_assert_that(!funcs.standardized_variant(0x0030u, 0xFE01u).has_value()).isTrue();
+    qor_pp_assert_that(!funcs.standardized_variant(0x13139u, 0xFE07u).has_value()).isTrue();
+}

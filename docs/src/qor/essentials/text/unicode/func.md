@@ -78,6 +78,18 @@ built on them.
   queries. Like `script_extensions` and `numeric_value`, this is C++-only:
   spans and string_views cannot live in the C function-pointer table, so
   `unicode_funcs_t` deliberately has no entry for it.
+- `standardized_variant` returns `std::optional<standardized_variant_t>`
+  for the base + variation-selector pair: `standardized_variant_t` is
+  `{ std::string_view description; std::span<const shaping_environment_t>
+  environments; }`, where `shaping_environment_t` is ISOLATE / INITIAL /
+  MEDIAL / FINAL (the StandardizedVariants.txt field 2 positions). An
+  empty environments span means the file records no environment
+  restriction. A pair that is not a standardised variation sequence yields
+  `std::nullopt`. Ideographic (UTS #37) and emoji (UTS #51) variation
+  sequences are not in StandardizedVariants.txt and are not covered. Like
+  `script_extensions` and `special_casing`, this is C++-only: spans and
+  string_views cannot live in the C function-pointer table, so
+  `unicode_funcs_t` deliberately has no entry for it.
 - `unicode_funcs_t` mirrors HarfBuzz's function-table shape: a parent
   pointer, a table of function pointers with per-function user data and
   destroy hooks, now including the two generic property entries, the two

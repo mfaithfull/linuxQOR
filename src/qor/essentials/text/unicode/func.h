@@ -60,6 +60,27 @@ namespace qor{ namespace unicode{
         std::span<const std::string_view> conditions;
     };
 
+    // A shaping environment in which a standardised variation sequence's
+    // appearance differs (StandardizedVariants.txt field 2: the isolate,
+    // initial, medial and final positions of a word).
+    enum class shaping_environment_t
+    {
+        ISOLATE,
+        INITIAL,
+        MEDIAL,
+        FINAL
+    };
+
+    // One standardised variation sequence (StandardizedVariants.txt): the
+    // appearance description of the base + variation-selector sequence, and
+    // the shaping environments in which that appearance differs. An empty
+    // environments span means the file records no environment restriction.
+    struct standardized_variant_t
+    {
+        std::string_view description;
+        std::span<const shaping_environment_t> environments;
+    };
+
     class IUnicodeFunctions
     {
     public:
@@ -121,6 +142,16 @@ namespace qor{ namespace unicode{
         // unicode_funcs_t deliberately has no entry for it (as with
         // script_extensions and numeric_value).
         virtual std::span<const special_casing_mapping_t> special_casing(codepoint_t _unicode) = 0;
+        // StandardizedVariants.txt: the standardised variation sequence for
+        // the base + variation-selector pair, if the pair is listed in the
+        // file; std::nullopt otherwise (the selector does not select a
+        // standardised appearance for the base). Ideographic (UTS #37) and
+        // emoji (UTS #51) variation sequences are not in
+        // StandardizedVariants.txt. std::string_view / std::span cannot live
+        // in the C function-pointer table, so this is C++-only and
+        // unicode_funcs_t deliberately has no entry for it (as with
+        // script_extensions, numeric_value and special_casing).
+        virtual std::optional<standardized_variant_t> standardized_variant(codepoint_t _base, codepoint_t _selector) = 0;
     };
 
 struct unicode_funcs_t;

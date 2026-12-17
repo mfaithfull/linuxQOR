@@ -453,12 +453,145 @@ qor_pp_test_case(canCaseMapASCIIInUTF8String)
     qor_pp_assert_that(str.ToUpper().ToUpper().ToStdString()).isEqualTo(std::string("HELLO WORLD"));
 }
 
-qor_pp_test_case(canLeaveNonASCIICharactersUnchangedWhenCaseMappingUTF8String)
+qor_pp_test_case(canCaseMapNonASCIICharactersInUTF8String)
 {
+    //Unicode case mapping: ć (U+0107) uppercases to Ć (U+0106); € has no case.
     UTF8String str(u8"a€Bć");
-    qor_pp_assert_that(str.ToUpper().ToStdString()).isEqualTo(std::string("A€Bć"));
+    qor_pp_assert_that(str.ToUpper().ToStdString()).isEqualTo(std::string("A€BĆ"));
     qor_pp_assert_that(str.ToLower().ToStdString()).isEqualTo(std::string("a€bć"));
     qor_pp_assert_that(str.ToUpper().Length()).isEqualTo(4);
+}
+
+qor_pp_test_case(canApplyFullUnicodeCaseMappingsInUTF8String)
+{
+    //The German sharp s uppercases to SS, not to U+1E9E (Case Pair Stability).
+    UTF8String sharpS(u8"ß");
+    qor_pp_assert_that(sharpS.ToUpper().ToStdString()).isEqualTo(std::string("SS"));
+    qor_pp_assert_that(sharpS.ToUpper().Length()).isEqualTo(2);
+    qor_pp_assert_that(sharpS.ToLower().ToStdString()).isEqualTo(std::string("ß"));
+
+    UTF8String capitalSharpS(u8"ẞ");
+    qor_pp_assert_that(capitalSharpS.ToUpper().ToStdString()).isEqualTo(std::string("ẞ"));
+    qor_pp_assert_that(capitalSharpS.ToLower().ToStdString()).isEqualTo(std::string("ß"));
+
+    //Ligatures expand in uppercase.
+    UTF8String ligature(u8"ﬀ");
+    qor_pp_assert_that(ligature.ToUpper().ToStdString()).isEqualTo(std::string("FF"));
+    qor_pp_assert_that(ligature.ToUpper().Length()).isEqualTo(2);
+    qor_pp_assert_that(ligature.ToLower().ToStdString()).isEqualTo(std::string("ﬀ"));
+
+    //Root locale: dotted I lowercases to i + dot above (canonical equivalence).
+    UTF8String dottedI(u8"İ");
+    UTF8String dottedILower = dottedI.ToLower();
+    qor_pp_assert_that(dottedILower.Length()).isEqualTo(2);
+    qor_pp_assert_that((dottedILower[0] == 0x0069u)).isTrue();
+    qor_pp_assert_that((dottedILower[1] == 0x0307u)).isTrue();
+    qor_pp_assert_that(dottedI.ToUpper().ToStdString()).isEqualTo(std::string("İ"));
+}
+
+qor_pp_test_case(canApplyGreekFinalSigmaInUTF8String)
+{
+    //Final sigma: preceded by a cased letter, not followed by one.
+    UTF8String alphaSigma(u8"ΑΣ");
+    qor_pp_assert_that(alphaSigma.ToLower().ToStdString()).isEqualTo(std::string("ας"));
+    qor_pp_assert_that(alphaSigma.ToUpper().ToStdString()).isEqualTo(std::string("ΑΣ"));
+
+    //Non-final: a cased letter follows, so sigma stays sigma.
+    UTF8String sigmaAlpha(u8"ΣΑ");
+    qor_pp_assert_that(sigmaAlpha.ToLower().ToStdString()).isEqualTo(std::string("σα"));
+
+    //Lone sigma has no cased letter before it, so it is not final.
+    UTF8String loneSigma(u8"Σ");
+    qor_pp_assert_that(loneSigma.ToLower().ToStdString()).isEqualTo(std::string("σ"));
+
+    //Language-insensitive: the Turkish locale still applies final sigma.
+    qor_pp_assert_that(alphaSigma.ToLower("tr").ToStdString()).isEqualTo(std::string("ας"));
+
+    //Case-ignorables are skipped on both sides: a cased letter before the
+    //sigma and a mark after it still make it final.
+    UTF8String alphaSigmaMark(u8"ΑΣ\u0300");
+    UTF8String alphaSigmaMarkLower = alphaSigmaMark.ToLower();
+    qor_pp_assert_that(alphaSigmaMarkLower.Length()).isEqualTo(3);
+    qor_pp_assert_that((alphaSigmaMarkLower[0] == 0x03B1u)).isTrue();
+    qor_pp_assert_that((alphaSigmaMarkLower[1] == 0x03C2u)).isTrue();
+    qor_pp_assert_that((alphaSigmaMarkLower[2] == 0x0300u)).isTrue();
+
+    //...but a cased letter after the marks makes it non-final.
+    UTF8String alphaSigmaMarkCased(u8"ΑΣ\u0300Β");
+    UTF8String alphaSigmaMarkCasedLower = alphaSigmaMarkCased.ToLower();
+    qor_pp_assert_that(alphaSigmaMarkCasedLower.Length()).isEqualTo(4);
+    qor_pp_assert_that((alphaSigmaMarkCasedLower[0] == 0x03B1u)).isTrue();
+    qor_pp_assert_that((alphaSigmaMarkCasedLower[1] == 0x03C3u)).isTrue();
+    qor_pp_assert_that((alphaSigmaMarkCasedLower[2] == 0x0300u)).isTrue();
+    qor_pp_assert_that((alphaSigmaMarkCasedLower[3] == 0x03B2u)).isTrue();
+}
+
+qor_pp_test_case(canApplyTurkicLocaleCaseMappingInUTF8String)
+{
+    //Turkic (tr/az): I lowercases to dotless ı unless a dot above follows.
+    UTF8String title(u8"TITLE");
+    qor_pp_assert_that(title.ToLower("tr").ToStdString()).isEqualTo(std::string("tıtle"));
+    qor_pp_assert_that(title.ToLower("az").ToStdString()).isEqualTo(std::string("tıtle"));
+    qor_pp_assert_that(title.ToLower("en").ToStdString()).isEqualTo(std::string("title"));
+    qor_pp_assert_that(title.ToLower().ToStdString()).isEqualTo(std::string("title"));
+
+    //Uppercase: i becomes dotted capital I.
+    UTF8String titleUpper(u8"title");
+    qor_pp_assert_that(titleUpper.ToUpper("tr").ToStdString()).isEqualTo(std::string("TİTLE"));
+    qor_pp_assert_that(titleUpper.ToUpper("en").ToStdString()).isEqualTo(std::string("TITLE"));
+
+    //Dotted I lowercases to plain i in Turkic (the dot is inherent to i).
+    UTF8String dottedI(u8"İ");
+    qor_pp_assert_that(dottedI.ToLower("tr").ToStdString()).isEqualTo(std::string("i"));
+
+    //I + dot above in Turkic: Not_Before_Dot fails (a dot follows), so I
+    //takes its simple mapping i, and the After_I row removes the dot.
+    UTF8String iDot(u8"I\u0307");
+    UTF8String iDotLower = iDot.ToLower("tr");
+    qor_pp_assert_that(iDotLower.Length()).isEqualTo(1);
+    qor_pp_assert_that((iDotLower[0] == 0x0069u)).isTrue();
+
+    //A locale with a script subtag still matches on the primary language.
+    qor_pp_assert_that(title.ToLower("tr-Latn").ToStdString()).isEqualTo(std::string("tıtle"));
+}
+
+qor_pp_test_case(canApplyLithuanianLocaleCaseMappingInUTF8String)
+{
+    //Unconditional lt rows: the retained dot sits between the i and its accent.
+    UTF8String iGrave(u8"Ì");
+    UTF8String iGraveLower = iGrave.ToLower("lt");
+    qor_pp_assert_that(iGraveLower.Length()).isEqualTo(3);
+    qor_pp_assert_that((iGraveLower[0] == 0x0069u)).isTrue();
+    qor_pp_assert_that((iGraveLower[1] == 0x0307u)).isTrue();
+    qor_pp_assert_that((iGraveLower[2] == 0x0300u)).isTrue();
+
+    //Root locale: no tailoring, so the precomposed form lowercases simply.
+    UTF8String iGraveRoot = iGrave.ToLower();
+    qor_pp_assert_that(iGraveRoot.Length()).isEqualTo(1);
+    qor_pp_assert_that((iGraveRoot[0] == 0x00ECu)).isTrue();
+
+    //More_Above (lt): a capital I followed by an Above-class mark (U+0300,
+    //combining class 230) lowercases to i plus an explicit dot, so the
+    //decomposed input yields the same result as the precomposed Ì row.
+    UTF8String iGraveDecomposed(u8"I\u0300");
+    UTF8String iGraveDecomposedLower = iGraveDecomposed.ToLower("lt");
+    qor_pp_assert_that(iGraveDecomposedLower.Length()).isEqualTo(3);
+    qor_pp_assert_that((iGraveDecomposedLower[0] == 0x0069u)).isTrue();
+    qor_pp_assert_that((iGraveDecomposedLower[1] == 0x0307u)).isTrue();
+    qor_pp_assert_that((iGraveDecomposedLower[2] == 0x0300u)).isTrue();
+
+    //After_Soft_Dotted (lt, uppercase): the explicit dot above a soft-dotted
+    //letter is dropped once the letter has been uppercased.
+    UTF8String iDot(u8"i\u0307");
+    UTF8String iDotUpper = iDot.ToUpper("lt");
+    qor_pp_assert_that(iDotUpper.Length()).isEqualTo(1);
+    qor_pp_assert_that((iDotUpper[0] == 0x0049u)).isTrue();
+
+    //Root uppercase keeps the dot (no tailoring).
+    UTF8String iDotRootUpper = iDot.ToUpper();
+    qor_pp_assert_that(iDotRootUpper.Length()).isEqualTo(2);
+    qor_pp_assert_that((iDotRootUpper[0] == 0x0049u)).isTrue();
+    qor_pp_assert_that((iDotRootUpper[1] == 0x0307u)).isTrue();
 }
 
 qor_pp_test_case(canCaseMapAnEmptyUTF8String)
