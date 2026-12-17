@@ -3,8 +3,8 @@
 `func.h` defines the per-codepoint unicode property interface
 (`IUnicodeFunctions`) and the value types the interface exchanges:
 `numeric_value_t`, `case_direction_t`, `case_fold_mode_t`,
-`special_casing_mapping_t`, `shaping_environment_t` and
-`standardized_variant_t`. The interface is exported so other modules can
+`normalization_form_t`, `special_casing_mapping_t`,
+`shaping_environment_t` and `standardized_variant_t`. The interface is exported so other modules can
 implement it; `UCDFunctions` (see `ucdfunctions.md`) is the implementation
 in this module.
 
@@ -21,8 +21,19 @@ in this module.
 - `combining_class`, `eastasian_width`, `general_category`, `mirroring`
   and `script` return the codepoint's property values. `compose` and
   `decompose` are the canonical composition / decomposition pair.
-  `decompose_compatibility` is the compatibility-decomposition entry
-  point; it is a disclosed stub (see below).
+  `decompose_compatibility` returns the count of compatibility decomposition
+  codepoints written to the caller's buffer, or 0 when the codepoint has no
+  compatibility decomposition. The maximum sequence length is 18 codepoints
+  in UCD 18.0; the caller's buffer must hold that many codepoints.
+  Out-of-range codepoints return 0 with no read outside the table.
+- `normalize` normalises a codepoint to the given `normalization_form_t`
+  (NFC / NFD / NFKC / NFKD): it takes a caller-supplied `codepoint_t*`
+  out buffer and returns the number of codepoints written. NFD and NFC use
+  canonical decomposition + canonical ordering (+ greedy recomposition for
+  NFC); NFKD and NFKC use compatibility decomposition + canonical
+  decomposition + canonical ordering (+ greedy recomposition for NFKC).
+  Totality: every codepoint and every form yields a sequence; out-of-range
+  input follows the established sentinel / identity pattern.
 - `property` is the generic property query keyed on `unicode_property_t`
   (from `unicodeproperty.h`): enumerated properties return a value
   ordinal, resolved with `property_value_name`; binary properties return
@@ -36,6 +47,12 @@ in this module.
 - `numeric_value` returns `std::optional<numeric_value_t>` — the Unicode
   Numeric_Value (UnicodeData.txt field 8) as an exact rational. A
   codepoint with no Numeric_Value yields `std::nullopt`.
+- `digit_value` returns `std::optional<uint8_t>` — the decimal digit value
+  (0-9) for a codepoint. A codepoint's digit value is defined exactly when
+  its General_Category is Nd (DECIMAL_NUMBER), and equals its Numeric_Value
+  numerator. Roman numerals (Nl), vulgar fractions (No) and other numerics
+  carry a Numeric_Value but are NOT decimal digits, so they yield `std::nullopt`.
+  Out-of-range codepoints yield `std::nullopt`.
 - `nfkc_case_fold` and `nfkc_simple_case_fold` return the NFKC case-fold
   and simple case-fold sequences from DerivedNormalizationProps.txt
   (`NFKC_CF` / `NFKC_SCF`). Both take a caller-supplied `codepoint_t*`
@@ -86,6 +103,9 @@ in this module.
   full mappings (strings may grow), and the TURKIC_SIMPLE / TURKIC_FULL
   variants additionally apply the Turkic replacement for uppercase I and
   dotted I (tr / az locales).
+- `normalization_form_t` is NFC / NFD / NFKC / NFKD — the four normal
+  forms of UTS #10: canonical composition / decomposition (NFC, NFD) and
+  compatibility composition / decomposition (NFKC, NFKD).
 - `special_casing_mapping_t` is
   `{ case_direction_t direction; std::span<const codepoint_t> mapped;
   std::span<const std::string_view> conditions; }` — one candidate
@@ -106,16 +126,6 @@ in this module.
   appearance description of the base + variation-selector sequence, and
   the shaping environments in which that appearance differs. An empty
   `environments` span means the file records no environment restriction.
-
-## decompose_compatibility (disclosed stub)
-
-- `decompose_compatibility` is a disclosed stub: it is unimplemented by
-  decision and returns 0. This is a disclosure of the current state, not
-  a data claim — no compatibility-decomposition data is promised, and no
-  test pins values for it. The implementation belongs to the deferred
-  compatibility-decomposition plan; until then callers must treat the
-  entry point as unavailable rather than as proof that no decomposition
-  exists.
 
 ## Assumptions
 

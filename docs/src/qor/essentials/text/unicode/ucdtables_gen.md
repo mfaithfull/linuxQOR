@@ -50,6 +50,16 @@ set.
   pre-built appearance rows (description string plus shaping-environment
   span; an empty span means no environment restriction). Ideographic and
   emoji variation sequences are deliberately excluded.
+- Collation weights (allkeys.txt, DUCET, UCA 18.0.0): a deduplicated flat
+  collation-element array (`ucd_coll_ce_flat`, each element a
+  primary/secondary/tertiary triple) plus a sparse sorted per-codepoint key
+  array with CE-list ordinals (behind `collation_elements`), a separate
+  contraction table for multi-codepoint charLists (behind
+  `collation_contraction`), and the `@implicitweights` siniform-ideographic
+  ranges and lead units. Hangul syllables are absent from the DUCET and
+  derive at runtime. The `*` variable marker and any fourth weight are
+  parsed but not emitted: the root exposes three levels at Non-ignorable
+  variable weighting, where neither alters the L1-L3 weights.
 - Simple case mappings (upper/lower/title), packed per direction.
 
 ## Regeneration

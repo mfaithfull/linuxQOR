@@ -29,13 +29,15 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   (plane 0, then plane 2), then two-codepoint decompositions in the
   compact and full encodings. It returns false when the codepoint has
   no decomposition.
-- `decompose_compatibility` is a disclosed stub: it is unimplemented by
-  decision and returns 0. This is a disclosure of the current state, not
-  a data claim — no compatibility-decomposition data is promised, and no
-  test pins values for it. The implementation belongs to the deferred
-  compatibility-decomposition plan; until then callers must treat the
-  entry point as unavailable rather than as proof that no decomposition
-  exists.
+- `decompose_compatibility` looks up the codepoint in the generated sparse
+  compatibility decomposition table (`ucd_cd_keys`/`ucd_cd_start`/`ucd_cd_count`/
+  `ucd_cd_flat`): a binary search over the ascending codepoint keys locates
+  the codepoint, and the start/count arrays give the offset and length of the
+  decomposition sequence in the flat array. The function returns the count of
+  codepoints written to the caller's buffer, or 0 when the codepoint has no
+  compatibility decomposition. The maximum sequence length is 18 codepoints
+  in UCD 18.0; the caller's buffer must hold that many codepoints.
+  Out-of-range codepoints return 0 with no read outside the table.
 - `property` dispatches to the generated per-codepoint accessor for the
   requested `unicode_property_t`: enumerated properties (bc, blk, lb,
   gcb, sb, wb, hst, jt, jg, InSC, InPC, InCB, vo, age, numeric type) return a
@@ -55,6 +57,13 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   the codepoint, and the parallel numerator/denominator arrays give the
   exact reduced rational (denominator positive, magnitude to 10^12). A
   codepoint absent from the tables yields `std::nullopt`.
+- `digit_value` returns a `std::optional<uint8_t>` — the decimal digit value
+  (0-9) for a codepoint. It checks that the codepoint's General_Category is
+  Nd (DECIMAL_NUMBER) and that its Numeric_Value numerator is 0-9 with
+  denominator 1; otherwise it yields `std::nullopt`. Roman numerals (Nl),
+  vulgar fractions (No) and other numerics carry a Numeric_Value but are
+  NOT decimal digits. Out-of-range codepoints yield `std::nullopt` with no
+  out-of-range table reads.
 - `nfkc_case_fold` / `nfkc_simple_case_fold` copy the NFKC case-fold /
   simple case-fold sequence from the generated `ucd_nfkc_cf*` /
   `ucd_nfkc_scf*` tables into the caller's buffer and return the count.
@@ -88,13 +97,44 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   `ucd_sv_rows` — the description plus the environments spanning
   `ucd_sv_env_flat` (an empty span means no environment restriction). A pair
   absent from the tables yields `std::nullopt`.
+- `collation_elements`, `collation_contraction` and `implicit_weight` are the
+  collation primitives consumed by the collation driver (`collation.h` /
+  `collation.cpp`), and are deliberately NOT on `IUnicodeFunctions`: the
+  interface is per-codepoint and exported for external implementers, so a new
+  pure virtual would break them. They read the generated DUCET tables -
+  `ucd_coll_keys` / `ucd_coll_ce_ord` over the deduplicated `ucd_coll_ce_flat`
+  for single codepoints, `ucd_ctt_*` for the multi-codepoint contractions, and
+  `ucd_iw_*` for the `@implicitweights` ranges - returning a `std::span` over
+  the flat weight array (empty when the codepoint is not listed, so the driver
+  derives its weights). `implicit_weight` reports the lead unit and the base of
+  the smallest range sharing that lead, or zero when the codepoint is outside
+  every range; the Table 16 arithmetic itself lives in the driver, so the
+  derived weights are computed at runtime rather than baked into tables. The
+  weights are `collation_weight_t`, declared in `func.h` alongside the other
+  table-support structs so the generated header stays self-contained. All three
+  are declared here and defined in `ucdfunctions.cpp`, the one translation unit
+  that includes `ucdtables_gen.hh`; that is the one-TU rule the collation
+  surface preserves - the generated header is never pulled into a second object
+  file, so the tables exist once.
 - All lookups are total over `codepoint_t`: the table accessors bound
   the input and return sentinels outside their coverage, so no lookup
   can read outside the tables.
+- `UcdVersion()` is a free function returning `std::string_view` — the UCD
+  version the tables were generated from. It reads the generated `ucd_version`
+  constant (single source of truth, no duplicated literal). The version is a
+  module-level fact, not a per-codepoint property, so it is not on
+  `IUnicodeFunctions`. A UCD upgrade regenerates the constant and updates
+  the test pin together.
 
 ## Current state
 
-- Every `IUnicodeFunctions` override is defined. `combining_class` and
+- Every `IUnicodeFunctions` override is defined. `decompose_compatibility`
+  is implemented: it looks up the generated sparse compatibility decomposition
+  table and returns the decomposition sequence (3901 entries, max length 18 in
+  UCD 18.0). `normalize` is implemented for all four forms: NFD and NFC use
+  canonical decomposition + canonical ordering (+ greedy recomposition for
+  NFC); NFKD and NFKC use compatibility decomposition + canonical decomposition
+  + canonical ordering (+ greedy recomposition for NFKC). `combining_class` and
   `eastasian_width` were the last two left commented out (D173) and are
   now table lookups against `ucdtables_gen.hh`, so `UCDFunctions` can be
   instantiated. Consuming it from another module still requires linking
