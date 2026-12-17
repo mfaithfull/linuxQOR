@@ -227,4 +227,20 @@ namespace qor{ namespace unicode{
         }
     }
 
+    void CaseFoldMapping(std::vector<codepoint_t>& out, const std::vector<codepoint_t>& in, case_fold_mode_t mode)
+    {
+        UCDFunctions funcs;
+        // The longest full fold in UCD 18.0 is 3 codepoints (U+0390 -> U+03B9 U+0308 U+0301).
+        // A buffer of 4 codepoints is provably safe; re-verify on a UCD upgrade.
+        codepoint_t buf[4] = {0};
+        for(size_t i = 0; i < in.size(); ++i)
+        {
+            unsigned int n = funcs.case_fold(in[i], mode, buf);
+            for(unsigned int j = 0; j < n; ++j)
+            {
+                out.push_back(buf[j]);
+            }
+        }
+    }
+
 }}//qor::unicode

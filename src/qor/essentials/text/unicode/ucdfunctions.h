@@ -34,16 +34,26 @@ namespace qor{ namespace unicode{
         virtual bool compose(codepoint_t a, codepoint_t b, codepoint_t* ab) override;
         virtual bool decompose(codepoint_t ab, codepoint_t* a, codepoint_t* b) override;
         virtual unsigned int decompose_compatibility(codepoint_t u, codepoint_t* decomposed) override;
+        virtual unsigned int normalize(codepoint_t cp, normalization_form_t form, codepoint_t* out) override;
         virtual uint32_t property(codepoint_t cp, unicode_property_t prop) override;
         virtual const char* property_value_name(unicode_property_t prop, uint32_t value) override;
         virtual std::span<const enum script> script_extensions(codepoint_t cp) override;
         virtual std::optional<numeric_value_t> numeric_value(codepoint_t cp) override;
+        virtual std::optional<uint8_t> digit_value(codepoint_t cp) override;
         virtual unsigned int nfkc_case_fold(codepoint_t cp, codepoint_t* out) override;
         virtual unsigned int nfkc_simple_case_fold(codepoint_t cp, codepoint_t* out) override;
         virtual codepoint_t simple_case(codepoint_t cp, case_direction_t direction) override;
         virtual unsigned int case_fold(codepoint_t cp, case_fold_mode_t mode, codepoint_t* out) override;
         virtual std::span<const special_casing_mapping_t> special_casing(codepoint_t cp) override;
         virtual std::optional<standardized_variant_t> standardized_variant(codepoint_t base, codepoint_t selector) override;
+
+        // Non-virtual table accessors for the collation driver (collation.h):
+        // the DUCET collation elements, not part of IUnicodeFunctions.
+        std::span<const collation_weight_t> collation_elements(codepoint_t cp) const;
+        unsigned int collation_contraction(const codepoint_t* seq, unsigned int count, std::span<const collation_weight_t>* elements) const;
+        // The @implicitweights lead unit and its row base for a code point
+        // (UTS #10 10.1.3), or 0/0 outside every implicit-weight range.
+        void implicit_weight(codepoint_t cp, uint16_t* lead, uint16_t* base) const;
 
         inline bool compose_hangul(codepoint_t a, codepoint_t b, codepoint_t* ab)
         {
@@ -91,6 +101,10 @@ namespace qor{ namespace unicode{
         }
 
     };
+
+    // UCD version the tables were generated from (module-level fact, not
+    // per-codepoint). Full contract recorded in ucdfunctions.md.
+    qor_pp_module_interface(QOR_UNICODE) std::string_view UcdVersion();
 
 }}//qor::unicode
 

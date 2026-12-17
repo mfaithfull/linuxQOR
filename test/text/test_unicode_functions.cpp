@@ -29,6 +29,7 @@
 #include <string_view>
 #include "src/qor/tdd/tdd.h"
 #include "src/qor/essentials/text/unicode/ucdfunctions.h"
+#include "src/qor/essentials/text/unicode/decimal.h"
 #include "src/qor/essentials/text/unicode/ucdtables_gen.hh"
 
 using namespace qor;
@@ -1884,4 +1885,160 @@ qor_pp_test_case(canResolveEveryEnumeratedValueSet)
         }
         qor_pp_assert_that(funcs.property_value_name(prop, count)).isNull();
     }
+}
+
+qor_pp_test_case(canDecomposeCompatibility)
+{
+    UCDFunctions funcs;
+    codepoint_t decomposed[20] = {0};
+
+    // U+FB01 LATIN SMALL LIGATURE FI -> f + i (UnicodeData.txt:15822, <compat> 0066 0069)
+    unsigned int n = funcs.decompose_compatibility(0xFB01u, decomposed);
+    qor_pp_assert_that(n == 2u).isTrue();
+    qor_pp_assert_that(decomposed[0] == 0x0066u).isTrue();
+    qor_pp_assert_that(decomposed[1] == 0x0069u).isTrue();
+
+    // U+2166 ROMAN NUMERAL SEVEN -> V + I + I (UnicodeData.txt:7735, <compat> 0056 0049 0049)
+    n = funcs.decompose_compatibility(0x2166u, decomposed);
+    qor_pp_assert_that(n == 3u).isTrue();
+    qor_pp_assert_that(decomposed[0] == 0x0056u).isTrue();
+    qor_pp_assert_that(decomposed[1] == 0x0049u).isTrue();
+    qor_pp_assert_that(decomposed[2] == 0x0049u).isTrue();
+
+    // U+2460 CIRCLED DIGIT ONE -> 1 (<circle> tag, UnicodeData.txt:8450)
+    n = funcs.decompose_compatibility(0x2460u, decomposed);
+    qor_pp_assert_that(n == 1u).isTrue();
+    qor_pp_assert_that(decomposed[0] == 0x0031u).isTrue();
+
+    // U+0041 LATIN CAPITAL LETTER A has no compatibility decomposition (UnicodeData.txt:66)
+    n = funcs.decompose_compatibility(0x0041u, decomposed);
+    qor_pp_assert_that(n == 0u).isTrue();
+
+    // Out-of-range codepoint returns 0 (totality)
+    n = funcs.decompose_compatibility(0x110000u, decomposed);
+    qor_pp_assert_that(n == 0u).isTrue();
+}
+
+qor_pp_test_case(canNormalizeAllForms)
+{
+    UCDFunctions funcs;
+    codepoint_t out[20] = {0};
+
+    // NFD: U+00C0 LATIN CAPITAL LETTER A WITH GRAVE -> U+0041 U+0300
+    // (UnicodeData.txt:193, canonical decomposition 0041 0300)
+    unsigned int n = funcs.normalize(0x00C0u, normalization_form_t::NFD, out);
+    qor_pp_assert_that(n == 2u).isTrue();
+    qor_pp_assert_that(out[0] == 0x0041u).isTrue();
+    qor_pp_assert_that(out[1] == 0x0300u).isTrue();
+
+    // NFC: U+00C0 is already composed -> U+00C0 (identity)
+    n = funcs.normalize(0x00C0u, normalization_form_t::NFC, out);
+    qor_pp_assert_that(n == 1u).isTrue();
+    qor_pp_assert_that(out[0] == 0x00C0u).isTrue();
+
+    // NFKD: U+FB01 LATIN SMALL LIGATURE FI -> U+0066 U+0069 (compatibility decomposition)
+    // (UnicodeData.txt:15822, <compat> 0066 0069)
+    n = funcs.normalize(0xFB01u, normalization_form_t::NFKD, out);
+    qor_pp_assert_that(n == 2u).isTrue();
+    qor_pp_assert_that(out[0] == 0x0066u).isTrue();
+    qor_pp_assert_that(out[1] == 0x0069u).isTrue();
+
+    // NFKC: U+FB01 -> NFKD then recompose (no canonical composition for f+i) -> U+0066 U+0069
+    n = funcs.normalize(0xFB01u, normalization_form_t::NFKC, out);
+    qor_pp_assert_that(n == 2u).isTrue();
+    qor_pp_assert_that(out[0] == 0x0066u).isTrue();
+    qor_pp_assert_that(out[1] == 0x0069u).isTrue();
+
+    // NFD: U+0041 LATIN CAPITAL LETTER A has no decomposition -> identity
+    n = funcs.normalize(0x0041u, normalization_form_t::NFD, out);
+    qor_pp_assert_that(n == 1u).isTrue();
+    qor_pp_assert_that(out[0] == 0x0041u).isTrue();
+
+    // Out-of-range codepoint: NFD returns the codepoint itself (totality)
+    n = funcs.normalize(0x110000u, normalization_form_t::NFD, out);
+    qor_pp_assert_that(n == 1u).isTrue();
+    qor_pp_assert_that(out[0] == 0x110000u).isTrue();
+}
+
+qor_pp_test_case(canQueryDigitValue)
+{
+    UCDFunctions funcs;
+
+    // ASCII 0-9 (UnicodeData.txt:49-50, Nd 0-9)
+    qor_pp_assert_that(funcs.digit_value(0x0030u).value_or(255) == 0u).isTrue();
+    qor_pp_assert_that(funcs.digit_value(0x0031u).value_or(255) == 1u).isTrue();
+    qor_pp_assert_that(funcs.digit_value(0x0039u).value_or(255) == 9u).isTrue();
+
+    // Arabic-Indic (UnicodeData.txt:1600-1605, Nd 0-9)
+    qor_pp_assert_that(funcs.digit_value(0x0660u).value_or(255) == 0u).isTrue();
+    qor_pp_assert_that(funcs.digit_value(0x0661u).value_or(255) == 1u).isTrue();
+
+    // Devanagari (UnicodeData.txt:2339, Nd 0)
+    qor_pp_assert_that(funcs.digit_value(0x0966u).value_or(255) == 0u).isTrue();
+
+    // Fullwidth (UnicodeData.txt:16791, Nd 0)
+    qor_pp_assert_that(funcs.digit_value(0xFF10u).value_or(255) == 0u).isTrue();
+
+    // Roman numeral U+2160 (Nl, UnicodeData.txt:7729) -> nullopt
+    qor_pp_assert_that(funcs.digit_value(0x2160u).has_value()).isFalse();
+
+    // Bengali currency numerator U+09F4 (No, 1/16, UnicodeData.txt:2450) -> nullopt
+    qor_pp_assert_that(funcs.digit_value(0x09F4u).has_value()).isFalse();
+
+    // Letter U+0041 -> nullopt
+    qor_pp_assert_that(funcs.digit_value(0x0041u).has_value()).isFalse();
+
+    // Out-of-range -> nullopt
+    qor_pp_assert_that(funcs.digit_value(0x110000u).has_value()).isFalse();
+}
+
+qor_pp_test_case(canParseDecimal)
+{
+    // "123" -> 123 (ASCII digits, UnicodeData.txt:49-51)
+    std::span<const codepoint_t> s123 = std::array<codepoint_t, 3>{0x0031u, 0x0032u, 0x0033u};
+    qor_pp_assert_that(ParseDecimal(s123).value_or(-1) == 123).isTrue();
+
+    // Arabic-Indic U+0660 U+0661 U+0662 -> 12 (UnicodeData.txt:1600-1602)
+    std::span<const codepoint_t> arabic = std::array<codepoint_t, 3>{0x0660u, 0x0661u, 0x0662u};
+    qor_pp_assert_that(ParseDecimal(arabic).value_or(-1) == 12).isTrue();
+
+    // Mixed-script U+0660 U+0031 -> 1 (Arabic-Indic 0 + ASCII 1)
+    std::span<const codepoint_t> mixed = std::array<codepoint_t, 2>{0x0660u, 0x0031u};
+    qor_pp_assert_that(ParseDecimal(mixed).value_or(-1) == 1).isTrue();
+
+    // Leading zeros "007" -> 7
+    std::span<const codepoint_t> zeros = std::array<codepoint_t, 3>{0x0030u, 0x0030u, 0x0037u};
+    qor_pp_assert_that(ParseDecimal(zeros).value_or(-1) == 7).isTrue();
+
+    // Single digit "5" -> 5
+    std::span<const codepoint_t> single = std::array<codepoint_t, 1>{0x0035u};
+    qor_pp_assert_that(ParseDecimal(single).value_or(-1) == 5).isTrue();
+
+    // Empty -> nullopt
+    std::span<const codepoint_t> empty;
+    qor_pp_assert_that(ParseDecimal(empty).has_value()).isFalse();
+
+    // Letter inside -> nullopt
+    std::span<const codepoint_t> letter = std::array<codepoint_t, 2>{0x0031u, 0x0041u};
+    qor_pp_assert_that(ParseDecimal(letter).has_value()).isFalse();
+
+    // Roman numeral inside -> nullopt (U+2160, UnicodeData.txt:7729)
+    std::span<const codepoint_t> roman = std::array<codepoint_t, 2>{0x0031u, 0x2160u};
+    qor_pp_assert_that(ParseDecimal(roman).has_value()).isFalse();
+
+    // Overflow (nineteen 9s) -> nullopt
+    std::array<codepoint_t, 19> nines = {0x0039u, 0x0039u, 0x0039u, 0x0039u, 0x0039u,
+                                          0x0039u, 0x0039u, 0x0039u, 0x0039u, 0x0039u,
+                                          0x0039u, 0x0039u, 0x0039u, 0x0039u, 0x0039u,
+                                          0x0039u, 0x0039u, 0x0039u, 0x0039u};
+    qor_pp_assert_that(ParseDecimal(nines).has_value()).isFalse();
+}
+
+qor_pp_test_case(canReportUcdVersion)
+{
+    // UcdVersion() returns the pinned UCD version (ucd/ReadMe.txt:6 "version 18.0.0").
+    // A UCD upgrade updates both the generated constant and this assertion together.
+    std::string_view version = UcdVersion();
+    qor_pp_assert_that(!version.empty()).isTrue();
+    qor_pp_assert_that(version == std::string_view("18.0.0")).isTrue();
 }

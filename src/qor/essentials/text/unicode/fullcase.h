@@ -20,6 +20,13 @@ namespace qor{ namespace unicode{
         case_direction_t direction,
         std::string_view locale);
 
+    //String-level case folding per CaseFolding.txt; locale- and context-free,
+    //mode selects SIMPLE/FULL/TURKIC_*. Full contract recorded in fullcase.md.
+    qor_pp_module_interface(QOR_UNICODE) void CaseFoldMapping(
+        std::vector<codepoint_t>& out,
+        const std::vector<codepoint_t>& in,
+        case_fold_mode_t mode);
+
 }}//qor::unicode
 
 #endif//QOR_PP_H_TEXT_UNICODE_FULLCASE

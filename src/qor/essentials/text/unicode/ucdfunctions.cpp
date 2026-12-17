@@ -4,6 +4,7 @@
 
 #include "src/configuration/configuration.h"
 #include <algorithm>
+#include <vector>
 #include "ucdfunctions.h"
 #include "ucdtables_gen.hh"
 
@@ -186,6 +187,180 @@ namespace qor{ namespace unicode {
 
     unsigned int UCDFunctions::decompose_compatibility(codepoint_t u, codepoint_t* decomposed)
     {
+        // Binary search over the sparse sorted compatibility decomposition keys.
+        const uint32_t* end = ucd_cd_keys + ARRAY_LENGTH(ucd_cd_keys);
+        const uint32_t* it = std::lower_bound(ucd_cd_keys, end, u);
+        if (it != end && *it == u)
+        {
+            size_t i = it - ucd_cd_keys;
+            uint32_t start = ucd_cd_start[i];
+            uint32_t count = ucd_cd_count[i];
+            for (uint32_t j = 0; j < count; ++j)
+            {
+                decomposed[j] = ucd_cd_flat[start + j];
+            }
+            return count;
+        }
+        return 0;
+    }
+
+    // Recursively decompose a codepoint into its canonical decomposition
+    // sequence (UAX #15 canonical decomposition). Walks decompose() (which
+    // handles Hangul algorithmically) until every leaf has no decomposition.
+    static void canonical_decompose_recursive(UCDFunctions& funcs, codepoint_t cp, std::vector<codepoint_t>& out)
+    {
+        codepoint_t a = 0, b = 0;
+        if (funcs.decompose(cp, &a, &b))
+        {
+            canonical_decompose_recursive(funcs, a, out);
+            if (b != 0)
+            {
+                canonical_decompose_recursive(funcs, b, out);
+            }
+        }
+        else
+        {
+            out.push_back(cp);
+        }
+    }
+
+    // Canonical ordering per UAX #15 section 6.2: starters (ccc=0) anchor the
+    // sequence; non-starters (ccc>0) are inserted after the last starter and
+    // sorted by combining class (stable: same ccc retains original order).
+    static void canonical_order(std::vector<codepoint_t>& seq)
+    {
+        if (seq.size() < 2) return;
+        std::vector<codepoint_t> result;
+        result.reserve(seq.size());
+        for (codepoint_t c : seq)
+        {
+            uint8_t ccc = ucd_ccc(c);
+            if (ccc == 0)
+            {
+                result.push_back(c);
+            }
+            else
+            {
+                int last_starter = -1;
+                for (int i = (int)result.size() - 1; i >= 0; --i)
+                {
+                    if (ucd_ccc(result[i]) == 0)
+                    {
+                        last_starter = i;
+                        break;
+                    }
+                }
+                int insert_pos = last_starter + 1;
+                while (insert_pos < (int)result.size() && ucd_ccc(result[insert_pos]) <= ccc)
+                {
+                    ++insert_pos;
+                }
+                result.insert(result.begin() + insert_pos, c);
+            }
+        }
+        seq.swap(result);
+    }
+
+    // Greedy canonical recomposition for NFC: scan left to right, compose
+    // adjacent pairs via compose() (which handles Hangul algorithmically),
+    // skipping any codepoint in FULL_COMPOSITION_EXCLUSION.
+    static void greedy_recompose(UCDFunctions& funcs, std::vector<codepoint_t>& seq)
+    {
+        if (seq.size() < 2) return;
+        std::vector<codepoint_t> result;
+        result.reserve(seq.size());
+        result.push_back(seq[0]);
+        for (size_t i = 1; i < seq.size(); ++i)
+        {
+            codepoint_t composed = 0;
+            if (funcs.compose(result.back(), seq[i], &composed) &&
+                ucd_full_composition_exclusion(composed) == 0)
+            {
+                result.back() = composed;
+            }
+            else
+            {
+                result.push_back(seq[i]);
+            }
+        }
+        seq.swap(result);
+    }
+
+    // Compatibility + canonical decomposition for NFKD: first decompose
+    // compatibility, then recursively canonical-decompose each result, then
+    // canonical order. This is the first step of both NFKD and NFKC.
+    static void compat_canonical_decompose(UCDFunctions& funcs, codepoint_t cp, std::vector<codepoint_t>& out)
+    {
+        codepoint_t buf[20] = {0};
+        unsigned int n = funcs.decompose_compatibility(cp, buf);
+        if (n == 0)
+        {
+            // No compatibility decomposition: just canonical decomposition.
+            canonical_decompose_recursive(funcs, cp, out);
+        }
+        else
+        {
+            // Compatibility decomposition: recursively canonical-decompose each result.
+            for (unsigned int i = 0; i < n; ++i)
+            {
+                canonical_decompose_recursive(funcs, buf[i], out);
+            }
+        }
+    }
+
+    unsigned int UCDFunctions::normalize(codepoint_t cp, normalization_form_t form, codepoint_t* out)
+    {
+        switch (form)
+        {
+        case normalization_form_t::NFD:
+        {
+            std::vector<codepoint_t> seq;
+            canonical_decompose_recursive(*this, cp, seq);
+            canonical_order(seq);
+            for (size_t i = 0; i < seq.size(); ++i)
+            {
+                out[i] = seq[i];
+            }
+            return (unsigned int)seq.size();
+        }
+        case normalization_form_t::NFC:
+        {
+            std::vector<codepoint_t> seq;
+            canonical_decompose_recursive(*this, cp, seq);
+            canonical_order(seq);
+            greedy_recompose(*this, seq);
+            canonical_order(seq);
+            for (size_t i = 0; i < seq.size(); ++i)
+            {
+                out[i] = seq[i];
+            }
+            return (unsigned int)seq.size();
+        }
+        case normalization_form_t::NFKD:
+        {
+            std::vector<codepoint_t> seq;
+            compat_canonical_decompose(*this, cp, seq);
+            canonical_order(seq);
+            for (size_t i = 0; i < seq.size(); ++i)
+            {
+                out[i] = seq[i];
+            }
+            return (unsigned int)seq.size();
+        }
+        case normalization_form_t::NFKC:
+        {
+            std::vector<codepoint_t> seq;
+            compat_canonical_decompose(*this, cp, seq);
+            canonical_order(seq);
+            greedy_recompose(*this, seq);
+            canonical_order(seq);
+            for (size_t i = 0; i < seq.size(); ++i)
+            {
+                out[i] = seq[i];
+            }
+            return (unsigned int)seq.size();
+        }
+        }
         return 0;
     }
 
@@ -220,6 +395,28 @@ namespace qor{ namespace unicode {
             return numeric_value_t{ ucd_nv_num[i], ucd_nv_den[i] };
         }
         return std::nullopt;
+    }
+
+    std::optional<uint8_t> UCDFunctions::digit_value(codepoint_t cp)
+    {
+        // A codepoint's decimal digit value is defined exactly when its
+        // General_Category is Nd (DECIMAL_NUMBER), and equals its Numeric_Value
+        // numerator (an integer 0-9). Roman numerals (Nl), vulgar fractions (No)
+        // and other numerics carry a Numeric_Value but are NOT decimal digits.
+        if (general_category(cp) != general_category_t::DECIMAL_NUMBER)
+        {
+            return std::nullopt;
+        }
+        auto nv = numeric_value(cp);
+        if (!nv || nv->denominator != 1)
+        {
+            return std::nullopt;
+        }
+        if (nv->numerator < 0 || nv->numerator > 9)
+        {
+            return std::nullopt;
+        }
+        return static_cast<uint8_t>(nv->numerator);
     }
 
     static unsigned int copy_case_fold(uint32_t seq, uint16_t unlisted, const uint16_t* starts, const uint16_t* counts, const uint32_t* flat, codepoint_t cp, codepoint_t* out)
@@ -337,6 +534,105 @@ namespace qor{ namespace unicode {
             return ucd_sv_rows[it - ucd_sv_keys];
         }
         return std::nullopt;
+    }
+
+    std::span<const collation_weight_t> UCDFunctions::collation_elements(codepoint_t cp) const
+    {
+        // Sparse sorted DUCET keys; a miss means the code point is not in the
+        // DUCET, so the caller derives its weights (UTS #10 10.1.3).
+        const uint32_t* end = ucd_coll_keys + ARRAY_LENGTH(ucd_coll_keys);
+        const uint32_t* it = std::lower_bound(ucd_coll_keys, end, cp);
+        if (it != end && *it == cp)
+        {
+            uint32_t ord = ucd_coll_ce_ord[it - ucd_coll_keys];
+            return std::span<const collation_weight_t>(
+                &ucd_coll_ce_flat[ucd_coll_ce_start[ord]], ucd_coll_ce_count[ord]);
+        }
+        return std::span<const collation_weight_t>();
+    }
+
+    // Compare a stored contraction sequence against a query prefix; entries are
+    // sorted by sequence, so a prefix sorts before its extension (UTS #10 6.1).
+    static int compare_contraction(const uint32_t* flat, unsigned int start, unsigned int len, const codepoint_t* seq, unsigned int seq_len)
+    {
+        unsigned int common = (len < seq_len) ? len : seq_len;
+        for (unsigned int j = 0; j < common; ++j)
+        {
+            if (flat[start + j] != seq[j])
+            {
+                return flat[start + j] < seq[j] ? -1 : +1;
+            }
+        }
+        if (len < seq_len) return -1;
+        if (len > seq_len) return +1;
+        return 0;
+    }
+
+    unsigned int UCDFunctions::collation_contraction(const codepoint_t* seq, unsigned int count, std::span<const collation_weight_t>* elements) const
+    {
+        // Longest contiguous match first; the root DUCET's contractions are
+        // contiguous literal entries, so no discontiguous extension is needed.
+        if (count < 2)
+        {
+            return 0;
+        }
+        unsigned int top = (count < ucd_ctt_max_len) ? count : ucd_ctt_max_len;
+        for (unsigned int len = top; len >= 2; --len)
+        {
+            unsigned int min = 0, max = ARRAY_LENGTH(ucd_ctt_start);
+            while (min < max)
+            {
+                unsigned int mid = min + (max - min) / 2;
+                int c = compare_contraction(ucd_ctt_keys_flat, ucd_ctt_start[mid], ucd_ctt_len[mid], seq, len);
+                if (c < 0)
+                {
+                    min = mid + 1;
+                }
+                else if (c > 0)
+                {
+                    max = mid;
+                }
+                else
+                {
+                    uint32_t ord = ucd_ctt_ord[mid];
+                    *elements = std::span<const collation_weight_t>(
+                        &ucd_coll_ce_flat[ucd_coll_ce_start[ord]], ucd_coll_ce_count[ord]);
+                    return len;
+                }
+            }
+        }
+        return 0;
+    }
+
+    void UCDFunctions::implicit_weight(codepoint_t cp, uint16_t* lead, uint16_t* base) const
+    {
+        *lead = 0;
+        *base = 0;
+        for (unsigned int i = 0; i < ARRAY_LENGTH(ucd_iw_start); ++i)
+        {
+            if (cp < ucd_iw_start[i] || cp > ucd_iw_end[i])
+            {
+                continue;
+            }
+            // Two @implicitweights lines can share a lead unit; the base is the
+            // smallest range start carrying that lead (UTS #10 10.1.3).
+            uint32_t smallest = ucd_iw_start[i];
+            for (unsigned int j = 0; j < ARRAY_LENGTH(ucd_iw_start); ++j)
+            {
+                if (ucd_iw_lead[j] == ucd_iw_lead[i] && ucd_iw_start[j] < smallest)
+                {
+                    smallest = ucd_iw_start[j];
+                }
+            }
+            *lead = ucd_iw_lead[i];
+            *base = (uint16_t) smallest;
+            return;
+        }
+    }
+
+    std::string_view UcdVersion()
+    {
+        return ucd_version;
     }
 
 

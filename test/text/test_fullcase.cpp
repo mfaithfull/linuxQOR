@@ -155,3 +155,97 @@ qor_pp_test_case(canMatchConditionsCaseInsensitively)
     qor_pp_assert_that(out.size()).isEqualTo(1u);
     qor_pp_assert_that(out[0]).isEqualTo(0x0069u);
 }
+
+qor_pp_test_case(canCaseFoldCommonMapping)
+{
+    // CaseFolding.txt:63 U+0041 -> U+0061 (common fold, mode-independent)
+    std::vector<codepoint_t> out;
+    std::vector<codepoint_t> in;
+    in.push_back(0x0041u);
+    CaseFoldMapping(out, in, case_fold_mode_t::SIMPLE);
+    qor_pp_assert_that(out.size()).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0061u);
+
+    out.clear();
+    CaseFoldMapping(out, in, case_fold_mode_t::FULL);
+    qor_pp_assert_that(out.size()).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0061u);
+}
+
+qor_pp_test_case(canCaseFoldFullMapping)
+{
+    // CaseFolding.txt:121 U+00DF -> U+0073 U+0073 (full fold grows the string)
+    std::vector<codepoint_t> out;
+    std::vector<codepoint_t> in;
+    in.push_back(0x00DFu);
+    CaseFoldMapping(out, in, case_fold_mode_t::FULL);
+    qor_pp_assert_that(out.size()).isEqualTo(2u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0073u);
+    qor_pp_assert_that(out[1]).isEqualTo(0x0073u);
+
+    // U+00DF is identity in SIMPLE (no C/S row)
+    out.clear();
+    CaseFoldMapping(out, in, case_fold_mode_t::SIMPLE);
+    qor_pp_assert_that(out.size()).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x00DFu);
+}
+
+qor_pp_test_case(canCaseFoldTurkicMapping)
+{
+    // CaseFolding.txt:71-72 U+0049 -> U+0069 by default, -> U+0131 in TURKIC
+    std::vector<codepoint_t> out;
+    std::vector<codepoint_t> in;
+    in.push_back(0x0049u);
+    CaseFoldMapping(out, in, case_fold_mode_t::SIMPLE);
+    qor_pp_assert_that(out.size()).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0069u);
+
+    out.clear();
+    CaseFoldMapping(out, in, case_fold_mode_t::TURKIC_SIMPLE);
+    qor_pp_assert_that(out.size()).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0131u);
+}
+
+qor_pp_test_case(canCaseFoldTurkicBeatsFull)
+{
+    // CaseFolding.txt:146-147 U+0130 -> U+0069 U+0307 in FULL, -> U+0069 in TURKIC_FULL
+    std::vector<codepoint_t> out;
+    std::vector<codepoint_t> in;
+    in.push_back(0x0130u);
+    CaseFoldMapping(out, in, case_fold_mode_t::FULL);
+    qor_pp_assert_that(out.size()).isEqualTo(2u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0069u);
+    qor_pp_assert_that(out[1]).isEqualTo(0x0307u);
+
+    out.clear();
+    CaseFoldMapping(out, in, case_fold_mode_t::TURKIC_FULL);
+    qor_pp_assert_that(out.size()).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0069u);
+}
+
+qor_pp_test_case(canCaseFoldIdentityAndEmpty)
+{
+    // U+0020 (space) is unlisted: identity
+    std::vector<codepoint_t> out;
+    std::vector<codepoint_t> in;
+    in.push_back(0x0020u);
+    CaseFoldMapping(out, in, case_fold_mode_t::SIMPLE);
+    qor_pp_assert_that(out.size()).isEqualTo(1u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0020u);
+
+    // Empty input yields empty output
+    out.clear();
+    std::vector<codepoint_t> empty;
+    CaseFoldMapping(out, empty, case_fold_mode_t::FULL);
+    qor_pp_assert_that(out.empty()).isTrue();
+
+    // Append contract: pre-filled out
+    out.clear();
+    out.push_back(0x0058u);
+    std::vector<codepoint_t> in2;
+    in2.push_back(0x0061u);
+    CaseFoldMapping(out, in2, case_fold_mode_t::SIMPLE);
+    qor_pp_assert_that(out.size()).isEqualTo(2u);
+    qor_pp_assert_that(out[0]).isEqualTo(0x0058u);
+    qor_pp_assert_that(out[1]).isEqualTo(0x0061u);
+}

@@ -81,7 +81,7 @@ text/test_utf16codepage.cpp
 text/test_utf8codepage.cpp
 text/test_codecvalues.cpp
 text/test_codepageregistry.cpp
-text/test_unicode_functions.cpp text/test_fullcase.cpp)
+text/test_unicode_functions.cpp text/test_fullcase.cpp text/test_collation.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 

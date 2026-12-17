@@ -40,6 +40,15 @@ namespace qor{ namespace unicode{
         TURKIC_FULL
     };
 
+    // Normalization form selecting the target normal form (UTS #10).
+    enum class normalization_form_t
+    {
+        NFC,
+        NFD,
+        NFKC,
+        NFKD
+    };
+
     // One candidate full-case mapping from a SpecialCasing.txt row.
     struct special_casing_mapping_t
     {
@@ -64,6 +73,15 @@ namespace qor{ namespace unicode{
         std::span<const shaping_environment_t> environments;
     };
 
+    // One collation element from the DUCET (allkeys.txt): the primary,
+    // secondary and tertiary weights of a single collation element.
+    struct collation_weight_t
+    {
+        uint16_t primary;
+        uint16_t secondary;
+        uint16_t tertiary;
+    };
+
     class IUnicodeFunctions
     {
     public:
@@ -76,6 +94,9 @@ namespace qor{ namespace unicode{
         virtual bool compose(codepoint_t a, codepoint_t b, codepoint_t* ab) = 0;
         virtual bool decompose(codepoint_t ab, codepoint_t* a, codepoint_t* b) = 0;
         virtual unsigned int decompose_compatibility(codepoint_t u, codepoint_t* decomposed) = 0;
+        // Normalize a codepoint to the given form: writes the normalized
+        // sequence into out and returns its length.
+        virtual unsigned int normalize(codepoint_t _unicode, normalization_form_t form, codepoint_t* out) = 0;
         // Generic property query. Enumerated properties return a value ordinal
         // (resolve with property_value_name); binary properties return 0 or 1.
         virtual uint32_t property(codepoint_t _unicode, unicode_property_t prop) = 0;
@@ -88,6 +109,9 @@ namespace qor{ namespace unicode{
         // Numeric_Value (UnicodeData.txt field 8) as an exact rational;
         // std::nullopt when the codepoint has none.
         virtual std::optional<numeric_value_t> numeric_value(codepoint_t _unicode) = 0;
+        // Decimal digit value (0-9) for Nd codepoints; std::nullopt for
+        // non-digits (Nl, No, letters, out-of-range).
+        virtual std::optional<uint8_t> digit_value(codepoint_t _unicode) = 0;
         // NFKC case fold (NFKC_CF): writes the folded sequence into out and
         // returns its length; identity when no fold is recorded.
         virtual unsigned int nfkc_case_fold(codepoint_t _unicode, codepoint_t* out) = 0;
