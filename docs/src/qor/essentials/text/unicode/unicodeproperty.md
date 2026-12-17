@@ -7,10 +7,10 @@ accessor per entry plus a dispatch keyed on these identifiers.
 
 ## Shape
 
-- 78 entries in two groups, in declaration order:
-  - 19 enumerated properties first (`BIDI_CLASS` .. `NFKD_QC`):
+- 79 entries in two groups, in declaration order:
+  - 20 enumerated properties first (`BIDI_CLASS` .. `EAST_ASIAN_WIDTH`):
     bc, blk, lb, gcb, sb, wb, hst, jt, jg, InSC, InPC, vo, age,
-    Numeric_Type, InCB, NFC_QC, NFD_QC, NFKC_QC, NFKD_QC. `property`
+    Numeric_Type, InCB, NFC_QC, NFD_QC, NFKC_QC, NFKD_QC, ea. `property`
     returns a value ordinal for these.
   - 59 binary properties after (`ALPHABETIC` .. `XID_START`), drawn
     from PropList.txt, DerivedCoreProperties.txt and

@@ -1,31 +1,29 @@
 # combiningclass.h contract
 
 Defines `combining_class_t`, the vocabulary of Unicode canonical
-combining classes as used for reordering, and the modified combining
-class table derived from HarfBuzz.
+combining classes used for reordering. The header is enum-only; the
+HarfBuzz-derived modified-combining-class table was removed as dead
+code (see Provenance below).
 
 ## Provenance
 
 The reordering values and their rationale — Hebrew SBL diacritic
 ordering, moving Arabic shadda before other marks, Telugu length
 marks, Thai sara u/u, Lao vowel signs, Tibetan multi-vowel ordering —
-come from HarfBuzz's shaping work. The file carries only the QOR
-header, so the original HarfBuzz attribution is not recorded here
-(see findings).
+were derived from HarfBuzz's shaping work. The header carried only
+the QOR license, so the original HarfBuzz attribution was not recorded
+here. The modified-combining-class table and its `HB_MODIFIED_COMBINING_CLASS_*`
+macros were deleted as orphaned code: their only consumer,
+`modified_combining_class`, was removed by HEAD 9f7fe4db. The
+provenance rationale is preserved here as a record of what was
+removed and why.
 
 ## Contract
 
-- Enumerators name selected CCC values; unnamed CCC values are still
-  valid numeric results. The enum is used numerically, not as a closed
-  set, and callers must not assume every `combining_class_t` value has
-  a name.
-- The table maps a canonical combining class to the class used for
-  reordering. It is indexed directly by CCC value, so the index must
-  stay within the table's domain; `func.h`'s `modified_combining_class`
-  performs that indexing after applying a few hardcoded exceptions
-  (Sakot, Padma, TSA-phru).
-- The enum and the table must be regenerated together if the Unicode
-  CCC assignments change.
-- The table is a namespace-scope const array in a header, so each
-  translation unit that includes it gets its own copy; it is consumed
-  through `func.h`.
+- The enum enumerates selected canonical combining class values. It
+  is used numerically, not as a closed set: unnamed CCC values are
+  still valid numeric results, and callers must not assume every
+  `combining_class_t` value has a named enumerator.
+- The enum is the only public interface of this header. It provides
+  the named constants for the combining-class values that QOR's
+  shaping and reordering code references directly.

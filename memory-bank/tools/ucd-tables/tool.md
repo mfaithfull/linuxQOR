@@ -14,15 +14,16 @@ Turns the raw Unicode Character Database `.txt` files into the C++ data
 tables and O(1) lookup accessors that back `qor::unicode`'s code-point
 property queries. Phase 1 covers General_Category, Script, Canonical
 Combining Class, Bidi_Mirroring_Glyph, East_Asian_Width, and the canonical
-decomposition mapping (compose/decompose). Phase 2 covers 19 enumerated
+decomposition mapping (compose/decompose). Phase 2 covers 20 enumerated
 properties (bc, blk, lb, gcb, sb, wb, hst, jt, jg, InSC, InPC, vo, age,
-Numeric_Type, InCB, and the four Normalization Quick Check properties
+Numeric_Type, InCB, ea, and the four Normalization Quick Check properties
 NFC_QC/NFD_QC/NFKC_QC/NFKD_QC) with @missing defaults and PropertyValueAliases
 short/long normalisation, plus 59 binary properties from PropList.txt,
 DerivedCoreProperties.txt and DerivedNormalizationProps.txt
 (Full_Composition_Exclusion, Changes_When_NFKC_Casefolded); it emits
-per-property name tables and the `ucd_property` / `ucd_property_value_name`
-dispatch. Script_Extensions is
+per-property name tables, the `ucd_property` / `ucd_property_value_name`
+dispatch, and `ucd_enum_value_count` (each enumerated property's value count
+derived from its name table). Script_Extensions is
 generated separately from ScriptExtensions.txt as per-codepoint set ordinals
 over contiguous script lists (`ucd_scx`, `ucd_scx_flat`, `ucd_scx_start`,
 `ucd_scx_count`), exposed via `IUnicodeFunctions::script_extensions` (a
@@ -58,7 +59,8 @@ exposed via `simple_case`. Enumerated properties
 are packed with `packTab`; the decomposition mapping uses the HarfBuzz
 encode3 scheme. The output is a single generated header (`ucdtables_gen.hh`)
 meant to be `#include`d by exactly one `qor_unicode` translation unit so
-downstream TUs link `qor_unicode` instead of inlining the data.
+downstream TUs link `qor_unicode` instead of inlining the data; the test TU
+additionally includes it to read `ucd_enum_value_count`.
 
 ## Contract
 

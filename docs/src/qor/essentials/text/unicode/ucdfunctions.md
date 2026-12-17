@@ -29,9 +29,13 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   (plane 0, then plane 2), then two-codepoint decompositions in the
   compact and full encodings. It returns false when the codepoint has
   no decomposition.
-- `decompose_compatability` always reports no compatibility
-  decomposition; compatibility decomposition is deliberately not
-  provided by this implementation.
+- `decompose_compatibility` is a disclosed stub: it is unimplemented by
+  decision and returns 0. This is a disclosure of the current state, not
+  a data claim — no compatibility-decomposition data is promised, and no
+  test pins values for it. The implementation belongs to the deferred
+  compatibility-decomposition plan; until then callers must treat the
+  entry point as unavailable rather than as proof that no decomposition
+  exists.
 - `property` dispatches to the generated per-codepoint accessor for the
   requested `unicode_property_t`: enumerated properties (bc, blk, lb,
   gcb, sb, wb, hst, jt, jg, InSC, InPC, InCB, vo, age, numeric type) return a
@@ -50,16 +54,14 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   `ucd_nv_den`): a binary search over the ascending codepoint keys locates
   the codepoint, and the parallel numerator/denominator arrays give the
   exact reduced rational (denominator positive, magnitude to 10^12). A
-  codepoint absent from the tables yields `std::nullopt`. Like
-  `script_extensions`, it is C++-only and has no `unicode_funcs_t` entry.
+  codepoint absent from the tables yields `std::nullopt`.
 - `nfkc_case_fold` / `nfkc_simple_case_fold` copy the NFKC case-fold /
   simple case-fold sequence from the generated `ucd_nfkc_cf*` /
   `ucd_nfkc_scf*` tables into the caller's buffer and return the count.
   A shared `copy_case_fold` helper resolves a codepoint's fold via
   `starts`/`counts`/`flat`; a codepoint with no entry is the identity
   (its own codepoint, count 1) and an empty fold (U+00AD) yields count 0.
-  Both have `unicode_funcs_t` entries. These are the normalisation folds,
-  not CaseFolding.txt.
+  These are the normalisation folds, not CaseFolding.txt.
 - `case_fold` copies the default CaseFolding.txt fold sequence for the
   given `case_fold_mode_t` mode into the caller's buffer and returns the
   count. It consults the four generated status tables in order: the Turkic
@@ -68,7 +70,7 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   applies in both simple and full folding), then the simple (S) or full
   (F) table depending on the mode. A codepoint with no entry in any
   consulted table is the identity (its own codepoint, count 1). The longest
-  fold is 3 codepoints in UCD 18.0. It has a `unicode_funcs_t` entry.
+  fold is 3 codepoints in UCD 18.0.
 - `special_casing` returns a `std::span<const special_casing_mapping_t>`
   over the generated SpecialCasing.txt tables: `ucd_special_casing(cp)`
   gives a candidate-block ordinal indexing the flat candidate array
@@ -78,16 +80,14 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
    The sentinel `ucd_special_casing_unlisted` means no row for the codepoint,
    so the span is empty (its full case is its simple mapping or identity). An
    empty mapped sequence means the codepoint is removed in that direction;
-   empty conditions means the mapping is unconditional. Like `script_extensions`
-   and `numeric_value`, it is C++-only and has no `unicode_funcs_t` entry.
+   empty conditions means the mapping is unconditional.
 - `standardized_variant` returns a `std::optional<standardized_variant_t>`
   over the generated StandardizedVariants.txt tables: the (base << 32) |
   selector keys are stored sorted ascending in `ucd_sv_keys` and a binary
   search locates the pair, returning the pre-built appearance row
   `ucd_sv_rows` — the description plus the environments spanning
   `ucd_sv_env_flat` (an empty span means no environment restriction). A pair
-  absent from the tables yields `std::nullopt`. Like `script_extensions` and
-  `special_casing`, it is C++-only and has no `unicode_funcs_t` entry.
+  absent from the tables yields `std::nullopt`.
 - All lookups are total over `codepoint_t`: the table accessors bound
   the input and return sentinels outside their coverage, so no lookup
   can read outside the tables.
@@ -99,10 +99,11 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   now table lookups against `ucdtables_gen.hh`, so `UCDFunctions` can be
   instantiated. Consuming it from another module still requires linking
   `qor_unicode` and exporting its symbols (D173 option 1).
-- The Phase 2 generic property query is implemented: 78 properties
-  (19 enumerated, 59 binary) are generated from DerivedAge.txt,
-  PropertyValueAliases.txt, the break/vo/hst/jt/jg/InSC/InPC files,
-  Blocks.txt, PropList.txt and DerivedCoreProperties.txt (InCB is a
+- The Phase 2 generic property query is implemented: 79 properties
+  (20 enumerated, 59 binary) are generated from DerivedAge.txt,
+  EastAsianWidth.txt, PropertyValueAliases.txt, the break/vo/hst/jt/jg/
+  InSC/InPC files, Blocks.txt, PropList.txt and DerivedCoreProperties.txt
+  (InCB is a
   single-valued enumerated property read from DerivedCoreProperties.txt's
   three-column rows). Script_Extensions is implemented separately via
   `script_extensions` (a `std::span`, not a `unicode_property_t` entry).
@@ -128,8 +129,6 @@ and the Hangul helpers; `ucdfunctions.cpp` defines the table-backed lookups.
   sequence. Phase 3 is complete.
   `test/text/test_unicode_functions.cpp` exercises the public interface
   against verified UCD values.
-- The superseded Unicode-15-era table `ucdtable.h` is no longer included
-  by this translation unit; it remains in the tree but nothing includes it.
 - `eastasian_width`'s cell-width mapping (W/F -> 2, else 1) is a chosen
   interpretation; the interface only promises a plausible `unsigned int`
   and no caller pins a different convention yet.
