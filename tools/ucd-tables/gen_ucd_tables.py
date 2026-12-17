@@ -180,6 +180,14 @@ SPCL_UNLISTED = 0xFFFF
 SV_ENV_ORDER = ["isolate", "initial", "medial", "final"]
 SV_ENV_INDEX = {v: i for i, v in enumerate(SV_ENV_ORDER)}
 
+# allkeys.txt collation element (UTS #10 12.1 BNF):
+#   <collElement> := "[" <alt> <weight> "." <weight> "." <weight> ("." <weight>)? "]"
+#   <alt>         := "*" | "."
+# '*' marks a variable collation element; the fourth weight is optional (future
+# CLDR) and is tolerated here but not emitted (the root exposes three levels).
+ALLKEYS_CE_RE = re.compile(
+    r"\[(\*|\.)([0-9A-Fa-f]{4})\.([0-9A-Fa-f]{4})\.([0-9A-Fa-f]{4})(?:\.([0-9A-Fa-f]{4}))?\]")
+
 
 def parse_range_field(field):
     """'X..Y' or 'X' -> (start, end) inclusive, as ints."""
@@ -494,6 +502,58 @@ def build_decomposition(ucd_dir):
         "dm1_p2": dm1_p2,
         "dm2_u32": dm2_u32,
         "dm2_u64": dm2_u64,
+    }
+
+
+def build_compatibility_decomposition(ucd_dir):
+    """Build the compatibility decomposition table from UnicodeData.txt field 5.
+
+    Compatibility decompositions are entries whose field 5 starts with '<' (a
+    tag like <compat>, <circle>, <font>, etc.). They can have any target count
+    (1, 2, 3, ...), so they are emitted as a sparse sorted-key table over a
+    deduplicated flat sequence array: keys (codepoints sorted ascending),
+    starts (offsets into the flat array), counts (sequence lengths), and flat
+    (all decomposition codepoints concatenated). Hangul syllables are excluded
+    (handled algorithmically). Codepoints without a compatibility decomposition
+    are absent from the table (the caller returns 0 for them).
+
+    Returns {"keys", "starts", "counts", "flat", "max_len", "count"} sorted
+    by codepoint."""
+    path = os.path.join(ucd_dir, "UnicodeData.txt")
+    entries = []
+    for line in iter_data_lines(path):
+        fields = line.split(";")
+        cp = int(fields[0], 16)
+        if cp > MAX_CP:
+            continue
+        decomp_field = fields[5].strip()
+        if not decomp_field or not decomp_field.startswith("<"):
+            continue
+        if HANGUL_FIRST <= cp < HANGUL_FIRST + HANGUL_COUNT:
+            continue
+        targets = tuple(int(v, 16) for v in decomp_field.split() if not v.startswith("<"))
+        if not targets:
+            continue
+        entries.append((cp, targets))
+    entries.sort(key=lambda e: e[0])
+
+    starts = []
+    counts = []
+    flat = []
+    max_len = 0
+    for cp, targets in entries:
+        starts.append(len(flat))
+        counts.append(len(targets))
+        flat.extend(targets)
+        max_len = max(max_len, len(targets))
+
+    return {
+        "keys": [e[0] for e in entries],
+        "starts": starts,
+        "counts": counts,
+        "flat": flat,
+        "max_len": max_len,
+        "count": len(entries),
     }
 
 
@@ -874,6 +934,145 @@ def build_standardized_variants(ucd_dir):
     }
 
 
+def build_collation(ucd_dir):
+    """Build the DUCET collation weight tables from allkeys.txt (UCA 18.0.0).
+
+    Parses the @version line, the @implicitweights lines (range ; lead unit, the
+    siniform-ideographic implicit-weight parameters of UTS #10 10.1.3), and the
+    entries '<charList> ; <collElement>+ # comment'. Each collation element is
+    '[<alt><w1>.<w2>.<w3>(.<w4>)?]' with <alt> '*' (variable) or '.'; a fourth
+    weight is tolerated (future CLDR) but not emitted - the root exposes three
+    levels (primary/secondary/tertiary) at Non-ignorable variable weighting,
+    where the '*' marker does not alter the L1-L3 weights.
+
+    Single-codepoint entries become a sparse sorted key array plus a per-codepoint
+    CE-list ordinal over a deduplicated flat CE array (mirroring the case-fold
+    tables). Multi-codepoint entries (contractions) become a separate table: sorted
+    code-point-sequence keys with per-contraction CE ordinals. Hangul syllables are
+    absent from the DUCET (they derive at runtime).
+
+    Returns a dict with the emitted arrays and the report counts."""
+    path = os.path.join(ucd_dir, "allkeys.txt")
+    version = None
+    implicit = []            # (start, end, lead_unit)
+    entries = []             # (charlist tuple, CE-list tuple of (p, s, t))
+    n_variable = 0
+    n_fourth = 0
+
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            if not line.strip():
+                continue
+            if line.startswith("#"):
+                continue
+            if line.startswith("@version"):
+                version = line.split(None, 1)[1].strip()
+                continue
+            if line.startswith("@implicitweights"):
+                head = line.split("#", 1)[0]
+                rest = head.split(None, 1)[1]   # drop the directive keyword
+                parts = [p.strip() for p in rest.split(";")]
+                if len(parts) < 2:
+                    sys.exit("ERROR: allkeys.txt malformed @implicitweights line: %s" % line[:60])
+                start, end = parse_range_field(parts[0])
+                implicit.append((start, end, int(parts[1], 16)))
+                continue
+            if line.startswith("@"):
+                sys.exit("ERROR: allkeys.txt has an unknown directive: %s" % line[:60])
+            head = line.split("#", 1)[0]
+            parts = [p.strip() for p in head.split(";")]
+            if len(parts) != 2:
+                sys.exit("ERROR: allkeys.txt malformed entry: %s" % line[:60])
+            charlist = tuple(int(c, 16) for c in parts[0].split())
+            if not charlist:
+                sys.exit("ERROR: allkeys.txt entry with an empty charlist: %s" % line[:60])
+            if any(c > MAX_CP for c in charlist):
+                sys.exit("ERROR: allkeys.txt entry has an out-of-range code point: %s" % line[:60])
+            matches = ALLKEYS_CE_RE.findall(parts[1])
+            if ALLKEYS_CE_RE.sub("", parts[1]).strip():
+                sys.exit("ERROR: allkeys.txt entry has an unparseable collation element: %s" % line[:60])
+            if not matches:
+                sys.exit("ERROR: allkeys.txt entry has no collation elements: %s" % line[:60])
+            for m in matches:
+                if m[0] == "*":
+                    n_variable += 1
+                if m[4]:
+                    n_fourth += 1
+            ce_list = tuple((int(m[1], 16), int(m[2], 16), int(m[3], 16)) for m in matches)
+            entries.append((charlist, ce_list))
+
+    if version is None:
+        sys.exit("ERROR: allkeys.txt has no @version line")
+
+    # Deduplicate CE lists: the flat array stores each distinct list once.
+    ce_lists = {}            # CE-list tuple -> ordinal
+    ce_flat = []             # (primary, secondary, tertiary) triples, concatenated
+    ce_start = []            # ce_flat offset per distinct CE list
+    ce_count = []            # CE count per distinct CE list
+
+    def ce_ordinal(ce_list):
+        if ce_list in ce_lists:
+            return ce_lists[ce_list]
+        ord_ = len(ce_start)
+        ce_lists[ce_list] = ord_
+        ce_start.append(len(ce_flat))
+        ce_count.append(len(ce_list))
+        ce_flat.extend(ce_list)
+        return ord_
+
+    singles = []             # (cp, ce_ordinal)
+    contractions = []        # (charlist tuple, ce_ordinal)
+    for charlist, ce_list in entries:
+        ord_ = ce_ordinal(ce_list)
+        if len(charlist) == 1:
+            singles.append((charlist[0], ord_))
+        else:
+            contractions.append((charlist, ord_))
+
+    singles.sort(key=lambda e: e[0])
+    contractions.sort(key=lambda e: e[0])
+
+    # Contraction keys: code points concatenated, entries sorted by sequence.
+    ctt_keys_flat = []
+    ctt_start = []
+    ctt_len = []
+    ctt_ord = []
+    ctt_max_len = 0
+    for charlist, ord_ in contractions:
+        ctt_start.append(len(ctt_keys_flat))
+        ctt_len.append(len(charlist))
+        ctt_ord.append(ord_)
+        ctt_keys_flat.extend(charlist)
+        ctt_max_len = max(ctt_max_len, len(charlist))
+
+    if len(ce_start) > 0xFFFFFFFF:
+        sys.exit("ERROR: allkeys.txt has too many distinct CE lists")
+    if max(ce_count) > 0xFFFF:
+        sys.exit("ERROR: allkeys.txt has a CE list longer than the uint16 count range")
+
+    return {
+        "version": version,
+        "implicit": implicit,
+        "keys": [cp for cp, _ in singles],
+        "ce_ord": [o for _, o in singles],
+        "ctt_keys_flat": ctt_keys_flat,
+        "ctt_start": ctt_start,
+        "ctt_len": ctt_len,
+        "ctt_ord": ctt_ord,
+        "ctt_max_len": ctt_max_len,
+        "ce_flat": ce_flat,
+        "ce_start": ce_start,
+        "ce_count": ce_count,
+        "n_single": len(singles),
+        "n_contraction": len(contractions),
+        "n_implicit": len(implicit),
+        "n_variable": n_variable,
+        "n_fourth": n_fourth,
+        "max_ce_list": max(ce_count),
+    }
+
+
 def build_enumerated(ucd_dir, src, alias_key, alias_maps, prop_filter=None):
     """Build a per-code-point ordinal table for an enumerated property from a
     range file, honouring @missing defaults (main and sub-range) and
@@ -1116,6 +1315,7 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     eaw = build_eastasian_width(ucd_dir)
     bmg = build_bidi_mirroring(ucd_dir)
     decomp = build_decomposition(ucd_dir)
+    compat_decomp = build_compatibility_decomposition(ucd_dir)
     nv = build_numeric_value(ucd_dir)
     cf = build_case_fold(ucd_dir, "NFKC_CF")
     scf = build_case_fold(ucd_dir, "NFKC_SCF")
@@ -1123,6 +1323,7 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     simple_upper, simple_lower, simple_title = build_simple_case(ucd_dir)
     spcl = build_special_casing(ucd_dir)
     sv = build_standardized_variants(ucd_dir)
+    coll = build_collation(ucd_dir)
 
     # Script_Extensions (multi-valued): set ordinal per codepoint.
     scx = build_script_extensions(ucd_dir, tag_to_index, names)
@@ -1243,6 +1444,9 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     header.append("")
     header.append("namespace qor{ namespace unicode{")
     header.append("")
+    header.append("    // UCD version the tables were generated from (single source of truth).")
+    header.append("    static constexpr std::string_view ucd_version = \"%s\";" % version)
+    header.append("")
     header.append("    // Code-point packing helpers used by the decomposition tables.")
     header.append("    constexpr uint64_t encode3(unsigned int x, unsigned int y, unsigned int z)")
     header.append("    {")
@@ -1355,6 +1559,42 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     header.append("    static const int64_t ucd_nv_den[%d] =" % len(nv["den"]))
     header.append("    {")
     header.append(nv_den_body)
+    header.append("    };")
+    header.append("")
+
+    # Compatibility decomposition (UnicodeData.txt field 5 tagged entries): sparse
+    # sorted-key table over a flat sequence array. ucd_cd_keys is ascending (the
+    # lookup contract); a codepoint absent from the table has no compatibility
+    # decomposition (the caller returns 0). ucd_cd_start/ucd_cd_count give the
+    # offset and length of the decomposition sequence in ucd_cd_flat.
+    header.append("    // Compatibility decomposition (UnicodeData.txt field 5 tagged entries):")
+    header.append("    // sparse sorted-key table over a flat sequence array. ucd_cd_keys is")
+    header.append("    // ascending (the lookup contract); a codepoint absent from the table has")
+    header.append("    // no compatibility decomposition. ucd_cd_start/ucd_cd_count give the")
+    header.append("    // offset and length of the decomposition sequence in ucd_cd_flat.")
+    header.append("    // Maximum decomposition length: %d codepoints." % compat_decomp["max_len"])
+    header.append("    static const uint32_t ucd_cd_keys[%d] =" % len(compat_decomp["keys"]))
+    header.append("    {")
+    header.append(fmt_hex_list(compat_decomp["keys"], fmt="0x%04X"))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint16_t ucd_cd_start[%d] =" % len(compat_decomp["starts"]))
+    header.append("    {")
+    header.append(fmt_hex_list(compat_decomp["starts"]))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint16_t ucd_cd_count[%d] =" % len(compat_decomp["counts"]))
+    header.append("    {")
+    header.append(fmt_hex_list(compat_decomp["counts"]))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint32_t ucd_cd_flat[%d] =" % len(compat_decomp["flat"]))
+    header.append("    {")
+    flat_lines = []
+    for i in range(0, len(compat_decomp["flat"]), 8):
+        chunk = compat_decomp["flat"][i:i + 8]
+        flat_lines.append("        " + ", ".join("0x%04X" % c for c in chunk) + ",")
+    header.append("\n".join(flat_lines))
     header.append("    };")
     header.append("")
 
@@ -1526,6 +1766,91 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     header.append("    };")
     header.append("")
 
+    # DUCET collation weights (allkeys.txt): a deduplicated flat CE array plus
+    # sparse sorted per-codepoint keys with CE-list ordinals, a separate
+    # contraction table for multi-codepoint entries, and the implicit-weights
+    # lines carrying the siniform-ideographic lead units (UTS #10 10.1.3).
+    header.append("    // DUCET collation weights (allkeys.txt, UCA %s). ucd_coll_ce_flat holds the" % coll["version"])
+    header.append("    // deduplicated collation-element lists (each element is a primary/secondary/tertiary")
+    header.append("    // triple); ucd_coll_ce_start/ucd_coll_ce_count give each list's offset and length.")
+    header.append("    // ucd_coll_keys is the ascending list of single-codepoint entries and")
+    header.append("    // ucd_coll_ce_ord[i] is the CE-list ordinal for ucd_coll_keys[i]; a codepoint absent")
+    header.append("    // from ucd_coll_keys is not in the DUCET (the driver derives its weights).")
+    header.append("    static const collation_weight_t ucd_coll_ce_flat[%d] =" % len(coll["ce_flat"]))
+    header.append("    {")
+    ce_lines = []
+    for i in range(0, len(coll["ce_flat"]), 4):
+        chunk = coll["ce_flat"][i:i + 4]
+        ce_lines.append("        " + ", ".join("{0x%04X, 0x%04X, 0x%04X}" % ce for ce in chunk) + ",")
+    header.append("\n".join(ce_lines))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint32_t ucd_coll_ce_start[%d] =" % len(coll["ce_start"]))
+    header.append("    {")
+    header.append(fmt_hex_list(coll["ce_start"]))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint32_t ucd_coll_ce_count[%d] =" % len(coll["ce_count"]))
+    header.append("    {")
+    header.append(fmt_hex_list(coll["ce_count"]))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint32_t ucd_coll_keys[%d] =" % len(coll["keys"]))
+    header.append("    {")
+    header.append(fmt_hex_list(coll["keys"], fmt="0x%04X"))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint32_t ucd_coll_ce_ord[%d] =" % len(coll["ce_ord"]))
+    header.append("    {")
+    header.append(fmt_hex_list(coll["ce_ord"]))
+    header.append("    };")
+    header.append("")
+    header.append("    // DUCET contractions (multi-codepoint charLists, UTS #10 6.1): ucd_ctt_keys_flat")
+    header.append("    // concatenates the code-point sequences, sorted ascending; ucd_ctt_start/ucd_ctt_len")
+    header.append("    // give each sequence's offset and length, and ucd_ctt_ord[i] is its CE-list ordinal")
+    header.append("    // into ucd_coll_ce_flat. The longest sequence is %d codepoints." % coll["ctt_max_len"])
+    header.append("    constexpr unsigned int ucd_ctt_max_len = %d;" % coll["ctt_max_len"])
+    header.append("")
+    header.append("    static const uint32_t ucd_ctt_keys_flat[%d] =" % len(coll["ctt_keys_flat"]))
+    header.append("    {")
+    header.append(fmt_hex_list(coll["ctt_keys_flat"], fmt="0x%04X"))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint32_t ucd_ctt_start[%d] =" % len(coll["ctt_start"]))
+    header.append("    {")
+    header.append(fmt_hex_list(coll["ctt_start"]))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint32_t ucd_ctt_len[%d] =" % len(coll["ctt_len"]))
+    header.append("    {")
+    header.append(fmt_hex_list(coll["ctt_len"]))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint32_t ucd_ctt_ord[%d] =" % len(coll["ctt_ord"]))
+    header.append("    {")
+    header.append(fmt_hex_list(coll["ctt_ord"]))
+    header.append("    };")
+    header.append("")
+    header.append("    // Implicit-weight ranges (allkeys.txt @implicitweights, UTS #10 10.1.3): each row is")
+    header.append("    // [ucd_iw_start[i], ucd_iw_end[i]] with lead unit ucd_iw_lead[i]. A codepoint in a")
+    header.append("    // range that the DUCET does not list derives its weights from these (the driver")
+    header.append("    // combines the lead unit with the Table 16 secondary-weight formula).")
+    header.append("    static const uint32_t ucd_iw_start[%d] =" % len(coll["implicit"]))
+    header.append("    {")
+    header.append(fmt_hex_list([r[0] for r in coll["implicit"]], fmt="0x%04X"))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint32_t ucd_iw_end[%d] =" % len(coll["implicit"]))
+    header.append("    {")
+    header.append(fmt_hex_list([r[1] for r in coll["implicit"]], fmt="0x%04X"))
+    header.append("    };")
+    header.append("")
+    header.append("    static const uint16_t ucd_iw_lead[%d] =" % len(coll["implicit"]))
+    header.append("    {")
+    header.append(fmt_hex_list([r[2] for r in coll["implicit"]], fmt="0x%04X"))
+    header.append("    };")
+    header.append("")
+
     if name_table_bodies:
         header.append("    // Phase 2 enumerated-property value names, indexed by the property ordinal.")
         for enum, acc, values in name_table_bodies:
@@ -1599,6 +1924,7 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
     print("phase 2 properties: %d enumerated + %d binary = %d" % (enum_count, bin_count, len(phase2)))
     print("script_extensions: %d sets, %d entries" % (len(scx["starts"]), len(scx["flat"])))
     print("numeric_value: %d entries" % len(nv["keys"]))
+    print("compatibility_decomposition: %d entries, max length %d" % (compat_decomp["count"], compat_decomp["max_len"]))
     print("nfkc_case_fold: %d folds, %d code points, max length %d" % (len(cf["starts"]), len(cf["flat"]), cf["max_len"]))
     print("nfkc_simple_case_fold: %d folds, %d code points, max length %d" % (len(scf["starts"]), len(scf["flat"]), scf["max_len"]))
     print("case_folding: common=%d full=%d simple=%d turkic=%d folds, max length %d" % (
@@ -1615,6 +1941,12 @@ def generate(ucd_dir, scripts_h_path, property_h_path, out_path):
         len(spcl["cond_flat"]), spcl["max_len"]))
     print("standardized_variants: %d sequences (%d with shaping environments, %d environment tokens)" % (
         sv["n_rows"], sv["n_with_envs"], sv["n_env_tokens"]))
+    print("collation: UCA %s, %d listed codepoints, %d contractions (max length %d), %d distinct CE lists, %d CEs, %d implicitweights lines, %d variable CEs, %d fourth weights" % (
+        coll["version"], coll["n_single"], coll["n_contraction"], coll["ctt_max_len"],
+        len(coll["ce_start"]), len(coll["ce_flat"]), coll["n_implicit"],
+        coll["n_variable"], coll["n_fourth"]))
+    for start, end, lead in coll["implicit"]:
+        print("  implicitweights %04X..%04X lead %04X" % (start, end, lead))
     for enum in prop_enum:
         p = phase2[enum]
         if p["kind"] == "enum":

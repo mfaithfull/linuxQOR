@@ -3,7 +3,7 @@ Type: Tool
 Scripts:
   - File: tools/ucd-tables/gen_ucd_tables.py
     Usage: "python gen_ucd_tables.py --ucd-dir <dir> --scripts-h <scripts.h> --property-h <unicodeproperty.h> --out <out.hh> — all required, no defaults; or --print-enum to emit the unicode_property_t enum body"
-    Output: "writes the generated C++ header to --out; prints UCD version, script-enum count, Phase 2 property counts, Script_Extensions set/entry counts, NFKC case-fold fold/codepoint counts, CaseFolding common/full/simple/Turkic fold counts and max fold length, SpecialCasing row/candidate/sequence/condition-tag counts and max mapping length, StandardizedVariants sequence and shaping-environment counts, simple-case upper/lower/title mapping counts, decomposition array counts, and any UCD Script values missing from the enum to stdout"
+    Output: "writes the generated C++ header to --out; prints UCD version, script-enum count, Phase 2 property counts, Script_Extensions set/entry counts, NFKC case-fold fold/codepoint counts, CaseFolding common/full/simple/Turkic fold counts and max fold length, SpecialCasing row/candidate/sequence/condition-tag counts and max mapping length, StandardizedVariants sequence and shaping-environment counts, collation listed-codepoint/contraction/distinct-CE-list/CE/implicitweights-line counts (UCA version, max contraction length, variable-CE and fourth-weight counts), simple-case upper/lower/title mapping counts, decomposition array counts, and any UCD Script values missing from the enum to stdout"
 ---
 
 # ucd-tables
@@ -53,6 +53,14 @@ uint64 key array (`ucd_sv_keys`) plus pre-built appearance rows
 via `IUnicodeFunctions::standardized_variant` (a
 `std::optional<standardized_variant_t>`, C++-only). Ideographic (UTS #37)
 and emoji (UTS #51) variation sequences are deliberately excluded.
+allkeys.txt (DUCET, UCA 18.0.0) is generated as collation weight data: a
+deduplicated flat collation-element array plus sparse sorted per-codepoint
+keys with CE-list ordinals (behind `UCDFunctions::collation_elements`), a
+separate contraction table for multi-codepoint charLists (behind
+`collation_contraction`), and the `@implicitweights` siniform-ideographic
+ranges and lead units; Hangul syllables are absent and derive at runtime.
+The `*` variable marker and any fourth weight are parsed but not emitted
+(the root exposes three levels at Non-ignorable variable weighting).
 Simple case mappings (UnicodeData.txt fields 12-14) are
 packed per direction (upper/lower/title) with a CASE_UNMAPPED sentinel,
 exposed via `simple_case`. Enumerated properties
