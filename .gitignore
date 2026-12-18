@@ -39,8 +39,8 @@
 #local dev stuff
 /.vs
 /.ua
-/build/.vs
-/build
+/ideonlybuild/.vs
+/ideonlybuild
 .vscode
 .VSCodeCounter
 /tmp
