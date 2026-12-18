@@ -1,0 +1,124 @@
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+
+/*
+    LICENSE
+      zlib License
+
+      (C) Copyright 2024-2025 Jimmy Lefevre
+
+      This software is provided 'as-is', without any express or implied
+      warranty.  In no event will the authors be held liable for any damages
+      arising from the use of this software.
+
+      Permission is granted to anyone to use this software for any purpose,
+      including commercial applications, and to alter it and redistribute it
+      freely, subject to the following restrictions:
+
+      1. The origin of this software must not be misrepresented; you must not
+         claim that you wrote the original software. If you use this software
+         in a product, an acknowledgment in the product documentation would be
+         appreciated but is not required.
+      2. Altered source versions must be plainly marked as such, and must not be
+         misrepresented as being the original software.
+      3. This notice may not be removed or altered from any source distribution.
+*/
+
+// doc: docs/src/qor/essentials/text/shaping/engine/glyph_storage_ops.md
+
+#ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_STORAGE_OPS
+#define QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_STORAGE_OPS
+
+static kbts_glyph *kbts__InsertGlyph(kbts_glyph_storage *Storage, kbts_glyph *Anchor, int InsertBeforeAnchor, kbts_glyph *BaseGlyph)
+{
+  kbts_glyph *Result = Storage->FreeGlyphSentinel.Next;
+
+  if(Result != &Storage->FreeGlyphSentinel)
+  {
+    KBTS__DLLIST_REMOVE(Result);
+  }
+  else
+  {
+    Result = kbts__PushType(&Storage->Arena, kbts_glyph);
+  }
+
+  if(Result)
+  {
+    if(BaseGlyph)
+    {
+      *Result = *BaseGlyph;
+
+      // No matter what, clear bucketing information on new glyphs.
+      Result->Bucketed = 0;
+    }
+
+    if(InsertBeforeAnchor)
+    {
+      Result->Next = Anchor;
+      Result->Prev = Anchor->Prev;
+    }
+    else
+    {
+      Result->Prev = Anchor;
+      Result->Next = Anchor->Next;
+    }
+
+    Result->Prev->Next = Result->Next->Prev = Result;
+  }
+  else
+  {
+    Storage->Error = 1;
+  }
+
+  return Result;
+}
+static kbts_glyph *kbts__InsertGlyphBefore(kbts_glyph_storage *Storage, kbts_glyph *Anchor, kbts_glyph *BaseGlyph)
+{
+  kbts_glyph *Result = kbts__InsertGlyph(Storage, Anchor, 1, BaseGlyph);
+  return Result;
+}
+static kbts_glyph *kbts__InsertGlyphAfter(kbts_glyph_storage *Storage, kbts_glyph *Anchor, kbts_glyph *BaseGlyph)
+{
+  kbts_glyph *Result = kbts__InsertGlyph(Storage, Anchor, 0, BaseGlyph);
+  return Result;
+}
+
+static kbts_glyph *kbts__FreeGlyph(kbts_shape_scratchpad *Scratchpad, kbts_glyph_storage *Storage, kbts_glyph *Glyph)
+{
+  if(Glyph == Scratchpad->LookupOnePastLastGlyph)
+  {
+    Scratchpad->LookupOnePastLastGlyph = Glyph->Next;
+  }
+  if(Glyph == Scratchpad->Cluster.SentinelPrev)
+  {
+    Scratchpad->Cluster.SentinelPrev = Glyph->Prev;
+  }
+  if(Glyph == Scratchpad->Cluster.SentinelNext)
+  {
+    Scratchpad->Cluster.SentinelNext = Glyph->Next;
+  }
+
+  kbts__UnbucketGlyph(Scratchpad, Glyph);
+
+  KBTS__DLLIST_REMOVE(Glyph);
+  KBTS__DLLIST_INSERT_BEFORE(Glyph, (kbts_glyph *)&Storage->FreeGlyphSentinel);
+
+  return Glyph;
+}
+
+static kbts_glyph *kbts__SetGlyphPreserveLinksAndUserId(kbts_glyph *Dest, kbts_glyph *Source)
+{
+  kbts_glyph *Prev = Dest->Prev;
+  kbts_glyph *Next = Dest->Next;
+  int UserId = Dest->UserIdOrCodepointIndex;
+
+  *Dest = *Source;
+
+  Dest->Prev = Prev;
+  Dest->Next = Next;
+  Dest->UserIdOrCodepointIndex = UserId;
+
+  return Dest;
+}
+
+#endif//QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_STORAGE_OPS

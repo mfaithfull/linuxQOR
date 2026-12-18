@@ -1,6 +1,6 @@
 project(QOR VERSION 0.5.0 DESCRIPTION "QOR Text Module" LANGUAGES CXX)
 
-#add_subdirectory(shaping)
+add_subdirectory(shaping)
 add_subdirectory(unicode)
 
 set(target qor_text)
