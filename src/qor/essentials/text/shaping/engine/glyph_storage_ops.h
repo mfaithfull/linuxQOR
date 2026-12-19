@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_STORAGE_OPS
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_STORAGE_OPS
 
+namespace qor{ namespace textshaping{
+
 static kbts_glyph *kbts__InsertGlyph(kbts_glyph_storage *Storage, kbts_glyph *Anchor, int InsertBeforeAnchor, kbts_glyph *BaseGlyph)
 {
   kbts_glyph *Result = Storage->FreeGlyphSentinel.Next;
@@ -120,5 +122,7 @@ static kbts_glyph *kbts__SetGlyphPreserveLinksAndUserId(kbts_glyph *Dest, kbts_g
 
   return Dest;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_STORAGE_OPS

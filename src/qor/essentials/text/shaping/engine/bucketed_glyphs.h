@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_BUCKETED_GLYPHS
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_BUCKETED_GLYPHS
 
+namespace qor{ namespace textshaping{
+
 static kbts__bucketed_glyph_block *kbts__NewBucketedGlyphBlock(kbts_shape_scratchpad *Scratchpad)
 {
   kbts__bucketed_glyph_block_header *New = Scratchpad->FreeBucketedBlockSentinel.Prev;
@@ -60,7 +62,7 @@ static kbts__bucketed_glyph_block *kbts__NewBucketedGlyphBlock(kbts_shape_scratc
       New = &NewBlock->Header;
     }
     else
-    { 
+    {
       Scratchpad->Error = KBTS_SHAPE_ERROR_OUT_OF_MEMORY;
 
       return 0;
@@ -274,7 +276,7 @@ static kbts_b32 kbts__BucketGlyph(kbts_shape_scratchpad *Scratchpad, kbts_glyph 
             if(Enabled->SequentialLookupIndex == SequentialLookupIndex)
             {
               FeatureValue = (kbts_u16)Enabled->Value;
-              
+
               break;
             }
           }
@@ -426,5 +428,7 @@ static void kbts__SortGlyphBucket(kbts_shape_scratchpad *Scratchpad, kbts_un Seq
     Header = Prev;
   }
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_BUCKETED_GLYPHS

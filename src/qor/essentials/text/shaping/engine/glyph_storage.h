@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_STORAGE
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_STORAGE
 
+namespace qor{ namespace textshaping{
+
 static kbts__op_list *kbts__ShaperOpLists[KBTS_SHAPER_COUNT] = {
   /* DEFAULT, */ &kbts__OpList_Default,
   /* ARABIC,  */ &kbts__OpList_ArabicRclt,
@@ -91,5 +93,7 @@ qor_pp_forceinline kbts_un kbts__SequentialLookupCount(kbts_shape_config *Config
   kbts_un Result = Config ? kbts__shape_config_FeatureStageFirstLookupIndices(Config)[Config->OpList.FeatureStageCount] : 0;
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_STORAGE

@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_CLUSTER
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_CLUSTER
 
+namespace qor{ namespace textshaping{
+
 static kbts_glyph kbts__Substitute1(kbts_shape_scratchpad *Scratchpad, kbts_shape_config *Config, kbts_glyph_storage *Storage,
                                    kbts__lookup_list *LookupList, kbts__feature *Feature, kbts__skip_flags SkipFlags, kbts_glyph *Glyph)
 {
@@ -1660,5 +1662,7 @@ static void kbts__EndCluster(kbts_shape_scratchpad *Scratchpad, kbts_glyph_stora
     Scratchpad->Error = KBTS_SHAPE_ERROR_OUT_OF_MEMORY;
   }
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_CLUSTER

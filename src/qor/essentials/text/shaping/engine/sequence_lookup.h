@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_SEQUENCE_LOOKUP
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_SEQUENCE_LOOKUP
 
+namespace qor{ namespace textshaping{
+
 typedef struct kbts__sequence_lookup_result
 {
   kbts__sequence_lookup_record *Records;
@@ -453,7 +455,7 @@ static kbts__sequence_lookup_result kbts__DoSequenceLookup(kbts_glyph_storage *S
           if(0)
           {
             Match2:;
-            
+
             Result.Records = Unpacked.Records;
             Result.RecordCount = Unpacked.RecordCount;
             Result.Matched = 1;
@@ -674,5 +676,7 @@ static kbts__sequence_lookup_result kbts__DoSequenceLookup(kbts_glyph_storage *S
   KBTS_INSTRUMENT_FUNCTION_END;
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_SEQUENCE_LOOKUP

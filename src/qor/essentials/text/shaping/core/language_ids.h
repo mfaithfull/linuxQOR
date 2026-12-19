@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_CORE_LANGUAGE_IDS
 #define QOR_PP_H_TEXT_SHAPING_CORE_LANGUAGE_IDS
 
+namespace qor{ namespace textshaping{
+
 int kbts_WindowsIdsForLanguage(kbts_language Language, kbts_windows_language_id *Ids, int IdCapacity)
 {
   int Result = 0;
@@ -422,5 +424,7 @@ int kbts_WindowsIdsForLanguage(kbts_language Language, kbts_windows_language_id 
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_CORE_LANGUAGE_IDS

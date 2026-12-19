@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_OP_READER
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_OP_READER
 
+namespace qor{ namespace textshaping{
+
 static kbts_b32 kbts__ReadOp(kbts_shape_scratchpad *Scratchpad, kbts__op_kind End)
 {
   KBTS_INSTRUMENT_FUNCTION_BEGIN;
@@ -64,5 +66,7 @@ static kbts_b32 kbts__ReadOp(kbts_shape_scratchpad *Scratchpad, kbts__op_kind En
   KBTS_INSTRUMENT_FUNCTION_END;
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_OP_READER

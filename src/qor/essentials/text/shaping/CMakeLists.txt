@@ -4,7 +4,10 @@
 # implementation itself). Steps C/D decompose the copy into extracted headers
 # and per-header TUs.
 set(target qor_textshaping)
-add_library(${target} SHARED qor_textshaping.cpp qor_textshaping_impl.cpp)
+add_library(${target} SHARED qor_textshaping.cpp qor_textshaping_impl.cpp
+    codec/utf.cpp
+    core/types.cpp
+    engine/pipeline.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")

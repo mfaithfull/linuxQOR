@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_NAME_LOOKUP
 #define QOR_PP_H_TEXT_SHAPING_FONT_NAME_LOOKUP
 
+namespace qor{ namespace textshaping{
+
 int kbts_LookupFontString(kbts_font *Font, kbts_font_info_string_id StringId, kbts_windows_language_id LanguageId, char *String, int StringCapacity)
 {
   int Result = 0;
@@ -136,5 +138,7 @@ int kbts_LookupFontString(kbts_font *Font, kbts_font_info_string_id StringId, kb
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_NAME_LOOKUP

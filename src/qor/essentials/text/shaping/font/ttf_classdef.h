@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_TTF_CLASSDEF
 #define QOR_PP_H_TEXT_SHAPING_FONT_TTF_CLASSDEF
 
+namespace qor{ namespace textshaping{
+
 #ifdef KBTS_DUMP
 static void kbts__DumpClassDefinition(kbts_u16 *Base)
 {
@@ -339,5 +341,7 @@ static void kbts__ByteSwapSequenceContextSubtable(kbts__byteswap_context *Contex
     }
   }
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_TTF_CLASSDEF

@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_CORE_ALLOCATOR
 #define QOR_PP_H_TEXT_SHAPING_CORE_ALLOCATOR
 
+namespace qor{ namespace textshaping{
+
 static void kbts__NullAllocator(void *Data, kbts_allocator_op *Op)
 {
   KBTS__UNUSED(Data);
@@ -64,7 +66,7 @@ static void *kbts__AllocatorAllocate(kbts_allocator_function *Allocator, void *A
   {
     Allocator = kbts__DefaultAllocator;
   }
-  
+
   Allocator(AllocatorData, &AllocatorOp);
 
   void *Result = AllocatorOp.Allocate.Pointer;
@@ -85,7 +87,7 @@ static void kbts__AllocatorFree(kbts_allocator_function *Allocator, void *Alloca
     {
       Allocator = kbts__DefaultAllocator;
     }
-    
+
     Allocator(AllocatorData, &AllocatorOp);
   }
 }
@@ -357,5 +359,7 @@ static int kbts__InitializeFixedMemoryArena(kbts_arena *Arena, void *Memory, kbt
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_CORE_ALLOCATOR

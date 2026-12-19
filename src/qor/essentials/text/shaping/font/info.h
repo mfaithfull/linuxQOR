@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_INFO
 #define QOR_PP_H_TEXT_SHAPING_FONT_INFO
 
+namespace qor{ namespace textshaping{
+
 void kbts_GetFontInfo2(kbts_font *Font, kbts_font_info2 *Info)
 {
   if(Info && Info->Size)
@@ -185,7 +187,7 @@ void kbts_GetFontInfo2(kbts_font *Font, kbts_font_info2 *Info)
           }
           if(Os2_Selection & KBTS__OS2_SELECTION_FLAG_REGULAR)
           {
-            StyleFlags |= KBTS_FONT_STYLE_FLAG_REGULAR;        
+            StyleFlags |= KBTS_FONT_STYLE_FLAG_REGULAR;
           }
 
           Info->Weight = Weight;
@@ -207,5 +209,7 @@ void kbts_GetFontInfo(kbts_font *Font, kbts_font_info *Info)
 
   std::memcpy(Info, Info2.Strings, sizeof(*Info));
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_INFO

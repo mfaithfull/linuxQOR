@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_CONTEXT_FONT
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_CONTEXT_FONT
 
+namespace qor{ namespace textshaping{
+
 static kbts__context_font *kbts__ShapePushFont(kbts_shape_context *Context, kbts_u32 *Handle)
 {
   kbts__context_font *Result = 0;
@@ -425,5 +427,7 @@ static kbts__interned_context_font_info *kbts__InternContextFontInfo(kbts_shape_
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_CONTEXT_FONT

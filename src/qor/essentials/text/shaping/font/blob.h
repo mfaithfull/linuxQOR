@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_BLOB
 #define QOR_PP_H_TEXT_SHAPING_FONT_BLOB
 
+namespace qor{ namespace textshaping{
+
 static void *kbts__BlobTableData(kbts_blob_header *Header, kbts_blob_table_id TableId)
 {
   void *Result = 0;
@@ -98,5 +100,7 @@ static kbts_glyph_classes kbts__GlyphClasses(kbts_font *Font, kbts_u32 Id)
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_BLOB

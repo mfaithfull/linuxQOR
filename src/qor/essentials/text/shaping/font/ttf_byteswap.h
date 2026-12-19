@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_TTF_BYTESWAP
 #define QOR_PP_H_TEXT_SHAPING_FONT_TTF_BYTESWAP
 
+namespace qor{ namespace textshaping{
+
 typedef struct kbts__byteswap_context
 {
   char *FileBase;
@@ -144,7 +146,7 @@ static kbts_b32 kbts__UnpackChainedSequenceRuleChecked(kbts__byteswap_context *C
             Unpacked->Lookahead = Lookahead;
             Unpacked->RecordCount = (kbts_u16)RecordCount;
             Unpacked->Records = Records;
-            
+
             Result = 1;
           }
         }
@@ -322,5 +324,7 @@ static kbts_b32 kbts__ByteSwap32InPlaceContext(kbts__byteswap_context *Context, 
 
   return !Context->ErrorInCurrentBounds;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_TTF_BYTESWAP

@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_TTF_TABLES
 #define QOR_PP_H_TEXT_SHAPING_FONT_TTF_TABLES
 
+namespace qor{ namespace textshaping{
+
 //
 // TTF struct definitions.
 //
@@ -1099,5 +1101,7 @@ struct kbts__maxp
 };
 
 #pragma pack(pop)
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_TTF_TABLES

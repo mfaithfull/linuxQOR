@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_DRIVER_SUPPORT
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_DRIVER_SUPPORT
 
+namespace qor{ namespace textshaping{
+
 static kbts__glyph_list kbts__PushGlyphList(kbts_glyph_storage *Storage, kbts_glyph *First, kbts_glyph *Last)
 {
   kbts__glyph_list Result = KBTS__ZERO;
@@ -212,5 +214,7 @@ static void kbts__LoadParents(kbts_glyph *Glyph, kbts_glyph_parent *Parents, kbt
   *ParentCount_ = DoubleDecompositionCount;
   *ParentsLoaded_ = 0;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_DRIVER_SUPPORT

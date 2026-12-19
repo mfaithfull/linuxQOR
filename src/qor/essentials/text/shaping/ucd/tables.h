@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_UCD_TABLES
 #define QOR_PP_H_TEXT_SHAPING_UCD_TABLES
 
+namespace qor{ namespace textshaping{
+
 static kbts_s32 kbts__UnicodeParentDeltas[671] = {
   132,133,134,135,244,246,248,250,252,254,315,351,416,418,7678,7680,7682,7792,7794,132,133,134,135,275,277,279,281,283,285,346,382,447,
   449,7709,7711,7713,7823,7825,131,132,133,134,174,176,178,180,182,416,418,452,7604,7606,7764,7766,7768,131,132,133,134,205,207,209,211,213,
@@ -7088,5 +7090,7 @@ qor_pp_forceinline kbts_un kbts__ScriptExtensionOffset(kbts_u16 ScriptExtension)
 {
   return (ScriptExtension >> 5);
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_UCD_TABLES

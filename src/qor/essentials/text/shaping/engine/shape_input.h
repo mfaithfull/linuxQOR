@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_INPUT
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_INPUT
 
+namespace qor{ namespace textshaping{
+
 void kbts_ShapeCodepointWithUserId(kbts_shape_context *Context, int Codepoint, int UserId)
 {
   if(!Context->Error)
@@ -74,7 +76,7 @@ void kbts_ShapeCodepointWithUserId(kbts_shape_context *Context, int Codepoint, i
           return;
         }
         std::memcpy(Hoisted, Context->ScratchFeatureOverrides, sizeof(*Hoisted) * UniqueFeatureOverrideCount);
-        
+
         Context->CurrentFeatureOverrides = Hoisted;
         NewFeatureOverrideCount = UniqueFeatureOverrideCount;
       }
@@ -248,7 +250,7 @@ void kbts_ShapeUtf8WithUserId(kbts_shape_context *Context, const char *Utf8, int
       kbts_decode Decode = kbts_DecodeUtf8(At, (kbts_un)(End - At));
 
       if(Decode.Valid)
-      { 
+      {
         kbts_ShapeCodepointWithUserId(Context, Decode.Codepoint, UserId);
 
         UserId += CodepointIncrement;
@@ -331,8 +333,10 @@ int kbts_ShapePopFeature(kbts_shape_context *Context, kbts_u32 Tag)
       }
     }
   }
-  
+
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_INPUT

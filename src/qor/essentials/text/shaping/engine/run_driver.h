@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_RUN_DRIVER
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_RUN_DRIVER
 
+namespace qor{ namespace textshaping{
+
 static int kbts__ShapeRun(kbts_shape_context *Context, kbts_run *Run, int Version)
 {
   int Result = 0;
@@ -135,7 +137,7 @@ static int kbts__ShapeRun(kbts_shape_context *Context, kbts_run *Run, int Versio
             {
               It->CodepointIndex -= 1;
             }
-            
+
             It->FlatCodepointIndex -= 1;
 
             goto FoundBreak;
@@ -262,5 +264,7 @@ int kbts_ShapeRun2(kbts_shape_context *Context, kbts_run2 *Run)
 {
   return kbts__ShapeRun(Context, (kbts_run *)Run, 2);
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_RUN_DRIVER

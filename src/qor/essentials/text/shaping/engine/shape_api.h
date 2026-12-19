@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_API
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_API
 
+namespace qor{ namespace textshaping{
+
 kbts_shape_error kbts_ShapeError(kbts_shape_context *Context)
 {
   kbts_shape_error Result = Context->Error;
@@ -76,5 +78,7 @@ void kbts_ShapeBegin(kbts_shape_context *Context, kbts_direction ParagraphDirect
     kbts_BreakBegin(&Context->BreakState, ParagraphDirection, KBTS_JAPANESE_LINE_BREAK_STYLE_NORMAL, 0);
   }
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_API

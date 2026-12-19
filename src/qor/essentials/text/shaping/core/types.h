@@ -29,118 +29,7 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_CORE_TYPES
 #define QOR_PP_H_TEXT_SHAPING_CORE_TYPES
 
-void kbts_FontCoverageTestBegin(kbts_font_coverage_test *Test, kbts_font *Font)
-{
-  Test->Font = Font;
-  Test->BaseParentCount = 0;
-  Test->BaseCodepoint = 0;
-  Test->CurrentBaseError = 0;
-  Test->Error = 0;
-}
-
-void kbts_FontCoverageTestCodepoint(kbts_font_coverage_test *Test, int Codepoint)
-{
-  if(!Test->Error)
-  {
-    kbts_u32 UCodepoint = (kbts_u32)Codepoint;
-    int RecomposeBase = 0;
-
-    if(!kbts__GetUnicodeCombiningClass(UCodepoint))
-    {
-      Test->Error |= Test->CurrentBaseError;
-      Test->CurrentBaseError = 0;
-      Test->BaseCodepoint = UCodepoint;
-
-      RecomposeBase = 1;
-    }
-    else
-    {
-      kbts_u16 Id = (kbts_u16)kbts_CodepointToGlyphId(Test->Font, Codepoint);
-
-      if(!Id)
-      {
-        KBTS__FOR(ParentIndex, 0, Test->BaseParentCount)
-        {
-          kbts_glyph_parent *Parent = &Test->BaseParents[ParentIndex];
-
-          if(Parent->Codepoint1 == UCodepoint)
-          {
-            Test->BaseCodepoint = Parent->Codepoint;
-            RecomposeBase = 1;
-
-            break;
-          }
-        }
-
-        if(!RecomposeBase)
-        {
-          Test->Error = 1;
-        }
-      }
-    }
-
-    if(RecomposeBase)
-    {
-      kbts_u32 BaseCodepoint = Test->BaseCodepoint;
-      kbts_u16 BaseId = (kbts_u16)kbts_CodepointToGlyphId(Test->Font, (int)Test->BaseCodepoint);
-      kbts_un BaseParentCount = 0;
-
-      kbts_b32 Done = 0;
-      while(!Done)
-      {
-        kbts_u32 ParentInfo = kbts__GetUnicodeParentInfo(BaseCodepoint);
-        kbts_s32 *ParentDeltas = kbts__GetParentInfoDeltas(ParentInfo);
-
-        BaseParentCount = 0;
-
-        Done = 1;
-
-        KBTS__FOR(ParentIndex, 0, BaseParentCount)
-        {
-          kbts_glyph_parent Parent = KBTS__ZERO;
-          Parent.Codepoint = BaseCodepoint + (kbts_u32)ParentDeltas[ParentIndex];
-
-          kbts_u64 Decomposition = kbts__GetUnicodeDecomposition(Parent.Codepoint);
-          Parent.Codepoint1 = kbts__GetDecompositionCodepoint(Decomposition, 1);
-
-          kbts_u16 RecompositionId = (kbts_u16)kbts_CodepointToGlyphId(Test->Font, (int)Parent.Codepoint);
-
-          if(RecompositionId)
-          {
-            if(kbts__GetDecompositionSize(Decomposition) == 1)
-            {
-              BaseCodepoint = Parent.Codepoint;
-              BaseId = RecompositionId;
-
-              Done = 0;
-
-              break;
-            }
-            else
-            {
-              Test->BaseParents[BaseParentCount++] = Parent;
-            }
-          }
-        }
-      }
-
-      Test->BaseCodepoint = BaseCodepoint;
-      Test->BaseParentCount = (kbts_u32)BaseParentCount;
-
-      if(!BaseId)
-      {
-        Test->CurrentBaseError = 1;
-      }
-    }
-  }
-}
-
-int kbts_FontCoverageTestEnd(kbts_font_coverage_test *Test)
-{
-  int Result = Test->CurrentBaseError | Test->Error;
-  Test->Error = Result;
-  return !Result;
-}
+namespace qor{ namespace textshaping{
 
 typedef struct kbts__enabled_lookup
 {
@@ -223,26 +112,6 @@ enum kbts__indic_script_enum
   KBTS__INDIC_SCRIPT_COUNT,
 };
 
-static kbts__indic_script kbts__IndicScriptFromScript(kbts_script Script)
-{
-  kbts__indic_script Result = KBTS__INDIC_SCRIPT_NONE;
-
-  switch(Script)
-  {
-  case KBTS_SCRIPT_BENGALI: Result = KBTS__INDIC_SCRIPT_BENGALI; break;
-  case KBTS_SCRIPT_DEVANAGARI: Result = KBTS__INDIC_SCRIPT_DEVANAGARI; break;
-  case KBTS_SCRIPT_GUJARATI: Result = KBTS__INDIC_SCRIPT_GUJARATI; break;
-  case KBTS_SCRIPT_GURMUKHI: Result = KBTS__INDIC_SCRIPT_GURMUKHI; break;
-  case KBTS_SCRIPT_KANNADA: Result = KBTS__INDIC_SCRIPT_KANNADA; break;
-  case KBTS_SCRIPT_MALAYALAM: Result = KBTS__INDIC_SCRIPT_MALAYALAM; break;
-  case KBTS_SCRIPT_ODIA: Result = KBTS__INDIC_SCRIPT_ODIA; break;
-  case KBTS_SCRIPT_TAMIL: Result = KBTS__INDIC_SCRIPT_TAMIL; break;
-  case KBTS_SCRIPT_TELUGU: Result = KBTS__INDIC_SCRIPT_TELUGU; break;
-  }
-
-  return Result;
-}
-
 #define KBTS__INDIC_SCRIPT_PROPERTY_WORD(ViramaCodepoint, BlwfPostOnly, RephPosition, RephEncoding, RightSideMatraPosition, AboveBaseMatraPosition, BelowBaseMatraPosition) (((kbts_u64)ViramaCodepoint) | ((kbts_u64)BlwfPostOnly << 21) | ((kbts_u64)RephPosition << 22) | ((kbts_u64)RephEncoding << 25) | ((kbts_u64)RightSideMatraPosition << 29) | ((kbts_u64)AboveBaseMatraPosition << 33) | ((kbts_u64)BelowBaseMatraPosition << 37))
 static kbts_u64 kbts__IndicScriptProperties[KBTS__INDIC_SCRIPT_COUNT] = {
   /* NONE */       0,
@@ -256,36 +125,48 @@ static kbts_u64 kbts__IndicScriptProperties[KBTS__INDIC_SCRIPT_COUNT] = {
   /* TAMIL */      KBTS__INDIC_SCRIPT_PROPERTY_WORD(0xBCD, 0, KBTS__REPH_POSITION_AFTER_POST,       KBTS__REPH_ENCODING_IMPLICIT,      KBTS__SYLLABIC_POSITION_AFTER_POST,      KBTS__SYLLABIC_POSITION_AFTER_SUBJOINED,  KBTS__SYLLABIC_POSITION_AFTER_POST),
   /* TELUGU */     KBTS__INDIC_SCRIPT_PROPERTY_WORD(0xC4D, 1, KBTS__REPH_POSITION_AFTER_POST,       KBTS__REPH_ENCODING_EXPLICIT,      KBTS__SYLLABIC_POSITION_NONE,            KBTS__SYLLABIC_POSITION_BEFORE_SUBJOINED, KBTS__SYLLABIC_POSITION_BEFORE_SUBJOINED),
 };
+
+static constexpr kbts_u8 kbts__CmapFormatPrecedence[14] = {1, 0, 1, 0, 2, 0, 1, 0, 3, 0, 3, 0, 4, 5};
+
+void kbts_FontCoverageTestBegin(kbts_font_coverage_test *Test, kbts_font *Font);
+kbts__indic_script kbts__IndicScriptFromScript(kbts_script Script);
+
 qor_pp_forceinline kbts_u32 kbts__IndicScriptProperties_ViramaCodepoint(kbts_u64 Properties)
 {
   kbts_u32 Result = (kbts_u32)(Properties & 0x1FFFFF);
   return Result;
 }
+
 qor_pp_forceinline kbts_b32 kbts__IndicScriptProperties_BlwfPostOnly(kbts_u64 Properties)
 {
   kbts_b32 Result = (kbts_b32)(Properties & 0x200000);
   return Result;
 }
+
 qor_pp_forceinline kbts__reph_position kbts__IndicScriptProperties_RephPosition(kbts_u64 Properties)
 {
   kbts__reph_position Result = (kbts__reph_position)((Properties >> 22) & 7);
   return Result;
 }
+
 qor_pp_forceinline kbts__reph_encoding kbts__IndicScriptProperties_RephEncoding(kbts_u64 Properties)
 {
   kbts__reph_encoding Result = (kbts__reph_encoding)((Properties >> 25) & 0xF);
   return Result;
 }
+
 qor_pp_forceinline kbts__syllabic_position kbts__IndicScriptProperties_RightSideMatraPosition(kbts_u64 Properties)
 {
   kbts__syllabic_position Result = (kbts__syllabic_position)((Properties >> 29) & 0xF);
   return Result;
 }
+
 qor_pp_forceinline kbts__syllabic_position kbts__IndicScriptProperties_AboveBaseMatraPosition(kbts_u64 Properties)
 {
   kbts__syllabic_position Result = (kbts__syllabic_position)((Properties >> 33) & 0xF);
   return Result;
 }
+
 qor_pp_forceinline kbts__syllabic_position kbts__IndicScriptProperties_BelowBaseMatraPosition(kbts_u64 Properties)
 {
   kbts__syllabic_position Result = (kbts__syllabic_position)((Properties >> 37) & 0xF);
@@ -310,6 +191,7 @@ typedef struct kbts__bucketed_glyph_block
 #define KBTS_MAX_SIMULTANEOUS_FEATURES 256
 #define KBTS_MAX_OUTPUT_GLYPHS_PER_INPUT_GLYPH 256
 typedef struct kbts__item_variation_store kbts__item_variation_store;
+
 struct kbts_shape_scratchpad
 {
   kbts_allocator_function *Allocator;
@@ -596,6 +478,7 @@ qor_pp_forceinline kbts_b32 kbts__ExistingShapeConfigBlockIsValid(kbts_shape_con
   kbts_b32 Result = &Block->Header != &Context->ExistingShapeConfigBlockSentinel;
   return Result;
 }
+
 qor_pp_forceinline kbts_b32 kbts__ExistingGlyphConfigBlockIsValid(kbts_shape_context *Context, kbts__existing_glyph_config_block *Block)
 {
   kbts_b32 Result = &Block->Header != &Context->ExistingGlyphConfigBlockSentinel;
@@ -672,16 +555,19 @@ struct kbts_shape_config
   kbts_glyph Nikhahit;
   kbts_glyph SaraAa;
 };
+
 qor_pp_forceinline kbts_u16 *kbts__shape_config_FeatureStageFirstLookupIndices(kbts_shape_config *Config)
 {
   kbts_u16 *Result = KBTS__POINTER_OFFSET(kbts_u16, Config, Config->OffsetToFeatureStageFirstLookupIndices);
   return Result;
 }
+
 qor_pp_forceinline kbts__sequential_lookup *kbts__shape_config_SequentialLookups(kbts_shape_config *Config)
 {
   kbts__sequential_lookup *Result = KBTS__POINTER_OFFSET(kbts__sequential_lookup, Config, Config->OffsetToSequentialLookups);
   return Result;
 }
+
 qor_pp_forceinline kbts_u32 *kbts__shape_config_IdSequentialLookupMatrix(kbts_shape_config *Config)
 {
   kbts_u32 *Result = KBTS__POINTER_OFFSET(kbts_u32, Config, Config->OffsetToIdSequentialLookupMatrix);
@@ -728,13 +614,7 @@ qor_pp_forceinline kbts_u32 kbts__BlockMatrixWord(kbts_shape_config *Config, voi
   return Result;
 }
 
-static const kbts_u8 kbts__CmapFormatPrecedence[14] = {1, 0, 1, 0, 2, 0, 1, 0, 3, 0, 3, 0, 4, 5};
-
-static int kbts__ShaperClearsMarkAdvancesInPostGposFixup(kbts_u32 Shaper)
-{
-  int Result = (1 << Shaper) & ((1 << KBTS_SHAPER_ARABIC) | (1 << KBTS_SHAPER_DEFAULT) | (1 << KBTS_SHAPER_HEBREW));
-  return Result;
-}
+int kbts__ShaperClearsMarkAdvancesInPostGposFixup(kbts_u32 Shaper);
 
 qor_pp_forceinline kbts_u32 kbts__ReadU32Unaligned_(kbts_u32 *Data)
 {
@@ -742,22 +622,26 @@ qor_pp_forceinline kbts_u32 kbts__ReadU32Unaligned_(kbts_u32 *Data)
   std::memcpy(&Result, (void *)Data, sizeof(kbts_u32));
   return Result;
 }
+
 qor_pp_forceinline kbts_u16 kbts__ReadU16Unaligned_(const kbts_u16 *Data)
 {
   kbts_u16 Result;
   std::memcpy(&Result, (void *)Data, sizeof(kbts_u16));
   return Result;
 }
+
 qor_pp_forceinline kbts_s16 kbts__ReadS16Unaligned_(kbts_s16 *Data)
 {
   kbts_s16 Result;
   std::memcpy(&Result, (void *)Data, sizeof(kbts_s16));
   return Result;
 }
+
 qor_pp_forceinline void kbts__WriteU32Unaligned_(kbts_u32 *Dest, kbts_u32 Value)
 {
   std::memcpy((void *)Dest, &Value, sizeof(kbts_u32));
 }
+
 qor_pp_forceinline void kbts__WriteU16Unaligned_(kbts_u16 *Dest, kbts_u16 Value)
 {
   std::memcpy((void *)Dest, &Value, sizeof(kbts_u16));
@@ -794,24 +678,9 @@ qor_pp_forceinline kbts_u32 kbts__ReadU32UnalignedEndOfBuffer(void *Data, kbts_u
   return Result;
 }
 
-static void kbts__ByteSwapArray16Unchecked(kbts_u16 *Array, kbts_un Count)
-{
-  KBTS__FOR(It, 0, Count)
-  {
-    kbts_u16 X = kbts__ReadU16Unaligned(&Array[It]);
-    kbts__WriteU16Unaligned(&Array[It], kbts__ByteSwap16(X));
-  }
-}
+void kbts__ByteSwapArray16Unchecked(kbts_u16 *Array, kbts_un Count);
 
-static void kbts__ByteSwapArray32Unchecked(kbts_u32 *Array, kbts_un Count)
-{
-  KBTS__FOR(WordIndex, 0, Count)
-  {
-    kbts_u32 Word = kbts__ReadU32Unaligned(&Array[WordIndex]);
-    Word = kbts__ByteSwap32(Word);
-    kbts__WriteU32Unaligned(&Array[WordIndex], Word);
-  }
-}
+void kbts__ByteSwapArray32Unchecked(kbts_u32 *Array, kbts_un Count);
 
 qor_pp_forceinline kbts_u16 kbts__ReadU16Be(kbts_u16 *Pointer)
 {
@@ -821,37 +690,14 @@ qor_pp_forceinline kbts_u16 kbts__ReadU16Be(kbts_u16 *Pointer)
   return Result;
 }
 
-static kbts_u16 kbts__ByteSwap16InPlaceUnchecked(kbts_u16 *X)
-{
-  kbts_u16 Result = kbts__ReadU16Unaligned(X);
-  Result = kbts__ByteSwap16(Result);
-  kbts__WriteU16Unaligned(X, Result);
-  return Result;
-}
+kbts_u16 kbts__ByteSwap16InPlaceUnchecked(kbts_u16 *X);
 
-static kbts_u32 kbts__ByteSwap32InPlaceUnchecked(kbts_u32 *X)
-{
-  kbts_u32 Result = kbts__ReadU32Unaligned(X);
-  Result = kbts__ByteSwap32(Result);
-  kbts__WriteU32Unaligned(X, Result);
-  return Result;
-}
+kbts_u32 kbts__ByteSwap32InPlaceUnchecked(kbts_u32 *X);
 
-static kbts_u64 kbts__ContainsFeature(kbts__feature_set *Set, kbts__feature_id Id)
-{
-  kbts_un WordIndex = Id / 64;
-  kbts_un BitIndex = Id % 64;
+kbts_u64 kbts__ContainsFeature(kbts__feature_set *Set, kbts__feature_id Id);
 
-  kbts_u64 Result = Set->Flags[WordIndex] & (1ull << BitIndex);
-  return Result;
-}
+void kbts__AddFeature(kbts__feature_set *Set, kbts__feature_id Id);
 
-static void kbts__AddFeature(kbts__feature_set *Set, kbts__feature_id Id)
-{
-  kbts_un WordIndex = Id / 64;
-  kbts_un BitIndex = Id % 64;
-
-  Set->Flags[WordIndex] |= 1ull << BitIndex;
-}
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_CORE_TYPES

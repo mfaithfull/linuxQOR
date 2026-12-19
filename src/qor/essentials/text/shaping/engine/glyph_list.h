@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_LIST
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_LIST
 
+namespace qor{ namespace textshaping{
+
 static void kbts__UnbucketGlyph(kbts_shape_scratchpad *Scratchpad, kbts_glyph *Glyph)
 {
   if(Glyph->Bucketed)
@@ -94,5 +96,7 @@ static void KBTS__DLLIST_SWAP(kbts_glyph *A, kbts_glyph *B)
   A->Prev->Next = A->Next->Prev = A;
   B->Prev->Next = B->Next->Prev = B;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_LIST

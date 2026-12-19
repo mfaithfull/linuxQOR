@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_SEGMENT_BREAK_ENTRY
 #define QOR_PP_H_TEXT_SHAPING_SEGMENT_BREAK_ENTRY
 
+namespace qor{ namespace textshaping{
+
 void kbts_BreakBegin(kbts_break_state *State, kbts_direction ParagraphDirection, kbts_japanese_line_break_style JapaneseLineBreakStyle, kbts_break_config_flags ConfigFlags)
 {
   if(State)
@@ -189,5 +191,7 @@ void kbts_BreakEntireStringUtf8(kbts_direction Direction, kbts_japanese_line_bre
 {
   kbts_BreakEntireString(Direction, JapaneseLineBreakStyle, ConfigFlags, Utf8, Utf8Length, KBTS_TEXT_FORMAT_UTF8, Breaks, BreakCapacity, BreakCount, BreakFlags, BreakFlagCapacity, BreakFlagCount);
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_SEGMENT_BREAK_ENTRY

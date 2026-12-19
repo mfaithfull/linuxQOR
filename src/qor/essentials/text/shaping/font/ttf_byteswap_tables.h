@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_TTF_BYTESWAP_TABLES
 #define QOR_PP_H_TEXT_SHAPING_FONT_TTF_BYTESWAP_TABLES
 
+namespace qor{ namespace textshaping{
+
 typedef struct kbts__cover_glyph_result
 {
   int Valid;
@@ -555,7 +557,7 @@ static void kbts__ByteSwapItemVariationStore(kbts__byteswap_context *Context, kb
       {
         kbts__variation_region_list *VariationRegionList = KBTS__POINTER_OFFSET(kbts__variation_region_list, Store, VariationRegionListOffset);
         kbts__region_axis_coordinates *RegionAxes = KBTS__POINTER_AFTER(kbts__region_axis_coordinates, VariationRegionList);
-        
+
         if(kbts__ByteSwapArray16Context(Context, &VariationRegionList->AxisCount, 2))
         {
           kbts_un VariationRegionList_RegionCount = kbts__ReadU16Unaligned(&VariationRegionList->RegionCount);
@@ -677,5 +679,7 @@ static void kbts__ByteSwapChainedSequenceRuleSet(kbts__byteswap_context *Context
     }
   }
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_TTF_BYTESWAP_TABLES

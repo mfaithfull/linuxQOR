@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_TTF_ACCESS
 #define QOR_PP_H_TEXT_SHAPING_FONT_TTF_ACCESS
 
+namespace qor{ namespace textshaping{
+
 static kbts__script_pointer kbts__GetScript(kbts__script_list *List, kbts_un Index)
 {
   kbts__script_record *Records = (kbts__script_record *)(List + 1);
@@ -280,5 +282,7 @@ static kbts__mark_info kbts__GetMarkInfo(void *Subtable, kbts_un SubtableOffsetT
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_TTF_ACCESS

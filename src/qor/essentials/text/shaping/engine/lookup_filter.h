@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_LOOKUP_FILTER
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_LOOKUP_FILTER
 
+namespace qor{ namespace textshaping{
+
 typedef kbts_u32 kbts__skip_flags;
 enum kbts__skip_flags_enum
 {
@@ -289,5 +291,7 @@ static kbts_b32 kbts__GlyphIncludedInLookupSubtable(kbts_shape_scratchpad *Scrat
   KBTS_INSTRUMENT_FUNCTION_END;
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_LOOKUP_FILTER

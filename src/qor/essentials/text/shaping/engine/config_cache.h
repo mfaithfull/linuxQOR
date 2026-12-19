@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_CONFIG_CACHE
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_CONFIG_CACHE
 
+namespace qor{ namespace textshaping{
+
 static kbts_b32 kbts__UidEquals(kbts_uid A, kbts_uid B)
 {
   kbts_b32 Result = (A.Data[0] == B.Data[0]) &
@@ -150,7 +152,7 @@ static kbts_shape_config *kbts__FindOrCreateShapeConfig(kbts_shape_context *Cont
             kbts_u32 ExistingBinSize = kbts__ShapeConfigCacheBinSizes[ExistingBinIndex + 1];
             kbts_u32 BinWriteCursor = ExistingBin->WriteCursor;
             kbts_u32 ConfigWriteCursor = Existing->ConfigWriteCursor;
-            
+
             kbts_u32 MaxValidWriteCursor = ConfigWriteCursor + ExistingBinSize;
             kbts_u32 WrappedDistance = MaxValidWriteCursor - BinWriteCursor;
             if(WrappedDistance > 0x7FFFFFFFu)
@@ -191,7 +193,7 @@ static kbts_shape_config *kbts__FindOrCreateShapeConfig(kbts_shape_context *Cont
       }
     }
     DoneFindingShapeConfig:;
-    
+
     if(!Result)
     {
       if(!EmptyBlock)
@@ -514,5 +516,7 @@ static kbts_glyph_config *kbts__FindOrCreateGlyphConfig(kbts_shape_context *Cont
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_CONFIG_CACHE

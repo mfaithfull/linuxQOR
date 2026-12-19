@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_GPOS_ADJUST
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_GPOS_ADJUST
 
+namespace qor{ namespace textshaping{
+
 static void kbts__ApplyValueRecord(kbts_glyph *Glyph, kbts__resolved_value_record *ValueRecord)
 {
   Glyph->OffsetX += ValueRecord->PlacementX;
@@ -161,7 +163,7 @@ static kbts_b32 kbts__DoSingleAdjustment(kbts_shape_scratchpad *Scratchpad, kbts
     if(Cover.Valid)
     {
       kbts_un OnePastLastGlyphOffset = 0;
-      
+
       switch(Lookup.Type)
       {
       case 1:
@@ -817,7 +819,7 @@ static kbts_b32 kbts__DoSingleAdjustment(kbts_shape_scratchpad *Scratchpad, kbts
               }
             }
           }
-          
+
           OnePastLastGlyphIndex = StartIndex + SequenceLookup.InputSequenceCountIncludingSkippedGlyphs;
           OnePastLastGlyph = SequenceLookup.OnePastLastGlyphMatched;
         }
@@ -831,5 +833,7 @@ static kbts_b32 kbts__DoSingleAdjustment(kbts_shape_scratchpad *Scratchpad, kbts
   KBTS_INSTRUMENT_FUNCTION_END;
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_GPOS_ADJUST

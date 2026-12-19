@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_INPUT_CODEPOINTS
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_INPUT_CODEPOINTS
 
+namespace qor{ namespace textshaping{
+
 typedef struct kbts__input_codepoint_index
 {
   kbts_u32 BlockIndex;
@@ -261,5 +263,7 @@ int kbts_ShapeGetShapeCodepoint2(kbts_shape_context *Context, int CodepointIndex
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_INPUT_CODEPOINTS

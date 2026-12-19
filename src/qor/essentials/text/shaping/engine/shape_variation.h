@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_VARIATION
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_VARIATION
 
+namespace qor{ namespace textshaping{
+
 int kbts_ShapeSetFontVariationVector(kbts_shape_context *Context, kbts_u32 ContextFontHandle, float *VariationVector)
 {
   int Result = 0;
@@ -114,8 +116,10 @@ int kbts_ShapePopGlobalVariation(kbts_shape_context *Context, kbts_u32 Tag)
       }
     }
   }
-  
+
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_VARIATION

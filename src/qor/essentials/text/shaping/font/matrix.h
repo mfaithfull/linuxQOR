@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_MATRIX
 #define QOR_PP_H_TEXT_SHAPING_FONT_MATRIX
 
+namespace qor{ namespace textshaping{
+
 static void kbts__MarkMatrixCoverage(kbts_u32 *Matrix, kbts_un TableIndex, kbts_un TableCount, kbts_un GlyphCount, kbts__coverage *Coverage, int SubtableMatrix)
 {
   if(Coverage)
@@ -43,7 +45,7 @@ static void kbts__MarkMatrixCoverage(kbts_u32 *Matrix, kbts_un TableIndex, kbts_
       KBTS__FOR(GlyphIndex, 0, Coverage_Count)
       {
         kbts_un GlyphId = kbts__ReadU16Unaligned(&GlyphIds[GlyphIndex]);
-        kbts__matrix_index MatrixIndex = SubtableMatrix ? 
+        kbts__matrix_index MatrixIndex = SubtableMatrix ?
           kbts__GlyphLookupSubtableMatrixIndex(TableIndex, TableCount, GlyphId, GlyphCount) :
           kbts__GlyphLookupMatrixIndex(TableIndex, GlyphId, GlyphCount);
 
@@ -66,7 +68,7 @@ static void kbts__MarkMatrixCoverage(kbts_u32 *Matrix, kbts_un TableIndex, kbts_
 
         KBTS__FOR(GlyphId, Range_StartGlyphId, Range_EndGlyphId + 1)
         {
-          kbts__matrix_index MatrixIndex = SubtableMatrix ? 
+          kbts__matrix_index MatrixIndex = SubtableMatrix ?
             kbts__GlyphLookupSubtableMatrixIndex(TableIndex, TableCount, GlyphId, GlyphCount) :
             kbts__GlyphLookupMatrixIndex(TableIndex, GlyphId, GlyphCount);
 
@@ -145,5 +147,7 @@ static void kbts__MarkMatrixClassDef(kbts_u32 *Matrix, kbts_un SubtableIndex, kb
     }
   }
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_MATRIX

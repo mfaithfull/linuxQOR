@@ -9,4 +9,9 @@
 // qor_textshaping and never share a binary with the reference target
 // until Step D moves the copy into qor::textshaping.
 #include "src/configuration/configuration.h"
+
+namespace qor{ namespace textshaping{
+
+}}//qor::textshaping
+
 #include "qor_textshaping.h"

@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_ITERATION
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_ITERATION
 
+namespace qor{ namespace textshaping{
+
 typedef struct kbts__iterate_features
 {
   kbts__gsub_gpos *Header;
@@ -165,5 +167,7 @@ static kbts_b32 kbts__NextLookup(kbts__iterate_lookups *It)
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_ITERATION

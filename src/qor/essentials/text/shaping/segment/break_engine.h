@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_SEGMENT_BREAK_ENGINE
 #define QOR_PP_H_TEXT_SHAPING_SEGMENT_BREAK_ENGINE
 
+namespace qor{ namespace textshaping{
+
 static void kbts__DoBreak(kbts_break_state *State, kbts_s32 Position, kbts_u8 Flags, kbts_direction Direction, kbts_direction ParagraphDirection, kbts_script Script)
 {
   kbts_u32 BreakPosition = State->CurrentPosition + (kbts_u32)Position;
@@ -269,7 +271,7 @@ static void kbts__FlushDirection(kbts_break_state *State, kbts_direction *LastDi
     *LastDirection = Direction;
     kbts__DoBreak(State, PositionOffset, KBTS_BREAK_FLAG_DIRECTION, Direction, 0, 0);
   }
-  
+
   if((BreakFlags & KBTS_BREAK_FLAG_PARAGRAPH_DIRECTION) &&
      !State->ParagraphDirection)
   {
@@ -602,7 +604,7 @@ static void kbts__BreakAddCodepoint(kbts_break_state *State, kbts_u32 Codepoint,
     KBTS_C2(QUPf, BK):
     KBTS_C2(QUPf, CR):
     KBTS_C2(QUPf, LF):
-    KBTS_C2(QUPf, NL): 
+    KBTS_C2(QUPf, NL):
     KBTS_C2(QUPf, ZW):
     KBTS_C2(QUPf, WJ):
     KBTS_C2(QUPf, CLnea):
@@ -615,7 +617,7 @@ static void kbts__BreakAddCodepoint(kbts_break_state *State, kbts_u32 Codepoint,
       KBTS_LINE_UNBREAK(1, 1);
       break;
 
-    KBTS_C2(QUPf, QUPf): 
+    KBTS_C2(QUPf, QUPf):
       KBTS_LINE_UNBREAK(3, 2);
       KBTS_LINE_UNBREAK(1, 1);
       KBTS_LINE_UNBREAK(1, 0);
@@ -838,7 +840,7 @@ static void kbts__BreakAddCodepoint(kbts_break_state *State, kbts_u32 Codepoint,
     KBTS_C3(NU, CPnea, POea): KBTS_C3(NU, CPnea, POnea): KBTS_C3(NU, CPnea, PRea): KBTS_C3(NU, CPnea, PRnea):
     KBTS_C3(AK, VI, AK): KBTS_C3(AK, VI, DOTTED_CIRCLE): KBTS_C3(DOTTED_CIRCLE, VI, AK): KBTS_C3(DOTTED_CIRCLE, VI, DOTTED_CIRCLE): KBTS_C3(AS, VI, AK): KBTS_C3(AS, VI, DOTTED_CIRCLE):
       KBTS_LINE_UNBREAK(0, 1); break;
-    
+
     KBTS_C3(POea, OPea, NU): KBTS_C3(POea, OPnea, NU): KBTS_C3(POnea, OPea, NU): KBTS_C3(POnea, OPnea, NU):
     KBTS_C3(PRea, OPea, NU): KBTS_C3(PRea, OPnea, NU): KBTS_C3(PRnea, OPea, NU): KBTS_C3(PRnea, OPnea, NU):
       KBTS_LINE_UNBREAK(0, 2); break;
@@ -1416,5 +1418,7 @@ int kbts_Break(kbts_break_state *State, kbts_break *Break)
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_SEGMENT_BREAK_ENGINE

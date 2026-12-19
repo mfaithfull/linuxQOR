@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_GLYPH_LOOKUP
 #define QOR_PP_H_TEXT_SHAPING_FONT_GLYPH_LOOKUP
 
+namespace qor{ namespace textshaping{
+
 int kbts_CodepointToGlyphId(kbts_font *Font, int ICodepoint)
 {
   int Result = ICodepoint;
@@ -221,5 +223,7 @@ kbts_glyph kbts_CodepointToGlyph(kbts_font *Font, int ICodepoint, kbts_glyph_con
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_GLYPH_LOOKUP

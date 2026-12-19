@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_DIRECT
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_DIRECT
 
+namespace qor{ namespace textshaping{
+
 static void kbts__ShapeDirect(kbts_shape_scratchpad *Scratchpad, kbts_glyph_storage *Storage, kbts_direction RunDirection, kbts_s16 *VariationVectorNormalized)
 {
   KBTS_INSTRUMENT_FUNCTION_BEGIN;
@@ -273,5 +275,7 @@ kbts_shape_error kbts_ShapeDirect(kbts_shape_scratchpad *Scratchpad, kbts_glyph_
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_DIRECT

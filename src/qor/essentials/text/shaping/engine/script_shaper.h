@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_SCRIPT_SHAPER
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_SCRIPT_SHAPER
 
+namespace qor{ namespace textshaping{
+
 static int kbts__ScriptIsWeak(kbts_script Script)
 {
   int Result = (Script == KBTS_SCRIPT_DONT_KNOW) || (Script == KBTS_SCRIPT_DEFAULT) || (Script == KBTS_SCRIPT_DEFAULT2);
@@ -65,5 +67,7 @@ kbts_direction kbts_ScriptDirection(kbts_script Script)
   kbts_direction Result = ((Script == KBTS_SCRIPT_ARABIC) || (Script == KBTS_SCRIPT_HEBREW)) ? KBTS_DIRECTION_RTL : KBTS_DIRECTION_LTR;
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_SCRIPT_SHAPER

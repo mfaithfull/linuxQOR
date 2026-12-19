@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_CONFIG
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_CONFIG
 
+namespace qor{ namespace textshaping{
+
 static kbts_u32 kbts__GlyphConfigHash(kbts_shape_config *ShapeConfig, kbts_feature_override *Overrides, kbts_un OverrideCount)
 {
   kbts__murmur_state Murmur;
@@ -274,5 +276,7 @@ void kbts_DestroyGlyphConfig(kbts_glyph_config *Config)
     kbts__AllocatorFree(Config->Allocator, Config->AllocatorData, Config);
   }
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_CONFIG

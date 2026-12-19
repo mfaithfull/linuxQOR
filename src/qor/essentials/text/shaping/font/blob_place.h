@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_BLOB_PLACE
 #define QOR_PP_H_TEXT_SHAPING_FONT_BLOB_PLACE
 
+namespace qor{ namespace textshaping{
+
 kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State, void *ScratchMemory, void *OutputMemory)
 {
   kbts_load_font_error Result = 0;
@@ -564,7 +566,7 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
     {
       char *TableEnd;
-      kbts__name *Name = kbts__BlobTableHeaderChecked(Header, KBTS_BLOB_TABLE_ID_NAME, kbts__name, &TableEnd, &Result);  
+      kbts__name *Name = kbts__BlobTableHeaderChecked(Header, KBTS_BLOB_TABLE_ID_NAME, kbts__name, &TableEnd, &Result);
       if(Name)
       {
         kbts__bounds Bounds = kbts__BeginBounds(&ByteSwapContext, Name, TableEnd);
@@ -585,7 +587,7 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
           Font->Blob->Tables[KBTS_BLOB_TABLE_ID_NAME].Length = 0;
         }
       }
-    
+
       // We should normally set Result to INVALID_FONT if there is no name table.
       // However, one Harfbuzz test has a font with no name table.
     }
@@ -883,7 +885,7 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
                 KBTS__FOR(SubstitutionIndex, 0, Lookup.SubtableCount)
                 {
                   kbts_u16 *Base = KBTS__POINTER_OFFSET(kbts_u16, PackedLookup, kbts__ReadU16Unaligned(&Lookup.SubtableOffsets[SubstitutionIndex]));
-                  
+
                   KBTS_DUMPF("  Subtable %llu:\n", (kbts_un)SubstitutionIndex);
 
                   kbts__ByteSwapGposLookupSubtable(&ByteSwapContext, LookupList, Lookup.Type, Base);
@@ -1351,7 +1353,7 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
                         KBTS__FOR(RuleIndex, 0, Set_Count)
                         {
                           kbts__chained_sequence_rule *Rule = kbts__GetChainedSequenceRule(Set, RuleIndex);
-                          
+
                           kbts__unpacked_chained_sequence_rule Unpacked;
                           if(!kbts__UnpackChainedSequenceRuleChecked(&ByteSwapContext, Rule, &Unpacked))
                           {
@@ -1541,5 +1543,7 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_BLOB_PLACE

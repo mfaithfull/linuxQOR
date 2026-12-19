@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_TTF_BYTESWAP_SUBTABLES
 #define QOR_PP_H_TEXT_SHAPING_FONT_TTF_BYTESWAP_SUBTABLES
 
+namespace qor{ namespace textshaping{
+
 #  ifdef KBTS_DUMP
 static void kbts__DumpCoverage(kbts__coverage *Coverage)
 {
@@ -720,5 +722,7 @@ static void kbts__ByteSwapGposLookupSubtable(kbts__byteswap_context *Context, kb
     }
   }
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_TTF_BYTESWAP_SUBTABLES

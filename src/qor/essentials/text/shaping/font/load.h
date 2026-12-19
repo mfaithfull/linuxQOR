@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_LOAD
 #define QOR_PP_H_TEXT_SHAPING_FONT_LOAD
 
+namespace qor{ namespace textshaping{
+
 int kbts_FontCount(void *Data, int Size)
 {
   int Result = 0;
@@ -433,5 +435,7 @@ int kbts_FontIsValid(kbts_font *Font)
   int Result = Font && !Font->Error && Font->Blob;
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_LOAD

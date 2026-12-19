@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_CORE_HASH
 #define QOR_PP_H_TEXT_SHAPING_CORE_HASH
 
+namespace qor{ namespace textshaping{
+
 typedef struct kbts__murmur_state
 {
   kbts_u32 State;
@@ -92,5 +94,7 @@ static kbts_b32 kbts__BytesEqual(kbts_u8 *A, kbts_u8 *B, kbts_un Size)
   }
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_CORE_HASH

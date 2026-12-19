@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_VARIATION
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_VARIATION
 
+namespace qor{ namespace textshaping{
+
 static float kbts__Fixed16_16ToFloat(kbts__fixed16_16 X)
 {
   float Result = (float)(X.Value >> 16) + (float)(X.Value & 0xFFFF) * (1.0f / 65536.0f);
@@ -394,5 +396,7 @@ float kbts_FontMetric(kbts_font *Font, kbts_u32 Tag, float *VariationVector)
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_VARIATION

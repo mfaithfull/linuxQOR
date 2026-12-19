@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_CONTEXT
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_CONTEXT
 
+namespace qor{ namespace textshaping{
+
 int kbts_SizeOfShapeContext(void)
 {
   int Result = sizeof(kbts_shape_context);
@@ -135,7 +137,7 @@ void kbts_DestroyShapeContext(kbts_shape_context *Context)
       kbts__existing_shape_config *Existing = &Block->Items[HugeShapeConfig->IndexWithinBlock];
 
       kbts_DestroyShapeConfig(Existing->Config);
-    }    
+    }
 
     kbts__FreeArena(&Context->PermanentArena);
     kbts__FreeArena(&Context->ConfigArena);
@@ -149,5 +151,7 @@ void kbts_DestroyShapeContext(kbts_shape_context *Context)
     }
   }
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_CONTEXT

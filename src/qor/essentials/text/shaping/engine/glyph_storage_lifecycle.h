@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_STORAGE_LIFECYCLE
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_STORAGE_LIFECYCLE
 
+namespace qor{ namespace textshaping{
+
 static void kbts__EnsureGlyphStorageInitialized(kbts_glyph_storage *Storage)
 {
   if(!Storage->GlyphSentinel.Next)
@@ -162,5 +164,7 @@ int kbts_GlyphIteratorNext(kbts_glyph_iterator *It, kbts_glyph **Glyph)
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_GLYPH_STORAGE_LIFECYCLE

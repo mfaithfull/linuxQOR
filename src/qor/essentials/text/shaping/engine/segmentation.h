@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_SEGMENTATION
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_SEGMENTATION
 
+namespace qor{ namespace textshaping{
+
 static void kbts__UpdateBreaks(kbts_shape_context *Context)
 {
   if(!Context->Error &&
@@ -179,5 +181,7 @@ void kbts_ShapeManualBreak(kbts_shape_context *Context)
   Context->Flags |= KBTS__CONTEXT_FLAG_START_OF_MANUAL_RUN;
   kbts_ShapeEndManualRuns(Context);
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_SEGMENTATION

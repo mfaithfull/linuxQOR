@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_GSUB_SUBSTITUTION
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_GSUB_SUBSTITUTION
 
+namespace qor{ namespace textshaping{
+
 typedef kbts_u32 kbts__substitution_result_flags;
 enum kbts__substitution_result_flags_enum
 {
@@ -525,5 +527,7 @@ static kbts__substitution_result_flags kbts__DoSubstitution(kbts_shape_scratchpa
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_GSUB_SUBSTITUTION

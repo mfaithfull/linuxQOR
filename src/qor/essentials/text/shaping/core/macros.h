@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_CORE_MACROS
 #define QOR_PP_H_TEXT_SHAPING_CORE_MACROS
 
+namespace qor{ namespace textshaping{
+
 #define KBTS__UNUSED(X) (void)sizeof((X))
 #define KBTS__FOR(I, Start, End) for(kbts_un I = (Start); I < (End); ++I)
 #define KBTS__ZERO {}
@@ -203,5 +205,8 @@ qor_pp_forceinline kbts_u32 kbts__LsbPositionOrBitWidth32(kbts_u32 X)
 #define KBTS__JOINING_FEATURE_MASK (KBTS_GLYPH_FLAG_ISOL | KBTS_GLYPH_FLAG_FINA | KBTS_GLYPH_FLAG_FIN2 | KBTS_GLYPH_FLAG_FIN3 | \
                                     KBTS_GLYPH_FLAG_MEDI | KBTS_GLYPH_FLAG_MED2 | KBTS_GLYPH_FLAG_INIT)
 #define KBTS__JOINING_FEATURE_TO_GLYPH_FLAG(Feature) (1 << ((Feature) - 1))
+
+}}//qor::textshaping
+
 
 #endif//QOR_PP_H_TEXT_SHAPING_CORE_MACROS

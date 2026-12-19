@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_RUN
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_RUN
 
+namespace qor{ namespace textshaping{
+
 static void kbts__BeginParagraph(kbts_shape_context *Context)
 {
   kbts__context_font_info *FontInfo = 0;
@@ -79,5 +81,7 @@ void kbts_ShapeEnd(kbts_shape_context *Context)
     kbts__BeginParagraph(Context);
   }
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_RUN

@@ -29,6 +29,7 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_TTF_UNPACK
 #define QOR_PP_H_TEXT_SHAPING_FONT_TTF_UNPACK
 
+namespace qor{ namespace textshaping{
 //
 // Unpack functions for TTF structs.
 //
@@ -568,5 +569,7 @@ static kbts__unpacked_lookup kbts__UnpackLookup(kbts__gdef *Gdef, kbts__lookup *
 
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_TTF_UNPACK

@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_CONFIG
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_CONFIG
 
+namespace qor{ namespace textshaping{
+
 void kbts_ShapeConfigUid(kbts_shape_config *Config, kbts_uid *Uid)
 {
   if(Config)
@@ -199,7 +201,7 @@ static kbts_shape_config *kbts__PlaceShapeConfig(kbts_font *Font, kbts_script Sc
         Config.Langsys[ShapingTableIndex] = ChosenLangsys;
       }
     }
-    
+
     Config.Shaper = FoundScriptIsIndic3 ? (kbts_shaper)KBTS_SHAPER_USE : ScriptProperties->Shaper;
     Config.OpList = *kbts__ShaperOpLists[Config.Shaper];
 
@@ -869,5 +871,7 @@ void kbts_CompressShapeConfigBufferSizes(kbts_shape_config *Config, int *Maximum
     *ScratchSize_ = ScratchSize;
   }
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_CONFIG

@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_SCRATCHPAD
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_SCRATCHPAD
 
+namespace qor{ namespace textshaping{
+
 kbts_un kbts_SizeOfShapeScratchpad(kbts_shape_config *Config)
 {
   kbts_un DecompositionSize = sizeof(kbts_glyph) * KBTS__MAXIMUM_DECOMPOSITION_CODEPOINTS;
@@ -144,5 +146,7 @@ kbts_shape_scratchpad *kbts_CreateShapeScratchpad(kbts_shape_config *Config, kbt
   }
   return Result;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_SCRATCHPAD

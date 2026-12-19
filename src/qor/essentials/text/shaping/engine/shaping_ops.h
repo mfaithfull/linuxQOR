@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPING_OPS
 #define QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPING_OPS
 
+namespace qor{ namespace textshaping{
+
 static void kbts__ExecuteOp(kbts_shape_scratchpad *Scratchpad, kbts_glyph_storage *Storage)
 {
   KBTS_INSTRUMENT_FUNCTION_BEGIN;
@@ -395,7 +397,7 @@ static void kbts__ExecuteOp(kbts_shape_scratchpad *Scratchpad, kbts_glyph_storag
                   LastBaseParentIds[ParentIndex] = LastBaseParentIds[LastBaseParentCount - 1];
                   LastBaseParentsLoaded &= ~(1u << ParentIndex);
                   LastBaseParentsLoaded |= (LastBaseParentsLoaded & (1u << (LastBaseParentCount - 1))) >> (LastBaseParentCount - 1 - ParentIndex);
-                  
+
                   LastBaseParentCount -= 1;
                   DoubleRecompositionCount -= 1;
                   ParentIndex -= 1;
@@ -1093,7 +1095,7 @@ static void kbts__ExecuteOp(kbts_shape_scratchpad *Scratchpad, kbts_glyph_storag
 
                   Frames[0] = FirstFrame;
                   kbts_un FrameCount = 1;
-                  
+
                   while(FrameCount)
                   {
                     // These flags are used by USE.
@@ -1300,7 +1302,7 @@ static void kbts__ExecuteOp(kbts_shape_scratchpad *Scratchpad, kbts_glyph_storag
             case 1:
             {
               kbts_u32 *MapCount_ = KBTS__POINTER_AFTER(kbts_u32, AdvanceIndexMap);
-              
+
               MapCount = kbts__ReadU32Unaligned(MapCount_);
               Map = KBTS__POINTER_AFTER(char, MapCount_);
             } break;
@@ -1650,5 +1652,7 @@ static void kbts__ExecuteOp(kbts_shape_scratchpad *Scratchpad, kbts_glyph_storag
 
   KBTS_INSTRUMENT_FUNCTION_END;
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPING_OPS

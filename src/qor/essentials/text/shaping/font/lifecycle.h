@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_FONT_LIFECYCLE
 #define QOR_PP_H_TEXT_SHAPING_FONT_LIFECYCLE
 
+namespace qor{ namespace textshaping{
+
 kbts_font kbts_FontFromMemory(void *FileData, int FileSize, int FontIndex, kbts_allocator_function *Allocator, void *AllocatorData)
 {
   kbts_font Result = KBTS__ZERO;
@@ -43,7 +45,7 @@ kbts_font kbts_FontFromMemory(void *FileData, int FileSize, int FontIndex, kbts_
     kbts_load_font_state LoadFontState = KBTS__ZERO;
     int ScratchSize, OutputSize;
     kbts_load_font_error Error = kbts_LoadFont(&Result, &LoadFontState, FileData, (int)FileSize, FontIndex, &ScratchSize, &OutputSize);
-    
+
     if(Error == KBTS_LOAD_FONT_ERROR_NEED_TO_CREATE_BLOB)
     {
       void *ScratchMemory = kbts__AllocatorAllocate(Allocator, AllocatorData, (kbts_un)ScratchSize);
@@ -144,5 +146,7 @@ void kbts_FreeFont(kbts_font *Font)
     kbts__AllocatorFree(Font->Allocator, Font->AllocatorData, Font->Blob);
   }
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_FONT_LIFECYCLE

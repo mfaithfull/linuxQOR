@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_SEGMENT_TEXT_PROPERTIES
 #define QOR_PP_H_TEXT_SHAPING_SEGMENT_TEXT_PROPERTIES
 
+namespace qor{ namespace textshaping{
+
 void kbts_GuessTextProperties(void *Text, int TextSizeInBytes, kbts_text_format Format, kbts_direction *Direction_, kbts_script *Script_)
 {
   kbts_script Script = KBTS_SCRIPT_DONT_KNOW;
@@ -110,5 +112,7 @@ void kbts_GuessTextPropertiesUtf8(const char *Utf8, int Utf8Length, kbts_directi
 {
   kbts_GuessTextProperties((void *)Utf8, Utf8Length, KBTS_TEXT_FORMAT_UTF8, Direction, Script);
 }
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_SEGMENT_TEXT_PROPERTIES

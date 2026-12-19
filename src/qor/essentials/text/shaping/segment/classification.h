@@ -29,6 +29,8 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_SEGMENT_CLASSIFICATION
 #define QOR_PP_H_TEXT_SHAPING_SEGMENT_CLASSIFICATION
 
+namespace qor{ namespace textshaping{
+
 typedef kbts_u8 kbts_grapheme_break_class;
 enum kbts_grapheme_break_class_enum {
   /*  0 */ KBTS_GRAPHEME_BREAK_CLASS_DEFAULT,
@@ -358,5 +360,7 @@ static kbts_u8 kbts_UseTransition[KBTS_USE_SYLLABIC_CLASS_COUNT][KBTS_USE_STATE_
   /* o */ {12,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,},
   /* p */ {13,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,},
 };
+
+}}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_SEGMENT_CLASSIFICATION
