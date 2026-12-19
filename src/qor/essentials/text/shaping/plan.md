@@ -97,14 +97,81 @@ by subsystem (rule of 7) rather than one flat directory; give each group a
 `purpose.md`. Every extracted file carries a `// doc:` link after its license header
 pointing at a mirrored doc under `docs/src/qor/essentials/text/shaping/`.
 
-### D. Every extracted header can now be given a .cpp file
+### D. Every extracted header gets a .cpp file
 
-The `.cpp` carries the QOR boilerplate and the prerequisite includes as determined by
-`qor_textshaping.h`, and is added to `CMakeLists.txt` as a new TU that must compile.
-Function implementations move into the `.cpp` inside the `qor::textshaping` namespace
-with declarations in the extracted header. Functions that cross a TU boundary are
-de-staticised as they move. The new TU must still compile, and the goldens must still
-match. Mark non-QOR allocation sites here (D4).
+The copy is decomposed into one TU per extracted header. `engine/pipeline.h` with
+`engine/pipeline.cpp` is the canonical example, and the same shape is applied to the
+remaining 58 subsystem headers (core 5, codec 1, ucd 1, segment 4, font 15, engine 32).
+`definitions.h` and `api.h` carry no bodies and need no `.cpp`.
+
+**The TU pattern.** For each extracted header `X.h`:
+
+- `X.cpp` sits beside it under the same basename. It carries the QOR license, the
+  reproduced zlib notice (D3) and `X.h`'s `// doc:` link, then
+  `#include "src/configuration/configuration.h"`, then the prerequisite includes taken
+  from `qor_textshaping.h` in aggregate order up to and including `X.h`, then
+  `namespace qor{ namespace textshaping{ ... }}//qor::textshaping`.
+- `X.h` keeps declarations only: typedefs, structs, enums, `#define`s, `extern` data
+  and function declarations, inside the namespace.
+- `X.cpp` is added to `CMakeLists.txt`.
+- Whatever moves is de-staticised: `static` becomes external linkage and is declared
+  in `X.h`.
+
+**Everything with a body moves.** The 144 `qor_pp_forceinline`/`static` function
+definitions and the 31 `static`/`static constexpr` data tables leave the headers; data
+comes back as an `extern` declaration in `X.h` and a sized definition in `X.cpp`.
+Headers keep the compile-time constants that array sizes and initialisers depend on —
+named and unnamed enums, macros, typedefs. Accepted consequence: no inline definition
+survives in a header, so inlining is per-TU only.
+
+**Declaration ownership.** `api.h` is the single source for public declarations;
+subsystem headers declare only internal helpers. Public declarations duplicated into a
+subsystem header (`kbts_DecodeUtf8`/`kbts_EncodeUtf8`/`kbts_DecodeUtf16` in
+`codec/utf.h`, `kbts_FontCoverageTest*` in `core/types.h`) are dropped from the header
+and kept in `api.h`. Every function defined in a `.cpp` must see its declaration:
+public ones through `api.h`, internal ones through the matching header. `api.h` and
+`definitions.h` gain include guards and their missing
+`docs/src/qor/essentials/text/shaping/api.md` and `definitions.md`.
+
+**Fixes carried along.**
+
+- `engine/pipeline.h` declares `kbts__script_properties kbts__ScriptProperties[];` as a
+  sizeless definition. MSVC accepts it as an extension; clang rejects it, then reports
+  it against the definition in `pipeline.cpp`. It becomes `extern`.
+- `codec/utf.cpp` includes `engine/pipeline.h`, `ucd/tables.h` and
+  `segment/classification.h`, none of which it uses, and mixes a `src/qor/...` include
+  path with the relative `"../..."` form used beside it.
+- `qor_textshaping_impl.cpp` carries an empty namespace block, a stale "until Step D"
+  comment and no trailing newline.
+- `qor_textshaping.h` carries a dead `#undef KBTS_X_FEATURES` and the original
+  `KB_TEXT_SHAPE_INCLUDED` guard.
+
+**Drift driver.** The ported module exports nothing — `KBTS_EXPORT` is gone and
+`CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS` is off — so no tool can currently run the copy and
+the goldens cannot be checked against it. This is what makes the oracle strategy's
+"goldens work at every transformation stage" true:
+
+- `golden.cpp` stays reference-only.
+- A second executable (`golden_ported.cpp`) compiles the ported implementation sources
+  and emits the same output. The source list is held in a CMake variable so the shared
+  library and the drift executable cannot drift apart.
+- Goldens are committed under `test/data/goldens/`, produced by the reference tool over
+  the corpus (the five `sample-font-*.ttf` and representative text runs).
+- Step D is green only when the drift output matches the committed goldens. Step G turns
+  the comparison into a QORTest case.
+
+**Sequence and end state.** Convert subsystem by subsystem, rule of 7, engine last. After
+each header: the new TU compiles, `qor_textshaping.h` still compiles, and the goldens
+still match. `qor_textshaping.h` remains the module's include-everything aggregate, now
+declarations-only, and is exercised by the drift driver, which includes it, rather than
+by an implementation TU. `qor_textshaping_impl.cpp` is deleted once the last header is
+converted, having nothing left to compile. `status.md` is updated per subsystem, and
+every non-QOR allocation site (`KBTS_MALLOC`/`KBTS_FREE`, `kbts__DefaultAllocator`) is
+marked as it moves and added to the consolidated D4 list.
+
+Note: `cmake/flags.cmake` only raises MSVC to `/W4` when `CMAKE_BUILD_TYPE` is `Debug`,
+which the Visual Studio generator never sets, so "compiles" here means no errors at the
+default level; warnings stay in `status.md`'s known-noise list.
 
 ### E. Deduplicate any code in qor_textshaping which replicates functionality already in qor_unicode
 
