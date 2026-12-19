@@ -32,10 +32,8 @@
 #include "../api.h"
 #include "../core/macros.h"
 #include "../engine/pipeline.h"
-#include "../ucd/tables.h"
-#include "../segment/classification.h"
+#include "../core/types.h"
 #include "../codec/utf.h"
-#include "src/qor/essentials/text/shaping/core/types.h"
 
 namespace qor{ namespace textshaping{
 

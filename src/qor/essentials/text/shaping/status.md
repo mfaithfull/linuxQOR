@@ -1,6 +1,6 @@
 # qor_textshaping status
 
-Status: Step C of the port plan in progress (plan: src/qor/essentials/text/shaping/plan.md).
+Status: Step D of the port plan in progress (plan: src/qor/essentials/text/shaping/plan.md).
 
 The ported copy qor_textshaping.h has been transformed to QOR conventions: the
 KBTS_* platform macros are replaced by qor_pp_* equivalents and standard C++
@@ -10,6 +10,49 @@ declare-anywhere configuration is gone; the implementation now compiles inside
 the header, pulled into the module by qor_textshaping_impl.cpp. The reference
 target (unmodified kb_text_shape.h/.c) still builds and the golden tool still
 runs against it.
+
+## Step D (in progress): every extracted header gets a .cpp file
+
+The copy is decomposed into one TU per extracted header (plan Step D). Done so
+far, all verified against a green build:
+
+- Include guards added to api.h (QOR_PP_H_TEXT_SHAPING_API) and definitions.h
+  (QOR_PP_H_TEXT_SHAPING_DEFINITIONS); every TU includes both.
+- engine/pipeline.h: kbts__ScriptProperties changed from a sizeless definition
+  to extern; the sized definition stays in pipeline.cpp.
+- qor_textshaping.h: guard renamed KB_TEXT_SHAPE_INCLUDED ->
+  QOR_PP_H_TEXT_SHAPING; the dead #undef KBTS_X_FEATURES removed.
+- qor_textshaping_impl.cpp: empty namespace block removed; stale "until Step D"
+  comment reworded.
+- codec/utf.cpp: dropped the unused ucd/tables.h and segment/classification.h
+  includes and normalised the src/qor/... path to ../core/types.h. engine/
+  pipeline.h is kept because core/types.h depends on it transitively.
+- Drift driver wired up: golden_ported.cpp compiles the ported implementation
+  and emits the reference golden output. CMake holds the converted .cpp list in
+  QOR_TEXTSHAPING_CONVERTED_SOURCES, shared by the library and the drift
+  executable. golden_ported.cpp replaces qor_textshaping_impl.cpp's
+  aggregate-pulling role, so it compiles only the converted sources; compiling
+  both would multiply-define the public API functions still in the headers.
+  Verified: golden_ported output matches qor_textshaping_golden over the Latin
+  corpus (sample-font-roboto-regular.ttf / "Roboto").
+- Golden corpus committed under test/data/goldens/: the five Latin sample fonts shaped
+  over four representative text runs (roboto, ligatures, kerning, sentence), giving 20
+  golden files produced by the reference tool. The drift driver reproduces all 20 exactly.
+  test/data/goldens/README.md records the corpus, the file format and the regeneration
+  sweep.
+- docs/src/qor/essentials/text/shaping/api.md and definitions.md written as contract docs
+  (the plan's missing api.h / definitions.h docs).
+- plan.md Step D clarified: headers are transformed in the aggregate `#include` order of
+  qor_textshaping.h, not subsystem by subsystem, so each new `.cpp` needs no includes
+  beyond the aggregate's prerequisite list.
+
+Remaining:
+
+- The subsystem headers still without a .cpp (pipeline/types/utf are converted):
+  core (macros, language_ids, hash, allocator), ucd (tables), segment (4),
+  font (15), engine (31). Convert them in the aggregate `#include` order of
+  qor_textshaping.h (~Ln 1871 onward), so each new `.cpp` needs no includes beyond the
+  aggregate's prerequisite list.
 
 ## Step C decomposition (in progress)
 

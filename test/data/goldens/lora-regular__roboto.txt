@@ -1,0 +1,7 @@
+run 0 script=72 direction=1
+  glyph id=128 codepoint=82 advance=621,0 offset=0,0
+  glyph id=285 codepoint=111 advance=585,0 offset=0,0
+  glyph id=207 codepoint=98 advance=582,0 offset=0,0
+  glyph id=285 codepoint=111 advance=585,0 offset=0,0
+  glyph id=325 codepoint=116 advance=387,0 offset=0,0
+  glyph id=285 codepoint=111 advance=585,0 offset=0,0

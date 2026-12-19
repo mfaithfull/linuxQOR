@@ -1861,8 +1861,8 @@
      3. This notice may not be removed or altered from any source distribution.
 */
 
-#ifndef KB_TEXT_SHAPE_INCLUDED
-#define KB_TEXT_SHAPE_INCLUDED
+#ifndef QOR_PP_H_TEXT_SHAPING
+#define QOR_PP_H_TEXT_SHAPING
 
 //This aggregation header imcludes the entire library in depencency order
 
@@ -1933,5 +1933,4 @@
 #include "core/language_ids.h"
 #include "font/name_lookup.h"
 
-#undef KBTS_X_FEATURES
-#endif// KB_TEXT_SHAPE_INCLUDED
+#endif//QOR_PP_H_TEXT_SHAPING

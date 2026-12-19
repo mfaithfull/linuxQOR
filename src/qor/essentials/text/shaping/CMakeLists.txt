@@ -4,10 +4,23 @@
 # implementation itself). Steps C/D decompose the copy into extracted headers
 # and per-header TUs.
 set(target qor_textshaping)
-add_library(${target} SHARED qor_textshaping.cpp qor_textshaping_impl.cpp
+
+# Converted implementation TUs (plan Step D): one .cpp per extracted header whose
+# bodies have been moved out of the header. The shared library and the drift
+# executable both compile this list, so they cannot drift apart. As each
+# extracted header gains its .cpp, it is added here.
+set(QOR_TEXTSHAPING_CONVERTED_SOURCES
     codec/utf.cpp
     core/types.cpp
     engine/pipeline.cpp)
+
+# The shared library additionally pulls in the aggregate (and whatever is still
+# inline in the headers) via qor_textshaping_impl.cpp.
+set(QOR_TEXTSHAPING_PORTED_SOURCES
+    qor_textshaping_impl.cpp
+    ${QOR_TEXTSHAPING_CONVERTED_SOURCES})
+
+add_library(${target} SHARED qor_textshaping.cpp ${QOR_TEXTSHAPING_PORTED_SOURCES})
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
@@ -28,3 +41,12 @@ add_library(qor_textshaping_reference STATIC kb_text_shape.c)
 # the ported copy is checked against (plan D7 / Step G).
 add_executable(qor_textshaping_golden golden.cpp)
 target_link_libraries(qor_textshaping_golden qor_textshaping_reference)
+
+# Drift driver: emits the same glyph output as the reference golden tool so the
+# port is checked against the committed goldens (plan Step D / D7).
+# golden_ported.cpp pulls in the aggregate itself (replacing
+# qor_textshaping_impl.cpp's role) and provides main(); it must not also compile
+# qor_textshaping_impl.cpp, which would multiply-define the public API functions
+# that still live in the unconverted headers.
+add_executable(qor_textshaping_golden_ported golden_ported.cpp ${QOR_TEXTSHAPING_CONVERTED_SOURCES})
+target_link_libraries(qor_textshaping_golden_ported qor_module qor_host qor_reporting qor_current)

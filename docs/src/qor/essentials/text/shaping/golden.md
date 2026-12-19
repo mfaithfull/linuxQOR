@@ -10,5 +10,6 @@ ported copy is checked against (plan D7).
   a short string.
 - Shapes the text through the kbts context API and prints each run's
   script and direction, then every glyph's id, codepoint, advance and offset.
-- The full corpus, committed golden files and the drift comparison land in
-  Step G; this tool establishes the harness.
+- The corpus is committed under `test/data/goldens/` (Latin sample fonts over
+  representative text runs; see its README); the drift comparison becomes a QORTest
+  case in Step G.

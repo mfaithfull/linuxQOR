@@ -398,7 +398,7 @@ namespace qor{ namespace textshaping{
 		kbts_shaper Shaper;
 	};
 
-	kbts__script_properties kbts__ScriptProperties[];
+	extern kbts__script_properties kbts__ScriptProperties[];
 
 	kbts__feature_id kbts__FeatureTagToId(kbts_feature_tag Tag);
 }}//qor::textshaping

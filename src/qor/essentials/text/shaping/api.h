@@ -27,6 +27,9 @@
      3. This notice may not be removed or altered from any source distribution.
 */
 
+#ifndef QOR_PP_H_TEXT_SHAPING_API
+#define QOR_PP_H_TEXT_SHAPING_API
+
 namespace qor{ namespace textshaping{
 
 //
@@ -184,3 +187,5 @@ int kbts_ScriptIsComplex(kbts_script Script);
 kbts_script kbts_ScriptTagToScript(kbts_script_tag Tag);
 
 }}//qor::textshaping
+
+#endif//QOR_PP_H_TEXT_SHAPING_API

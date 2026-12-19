@@ -5,13 +5,9 @@
 // Implementation TU for the qor_textshaping.h copy. The vendored
 // kb_text_shape implementation is compiled inside the header itself
 // (plan Step B removed the KB_TEXT_SHAPE_IMPLEMENTATION gate), so this
-// TU simply pulls it into the module. The kbts_* symbols stay inside
-// qor_textshaping and never share a binary with the reference target
-// until Step D moves the copy into qor::textshaping.
+// TU simply pulls it into the module. Step D decomposes the copy into one
+// TU per extracted header; this TU is deleted once the last header is
+// converted, having nothing left to compile.
 #include "src/configuration/configuration.h"
-
-namespace qor{ namespace textshaping{
-
-}}//qor::textshaping
 
 #include "qor_textshaping.h"

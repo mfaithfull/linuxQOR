@@ -1,0 +1,18 @@
+run 0 script=72 direction=1
+  glyph id=647 codepoint=102 advance=758,0 offset=0,0
+  glyph id=689 codepoint=105 advance=496,0 offset=0,0
+  glyph id=1777 codepoint=32 advance=576,0 offset=0,0
+  glyph id=647 codepoint=102 advance=758,0 offset=0,0
+  glyph id=736 codepoint=108 advance=496,0 offset=0,0
+  glyph id=647 codepoint=102 advance=678,0 offset=0,0
+  glyph id=647 codepoint=102 advance=678,0 offset=0,0
+  glyph id=647 codepoint=102 advance=678,0 offset=0,0
+  glyph id=647 codepoint=102 advance=758,0 offset=0,0
+  glyph id=689 codepoint=105 advance=496,0 offset=0,0
+  glyph id=1777 codepoint=32 advance=576,0 offset=0,0
+  glyph id=321 codepoint=79 advance=1566,0 offset=0,0
+  glyph id=647 codepoint=102 advance=678,0 offset=0,0
+  glyph id=647 codepoint=102 advance=758,0 offset=0,0
+  glyph id=689 codepoint=105 advance=496,0 offset=0,0
+  glyph id=586 codepoint=99 advance=1170,0 offset=0,0
+  glyph id=614 codepoint=101 advance=1194,0 offset=0,0

@@ -27,6 +27,9 @@
      3. This notice may not be removed or altered from any source distribution.
 */
 
+#ifndef QOR_PP_H_TEXT_SHAPING_DEFINITIONS
+#define QOR_PP_H_TEXT_SHAPING_DEFINITIONS
+
 namespace qor{ namespace textshaping{
 
 #define kbts_s64 int64_t
@@ -2842,3 +2845,5 @@ typedef struct kbts_variation_instance_info
 } kbts_variation_instance_info;
 
 }}//qor::textshaping
+
+#endif//QOR_PP_H_TEXT_SHAPING_DEFINITIONS
