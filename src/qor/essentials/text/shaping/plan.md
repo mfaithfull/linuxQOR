@@ -41,8 +41,11 @@ copy, never a rewrite.
 - Goldens work at every transformation stage. After Step D, when the copy lives in
   `qor::textshaping` and no longer collides with the reference symbols, a live
   in-process differential test can be added for extra confidence.
-- The corpus starts Latin-only (the five `sample-font-*.ttf` already in `test/data`),
-  exercising GSUB/GPOS/kern/ligature paths; script fixtures are added when D3 fonts land.
+- The corpus started Latin-only (the five `sample-font-*.ttf` in `test/data`),
+  exercising GSUB/GPOS/kern/ligature paths. The D3 script fonts have since landed
+  (20 Dec 2026): seven OFL Noto fonts (Arabic, Devanagari, Bengali, Thai, Myanmar,
+  Khmer, Hebrew) plus mixed-script runs — 34 cases enumerated in
+  `test/data/goldens/corpus.tsv`, driven by `tools/goldensweep`.
 
 ## 0. Prerequisites
 
@@ -195,6 +198,64 @@ Decide how far to go: enum substitution, table dedup, or both. Verify the transi
 link closure before assuming the dependency is cycle-free (`qor_textshaping ->
 qor_unicode` mirrors what `qor_text` already does).
 
+Design and accepted decisions: `src/qor/essentials/text/Shaping_StepE_design.md`
+— seam is an adapter over `qor::unicode::UCDFunctions` (table dedup, enums kept
+as vocabulary); Q1-Q4 accepted 20 Dec 2026; segmentation is owned entirely by
+qor_textshaping (section 5.5).
+
+Progress (20 Dec 2026): **E1-E6 complete**.
+E1 built the reference-only equivalence sweep (`shaping/ucd_sweep.cpp`, target
+`qor_textshaping_ucd_sweep`) and committed its report to
+`test/data/ucd_sweep_report.txt`, classifying every table A / B1 / B2 (see
+`shaping/status.md`). E2 wired `qor_unicode` into `qor_textshaping` and
+`qor_textshaping_golden_ported`; build green, goldensweep green (34/34). E3
+substituted three bucket-A accessors onto a file-static `UCDFunctions` adapter
+instance — CombiningClass, JoiningType (6-entry re-index map), MirrorCodepoint
+(0-for-no-mirror conversion) — drift-checked green (34/34). A follow-up gap tool
+(`shaping/ucd_gap_analysis.cpp`) resolved the remaining bucket-A gaps: the three
+re-indexed tables (WordBreakClass, LineBreakClass, BidirectionalClass) were
+reclassified B2 (their KBTS subdivisions are not recoverable from qor_unicode) and
+stay as shaping-local data; ScriptExtension remains A pending E5.
+
+E4 built a reference-only recoverability analysis (`shaping/ucd_e4_analysis.cpp`,
+target `qor_textshaping_ucd_e4_analysis`, report `test/data/ucd_e4_report.txt`)
+that decides, per bucket-B1 table, whether the KBTS table is an exact function of
+qor_unicode data across 0x0..0x10FFFF. None of the four B1 tables (decomposition,
+flags, syllabic info, grapheme break) is exactly reproducible, so all four are
+reclassified B2 and kept — Step E substitutes no B1 table and deletes none.
+Decomposition diverges in both directions (6 KBTS-only entries including U+2011,
+whose UCD 18 decomposition is compatibility-only, and 4 canonical decompositions
+KBTS lacks); flags bits 1/5/6 are exact but bit0 diverges at three Arabic
+codepoints and four bits have no UCD property; syllabic info and grapheme break
+are not consistent functions of the UCD Indic/GCB properties plus script. The E1
+sweep's flags match counts for bits 1/5/6 were understated by a comparison bug in
+`ucd_sweep.cpp`; the E4 analysis supersedes them. Build green, goldensweep green
+(34/34).
+
+E5 derived `TSGetUnicodeScriptExtension` from qor_unicode (design 5.3): a
+reference-only tool (`shaping/ucd_e5_analysis.cpp`, target
+`qor_textshaping_ucd_e5_analysis`) proved every codepoint resolves to a single
+TS_script with a clean 1:1 script->TS_script identity (178 scripts, 0 gaps). A
+generated 178-entry `TSScriptIdentities[]` mapping and binary-search
+`TSMapScriptIdentity` were added to `ucd/tables.cpp`; the accessor now derives
+extensions from mapped scripts and locates the matching sorted run in the retained
+`TSScriptExtensions[486]` (the break engine still reads it; `break_engine.cpp`
+unchanged). Single-script spans pack directly; multi-script spans sort a bounded
+32-entry list; unmapped scripts fall back to DONT_KNOW. Pass-2: 1114110/1114112
+exact, 0 set mismatches; the only divergences are the noncharacters U+10FFFE/
+U+10FFFF (benign — they carry no script in real text and do not affect script
+breaking). Build green, goldensweep green (34/34).
+
+E6 deleted the eight retired page-index/data arrays (JoiningType,
+CombiningClass, ScriptExtension, MirrorCodepoint) from `ucd/tables.cpp` and their
+externs from `ucd/tables.h`; a pre-deletion grep proved each was referenced only by
+its own definition and extern. `tables.cpp` shrank 842759 -> 614093 bytes; the four
+derived accessors, the retained `TSScriptExtensions[486]` and all helper/macro
+declarations stay. The contract doc (`docs/src/qor/essentials/text/shaping/ucd/
+tables.md`) was rewritten for the adapter seam and the script-identity mapping. All
+four reference-only analysis tools still build against the shrunken TU. Build green,
+goldensweep green (34/34).
+
 ### F. Examine the potential API exposed by qor_textshaping
 
 Decide what to export with `qor_pp_module_interface(QOR_TEXTSHAPING)`. Possibly
@@ -208,8 +269,9 @@ non-`_gcc` form on MSVC.
 
 Tests live under `test/text/` mirroring `src/`, file names `test_<thing>.cpp`,
 registered in the owning test `CMakeLists.txt`. The drift suite compares transformed
-output against the committed goldens (Oracle strategy). Latin fixtures exist now;
-script fixtures are added when D3 fonts land. A green run is `[OK](n/n)` plus exit 0
+output against the committed goldens (Oracle strategy). Latin and script fixtures
+both exist — the 34-case corpus in `test/data/goldens/corpus.tsv`, driven by
+`tools/goldensweep`. A green run is `[OK](n/n)` plus exit 0
 from the executable's own build directory.
 
 ## 2. Add as much of the missing OpenType functionality as possible (deferred, D5)
@@ -226,5 +288,7 @@ Scope is built from the limitations documented in `kb_text_shape.h` Ln 1543-1575
   characters (U+202A-202E, U+202C, U+2066-2069; see UAX #9).
 
 This step also intersects the deferred items in `docs/qor_unicode_review.md`
-(variation sequence application, case-fold sequence driver, UAX #29 segmenters);
-which module owns segmentation is an open question to settle before starting.
+(variation sequence application, case-fold sequence driver, UAX #29 segmenters).
+Which module owns segmentation was settled on 20 Dec 2026: `qor_textshaping`
+owns it entirely (`Shaping_StepE_design.md` section 5.5), so the UAX #29
+segmenters stay out of qor_unicode permanently.

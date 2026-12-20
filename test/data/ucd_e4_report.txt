@@ -1,0 +1,92 @@
+qor_textshaping Step E4 recoverability analysis
+ported ucd/tables.cpp vs qor_unicode (UCD 18.0.0), codepoints 0x000000..0x10FFFF
+
+==== TSGetUnicodeDecomposition ====
+  bucket under test: B1 (canonical decomposition pack)
+  KBTS codepoints with a decomposition: 2083
+  forward (KBTS vs decompose()): matches=2077 mismatches=6
+  reverse (decompose() true, KBTS size==0, Hangul excluded): 4
+  DO_NOT_RECURSE flag usage (not exposed by decompose()): bit44 set=1, bit45 set=6
+  verdict: NOT exactly reproducible from qor_unicode decompose().
+  forward mismatches (sample):
+    cp U+17BE ported(size=2,p0=U+17C1,p1=U+17BE,dnr0=0,dnr1=1) ucd(a=0,b=0,has=0)
+    cp U+17BF ported(size=2,p0=U+17C1,p1=U+17BF,dnr0=0,dnr1=1) ucd(a=0,b=0,has=0)
+    cp U+17C0 ported(size=2,p0=U+17C1,p1=U+17C0,dnr0=0,dnr1=1) ucd(a=0,b=0,has=0)
+    cp U+17C4 ported(size=2,p0=U+17C1,p1=U+17C4,dnr0=0,dnr1=1) ucd(a=0,b=0,has=0)
+    cp U+17C5 ported(size=2,p0=U+17C1,p1=U+17C5,dnr0=0,dnr1=1) ucd(a=0,b=0,has=0)
+    cp U+2011 ported(size=1,p0=U+2010,p1=U+0000,dnr0=0,dnr1=0) ucd(a=0,b=0,has=0)
+  reverse misses (sample):
+    cp U+0931 ucd(a=2352,b=2364) ported size=0
+    cp U+09DC ucd(a=2465,b=2492) ported size=0
+    cp U+09DD ucd(a=2466,b=2492) ported size=0
+    cp U+0B94 ucd(a=2962,b=3031) ported size=0
+  -> reclassify B2, keep table.
+
+==== TSGetUnicodeFlags ====
+  bucket under test: B1 (KBTS-derived flag byte)
+  codepoints scanned: 1114112
+  bit0 MODIFIER_COMBINING_MARK  vs property(MODIFIER_COMBINING_MARK): 1114109/1114112 match
+  bit1 DEFAULT_IGNORABLE        vs property(DEFAULT_IGNORABLE_CODE_POINT): 1114112/1114112 match
+  bit5 DECIMAL_DIGIT            vs digit_value present: 1114112/1114112 match
+  bit6 NON_SPACING_MARK         vs general_category==Mn: 1114112/1114112 match
+  bit2 OPEN_BRACKET / bit3 CLOSE_BRACKET / bit4 PART_OF_WORD / bit7 RECOMPOSITION_RHS: no binary UCD property (rule recovery required)
+  bit0 mismatch samples (kbts vs candidate, gc, script):
+    cp U+10EF4 kbts=0 cand=1 gc=Mn script=Arab
+    cp U+10EF6 kbts=0 cand=1 gc=Mn script=Arab
+    cp U+10EF9 kbts=0 cand=1 gc=Mn script=Arab
+  verdict: NOT exactly reproducible - even the candidate-derivable bits diverge from
+  UCD 18 properties, and four bits have no UCD property at all. -> reclassify B2, keep table.
+
+==== TSGetUnicodeSyllabicInfo ====
+  bucket under test: B1 (syllabic class + position pack)
+  codepoints scanned: 1114112
+  pack = (INDIC_SYLLABIC_CATEGORY, INDIC_POSITIONAL_CATEGORY) as key:
+    (isc,ipc) -> 3 distinct kbts values
+    (isc,ipc) -> 4 distinct kbts values
+    (isc,ipc) -> 2 distinct kbts values
+    (isc,ipc) -> 2 distinct kbts values
+    (isc,ipc) -> 2 distinct kbts values
+    (isc,ipc) -> 2 distinct kbts values
+    (isc,ipc) -> 5 distinct kbts values
+    (isc,ipc) -> 2 distinct kbts values
+  key=(isc,ipc): 88 distinct keys, 35 inconsistent (>1 kbts value per key)
+  pack = (isc, ipc, script) as key:
+    (isc,ipc,script) -> 2 distinct kbts values
+    (isc,ipc,script) -> 2 distinct kbts values
+    (isc,ipc,script) -> 2 distinct kbts values
+    (isc,ipc,script) -> 2 distinct kbts values
+    (isc,ipc,script) -> 2 distinct kbts values
+    (isc,ipc,script) -> 2 distinct kbts values
+    (isc,ipc,script) -> 2 distinct kbts values
+    (isc,ipc,script) -> 2 distinct kbts values
+  key=(isc,ipc,script): 923 distinct keys, 57 inconsistent (>1 kbts value per key)
+  verdict: NOT a consistent function - KBTS adds script-specific syllabic classes with no
+  UCD counterpart. -> reclassify B2, keep table.
+
+==== TSGetUnicodeGraphemeBreakClass ====
+  bucket under test: B1 (GCB re-indexing + Indic sub-classes)
+  codepoints scanned: 1114112
+  class = (GRAPHENE_CLUSTER_BREAK, INDIC_SYLLABIC_CATEGORY) as key:
+    (gcb,isc) -> 2 distinct kbts values
+    (gcb,isc) -> 2 distinct kbts values
+    (gcb,isc) -> 2 distinct kbts values
+    (gcb,isc) -> 2 distinct kbts values
+    (gcb,isc) -> 2 distinct kbts values
+    (gcb,isc) -> 2 distinct kbts values
+    (gcb,isc) -> 2 distinct kbts values
+    (gcb,isc) -> 2 distinct kbts values
+  key=(gcb,isc): 68 distinct keys, 10 inconsistent (>1 kbts value per key)
+  class = (gcb, isc, script) as key:
+    (gcb,isc,script) -> 2 distinct kbts values
+    (gcb,isc,script) -> 2 distinct kbts values
+    (gcb,isc,script) -> 2 distinct kbts values
+    (gcb,isc,script) -> 2 distinct kbts values
+    (gcb,isc,script) -> 2 distinct kbts values
+    (gcb,isc,script) -> 2 distinct kbts values
+    (gcb,isc,script) -> 2 distinct kbts values
+    (gcb,isc,script) -> 2 distinct kbts values
+  key=(gcb,isc,script): 844 distinct keys, 8 inconsistent (>1 kbts value per key)
+  verdict: NOT a consistent function - KBTS adds Indic/ExtendedPictographic sub-classes that
+  qor_unicode does not expose (no Extended_Pictographic property). -> reclassify B2, keep table.
+
+==== analysis complete ====

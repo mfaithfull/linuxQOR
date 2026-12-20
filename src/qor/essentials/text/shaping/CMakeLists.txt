@@ -82,7 +82,12 @@ qor_pp_ver_major=${PROJECT_VERSION_MAJOR}
 qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
 qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 
-target_link_libraries(${target} qor_module qor_host qor_reporting qor_current)
+# Step E2: qor_textshaping takes the qor_unicode data dependency (Step E seam,
+# Shaping_StepE_design.md section 5). The dependency is cycle-free: qor_unicode
+# links nothing back into essentials/text. The shipped module does not yet call
+# any qor_unicode symbol (that is E3+); the link wires the seam so the adapter TU
+# can include ucdfunctions.h. Mirrors qor_text -> qor_unicode.
+target_link_libraries(${target} qor_module qor_host qor_reporting qor_current qor_unicode)
 
 # Reference: the unmodified kb_text_shape.h implementation as a dedicated static
 # library. Never linked into qor_textshaping so the vendored kbts_* symbols stay
@@ -100,4 +105,44 @@ target_link_libraries(qor_textshaping_golden qor_textshaping_reference)
 # contributes no definitions) and provides main(); it compiles the same converted
 # sources as the library.
 add_executable(qor_textshaping_golden_ported golden_ported.cpp ${QOR_TEXTSHAPING_CONVERTED_SOURCES})
-target_link_libraries(qor_textshaping_golden_ported qor_module qor_host qor_reporting qor_current)
+# Step E2: the drift driver carries the same qor_unicode dependency as the library
+# so the two cannot drift apart on the seam.
+target_link_libraries(qor_textshaping_golden_ported qor_module qor_host qor_reporting qor_current qor_unicode)
+
+# Step E1 equivalence sweep: reference-only tool that compares the ported
+# ucd/tables.cpp against qor_unicode across the full codepoint range and reports
+# every mismatch with its rule gap (Shaping_StepE_design.md section 7). Never
+# linked into the shipped module; it compiles the ported table TU itself because
+# the ported copy exports nothing. The mismatch report is the work order for each
+# B1 derivation; tables that cannot be reproduced exactly are reclassified B2.
+add_executable(qor_textshaping_ucd_sweep ucd_sweep.cpp ucd/tables.cpp)
+target_link_libraries(qor_textshaping_ucd_sweep qor_module qor_host qor_reporting qor_current qor_unicode)
+
+# Step E3 gap analysis: reference-only companion to the sweep. Enumerates the
+# codepoints behind the sweep's rule gaps for the re-indexed bucket-A enums
+# (word break, line break, bidi) with unassigned/category/script histograms, so
+# E3 can decide per gap whether the KBTS table is recoverable from qor_unicode
+# data (substitute) or KBTS-specific/stale (keep and document). Never linked
+# into the shipped module; compiles the ported table TU itself, like the sweep.
+add_executable(qor_textshaping_ucd_gap_analysis ucd_gap_analysis.cpp ucd/tables.cpp)
+target_link_libraries(qor_textshaping_ucd_gap_analysis qor_module qor_host qor_reporting qor_current qor_unicode)
+
+# Step E4 recoverability analysis: reference-only companion that decides, per
+# bucket-B1 table (decomposition, flags, syllabic info, grapheme break class),
+# whether the KBTS table is an exact function of the data qor_unicode exposes
+# across the full codepoint range (Shaping_StepE_design.md sections 7 and 9). A
+# table that is not an exact function cannot be substituted and is reclassified
+# B2. Never linked into the shipped module; compiles the ported table TU itself.
+add_executable(qor_textshaping_ucd_e4_analysis ucd_e4_analysis.cpp ucd/tables.cpp)
+target_link_libraries(qor_textshaping_ucd_e4_analysis qor_module qor_host qor_reporting qor_current qor_unicode)
+
+# Step E5 script-identity analysis: reference-only companion that does the
+# codepoint-level work E5 needs (Shaping_StepE_design.md sections 5.3 and 7). It
+# decodes the ported packed (count, offset) script-extension value into the
+# ported set of uint8 TS_script ids, derives the set qor_unicode's
+# script_extensions() produces through a candidate script-identity mapping, and
+# reports every disagreeing codepoint plus the mapping to hard-code in the
+# adapter. Never linked into the shipped module; compiles the ported table TU
+# itself, like the sweep.
+add_executable(qor_textshaping_ucd_e5_analysis ucd_e5_analysis.cpp ucd/tables.cpp)
+target_link_libraries(qor_textshaping_ucd_e5_analysis qor_module qor_host qor_reporting qor_current qor_unicode)

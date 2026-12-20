@@ -77,15 +77,7 @@ extern uint8_t TSUnicodeBidirectionalClass_Data[30336];
 
 uint8_t TSGetUnicodeBidirectionalClass(uint32_t Codepoint);
 
-extern uint8_t TSUnicodeJoiningType_PageIndices[7172];
-
-extern uint8_t TSUnicodeJoiningType_Data[15104];
-
 uint8_t TSGetUnicodeJoiningType(uint32_t Codepoint);
-
-extern uint8_t TSUnicodeCombiningClass_PageIndices[3915];
-
-extern uint8_t TSUnicodeCombiningClass_Data[4512];
 
 uint8_t TSGetUnicodeCombiningClass(uint32_t Codepoint);
 
@@ -101,15 +93,7 @@ extern uint8_t TSUnicodeUseClass_Data[8160];
 
 uint8_t TSGetUnicodeUseClass(uint32_t Codepoint);
 
-extern uint16_t TSUnicodeScriptExtension_PageIndices[7172];
-
-extern uint16_t TSUnicodeScriptExtension_Data[33664];
-
 uint16_t TSGetUnicodeScriptExtension(uint32_t Codepoint);
-
-extern uint8_t TSUnicodeMirrorCodepoint_PageIndices[1901];
-
-extern uint32_t TSUnicodeMirrorCodepoint_Data[1920];
 
 uint32_t TSGetUnicodeMirrorCodepoint(uint32_t Codepoint);
 

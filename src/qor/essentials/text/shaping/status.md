@@ -1,6 +1,10 @@
 # qor_textshaping status
 
-Status: Step D of the port plan complete (plan: src/qor/essentials/text/shaping/plan.md).
+Status: Step E complete — E1 (equivalence sweep), E2 (dependency wiring),
+E3 (bucket-A substitution), E4 (bucket-B1 recoverability), E5 (script-identity
+mapping) and E6 (retired-table deletion + doc refresh) all done (plan:
+src/qor/essentials/text/shaping/plan.md; design:
+src/qor/essentials/text/Shaping_StepE_design.md).
 
 The ported copy qor_textshaping.h has been transformed to QOR conventions: the
 KBTS_* platform macros are replaced by qor_pp_* equivalents and standard C++
@@ -11,6 +15,126 @@ lives in one .cpp per extracted header, and the aggregate qor_textshaping.h is
 declarations-only. The reference
 target (unmodified kb_text_shape.h/.c) still builds and the golden tool still
 runs against it.
+
+## Step E (complete): deduplicate against qor_unicode
+
+Design and accepted decisions: src/qor/essentials/text/Shaping_StepE_design.md.
+Seam is an adapter over qor::unicode::UCDFunctions (table dedup, enums kept as
+vocabulary); segmentation is owned entirely by qor_textshaping (design 5.5).
+
+**E1 — equivalence sweep (complete).** Reference-only tool `ucd_sweep.cpp`
+(target `qor_textshaping_ucd_sweep`, never linked into the shipped module)
+compiles the ported `ucd/tables.cpp` against `qor_unicode` and compares every
+`TSGetUnicode*` accessor across 0x0..0x10FFFF. Committed report:
+`test/data/ucd_sweep_report.txt`. Per-table classification:
+
+| Accessor | Bucket | Sweep result |
+|---|---|---|
+| CombiningClass | A | 47 codepoints diverge from UCD 18 (Hebrew/Arabic/Thai/Tibetan/Telugu/Tai marks); E3 substituted onto UCDFunctions (UCD 18 wins), drift green |
+| MirrorCodepoint | A | 0-for-no-mirror convention + 6 divergences (U+1DB03..U+1DB09, Leibnitzian, added in UCD 18.0, missing from KBTS's table); E3 substituted onto UCDFunctions with the m==cp->0 conversion, drift green |
+| WordBreakClass | B2 (reclassified 20 Dec 2026) | 2 rule gaps (ucd 0 -> {11,12}, ucd 14 -> {0,1}); the gap is an Extended_Pictographic split (ALep/Oep, 2830 cp) that qor_unicode does not expose and that is broader than real Extended_Pictographic — not recoverable, kept as shaping-local data |
+| LineBreakClass | B2 (reclassified 20 Dec 2026) | 16 rule gaps; KBTS-specific subdivisions (nea/ea, IDpe, ALpe, DOTTED_CIRCLE) are not cleanly recoverable as a whole — kept as shaping-local data |
+| BidirectionalClass | B2 (reclassified 20 Dec 2026) | 5 rule gaps; KBTS maps range-interior/unassigned/CJK codepoints to NI, contradicting UCD 18's L/AL/R — not a clean UCD derivation, kept as shaping-local data |
+| JoiningType | A re-indexed | pure re-indexing (consistent function); mapping recovered; E3 substituted with a 6-entry map (C,D,L,R,T,U -> FORCE,DUAL,LEFT,RIGHT,TRANSPARENT,NONE), drift green |
+| ScriptExtension | A | script-count sets correspond; script->TS_script identity mapping is E5 (design 5.3) |
+| Flags | B2 (reclassified E4) | bits 1/5/6 exact vs UCD properties; bit0 diverges at 3 Arabic codepoints (U+10EF4/U+10EF6/U+10EF9); bits 2,3,4,7 (OPEN/CLOSE_BRACKET, PART_OF_WORD, RECOMPOSITION_RHS) have no UCD property — not exactly reproducible, kept |
+| SyllabicInfo | B2 (reclassified E4) | not a consistent function of (INDIC_SYLLABIC_CATEGORY, INDIC_POSITIONAL_CATEGORY) nor of those + script; KBTS adds script-specific syllabic classes with no UCD counterpart — kept |
+| GraphemeBreakClass | B2 (reclassified E4) | not a consistent function of (GRAPHENE_CLUSTER_BREAK, INDIC_SYLLABIC_CATEGORY) nor of those + script; the ExtendedPictographic sub-class needs a property qor_unicode does not expose — kept |
+| Decomposition | B2 (reclassified E4) | 6 KBTS-only entries (five Khmer vowel signs U+17BE..U+17C5 + U+2011, whose UCD 18 decomposition is compatibility-only) and 4 canonical decompositions KBTS lacks (U+0931/U+09DC/U+09DD/U+0B94); DO_NOT_RECURSE pack bits have no qor_unicode counterpart — kept |
+| ParentInfo | B2 | keep as shaping-local data (no qor_unicode counterpart) |
+| UseClass | B2 | keep as shaping-local data (no qor_unicode counterpart) |
+
+Key refinement to the design's fact 1 ("same UCD version -> behaviour-preserving
+by construction"): the sweep shows the combining-class and mirroring tables are
+NOT purely UCD 18 — they diverge at the codepoints above. Substitution is still
+the goal, but E3 must resolve those divergences first; a divergence is a bug to
+fix, not a baseline to move (design 6 R3). qor_unicode was verified correct
+against the repo's UCD 18.0 data (UnicodeData.txt, BidiMirroring.txt) at the
+divergent codepoints, so the divergence is in KBTS's offline-generated tables.
+
+Data-completeness note (E3 gap analysis, `ucd_gap_analysis.cpp`): qor_unicode's
+`general_category` and `combining_class` are generated from the repo's condensed
+`UnicodeData.txt` (range interiors omitted, so they read as Cn), while the
+WORD_BREAK / LINE_BREAK / BIDI_CLASS / JOINING_TYPE property tables come from the
+complete extracted/range files. The sweep report's Cn counts are therefore not a
+reliable assigned/unassigned signal; the script histogram is. `@missing` defaults:
+BidiClass->L, LineBreak->Unknown, WordBreak->Other, JoiningType->Non_Joining(U).
+
+**E2 — wire the dependency (complete).** `qor_textshaping` and
+`qor_textshaping_golden_ported` gain `qor_unicode` in `target_link_libraries`
+(design 9). The dependency is cycle-free (qor_unicode links nothing back into
+essentials/text). The link wires the seam; E3 is where the shipped module first
+calls qor_unicode symbols.
+
+**E3 — bucket A substitution (complete).** A file-static
+`qor::unicode::UCDFunctions TSUnicodeUCD` adapter instance was added to
+`ucd/tables.cpp`. Three accessors were substituted onto it, each drift-checked:
+CombiningClass (`combining_class()`), JoiningType (`property(JOINING_TYPE)` through
+a 6-entry re-index map C,D,L,R,T,U -> FORCE,DUAL,LEFT,RIGHT,TRANSPARENT,NONE), and
+MirrorCodepoint (`mirroring()`, converting qor_unicode's "return the codepoint for
+no mirror" to this module's 0-for-no-mirror convention). Build green; goldensweep
+green (34/34 checked, 0 drift) — the Arabic cases exercise JoiningType, confirming
+the map. The CCC/mirroring divergences are resolved by adopting UCD 18 (the corpus
+does not cover those codepoints). The three re-indexed tables (WordBreakClass,
+LineBreakClass, BidirectionalClass) were reclassified B2 on 20 Dec 2026: their KBTS
+subdivisions are not recoverable from qor_unicode, so their tables and accessors
+stay as shaping-local data. ScriptExtension remains bucket A pending E5.
+
+**E4 — bucket-B1 recoverability (complete).** Built a reference-only
+recoverability-analysis tool (`ucd_e4_analysis.cpp`, target
+`qor_textshaping_ucd_e4_analysis`, never linked into the shipped module) that
+decides, per bucket-B1 table, whether the KBTS table is an exact function of the
+data qor_unicode exposes, across 0x0..0x10FFFF; committed report at
+`test/data/ucd_e4_report.txt`. Result: **none of the four B1 tables is exactly
+reproducible**, so all four are reclassified B2 and kept as shaping-local data —
+Step E substitutes no B1 table and deletes no table. Findings: decomposition
+diverges in both directions (6 KBTS-only entries — five Khmer vowel signs
+U+17BE..U+17C5 plus U+2011, whose UCD 18 decomposition is compatibility-only — and
+4 canonical decompositions KBTS lacks: U+0931, U+09DC, U+09DD, U+0B94; its
+DO_NOT_RECURSE pack bits have no qor_unicode counterpart); flags bits 1/5/6 are
+exact but bit0 diverges at U+10EF4/U+10EF6/U+10EF9 and bits 2,3,4,7 have no UCD
+property; syllabic info and grapheme break are not consistent functions of the UCD
+Indic/GCB properties plus script. Note: the E1 sweep's flags match counts for
+bits 1/5/6 were understated by a comparison bug in `ucd_sweep.cpp` (it compared
+`(flags & N)` against a 0/1 candidate, which only matches when the bit is clear);
+the E4 analysis compares correctly and supersedes those counts — the bucket
+classifications are unaffected. Build green; goldensweep green (34/34 checked,
+0 drift) — no table or accessor changed, so the port is unchanged.
+
+**E5 — script identity mapping (complete).** Built a reference-only analysis tool
+(`ucd_e5_analysis.cpp`, target `qor_textshaping_ucd_e5_analysis`) that decides
+whether `TSGetUnicodeScriptExtension` is a derivable function of qor_unicode's
+script data. Result: every codepoint resolves to a single TS_script (1113655
+single-script, 455 multi-script, 178 distinct scripts, 0 gaps); the script->TS_script
+identity is a clean 1:1 mapping. The mapping table was generated programmatically
+(178 entries sorted by tag, first `Adlm 0x41646C6D -> 1`, last `Zzzz 0x5A7A7A7A
+-> 0`) and written into `ucd/tables.cpp` as `static const TS_ScriptIdentity
+TSScriptIdentities[]` plus a binary-search `TSMapScriptIdentity`. The accessor was
+rewritten to derive extensions from the mapped scripts: single-script spans pack
+directly (`1 | (id << 5)`), multi-script spans map into a bounded 32-entry array,
+sort, and locate the matching sorted run in the retained `TSScriptExtensions[486]`
+(the break engine still reads it; `break_engine.cpp` is unchanged). Unmapped
+scripts fall back to DONT_KNOW. Pass-2 check: 1114110/1114112 exact, 0 set
+mismatches; the only divergences are the noncharacters U+10FFFE/U+10FFFF, where the
+ported table guarded `Codepoint < 1114110` and returned 0 while qor_unicode returns
+one script — benign (they carry no script in real text and do not affect script
+breaking). `TSScriptExtensions[486]` is kept. Build green; goldensweep green
+(34/34 checked, 0 drift).
+
+**E6 — retired-table deletion + doc refresh (complete).** Deleted all eight
+retired page-index/data arrays (`TSUnicodeJoiningType_PageIndices/Data`,
+`TSUnicodeCombiningClass_PageIndices/Data`, `TSUnicodeScriptExtension_PageIndices/
+Data`, `TSUnicodeMirrorCodepoint_PageIndices/Data`) from `ucd/tables.cpp` and their
+eight `extern` declarations from `ucd/tables.h`; a pre-deletion grep proved each was
+referenced only by its own definition and extern. `tables.cpp` shrank 842759 ->
+614093 bytes (7360 -> 5284 lines); `tables.h` 122 lines. The four derived accessors
+(`TSGetUnicodeJoiningType`, `TSGetUnicodeCombiningClass`, `TSGetUnicodeScriptExtension`,
+`TSGetUnicodeMirrorCodepoint`), the retained `TSScriptExtensions[486]`, and all
+helper/macro declarations stay. The contract doc
+(`docs/src/qor/essentials/text/shaping/ucd/tables.md`) was rewritten to describe the
+adapter seam, the derived accessors, the E6 deletions and the script-identity mapping.
+All four reference-only analysis tools still build against the shrunken TU. Build
+green; goldensweep green (34/34 checked, 0 drift).
 
 ## Step D (complete): every extracted header gets a .cpp file
 
