@@ -10,11 +10,27 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <string>
+#include <fstream>
+#include <iterator>
+
+// The text run is either given literally or as the path to a UTF-8 file. Script
+// runs (Arabic, Indic, ...) do not survive the Windows ANSI argv decoding, so
+// the corpus passes them as files; literal mode keeps the ASCII cases working.
+static std::string ReadTextOrLiteral(const char* Arg)
+{
+    std::ifstream In(Arg, std::ios::binary);
+    if (In)
+    {
+        return std::string(std::istreambuf_iterator<char>(In), std::istreambuf_iterator<char>());
+    }
+    return Arg;
+}
 
 int main(int argc, char** argv)
 {
     const char* FontPath = argc > 1 ? argv[1] : "test/data/sample-font-roboto-regular.ttf";
-    const char* Text = argc > 2 ? argv[2] : "Roboto";
+    std::string Text = argc > 2 ? ReadTextOrLiteral(argv[2]) : std::string("Roboto");
 
     kbts_shape_context* Context = kbts_CreateShapeContext(0, 0);
     if(Context == 0)
@@ -31,7 +47,7 @@ int main(int argc, char** argv)
     }
 
     kbts_ShapeBegin(Context, KBTS_DIRECTION_DONT_KNOW, KBTS_LANGUAGE_DONT_KNOW);
-    kbts_ShapeUtf8(Context, Text, (int)strlen(Text), KBTS_USER_ID_GENERATION_MODE_CODEPOINT_INDEX);
+    kbts_ShapeUtf8(Context, Text.c_str(), (int)Text.size(), KBTS_USER_ID_GENERATION_MODE_CODEPOINT_INDEX);
     kbts_ShapeEnd(Context);
 
     kbts_run Run;

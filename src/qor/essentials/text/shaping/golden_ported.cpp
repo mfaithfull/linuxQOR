@@ -15,13 +15,30 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <string>
+#include <fstream>
+#include <iterator>
 
 using namespace qor::textshaping;
+
+// The text run is either given literally or as the path to a UTF-8 file. Script
+// runs (Arabic, Indic, ...) do not survive the Windows ANSI argv decoding, so
+// the corpus passes them as files; literal mode keeps the ASCII cases working.
+// Mirrors golden.cpp so the reference and the ported driver read input identically.
+static std::string ReadTextOrLiteral(const char* Arg)
+{
+    std::ifstream In(Arg, std::ios::binary);
+    if (In)
+    {
+        return std::string(std::istreambuf_iterator<char>(In), std::istreambuf_iterator<char>());
+    }
+    return Arg;
+}
 
 int main(int argc, char** argv)
 {
     const char* FontPath = argc > 1 ? argv[1] : "test/data/sample-font-roboto-regular.ttf";
-    const char* Text = argc > 2 ? argv[2] : "Roboto";
+    std::string Text = argc > 2 ? ReadTextOrLiteral(argv[2]) : std::string("Roboto");
 
     TS_shape_context* Context = TS_CreateShapeContext(0, 0);
     if(Context == 0)
@@ -38,7 +55,7 @@ int main(int argc, char** argv)
     }
 
     TS_ShapeBegin(Context, QOR_PP_TS_DIRECTION_DONT_KNOW, QOR_PP_TS_LANGUAGE_DONT_KNOW);
-    TS_ShapeUtf8(Context, Text, (int)strlen(Text), QOR_PP_TS_USER_ID_GENERATION_MODE_CODEPOINT_INDEX);
+    TS_ShapeUtf8(Context, Text.c_str(), (int)Text.size(), QOR_PP_TS_USER_ID_GENERATION_MODE_CODEPOINT_INDEX);
     TS_ShapeEnd(Context);
 
     TS_run Run;

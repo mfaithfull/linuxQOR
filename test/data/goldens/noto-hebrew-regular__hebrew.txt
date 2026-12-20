@@ -1,0 +1,10 @@
+run 0 script=54 direction=2
+  glyph id=23 codepoint=1501 advance=684,0 offset=0,0
+  glyph id=55 codepoint=1500 advance=522,0 offset=0,0
+  glyph id=124 codepoint=1493 advance=301,0 offset=0,0
+  glyph id=10 codepoint=1506 advance=593,0 offset=0,0
+  glyph id=106 codepoint=32 advance=270,0 offset=0,0
+  glyph id=23 codepoint=1501 advance=684,0 offset=0,0
+  glyph id=124 codepoint=1493 advance=291,0 offset=-10,0
+  glyph id=55 codepoint=1500 advance=522,0 offset=0,0
+  glyph id=96 codepoint=1513 advance=730,0 offset=0,0

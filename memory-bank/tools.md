@@ -38,4 +38,7 @@ index:
   - UseWhen: "regenerate the qor::unicode code-point property tables (general category, script, combining class, bidi mirroring, East Asian width, canonical decomposition) from the raw Unicode Character Database into one C++ header"
     Scope: "reads the raw UCD .txt files under src/qor/essentials/text/unicode/ucd/ and scripts.h; writes only the generated header named by --out, never hand-edited"
     File: "tools/ucd-tables/tool.md"
+  - UseWhen: "regenerate or drift-check the qor_textshaping golden corpus over its whole manifest - rewrite every golden from the reference tool and check the ported driver, or just verify the ported driver against the committed goldens"
+    Scope: "test/data/goldens/ (corpus.tsv manifest and committed goldens) driven over test/data/sample-font-*.ttf with the two golden executables; -Regen writes <GoldensDir>/<stem>__<run-key>.txt, check mode writes only its scratch text file under TmpDir"
+    File: "tools/goldensweep/tool.md"
 ---

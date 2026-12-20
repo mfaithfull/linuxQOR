@@ -1,0 +1,37 @@
+# qor_textshaping golden corpus manifest
+# Format: <font-stem><TAB><run-key><TAB><text>  (UTF-8, no BOM; text is the remainder of the line)
+# font-stem resolves to <FontDir>/sample-font-<stem>.ttf; golden to <GoldensDir>/<stem>__<run-key>.txt
+roboto-regular	roboto	Roboto
+roboto-regular	ligatures	fi flffffi Office
+roboto-regular	kerning	AVATAR To Wave
+roboto-regular	sentence	The quick brown fox jumps over the lazy dog. 0123456789
+roboto-mono-regular	roboto	Roboto
+roboto-mono-regular	ligatures	fi flffffi Office
+roboto-mono-regular	kerning	AVATAR To Wave
+roboto-mono-regular	sentence	The quick brown fox jumps over the lazy dog. 0123456789
+open-sans-regular	roboto	Roboto
+open-sans-regular	ligatures	fi flffffi Office
+open-sans-regular	kerning	AVATAR To Wave
+open-sans-regular	sentence	The quick brown fox jumps over the lazy dog. 0123456789
+lora-regular	roboto	Roboto
+lora-regular	ligatures	fi flffffi Office
+lora-regular	kerning	AVATAR To Wave
+lora-regular	sentence	The quick brown fox jumps over the lazy dog. 0123456789
+inter-regular	roboto	Roboto
+inter-regular	ligatures	fi flffffi Office
+inter-regular	kerning	AVATAR To Wave
+inter-regular	sentence	The quick brown fox jumps over the lazy dog. 0123456789
+noto-arabic-regular	arabic	مرحبا بالعالم
+noto-devanagari-regular	devanagari	नमस्ते दुनिया
+noto-bengali-regular	bengali	নমস্কার বিশ্ব
+noto-thai-regular	thai	สวัสดีชาวโลก
+noto-myanmar-regular	myanmar	မင်္ဂလာပါ
+noto-khmer-regular	khmer	សួស្តីពិភពលោក
+noto-hebrew-regular	hebrew	שלום עולם
+roboto-regular	mix-arabic	Hello مرحبا World
+roboto-regular	mix-deva	Namaste नमस्तें
+roboto-regular	mix-bengali	নমস্কার Hello
+roboto-regular	mix-thai	สวัสดี Thai
+roboto-regular	mix-hebrew	שלום Hebrew
+roboto-regular	mix-common	ABC 123 مرحبا 456
+roboto-regular	mix-multi	Latin مرحبا नमस्ते Thai
