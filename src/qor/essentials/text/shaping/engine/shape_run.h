@@ -31,56 +31,7 @@
 
 namespace qor{ namespace textshaping{
 
-static void kbts__BeginParagraph(kbts_shape_context *Context)
-{
-  kbts__context_font_info *FontInfo = 0;
-
-  if(Context->FontCount)
-  {
-    kbts_un BlockFontIndex;
-    kbts__context_font_block *Block;
-    if(!(Context->Flags & KBTS_SHAPE_CONTEXT_FLAG_FONT_PRIORITY_BOTTOM_TO_TOP))
-    {
-      Block = (kbts__context_font_block *)Context->FontBlockSentinel.Prev;
-      BlockFontIndex = (Context->FontCount - 1) & (KBTS__CONTEXT_FONTS_PER_BLOCK - 1);
-    }
-    else
-    {
-      Block = (kbts__context_font_block *)Context->FontBlockSentinel.Next;
-      BlockFontIndex = 0;
-    }
-
-    kbts__context_font *MainFont = &Block->Fonts[BlockFontIndex];
-
-    FontInfo = &MainFont->Info;
-  }
-
-  Context->RunFontInfo = kbts__InternContextFontInfo(Context, FontInfo);
-  Context->RunScript = 0;
-  Context->RunParagraphDirection = 0;
-  Context->RunDirection = 0;
-}
-
-void kbts_ShapeEnd(kbts_shape_context *Context)
-{
-  if(!Context->Error)
-  {
-    // We check the break flags of the one-past-last codepoint, so reset it here.
-    kbts__shape_codepoint *OnePastLastCodepoint = kbts__InputCodepoint(Context, Context->InputCodepointCount, 1);
-    if(OnePastLastCodepoint)
-    {
-      std::memset(OnePastLastCodepoint, 0, sizeof(*OnePastLastCodepoint));
-    }
-
-    kbts_BreakEnd(&Context->BreakState);
-    kbts__UpdateBreaks(Context);
-
-    Context->RunCodepointIterator.Context = 0;
-    Context->DoneShapingRuns = 0;
-
-    kbts__BeginParagraph(Context);
-  }
-}
+void kbts__BeginParagraph(kbts_shape_context *Context);
 
 }}//qor::textshaping
 

@@ -31,17 +31,7 @@
 
 namespace qor{ namespace textshaping{
 
-static kbts__op_list *kbts__ShaperOpLists[KBTS_SHAPER_COUNT] = {
-  /* DEFAULT, */ &kbts__OpList_Default,
-  /* ARABIC,  */ &kbts__OpList_ArabicRclt,
-  /* HANGUL,  */ &kbts__OpList_Hangul,
-  /* HEBREW,  */ &kbts__OpList_Default,
-  /* INDIC,   */ &kbts__OpList_Indic,
-  /* KHMER,   */ &kbts__OpList_Khmer,
-  /* MYANMAR, */ &kbts__OpList_Myanmar,
-  /* TIBETAN, */ &kbts__OpList_Tibetan,
-  /* USE,     */ &kbts__OpList_Use,
-};
+extern kbts__op_list *kbts__ShaperOpLists[KBTS_SHAPER_COUNT];
 
 typedef struct kbts__gsub_frame
 {
@@ -64,35 +54,16 @@ typedef struct kbts__pointer_bump_allocator
   kbts_uptr At;
 } kbts__pointer_bump_allocator;
 
-static kbts__pointer_bump_allocator kbts__PointerBumpAllocator(void *Pointer)
-{
-  kbts__pointer_bump_allocator Result;
-  Result.At = (kbts_uptr)Pointer;
-  return Result;
-}
+kbts__pointer_bump_allocator kbts__PointerBumpAllocator(void *Pointer);
 
-static void *kbts__PointerPush(kbts__pointer_bump_allocator *Alloc, kbts_un Size, kbts_un Align)
-{
-  kbts_uptr Aligned = (Alloc->At + (Align - 1)) & ~(Align - 1);
-  Alloc->At = Aligned + Size;
+void *kbts__PointerPush(kbts__pointer_bump_allocator *Alloc, kbts_un Size, kbts_un Align);
 
-  void *Result = (void *)Aligned;
-  return Result;
-}
 #define kbts__PointerPushType(Pointer, Type) (Type *)kbts__PointerPush((Pointer), sizeof(Type), std::alignment_of<Type>::value)
 #define kbts__PointerPushArray(Pointer, Type, Count) (Type *)kbts__PointerPush((Pointer), sizeof(Type) * (Count), std::alignment_of<Type>::value)
 
-qor_pp_forceinline kbts_un kbts__GsubSequentialLookupCount(kbts_shape_config *Config)
-{
-  kbts_un Result = Config ? kbts__shape_config_FeatureStageFirstLookupIndices(Config)[Config->OpList.FeatureStageCount - 1] : 0;
-  return Result;
-}
+kbts_un kbts__GsubSequentialLookupCount(kbts_shape_config *Config);
 
-qor_pp_forceinline kbts_un kbts__SequentialLookupCount(kbts_shape_config *Config)
-{
-  kbts_un Result = Config ? kbts__shape_config_FeatureStageFirstLookupIndices(Config)[Config->OpList.FeatureStageCount] : 0;
-  return Result;
-}
+kbts_un kbts__SequentialLookupCount(kbts_shape_config *Config);
 
 }}//qor::textshaping
 

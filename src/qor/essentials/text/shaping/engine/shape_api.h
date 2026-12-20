@@ -31,54 +31,6 @@
 
 namespace qor{ namespace textshaping{
 
-kbts_shape_error kbts_ShapeError(kbts_shape_context *Context)
-{
-  kbts_shape_error Result = Context->Error;
-  return Result;
-}
-
-void kbts_ShapeBegin(kbts_shape_context *Context, kbts_direction ParagraphDirection, kbts_language Language)
-{
-  if(!Context->Error)
-  {
-    kbts__ClearArena(&Context->ScratchArena);
-
-    for(kbts__context_font_block_header *Header = Context->FontBlockSentinel.Next;
-        Header != &Context->FontBlockSentinel;
-        Header = Header->Next)
-    {
-      kbts__context_font_block *Block = (kbts__context_font_block *)Header;
-
-      KBTS__FOR(FontIndex, 0, KBTS__CONTEXT_FONTS_PER_BLOCK)
-      {
-        Block->Fonts[FontIndex].Info.Interned = 0;
-      }
-    }
-
-    kbts_ClearActiveGlyphs(&Context->GlyphStorage);
-
-    Context->BreakStartIndex = 0;
-
-    // Scratch features persist across frames. Don't reset ScratchFeatureOverrideCount.
-    Context->CurrentFeatureOverrides = 0;
-    Context->CurrentFeatureOverrideCount = 0;
-    Context->Flags |= KBTS__CONTEXT_FLAG_FEATURE_OVERRIDES_DIRTY;
-
-    Context->ParagraphDirection = ParagraphDirection;
-    Context->Language = Language;
-
-    Context->InputCodepointCount = 0;
-    Context->NextUserId = 0;
-    Context->LastGraphemeBreak = 0;
-    Context->LastLineBreakIndex = 0;
-    Context->RunFontInfo = 0;
-    Context->RunScript = 0;
-    Context->RunDirection = 0;
-
-    kbts_BreakBegin(&Context->BreakState, ParagraphDirection, KBTS_JAPANESE_LINE_BREAK_STYLE_NORMAL, 0);
-  }
-}
-
 }}//qor::textshaping
 
 #endif//QOR_PP_H_TEXT_SHAPING_ENGINE_SHAPE_API

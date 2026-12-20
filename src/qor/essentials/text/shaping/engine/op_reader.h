@@ -31,41 +31,7 @@
 
 namespace qor{ namespace textshaping{
 
-static kbts_b32 kbts__ReadOp(kbts_shape_scratchpad *Scratchpad, kbts__op_kind End)
-{
-  KBTS_INSTRUMENT_FUNCTION_BEGIN;
-  kbts_b32 Result = 0;
-  kbts_shape_config *Config = Scratchpad->Config;
-
-  if(Config)
-  {
-    kbts__op_list *OpList = &Config->OpList;
-
-    if(Scratchpad->Ip < OpList->OpCount)
-    {
-      kbts__op_kind Kind = OpList->Ops[Scratchpad->Ip++];
-
-      // @Cleanup
-      if((Kind == KBTS__OP_KIND_GSUB_FEATURES_WITH_USER) ||
-         (Kind == KBTS__OP_KIND_GSUB_FEATURES) ||
-         (Kind == KBTS__OP_KIND_GPOS_FEATURES))
-      {
-        Scratchpad->FeatureStagesRead += 1;
-
-        if(Kind == KBTS__OP_KIND_GSUB_FEATURES_WITH_USER)
-        {
-          Kind = KBTS__OP_KIND_GSUB_FEATURES;
-        }
-      }
-
-      Scratchpad->OpKind = Kind;
-      Result = (Kind != End);
-    }
-  }
-
-  KBTS_INSTRUMENT_FUNCTION_END;
-  return Result;
-}
+kbts_b32 kbts__ReadOp(kbts_shape_scratchpad *Scratchpad, kbts__op_kind End);
 
 }}//qor::textshaping
 

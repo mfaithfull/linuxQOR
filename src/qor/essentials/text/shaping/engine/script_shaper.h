@@ -31,42 +31,11 @@
 
 namespace qor{ namespace textshaping{
 
-static int kbts__ScriptIsWeak(kbts_script Script)
-{
-  int Result = (Script == KBTS_SCRIPT_DONT_KNOW) || (Script == KBTS_SCRIPT_DEFAULT) || (Script == KBTS_SCRIPT_DEFAULT2);
-  return Result;
-}
+int kbts__ScriptIsWeak(kbts_script Script);
 
-static int kbts__ShaperRtl(kbts_shaper Shaper)
-{
-  int Result = (Shaper == KBTS_SHAPER_ARABIC) || (Shaper == KBTS_SHAPER_HEBREW);
-  return Result;
-}
+int kbts__ShaperRtl(kbts_shaper Shaper);
 
-static int kbts__ShaperIsComplex(kbts_shaper Shaper)
-{
-  int Result = Shaper != KBTS_SHAPER_DEFAULT; // @Incomplete?
-
-  return Result;
-}
-
-int kbts_ScriptIsComplex(kbts_script Script)
-{
-  if(Script >= KBTS_SCRIPT_COUNT)
-  {
-    Script = KBTS_SCRIPT_DONT_KNOW;
-  }
-
-  kbts__script_properties *Properties = &kbts__ScriptProperties[Script];
-  int Result = kbts__ShaperIsComplex(Properties->Shaper);
-  return Result;
-}
-
-kbts_direction kbts_ScriptDirection(kbts_script Script)
-{
-  kbts_direction Result = ((Script == KBTS_SCRIPT_ARABIC) || (Script == KBTS_SCRIPT_HEBREW)) ? KBTS_DIRECTION_RTL : KBTS_DIRECTION_LTR;
-  return Result;
-}
+int kbts__ShaperIsComplex(kbts_shaper Shaper);
 
 }}//qor::textshaping
 

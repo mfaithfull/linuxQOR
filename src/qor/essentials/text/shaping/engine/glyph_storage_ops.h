@@ -31,97 +31,15 @@
 
 namespace qor{ namespace textshaping{
 
-static kbts_glyph *kbts__InsertGlyph(kbts_glyph_storage *Storage, kbts_glyph *Anchor, int InsertBeforeAnchor, kbts_glyph *BaseGlyph)
-{
-  kbts_glyph *Result = Storage->FreeGlyphSentinel.Next;
+kbts_glyph *kbts__InsertGlyph(kbts_glyph_storage *Storage, kbts_glyph *Anchor, int InsertBeforeAnchor, kbts_glyph *BaseGlyph);
 
-  if(Result != &Storage->FreeGlyphSentinel)
-  {
-    KBTS__DLLIST_REMOVE(Result);
-  }
-  else
-  {
-    Result = kbts__PushType(&Storage->Arena, kbts_glyph);
-  }
+kbts_glyph *kbts__InsertGlyphBefore(kbts_glyph_storage *Storage, kbts_glyph *Anchor, kbts_glyph *BaseGlyph);
 
-  if(Result)
-  {
-    if(BaseGlyph)
-    {
-      *Result = *BaseGlyph;
+kbts_glyph *kbts__InsertGlyphAfter(kbts_glyph_storage *Storage, kbts_glyph *Anchor, kbts_glyph *BaseGlyph);
 
-      // No matter what, clear bucketing information on new glyphs.
-      Result->Bucketed = 0;
-    }
+kbts_glyph *kbts__FreeGlyph(kbts_shape_scratchpad *Scratchpad, kbts_glyph_storage *Storage, kbts_glyph *Glyph);
 
-    if(InsertBeforeAnchor)
-    {
-      Result->Next = Anchor;
-      Result->Prev = Anchor->Prev;
-    }
-    else
-    {
-      Result->Prev = Anchor;
-      Result->Next = Anchor->Next;
-    }
-
-    Result->Prev->Next = Result->Next->Prev = Result;
-  }
-  else
-  {
-    Storage->Error = 1;
-  }
-
-  return Result;
-}
-static kbts_glyph *kbts__InsertGlyphBefore(kbts_glyph_storage *Storage, kbts_glyph *Anchor, kbts_glyph *BaseGlyph)
-{
-  kbts_glyph *Result = kbts__InsertGlyph(Storage, Anchor, 1, BaseGlyph);
-  return Result;
-}
-static kbts_glyph *kbts__InsertGlyphAfter(kbts_glyph_storage *Storage, kbts_glyph *Anchor, kbts_glyph *BaseGlyph)
-{
-  kbts_glyph *Result = kbts__InsertGlyph(Storage, Anchor, 0, BaseGlyph);
-  return Result;
-}
-
-static kbts_glyph *kbts__FreeGlyph(kbts_shape_scratchpad *Scratchpad, kbts_glyph_storage *Storage, kbts_glyph *Glyph)
-{
-  if(Glyph == Scratchpad->LookupOnePastLastGlyph)
-  {
-    Scratchpad->LookupOnePastLastGlyph = Glyph->Next;
-  }
-  if(Glyph == Scratchpad->Cluster.SentinelPrev)
-  {
-    Scratchpad->Cluster.SentinelPrev = Glyph->Prev;
-  }
-  if(Glyph == Scratchpad->Cluster.SentinelNext)
-  {
-    Scratchpad->Cluster.SentinelNext = Glyph->Next;
-  }
-
-  kbts__UnbucketGlyph(Scratchpad, Glyph);
-
-  KBTS__DLLIST_REMOVE(Glyph);
-  KBTS__DLLIST_INSERT_BEFORE(Glyph, (kbts_glyph *)&Storage->FreeGlyphSentinel);
-
-  return Glyph;
-}
-
-static kbts_glyph *kbts__SetGlyphPreserveLinksAndUserId(kbts_glyph *Dest, kbts_glyph *Source)
-{
-  kbts_glyph *Prev = Dest->Prev;
-  kbts_glyph *Next = Dest->Next;
-  int UserId = Dest->UserIdOrCodepointIndex;
-
-  *Dest = *Source;
-
-  Dest->Prev = Prev;
-  Dest->Next = Next;
-  Dest->UserIdOrCodepointIndex = UserId;
-
-  return Dest;
-}
+kbts_glyph *kbts__SetGlyphPreserveLinksAndUserId(kbts_glyph *Dest, kbts_glyph *Source);
 
 }}//qor::textshaping
 

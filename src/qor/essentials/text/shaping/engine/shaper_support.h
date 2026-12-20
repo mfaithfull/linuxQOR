@@ -59,55 +59,9 @@ typedef struct kbts__hangul_syllable_info
   kbts_u32 Composable;
 } kbts__hangul_syllable_info;
 
-static kbts__hangul_syllable_info kbts__HangulSyllableInfo(kbts_u32 Codepoint)
-{
-  kbts__hangul_syllable_info Result = KBTS__ZERO;
+kbts__hangul_syllable_info kbts__HangulSyllableInfo(kbts_u32 Codepoint);
 
-  if((Codepoint >= 0x1100) && (Codepoint <= 0x115F))
-  {
-    Result.Type = KBTS__HANGUL_SYLLABLE_TYPE_L;
-    Result.Composable = (Codepoint < 0x1113);
-  }
-  else if((Codepoint >= 0x1160) && (Codepoint <= 0x11A7))
-  {
-    Result.Type = KBTS__HANGUL_SYLLABLE_TYPE_V;
-    Result.Composable = ((Codepoint >= 0x1161) & (Codepoint <= 0x1175));
-  }
-  else if((Codepoint >= 0x11A8) && (Codepoint <= 0x11FF))
-  {
-    Result.Type = KBTS__HANGUL_SYLLABLE_TYPE_T;
-    Result.Composable = (Codepoint < 0x11C3);
-  }
-  else if((Codepoint >= 0xA960) && (Codepoint <= 0xA97C))
-  {
-    Result.Type = KBTS__HANGUL_SYLLABLE_TYPE_L;
-  }
-  else if((Codepoint >= 0xAC00) && (Codepoint <= 0xD7A3))
-  {
-    Result.Type = KBTS__HANGUL_SYLLABLE_TYPE_LVT;
-
-    if(!((Codepoint - 0xAC00) % 28))
-    {
-      Result.Type = KBTS__HANGUL_SYLLABLE_TYPE_LV;
-    }
-  }
-  else if((Codepoint >= 0xD7B0) && (Codepoint <= 0xD7C6))
-  {
-    Result.Type = KBTS__HANGUL_SYLLABLE_TYPE_V;
-  }
-  else if((Codepoint >= 0xD7CB) && (Codepoint <= 0xD7FB))
-  {
-    Result.Type = KBTS__HANGUL_SYLLABLE_TYPE_T;
-  }
-
-  return Result;
-}
-
-qor_pp_forceinline kbts_u64 kbts__SyllabicClassIsConsonant(kbts_indic_syllabic_class Class)
-{
-  kbts_u64 Result = KBTS__IN_SET64(Class, KBTS__SET64((KBTS_INDIC_SYLLABIC_CLASS_CONSONANT)(KBTS_INDIC_SYLLABIC_CLASS_RA)(KBTS_INDIC_SYLLABIC_CLASS_CONSONANT_WITH_STACKER)(KBTS_INDIC_SYLLABIC_CLASS_CONSONANT_MEDIAL)));
-  return Result;
-}
+kbts_u64 kbts__SyllabicClassIsConsonant(kbts_indic_syllabic_class Class);
 
 enum
 {

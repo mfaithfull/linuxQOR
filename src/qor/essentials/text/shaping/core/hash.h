@@ -37,63 +37,15 @@ typedef struct kbts__murmur_state
   kbts_u32 BytesHashed;
 } kbts__murmur_state;
 
-static void kbts__MurmurBegin(kbts__murmur_state *State, kbts_u32 Seed)
-{
-  State->State = Seed;
-  State->BytesHashed = 0;
-}
+void kbts__MurmurBegin(kbts__murmur_state *State, kbts_u32 Seed);
 
-static void kbts__MurmurAbsorb(kbts__murmur_state *State, kbts_u32 Value)
-{
-  kbts_un H = State->State;
+void kbts__MurmurAbsorb(kbts__murmur_state *State, kbts_u32 Value);
 
-  kbts_un K = Value * 0xCC9E2D51;
-  K = (((K << 15) | (K >> 17)) * 0x1B873593) & 0xFFFFFFFF;
+kbts_u32 kbts__MurmurFinalize(kbts__murmur_state *State);
 
-  kbts_un HxK = H ^ K;
-  H = (((HxK << 13) | (HxK >> 19)) * 5 + 0xE6546B64) & 0xFFFFFFFF;
+kbts_u32 kbts__HashBytes(kbts_u8 *Data, kbts_un Size);
 
-  State->State = (kbts_u32)H;
-  State->BytesHashed += 4;
-}
-
-static kbts_u32 kbts__MurmurFinalize(kbts__murmur_state *State)
-{
-  kbts_un H = State->State;
-  kbts_un L = State->BytesHashed;
-  kbts_un HxL = H ^ L;
-
-  kbts_un Result = (HxL ^ (HxL >> 16)) * 0x85EBCA6B;
-  Result = (Result ^ ((Result & 0xFFFFFFFF) >> 13)) * 0xC2B2AE35;
-  Result ^= (Result & 0xFFFFFFFF) >> 16;
-
-  return (kbts_u32)Result;
-}
-
-static kbts_u32 kbts__HashBytes(kbts_u8 *Data, kbts_un Size)
-{
-  kbts_u32 Result = 0x811C9DC5;
-  KBTS__FOR(ByteIndex, 0, Size)
-  {
-    Result = (Result ^ Data[ByteIndex]) * 0x01000193;
-  }
-  Result ^= Result >> 15;
-  return Result;
-}
-
-static kbts_b32 kbts__BytesEqual(kbts_u8 *A, kbts_u8 *B, kbts_un Size)
-{
-  kbts_b32 Result = 1;
-  KBTS__FOR(ByteIndex, 0, Size)
-  {
-    if(A[ByteIndex] != B[ByteIndex])
-    {
-      Result = 0;
-      break;
-    }
-  }
-  return Result;
-}
+kbts_b32 kbts__BytesEqual(kbts_u8 *A, kbts_u8 *B, kbts_un Size);
 
 }}//qor::textshaping
 

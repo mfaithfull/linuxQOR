@@ -31,21 +31,9 @@
 
 namespace qor{ namespace textshaping{
 
-static void kbts__UnbucketGlyph(kbts_shape_scratchpad *Scratchpad, kbts_glyph *Glyph)
-{
-  if(Glyph->Bucketed)
-  {
-    Glyph->Bucketed->SortKey = KBTS__DELETED_SORT_KEY;
+void kbts__UnbucketGlyph(kbts_shape_scratchpad *Scratchpad, kbts_glyph *Glyph);
 
-    Glyph->Bucketed = 0;
-  }
-}
-
-static kbts_un kbts__IdLookupListIndex(kbts_un GlyphId, kbts_un GlyphCount)
-{
-  kbts_un Result = KBTS__MIN(GlyphId, GlyphCount);
-  return Result;
-}
+kbts_un kbts__IdLookupListIndex(kbts_un GlyphId, kbts_un GlyphCount);
 
 #define KBTS__DLLIST_SORT(First, OnePastLast, Member) \
   do \
@@ -81,21 +69,7 @@ static kbts_un kbts__IdLookupListIndex(kbts_un GlyphId, kbts_un GlyphCount)
       GlyphName != (kbts_glyph *)&(Storage)->GlyphSentinel; \
       GlyphName = GlyphName->Next)
 
-static void KBTS__DLLIST_SWAP(kbts_glyph *A, kbts_glyph *B)
-{
-  kbts_glyph *APrev = A->Prev;
-  kbts_glyph *ANext = A->Next;
-  kbts_glyph *BPrev = B->Prev;
-  kbts_glyph *BNext = B->Next;
-
-  A->Prev = (BPrev == A) ? B : BPrev;
-  A->Next = (BNext == A) ? B : BNext;
-  B->Prev = (APrev == B) ? A : APrev;
-  B->Next = (ANext == B) ? A : ANext;
-
-  A->Prev->Next = A->Next->Prev = A;
-  B->Prev->Next = B->Next->Prev = B;
-}
+void KBTS__DLLIST_SWAP(kbts_glyph *A, kbts_glyph *B);
 
 }}//qor::textshaping
 

@@ -88,90 +88,22 @@ namespace qor{ namespace textshaping{
 #define KBTS__VARIATION_NORMALIZATION_COMPATIBILITY
 
 #ifndef kbts__ByteSwap16
-qor_pp_forceinline kbts_u16 kbts__ByteSwap16(kbts_u16 X)
-{
-  kbts_u16 Result = (kbts_u16)((X >> 8) | (X << 8));
-  return Result;
-}
-qor_pp_forceinline kbts_u32 kbts__ByteSwap32(kbts_u32 X)
-{
-  kbts_u32 Result = (X >> 24) |
-                    ((X & 0xFF0000) >> 8) |
-                    ((X & 0xFF00) << 8) |
-                    ((X & 0xFF) << 24);
-  return Result;
-}
-qor_pp_forceinline kbts_un kbts__PopCount32(kbts_u32 X)
-{
-  kbts_un Result = 0;
-  while(X)
-  {
-    Result += (X & 1);
-    X >>= 1;
-  }
-  return Result;
-}
+kbts_u16 kbts__ByteSwap16(kbts_u16 X);
+kbts_u32 kbts__ByteSwap32(kbts_u32 X);
+kbts_un kbts__PopCount32(kbts_u32 X);
 #endif
 
 #ifndef kbts__Round32
-qor_pp_forceinline kbts_s32 kbts__Round32(float X)
-{
-  int Result = (int)X;
-  float ResultF = (float)Result;
-  if((ResultF != X) && (X < 0))
-  {
-    Result -= 1;
-    ResultF -= 1;
-  }
-
-  // When the fractional part == 0.5f, round towards +infinity.
-  if((X - ResultF) >= 0.5f)
-  {
-    Result += 1;
-  }
-
-  return Result;
-}
+kbts_s32 kbts__Round32(float X);
 #endif
 
 #ifndef kbts__Floor32
-qor_pp_forceinline kbts_s32 kbts__Floor32(float X)
-{
-  int Result = (int)X;
-  float ResultF = (float)Result;
-  if((ResultF != X) && (X < 0))
-  {
-    Result -= 1;
-  }
-
-  return Result;
-}
+kbts_s32 kbts__Floor32(float X);
 #endif
 
 #ifndef kbts__MsbPositionOrZero32
-qor_pp_forceinline kbts_u32 kbts__MsbPositionOrZero32(kbts_u32 X)
-{
-  kbts_u32 Result = 0;
-  while(X >>= 1)
-  {
-    ++Result;
-  }
-  return Result;
-}
-qor_pp_forceinline kbts_u32 kbts__LsbPositionOrBitWidth32(kbts_u32 X)
-{
-  kbts_u32 Result = 32;
-  if(X)
-  {
-    Result = 0;
-    while(!(X & 1))
-    {
-      X >>= 1;
-      ++Result;
-    }
-  }
-  return Result;
-}
+kbts_u32 kbts__MsbPositionOrZero32(kbts_u32 X);
+kbts_u32 kbts__LsbPositionOrBitWidth32(kbts_u32 X);
 #endif
 
 #define KBTS__FEATURE_FLAG0(Feature) (1ull << KBTS__FEATURE_ID_##Feature)

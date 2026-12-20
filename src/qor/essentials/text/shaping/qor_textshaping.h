@@ -1927,8 +1927,6 @@
 #include "font/info.h"
 #include "font/lifecycle.h"
 #include "segment/break_engine.h"
-#include "segment/text_properties.h"
-#include "segment/break_entry.h"
 #include "codec/utf.h"
 #include "core/language_ids.h"
 #include "font/name_lookup.h"

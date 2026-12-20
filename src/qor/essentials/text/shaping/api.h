@@ -55,6 +55,7 @@ kbts_font *kbts_ShapePopFont(kbts_shape_context *Context);
 void kbts_ShapeBegin(kbts_shape_context *Context, kbts_direction ParagraphDirection, kbts_language Language);
 void kbts_ShapeEnd(kbts_shape_context *Context);
 int kbts_ShapeRun(kbts_shape_context *Context, kbts_run *Run);
+int kbts_ShapeRun2(kbts_shape_context *Context, kbts_run2 *Run);
 void kbts_ShapePushFeature(kbts_shape_context *Context, kbts_u32 FeatureTag, int Value);
 int kbts_ShapePopFeature(kbts_shape_context *Context, kbts_u32 FeatureTag);
 void kbts_ShapeCodepoint(kbts_shape_context *Context, int Codepoint);
@@ -75,6 +76,7 @@ int kbts_ShapeCodepointIteratorNext(kbts_shape_codepoint_iterator *It, kbts_shap
 int kbts_ShapeGetShapeCodepoint2(kbts_shape_context *Context, int CodepointIndex, kbts_shape_codepoint2 *Codepoint);
 int kbts_ShapeGetShapeCodepoint(kbts_shape_context *Context, int CodepointIndex, kbts_shape_codepoint *Codepoint);
 int kbts_ShapeSetFontVariationVector(kbts_shape_context *Context, kbts_u32 ContextFontHandle, float *VariationVector);
+int kbts_ShapeSetFontVariations(kbts_shape_context *Context, kbts_u32 ContextFontHandle, kbts_variation *Variations, int VariationCount);
 int kbts_ShapeSetFontVariation(kbts_shape_context *Context, kbts_u32 ContextFontHandle, kbts_u32 Tag, float Value);
 int kbts_ShapePushGlobalVariation(kbts_shape_context *Context, kbts_u32 Tag, float Value);
 int kbts_ShapePopGlobalVariation(kbts_shape_context *Context, kbts_u32 Tag);
@@ -101,6 +103,9 @@ void kbts_GetFontInfo2(kbts_font *Font, kbts_font_info2 *Info);
 void kbts_GetFontInfo(kbts_font *Font, kbts_font_info *Info);
 void kbts_GetVariationInfo(kbts_font *Font, int *AxisCount, int *InstanceCount);
 void kbts_NormalizeVariationVector(kbts_font *Font, float *VariationVector, kbts_s16 *VariationVectorNormalized);
+int kbts_GetVariationAxisInfo(kbts_font *Font, int AxisIndex, kbts_variation_axis_info *Info);
+int kbts_GetVariationInstance(kbts_font *Font, int InstanceIndex, kbts_variation_instance_info *Info, float *VariationVector);
+float kbts_FontMetric(kbts_font *Font, kbts_u32 Tag, float *VariationVector);
 int kbts_WindowsIdsForLanguage(kbts_language Language, kbts_windows_language_id *Ids, int IdCapacity);
 int kbts_LookupFontString(kbts_font *Font, kbts_font_info_string_id StringId, kbts_windows_language_id LanguageId, char *String, int StringCapacity);
 

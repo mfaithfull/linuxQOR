@@ -26,8 +26,12 @@
 
 // doc: docs/src/qor/essentials/text/shaping/segment/break_entry.md
 
-#ifndef QOR_PP_H_TEXT_SHAPING_SEGMENT_BREAK_ENTRY
-#define QOR_PP_H_TEXT_SHAPING_SEGMENT_BREAK_ENTRY
+#include "src/configuration/configuration.h"
+
+#include "../definitions.h"
+#include "../api.h"
+#include "../core/macros.h"
+#include "../segment/break_engine.h"
 
 namespace qor{ namespace textshaping{
 
@@ -63,9 +67,9 @@ void kbts_BreakBegin(kbts_break_state *State, kbts_direction ParagraphDirection,
 }
 
 void kbts_BreakEntireString(kbts_direction Direction, kbts_japanese_line_break_style JapaneseLineBreakStyle, kbts_break_config_flags ConfigFlags,
-                                        const void *Input, int InputSizeInBytes, kbts_text_format InputFormat,
-                                        kbts_break *Breaks, int IBreakCapacity, int *BreakCount,
-                                        kbts_break_flags *BreakFlags, int IBreakFlagCapacity, int *BreakFlagCount)
+                            const void *Input, int InputSizeInBytes, kbts_text_format InputFormat,
+                            kbts_break *Breaks, int IBreakCapacity, int *BreakCount,
+                            kbts_break_flags *BreakFlags, int IBreakFlagCapacity, int *BreakFlagCount)
 {
   kbts_break_state BreakState = KBTS__ZERO;
   kbts_BreakBegin(&BreakState, Direction, JapaneseLineBreakStyle, ConfigFlags);
@@ -178,20 +182,18 @@ void kbts_BreakEntireString(kbts_direction Direction, kbts_japanese_line_break_s
 }
 
 void kbts_BreakEntireStringUtf32(kbts_direction Direction, kbts_japanese_line_break_style JapaneseLineBreakStyle, kbts_break_config_flags ConfigFlags,
-                                             const int *Utf32, int Utf32Count,
-                                             kbts_break *Breaks, int BreakCapacity, int *BreakCount,
-                                             kbts_break_flags *BreakFlags, int BreakFlagCapacity, int *BreakFlagCount)
+                                 const int *Utf32, int Utf32Count,
+                                 kbts_break *Breaks, int BreakCapacity, int *BreakCount,
+                                 kbts_break_flags *BreakFlags, int BreakFlagCapacity, int *BreakFlagCount)
 {
   kbts_BreakEntireString(Direction, JapaneseLineBreakStyle, ConfigFlags, Utf32, sizeof(int) * Utf32Count, KBTS_TEXT_FORMAT_UTF32, Breaks, BreakCapacity, BreakCount, BreakFlags, BreakFlagCapacity, BreakFlagCount);
 }
 void kbts_BreakEntireStringUtf8(kbts_direction Direction, kbts_japanese_line_break_style JapaneseLineBreakStyle, kbts_break_config_flags ConfigFlags,
-                                            const char *Utf8, int Utf8Length,
-                                            kbts_break *Breaks, int BreakCapacity, int *BreakCount,
-                                            kbts_break_flags *BreakFlags, int BreakFlagCapacity, int *BreakFlagCount)
+                                const char *Utf8, int Utf8Length,
+                                kbts_break *Breaks, int BreakCapacity, int *BreakCount,
+                                kbts_break_flags *BreakFlags, int BreakFlagCapacity, int *BreakFlagCount)
 {
   kbts_BreakEntireString(Direction, JapaneseLineBreakStyle, ConfigFlags, Utf8, Utf8Length, KBTS_TEXT_FORMAT_UTF8, Breaks, BreakCapacity, BreakCount, BreakFlags, BreakFlagCapacity, BreakFlagCount);
 }
 
 }}//qor::textshaping
-
-#endif//QOR_PP_H_TEXT_SHAPING_SEGMENT_BREAK_ENTRY
