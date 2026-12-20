@@ -1,11 +1,10 @@
 # engine/shape_config contract
 
-Shape-config identity, placement, public lifecycle API and compression,
-extracted verbatim from qor_textshaping.h (plan Step C). It owns the public UID
-getter, the large internal placement engine that builds a `kbts_shape_config` for
-a font/script/language/variation vector, the public lifecycle wrappers that
-delegate to it, and the public compression helpers that pack a config's lookup
-matrix for the cache.
+Shape-config identity, placement, public lifecycle API and compression, extracted
+verbatim from qor_textshaping.h (plan Step C) and decomposed into a
+declarations-only header plus its TU (plan Step D). It bakes a `kbts_shape_config`
+for a font/script/language/variation vector and packs that config's lookup matrix
+for the cache.
 
 - `kbts_ShapeConfigUid`: public — copies the config's UID into the caller's
   buffer, or zeroes the buffer when `Config` is null.
@@ -42,20 +41,48 @@ matrix for the cache.
   size and scratch size that `kbts_CompressShapeConfig` needs for a config, so
   the cache can size its buffers before compressing.
 
-The block depends on content above the extraction point: the op kinds/lists,
-feature stages, script-properties table and feature-tag-to-ID mapping from
-engine/pipeline.h; the shape config, glyph, arena, `kbts__sequential_lookup` and
-Indic script property types, plus `kbts__ContainsFeature`, the shape-config
-accessors (`kbts__shape_config_SequentialLookups`,
-`kbts__shape_config_IdSequentialLookupMatrix`), `kbts__MatrixWordsPerRow` and the
-matrix-block log2 constant from core/types.h; the murmur hash and the FNV
-`kbts__HashBytes`/`kbts__BytesEqual` from core/hash.h; the blob table access from
-font/blob.h and font/ttf_access.h and the table-structure constants from
-font/ttf_tables.h; the codepoint-to-glyph mapping from font/glyph_lookup.h; the
-pointer bump allocator and `kbts__SequentialLookupCount` from
-engine/glyph_storage.h; the lookup-matrix indexing from engine/lookup_filter.h;
-and the pointer-diff/alignment macros from core/macros.h. The public lifecycle
-wrappers additionally depend on the default allocator and allocate/free from
-core/allocator.h. The block also calls `kbts_GetVariationInfo`, which is declared
-in the aggregate's public section and defined below the extraction point. It is
-included at its extraction point in qor_textshaping.h and must keep compiling.
+Per plan Step D the header is declarations-only: it declares the one internal
+symbol, `kbts__PlaceShapeConfig`, plainly and keeps nothing else (no typedefs, no
+macros, no data); the ten public functions are declared in api.h (the single
+source for public declarations) and are not repeated here. The eleven bodies left
+the header as external-linkage definitions in engine/shape_config.cpp;
+`kbts__PlaceShapeConfig`'s `static` marker drops off per the Step D
+de-staticising convention. The block carries no static data tables; the D4 marker
+travels with kbts_CreateShapeConfig2's `kbts__DefaultAllocator` fallback (the
+block's one allocation site, where a config created without a caller-supplied
+allocator routes through the default allocator).
+
+The TU takes only the prerequisites its declarations and body reach, in aggregate
+order: definitions.h, api.h (the public declarations the definitions see, plus
+`kbts_FontIsValid`, `kbts_GetVariationInfo`, `kbts_NormalizeVariationVector` and
+`kbts_CodepointToGlyph`), core/macros.h, engine/pipeline.h (the script-properties
+table, feature-set/op-list/feature-stage types, op kinds and
+`kbts__FeatureTagToId`), segment/classification.h (pulled transitively by
+engine/cluster.h's `kbts__attach_state`, which carries a `kbts_indic_syllabic_class`
+member — the ttf_classdef.cpp case), core/types.h (the shape config and scratchpad
+structs, `kbts__sequential_lookup`, `kbts__baked_feature`, the unaligned read
+wrappers, `kbts__ContainsFeature`, the Indic script properties and the
+shape-config accessors), font/ttf_tables.h (the record structs), font/ttf_unpack.h
+(`kbts__feature_pointer`, pulled in transitively by font/ttf_access.h's
+`kbts__GetFeature`), font/ttf_access.h (`kbts__GetScript`,
+`kbts__GetDefaultLangsys`, `kbts__GetLangsys`, `kbts__GetFeature`,
+`kbts__GetLookupList`), font/ttf_byteswap.h and font/ttf_byteswap_tables.h
+(`KBTS__DLLIST_SENTINEL_INIT`; the byteswap_tables declarations pull in the
+byteswap context and the unpacked value record transitively — the ttf_classdef.cpp
+case), engine/lookup_filter.h (`kbts__SkipFlags`, the skip-flag macros and the
+lookup-matrix indexing), font/blob.h (`kbts__BlobTableDataType`), engine/iteration.h
+(`kbts__IterateFeatures`, `kbts__NextFeature`), engine/glyph_storage.h
+(`kbts__ShaperOpLists`, the bump allocator and `kbts__SequentialLookupCount`),
+core/allocator.h (`kbts__DefaultAllocator`, allocate/free), engine/cluster.h
+(`kbts__Substitute1`) and core/hash.h (the murmur and FNV helpers), plus
+engine/shape_config.h itself. ucd/tables.h, font/ttf_classdef.h,
+font/ttf_byteswap_subtables.h, engine/script_shaper.h, font/glyph_lookup.h,
+engine/glyph_list.h, engine/shape_scratchpad.h, engine/bucketed_glyphs.h,
+engine/glyph_storage_ops.h, engine/sequence_lookup.h, engine/gpos_adjust.h,
+engine/shaper_support.h, engine/gsub_substitution.h, engine/driver_support.h,
+engine/shaping_ops.h and engine/op_reader.h are not needed (the declarations and
+bodies reference no UCD/classdef/subtable/script-shaper/glyph-lookup/glyph-list/
+scratchpad/bucketed/storage-ops/sequence-lookup/GPOS/shaper-support/gsub/driver/
+shaping-ops/op-reader symbols — the script_shaper.cpp precedent; kbts_CodepointToGlyph
+is public and reached through api.h). It is included at its extraction point in
+qor_textshaping.h and must keep compiling.

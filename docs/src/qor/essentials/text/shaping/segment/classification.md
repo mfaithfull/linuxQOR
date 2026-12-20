@@ -1,9 +1,13 @@
 # segment/classification contract
 
 The character classification subsystem, extracted verbatim from qor_textshaping.h
-(plan Step C). It holds the classification enums and their state transition
-tables. Every symbol is an enum-level or file-static internal, not part of the
-exported interface (plan Step F).
+(plan Step C). The header holds the classification enums, the syllabic-state-count
+macros and the USE state enum, and declares the five state-transition tables; per
+plan Step D the table definitions live in `segment/classification.cpp` as
+external-linkage symbols and the header carries the matching sized `extern`
+declarations. Every symbol stays internal to the module — enum-level or
+external-linkage within qor::textshaping — and none is part of the exported
+interface (plan Step F).
 
 - Grapheme breaking: `kbts_grapheme_break_class` / `kbts_grapheme_break_state`
   and `kbts_GraphemeBreakTransition` — the UAX #29 break-state machine consumed

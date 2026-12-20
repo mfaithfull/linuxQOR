@@ -3,8 +3,9 @@
 The script/shaper classification helpers, extracted verbatim from
 qor_textshaping.h (plan Step C). They decide how the engine treats scripts it
 cannot identify, right-to-left shapers, and whether a script needs a complex
-shaper. Only `kbts_ScriptIsComplex` carries a public declaration; the rest are
-file-internal helpers, not part of the exported interface (plan Step F).
+shaper. Both `kbts_ScriptIsComplex` and `kbts_ScriptDirection` are public
+(declared in api.h); the rest are file-internal helpers, not part of the exported
+interface (plan Step F).
 
 - `kbts__ScriptIsWeak`: the script is KBTS_SCRIPT_DONT_KNOW, KBTS_SCRIPT_DEFAULT
   or KBTS_SCRIPT_DEFAULT2 — weak enough that shaping cannot rely on it alone.
@@ -16,6 +17,15 @@ file-internal helpers, not part of the exported interface (plan Step F).
 - `kbts_ScriptDirection`: public — map KBTS_SCRIPT_ARABIC or KBTS_SCRIPT_HEBREW to
   KBTS_DIRECTION_RTL and every other script to KBTS_DIRECTION_LTR (appended in a
   later Step C cut).
+
+Per plan Step D the header is declarations-only: the three internal helpers left
+the header as external-linkage definitions in engine/script_shaper.cpp (the
+`static` dropped), and the header declares only those three. The two public
+functions are declared in api.h (the single source for public declarations) and
+are no longer declared in this header; their definitions live in
+engine/script_shaper.cpp and see them through api.h. The `// @Incomplete?` marker
+travels verbatim with `kbts__ShaperIsComplex`'s definition. The block carries no
+static data tables and no allocation sites.
 
 The block depends only on the kbts_script, kbts_shaper and kbts_direction enums,
 the `kbts__script_properties` type and the `kbts__ScriptProperties` table

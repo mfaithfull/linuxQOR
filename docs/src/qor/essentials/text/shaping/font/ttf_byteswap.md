@@ -19,7 +19,17 @@ read. Every symbol is file-internal, not part of the exported interface (plan F)
   `kbts__ByteSwap32InPlaceContext`, which byteswap through the context so each
   access is bounds-checked and recorded.
 
-The block depends only on the unaligned read/write macros, `kbts__ByteSwap16/32`
-and `kbts__ByteSwapArray*Unchecked` from core/macros.h and the preceding region,
-plus the table structs from font/ttf_tables.h and font/ttf_unpack.h; it is
-included at its extraction point in qor_textshaping.h and must keep compiling.
+Per plan Step D the header is declarations-only: the 11 bounds/marking/byteswap
+helpers left the header as external-linkage definitions in font/ttf_byteswap.cpp
+(the `static` dropped), and the header keeps the `kbts__byteswap_context`,
+`kbts__bounds` and `kbts__check_and_mark_region_result_flags` typedefs/enums.
+The block carries no static data tables and no allocation sites; the two
+"@Incomplete: Make this table-local." notes travel with their definitions into
+the .cpp.
+
+The block depends only on the unaligned read/write macros, `kbts__MarkOkToRead`
+and `kbts__ByteSwapArray16/32Unchecked` from core/types.h, `kbts_blob_header`
+from definitions.h, `kbts__ByteSwap16/32` and `KBTS__POINTER_AFTER` from
+core/macros.h, and the table structs from font/ttf_tables.h and
+font/ttf_unpack.h; it is included at its extraction point in qor_textshaping.h
+and must keep compiling.

@@ -15,8 +15,9 @@ top of the segmentation and input-codepoint subsystems.
   flags — stores it via `kbts__InputCodepoint`, updates the last grapheme break
   and the input count, and (unless in manual segmentation) feeds the codepoint to
   the break engine and applies breaks via `kbts__UpdateBreaks`.
-- `kbts__ShapeCodepoint`: file-internal — assigns the context's next UserId and
-  delegates to `kbts_ShapeCodepointWithUserId`.
+- `kbts__ShapeCodepoint`: internal (declared in this header, defined in
+  engine/shape_input.cpp) — assigns the context's next UserId and delegates to
+  `kbts_ShapeCodepointWithUserId`.
 - `kbts_ShapeCodepoint`: public — add a single codepoint.
 - `kbts_ShapeUtf32WithUserId` / `kbts_ShapeUtf32`: public — add a UTF-32 array,
   codepoint by codepoint (with an explicit or auto-incrementing UserId).
@@ -40,3 +41,26 @@ KBTS_MAX_SIMULTANEOUS_FEATURES, the `KBTS__CONTEXT_FLAG_*` flags and the interna
 macros from core/macros.h; `kbts__PushArray` from core/allocator.h; and
 `std::memcpy` from the standard includes. It is included at its extraction point
 in qor_textshaping.h and must keep compiling.
+
+## Step D: declarations-only
+
+The 9 function bodies moved out of this header into `engine/shape_input.cpp`
+(plan Step D). The 8 public functions are declared in `api.h` (api.h:58-65), so
+per the declaration-ownership rule their declarations are not repeated here; the
+header declares only the one internal helper `kbts__ShapeCodepoint` (de-staticised:
+the `static` marker drops off) and keeps nothing else — no typedefs, no macros, no
+data. The two D4 markers travel with the block's two `kbts__PushArray` calls in
+`kbts_ShapeCodepointWithUserId` — the hoisted feature overrides and the hoisted
+global variations, both pushed via the context's ScratchArena, one of the five
+arenas wired at `kbts_PlaceShapeContext2` in engine/shape_context.cpp, so their
+allocator defaults to `kbts__DefaultAllocator`. The .cpp takes the aggregate
+prerequisites in ../ form: definitions.h, api.h, core/macros.h,
+engine/pipeline.h (kept for core/types.h's transitive feature-set symbols — the
+utf.cpp case), core/types.h, core/allocator.h, engine/input_codepoints.h,
+engine/segmentation.h and engine/shape_input.h; ucd/tables.h,
+segment/classification.h, every font/ header and the engine/ headers between
+pipeline.h and shape_input.h are not needed (the declarations and bodies reference
+no UCD/classification/font/glyph-storage/bucketed/sequence-lookup/GPOS/
+shaper-support/gsub/driver/shaping-ops/cluster/op-reader/hash/shape-config/
+shape-context/variation/context-font/glyph-storage-lifecycle/glyph-config/shape-api
+symbols — the script_shaper.cpp precedent).

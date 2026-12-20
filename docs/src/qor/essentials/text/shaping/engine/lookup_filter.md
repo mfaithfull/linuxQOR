@@ -18,7 +18,16 @@ shaping. Every symbol is file-internal, not part of the exported interface
   plus `kbts__FlatLookupIndex` and `kbts__GlyphIncludedInLookupSubtable`, which
   locate a glyph's position in the packed lookup/subtable matrices.
 
-The block depends only on the glyph/shaping types from the public declarations,
-`kbts__unpacked_lookup` and `kbts__CoverGlyph` from the font fragments, and
-`kbts_shape_scratchpad`; it is included at its extraction point in
-qor_textshaping.h and must keep compiling.
+Per plan Step D the header is declarations-only: the 9 filtering/matrix helpers
+left the header as external-linkage definitions in engine/lookup_filter.cpp (the
+`static` dropped), and the header keeps the `kbts__skip_flags` typedef/enum, the
+four `KBTS__SKIP_FLAGS_*` macros (with the Harfbuzz-behaviour comment) and the
+`kbts__matrix_index` typedef. The block carries no static data tables and no
+allocation sites.
+
+The block depends only on the glyph/shaping types and `kbts_glyph_storage` from
+definitions.h and core/types.h, the feature IDs from engine/pipeline.h,
+`kbts__unpacked_lookup` from font/ttf_unpack.h, `kbts__cover_glyph_result` and
+`kbts__CoverGlyph` from font/ttf_byteswap_tables.h and font/ttf_classdef.h, and
+the lookup flags and glyph-class constants from font/ttf_tables.h; it is included
+at its extraction point in qor_textshaping.h and must keep compiling.

@@ -35,8 +35,13 @@ Every symbol is file-internal, not part of the exported interface (plan Step F).
   `kbts__maxp`.
 
 The struct records are packed (`#pragma pack(push, 1)` … `#pragma pack(pop)`),
-mirroring the on-disk layout; one record notes the pack does not apply to it.
-The block is a guarded transformation of the original (plan D7); it is included
-at its extraction point in qor_textshaping.h and must keep compiling. It depends
-only on the fixed-width `kbts_*` types from core/macros.h, so it is self-contained
-apart from that.
+mirroring the on-disk layout; one record notes the pack does not apply to it. The
+block is a guarded transformation of the original (plan D7); it is included at its
+extraction point in qor_textshaping.h and must keep compiling. It depends only on
+the fixed-width `kbts_*` types from core/macros.h, so it is self-contained apart
+from that. It carries no bodies — no functions, no data tables, no allocation
+sites, only enums, the packed struct typedefs and the three
+`kbts__item_variation_store_*` pointer-offset macros — so per plan Step D it needs
+no `.cpp`: it is already declarations-only, which is the exception the plan names
+for `definitions.h`/`api.h`. It is the first extracted subsystem header the
+bodyless exception applies to.

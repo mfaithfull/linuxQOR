@@ -18,9 +18,13 @@ the exported interface (plan Step F).
   `kbts__ResolveValueRecord`, `kbts__UnpackReverseChainSubstitution`,
   `kbts__UnpackChainedSequenceRule`, `kbts__UnpackChainedSequenceContext3` and
   `kbts__UnpackLookup` (which reads a lookup's coverage, mark filtering set and
-  unpacked subtables from a `kbts__gdef`).
+  unpacked subtables from a `kbts__gdef`). Declared here, defined in
+  font/ttf_unpack.cpp.
 
-The block depends only on the table structs from font/ttf_tables.h, the
-`kbts__ByteSwap16`/`kbts__Round32`/`KBTS__POINTER_OFFSET` helpers and the
-unaligned-read macros from core/macros.h, plus `kbts_shape_scratchpad`; it is
-included at its extraction point in qor_textshaping.h and must keep compiling.
+Per plan Step D the header is declarations-only: the ten conversion helpers left
+the header as external-linkage definitions in font/ttf_unpack.cpp (the `static`
+dropped). The block depends only on the table structs from font/ttf_tables.h, the
+`kbts__ByteSwap16`/`kbts__Round32`/`KBTS__POINTER_OFFSET`/`KBTS__POINTER_AFTER`
+helpers from core/macros.h, the unaligned-read macros and `kbts_shape_scratchpad`
+from core/types.h; it is included at its extraction point in qor_textshaping.h
+and must keep compiling.

@@ -21,6 +21,11 @@ file-internal, not part of the exported interface (plan Step F).
   type, and `kbts__ResolveAnchorXy` (resolves an anchor's X/Y, applying device
   variations through the scratchpad's item variation store).
 
+Per plan Step D the header is declarations-only: the 24 accessors left the
+header as external-linkage definitions in font/ttf_access.cpp (the `static`
+dropped), and the `kbts__mark_info` typedef stays in the header. The block
+carries no data tables and no allocation sites.
+
 The block depends only on the table structs from font/ttf_tables.h, the pointer
 types and `kbts__ResolveDevice` from font/ttf_unpack.h, the unaligned-read macros
 and `kbts__Round32` from core/macros.h, and `kbts_shape_scratchpad`; it is

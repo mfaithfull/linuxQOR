@@ -1,8 +1,9 @@
 # engine/shape_context contract
 
 Shape-context lifecycle API, extracted verbatim from qor_textshaping.h (plan
-Step C). It owns the public sizing, placement, fixed-memory placement, creation
-and destruction of `kbts_shape_context`, wiring the context's five arenas to an
+Step C) and decomposed into a declarations-only header plus its TU (plan Step D).
+It owns the public sizing, placement, fixed-memory placement, creation and
+destruction of `kbts_shape_context`, wiring the context's five arenas to an
 allocator and initialising its list sentinels.
 
 - `kbts_SizeOfShapeContext`: public — returns `sizeof(kbts_shape_context)`.
@@ -33,14 +34,43 @@ allocator and initialising its list sentinels.
   `kbts__FreeArena`, and frees the context itself when it was created with a
   `SelfAllocator`.
 
-The block depends on content above the extraction point: the shape-context
-struct and the huge-shape-config/existing-shape-config types from core/types.h;
-the default and arena allocators, `kbts__InitializeFixedMemoryArena` and
-`kbts__FreeArena` from core/allocator.h; the loop and pointer-arithmetic macros
-(`KBTS__FOR`, `KBTS__POINTER_OFFSET`, `KBTS__POINTER_AFTER`) from
-core/macros.h; `KBTS__DLLIST_SENTINEL_INIT` from font/ttf_byteswap_tables.h; the
-`kbts_shape_context_flags` type and `KBTS_SHAPE_CONTEXT_FLAG_NONE` constant from
-the aggregate's public section above the extraction point; and
-`kbts_DestroyShapeConfig` from engine/shape_config.h, extracted immediately
-above. It is included at its extraction point in qor_textshaping.h and must keep
-compiling.
+Per plan Step D the header is declarations-only: all eight functions are public
+(declared in api.h:40-47, the single source for public declarations) and are not
+repeated here, so the header declares nothing and keeps an empty namespace block —
+the third subsystem header to end up with no declarations (font/glyph_lookup.h and
+engine/shape_scratchpad.h were the first two). The eight bodies left the header as
+external-linkage definitions in engine/shape_context.cpp; none carried a `static` or
+inline marker, so there is nothing to de-staticise. The block carries no static data
+tables; the two D4 markers travel with the block's two `kbts__DefaultAllocator`
+fallbacks — `kbts_PlaceShapeContext2` (the five arenas and `GlyphStorage.Arena` are
+wired to the default allocator when no allocator is given) and
+`kbts_CreateShapeContext2` (a context created without a caller-supplied allocator is
+allocated through the default allocator).
+
+The TU takes only the prerequisites its declarations and body reach, in aggregate
+order: definitions.h, api.h (the public declarations the definitions see, plus
+`kbts_DestroyShapeConfig`), core/macros.h (`KBTS__FOR`, `KBTS__POINTER_OFFSET`,
+`KBTS__POINTER_AFTER`), engine/pipeline.h (kept for core/types.h's transitive
+feature-set/op-list symbols — the utf.cpp case), core/types.h (the
+`kbts_shape_context` struct and the huge/existing shape-config types),
+font/ttf_tables.h, font/ttf_unpack.h, font/ttf_byteswap.h and
+font/ttf_byteswap_tables.h (`KBTS__DLLIST_SENTINEL_INIT`; the byteswap_tables
+declarations pull in the byteswap context and the unpacked value record
+transitively — the ttf_classdef.cpp case), core/allocator.h
+(`kbts__DefaultAllocator`, `kbts__InitializeFixedMemoryArena`,
+`kbts__ArenaAllocator`, `kbts__AllocatorAllocate`, `kbts__FreeArena`,
+`kbts__AllocatorFree`) and engine/shape_context.h itself. ucd/tables.h,
+segment/classification.h, font/ttf_access.h, font/ttf_classdef.h,
+engine/lookup_filter.h, font/ttf_byteswap_subtables.h, font/blob.h,
+engine/script_shaper.h, font/glyph_lookup.h, engine/iteration.h, engine/glyph_list.h,
+engine/glyph_storage.h, engine/shape_scratchpad.h, engine/bucketed_glyphs.h,
+engine/glyph_storage_ops.h, engine/sequence_lookup.h, engine/gpos_adjust.h,
+engine/shaper_support.h, engine/gsub_substitution.h, engine/driver_support.h,
+engine/shaping_ops.h, engine/cluster.h, engine/op_reader.h, core/hash.h and
+engine/shape_config.h are not needed (the declarations and bodies reference no
+UCD/classification/accessor/classdef/lookup-filter/subtable/blob/script-shaper/
+glyph-lookup/iteration/glyph-list/glyph-storage/scratchpad/bucketed/storage-ops/
+sequence-lookup/GPOS/shaper-support/gsub/driver/shaping-ops/cluster/op-reader/hash/
+shape-config symbols — the script_shaper.cpp precedent; `kbts_DestroyShapeConfig` is
+public and reached through api.h). It is included at its extraction point in
+qor_textshaping.h and must keep compiling.

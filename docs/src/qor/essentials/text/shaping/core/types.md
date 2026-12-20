@@ -5,7 +5,13 @@ Step C). It defines the core data structures and public API functions that the
 rest of the shaping engine depends on: the font coverage test API, glyph
 configuration, arena and allocator types, glyph list and bucketed glyph
 types, Indic script properties, the shape scratchpad, shape context, shape
-config, and various inline accessors and unaligned read/write helpers. Every
+config, and the accessors and unaligned read/write helpers. Per plan Step D
+the header is declarations-only: the three data tables
+(`kbts__IndicScriptProperties`, `kbts__CmapFormatPrecedence`,
+`kbts__ShapeConfigCacheBinSizes`) are extern declarations, and every body —
+coverage test, Indic-script accessors, config-block validity helpers,
+shape_config offset accessors, matrix helpers, unaligned read/write helpers,
+byteswap helpers and feature-set helpers — is defined in core/types.cpp. Every
 symbol is file-internal, not part of the exported interface (plan Step F).
 
 - `kbts_FontCoverageTestBegin` / `kbts_FontCoverageTestCodepoint` /
@@ -24,7 +30,9 @@ symbol is file-internal, not part of the exported interface (plan Step F).
 - `kbts__indic_script` enum and `kbts__IndicScriptProperties` table: Indic
   script classification (Bengali, Devanagari, Gujarati, etc.) and their
   shaping properties (virama codepoint, reph position/encoding, matra
-  positions), packed into 64-bit words with inline accessors.
+  positions), packed into 64-bit words; the table is an extern declaration
+  here and defined in types.cpp, and its accessors are declared here and
+  defined in types.cpp.
 - `kbts__bucketed_glyph_block_header`, `kbts__bucketed_glyph_block`: the
   bucketed-glyph block structure for filing glyphs into per-lookup buckets.
 - `kbts_shape_scratchpad`: the per-shape scratchpad struct, sized and placed
@@ -49,7 +57,8 @@ symbol is file-internal, not part of the exported interface (plan Step F).
   properties, sequential lookup record, shape config flags, and the main shape
   config struct, which holds the font, script, op list, shaper properties,
   feature pointers, glyph counts, lookup offsets, matrix block info, and
-  Indic/Thai glyph records. Inline accessors resolve the packed offsets.
+  Indic/Thai glyph records. Accessors resolve the packed offsets (defined in
+  types.cpp).
 - `kbts__ReadPackedUnsigned`, `kbts__MatrixWordsPerRow`,
   `kbts__BlockMatrixWord`: matrix-block indexing helpers for the deduped
   glyph-lookup matrix.
@@ -62,6 +71,8 @@ symbol is file-internal, not part of the exported interface (plan Step F).
   and byteswap helpers (`kbts__ByteSwapArray16Unchecked`,
   `kbts__ByteSwapArray32Unchecked`, `kbts__ReadU16Be`,
   `kbts__ByteSwap16InPlaceUnchecked`, `kbts__ByteSwap32InPlaceUnchecked`).
+  The header keeps the declarations and wrapper macros; the bodies are defined
+  in types.cpp.
 - Feature-set helpers: `kbts__ContainsFeature`, `kbts__AddFeature`, which test
   and set bits in the `kbts__feature_set` bitmap.
 
@@ -79,8 +90,10 @@ type declarations (`kbts_font`, `kbts_glyph`, `kbts_shape_config`,
 `KBTS_FOURCC`, `KBTS__ZERO`, `KBTS__FOR`, `KBTS__MAX`, `KBTS__POINTER_OFFSET`),
 the UCD lookup tables (combining class, parent info, decomposition) from
 ucd/tables.h, the public `kbts_CodepointToGlyphId` declaration, the
-`kbts__ByteSwap16` / `kbts__ByteSwap32` helpers from core/macros.h, and the
-`qor_pp_forceinline` macro. It is consumed by the engine subsystems below
+`kbts__ByteSwap16` / `kbts__ByteSwap32` helpers from core/macros.h. Its .cpp
+additionally depends on the `KBTS__INDIC_SCRIPT_PROPERTY_WORD` macro kept in
+this header and the reph/syllabic position enums from engine/pipeline.h, which
+its table definitions use. It is consumed by the engine subsystems below
 (the font byteswap, glyph list, bucketed glyphs, shape scratchpad, shape
 config placement, and shaping context) and by the main shaping entry points.
 It is included at its extraction point in qor_textshaping.h and must keep

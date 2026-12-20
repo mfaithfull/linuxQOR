@@ -45,3 +45,50 @@ core/types.h; `kbts__PushArray` from core/allocator.h; the public
 the aggregate public section; the shape-context type; and `std::memset` from the
 standard includes. It is included at its extraction point in qor_textshaping.h
 and must keep compiling.
+
+## Step D conversion (declarations-only)
+
+The 6 internal helpers (`kbts__InputCodepointIndex`, `kbts__InputCodepoint`,
+`kbts__InputCodepointIterator`, `kbts__NextInputCodepoint`,
+`kbts__PublicShapeCodepointFromInternal` and
+`kbts__PublicShapeCodepointFromInternal2`) left the header as external-linkage
+definitions in engine/input_codepoints.cpp (de-staticised: the six `static`
+markers drop off); all six are internal (kbts__, none in api.h), so the header
+declares them plainly and keeps the `kbts__input_codepoint_index` typedef. The 6
+public functions (`kbts_ShapeCurrentCodepointsIterator`,
+`kbts_ShapeCodepointIteratorIsValid`, `kbts_ShapeCodepointIteratorNext`,
+`kbts_ShapeCodepointIteratorNext2`, `kbts_ShapeGetShapeCodepoint` and
+`kbts_ShapeGetShapeCodepoint2`) are declared in api.h (api.h:71-76, the single
+source for public declarations), so per the declaration-ownership rule their
+declarations are not repeated here; the definitions in input_codepoints.cpp see
+them through api.h. The block carries no static data tables; the D4 marker
+travels with `kbts__InputCodepoint`'s `kbts__PushArray` call (the block's one
+allocation site, where new input-codepoint blocks are allocated through the
+context's PermanentArena, whose allocator defaults to kbts__DefaultAllocator —
+already marked at kbts_PlaceShapeContext2 in engine/shape_context.cpp). The
+.cpp takes the aggregate prerequisites in ../ form: definitions.h, api.h (the
+six public declarations the definitions see), core/macros.h (KBTS__ZERO and
+kbts__MsbPositionOrZero32), engine/pipeline.h (kept for core/types.h's
+transitive feature-set / op-kind symbols — the utf.cpp case), core/types.h (the
+kbts__shape_codepoint and kbts__interned_context_font_info types, the full
+kbts_shape_context with its InputBlocks array and
+KBTS__INPUT_CODEPOINT_FIRST_BLOCK_MSB), core/allocator.h (kbts__PushArray) and
+engine/input_codepoints.h; ucd/tables.h, segment/classification.h, every font/
+header and the engine/ headers between pipeline.h and input_codepoints.h
+(lookup_filter, script_shaper, glyph_lookup, iteration, glyph_list,
+glyph_storage, shape_scratchpad, bucketed_glyphs, glyph_storage_ops,
+sequence_lookup, gpos_adjust, shaper_support, gsub_substitution, driver_support,
+shaping_ops, cluster, op_reader, hash, shape_config, shape_context, variation,
+context_font, glyph_storage_lifecycle, glyph_config and shape_api) are not
+needed (the declarations and bodies reference no UCD/classification/font/
+glyph-storage/bucketed/sequence-lookup/GPOS/shaper-support/gsub/driver/
+shaping-ops/cluster/op-reader/hash/shape-config/shape-context/variation/
+context-font/glyph-storage-lifecycle/glyph-config/shape-api symbols — the
+script_shaper.cpp precedent). Added to QOR_TEXTSHAPING_CONVERTED_SOURCES (shared
+by the library and the drift driver). Verified: both targets compile
+(input_codepoints.cpp is clean in both; no new warnings), the aggregate still
+compiles, the bodies were diffed verbatim against the unmodified reference
+(region Ln 27840-28064; the only differences are the six de-staticisings, the
+six KBTS_EXPORT removals and the two KBTS_MEMSET->std::memset Step B
+substitutions — all intended or pre-existing — plus the added D4 marker), and
+all 20 goldens match (reference and ported, read-only).

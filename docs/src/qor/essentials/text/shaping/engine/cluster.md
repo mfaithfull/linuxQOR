@@ -1,10 +1,11 @@
 # engine/cluster contract
 
 The cluster shaping driver, extracted verbatim from qor_textshaping.h (plan
-Step C). It owns the begin/end-of-cluster logic that the shaping engine runs
-around each grapheme cluster, plus the single-glyph substitution helper the
-Indic shaper uses. Every symbol is file-internal, not part of the exported
-interface (plan Step F).
+Step C) and decomposed into a declarations-only header plus its TU (plan Step
+D). It owns the begin/end-of-cluster logic that the shaping engine runs around
+each grapheme cluster, plus the single-glyph substitution helper the Indic
+shaper uses. Every symbol is file-internal, not part of the exported interface
+(plan Step F).
 
 - `kbts__Substitute1`: applies one GSUB feature to a single glyph by pushing a
   one-glyph list, iterating the feature's lookups, initialising a GSUB frame,
@@ -26,16 +27,30 @@ interface (plan Step F).
   via the attach state, and the Use and Myanmar paths apply their script-specific
   finalisation.
 
-The block depends on content above the extraction point: the glyph storage and
-list operations (`kbts__PushGlyphList`, `kbts__PopGlyphList`,
-`kbts__GsubFrameInitialize`) from engine/glyph_list.h and
-engine/glyph_storage.h, the lookup iteration (`kbts__IterateLookups`,
-`kbts__NextLookup`) from engine/iteration.h, the substitution driver
-(`kbts__DoSubstitution`) from engine/gsub_substitution.h, glyph validity
-(`kbts__GlyphIsValid`) from engine/lookup_filter.h, the table accessors
-(`kbts__GetLookupList`, `kbts__BlobTableDataType`) from font/ttf_access.h and
-font/blob.h, the Indic syllabic classes and states from
-segment/classification.h, the reph/syllabic position enums from
-engine/pipeline.h, the Indic script properties and accessors from core/types.h,
-and the macros from core/macros.h. It is included at its extraction point in
-qor_textshaping.h and must keep compiling.
+The header (cluster.h) is declarations-only: it declares the three helpers
+plainly and keeps the `kbts__attach_state` typedef (the shapers carry it by
+value, so the type must stay visible to consumers); the definitions live in
+cluster.cpp with the `static` markers dropped per the Step D de-staticising
+convention. The block carries no data tables — the syllabic transition tables
+it reads live in segment/classification.h — and no direct allocation sites:
+the `OutOfMemory` label is an error path, and the dotted-circle insertion goes
+through `kbts__InsertGlyphBefore`, whose allocation is already marked in
+engine/glyph_storage_ops.cpp.
+
+The TU depends on the glyph, glyph-storage, glyph-parent and shaping-table
+types from definitions.h and core/types.h, the macros from core/macros.h, the
+feature-set/op-list and reph/syllabic position types from engine/pipeline.h,
+the syllabic classes and states from segment/classification.h, the lookup-list/
+lookup/coverage/device record types from font/ttf_tables.h, the unpacked record
+types from font/ttf_unpack.h and the byteswap context from font/ttf_byteswap.h
+(both pulled in transitively by the declarations of engine/lookup_filter.h and
+font/ttf_byteswap_tables.h), the table accessors from font/ttf_access.h and
+font/blob.h, the glyph-list operations from engine/glyph_list.h, the gsub frame
+from engine/glyph_storage.h and the glyph-insertion helpers from
+engine/glyph_storage_ops.h, the glyph filtering and skip flags from
+engine/lookup_filter.h, the lookup iteration from engine/iteration.h, the
+substitution helpers from engine/gsub_substitution.h, the shaper-support and
+driver-support helpers from engine/shaper_support.h and engine/driver_support.h,
+and the public API from api.h. It is included at its extraction point in
+qor_textshaping.h and must keep compiling. These helpers are consumed by the
+run driver later in the aggregate.

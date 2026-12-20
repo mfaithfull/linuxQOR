@@ -1,8 +1,9 @@
 # core/hash contract
 
 The module's byte-hash and compare helpers, extracted verbatim from
-qor_textshaping.h (plan Step C). Murmur fingerprints the shape-config identity
-and config-cache entries; the FNV byte hash and the byte compare support config
+qor_textshaping.h (plan Step C) and decomposed into a declarations-only header
+plus its TU (plan Step D). Murmur fingerprints the shape-config identity and
+config-cache entries; the FNV byte hash and the byte compare support config
 compression and cache lookup. Every symbol is file-internal, not part of the
 exported interface (plan Step F).
 
@@ -21,6 +22,16 @@ exported interface (plan Step F).
 - `kbts__BytesEqual`: compares two byte buffers over a length, returning 1 when
   every byte matches and 0 otherwise; used for config/cache comparison.
 
-The block depends only on the `kbts_u32`/`kbts_un` type macros and the `KBTS__FOR`
-loop macro from core/macros.h, so it is self-contained above the extraction point. It is
-included at its extraction point in qor_textshaping.h and must keep compiling.
+The header (hash.h) is declarations-only: it keeps the `kbts__murmur_state` typedef
+(the murmur state the shapers carry by value) and declares the five helpers plainly;
+the definitions live in hash.cpp with the `static` markers dropped per the Step D
+de-staticising convention. The block carries no static data tables and no allocation
+sites (pure integer and byte arithmetic).
+
+The TU takes only the prerequisites its declarations and body reach, in aggregate
+order: definitions.h (the `kbts_u32`/`kbts_u8`/`kbts_b32`/`kbts_un` type macros) and
+core/macros.h (the `KBTS__FOR` loop macro), plus hash.h itself. api.h,
+engine/pipeline.h, core/types.h, ucd/tables.h, segment/classification.h and every
+font/ and engine/ header are not needed (the bodies reference no pipeline, config,
+font, UCD or classification symbols — the script_shaper.cpp precedent). It is included
+at its extraction point in qor_textshaping.h and must keep compiling.

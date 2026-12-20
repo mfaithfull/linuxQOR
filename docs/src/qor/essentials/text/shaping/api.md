@@ -15,8 +15,9 @@ The public surface is grouped by responsibility:
   memory, with optional variations and a returned context-font handle); `ShapeBegin`,
   `ShapeEnd` and `ShapeRun` to drive shaping; adding input as codepoints, UTF-32 or UTF-8
   (with optional user ids and user-id generation modes); feature-override push/pop;
-  manual-run control; codepoint iteration and lookup by index; per-context-font and global
-  variations; and `ShapeError`.
+  manual-run control; codepoint iteration and lookup by index; per-context-font
+  variations (`ShapeSetFontVariations`, `ShapeSetFontVariationVector` and
+  `ShapeSetFontVariation`) and global variations; and `ShapeError`.
 - **Direct API** — `ShapeDirect` / `ShapeDirect2`, which shape a run straight from a
   shape scratchpad and glyph storage, with no context.
 - **Font API** — loading a font from file or memory (`FontFromFile` / `FontFromMemory`,
@@ -24,8 +25,9 @@ The public surface is grouped by responsibility:
   (`FontCount`), freeing (`FreeFont`) and validity (`FontIsValid`), plus the low-level
   `LoadFont` / `PlaceBlob` that populate a font from raw data.
 - **Font information** — `GetFontInfo` / `GetFontInfo2` metrics and name strings,
-  variation axis/instance info and vector normalisation, `WindowsIdsForLanguage`, and
-  `LookupFontString` for a font's name-table strings.
+  variation axis/instance info, vector normalisation and the `FontMetric` MVAR-backed
+  metric query, `WindowsIdsForLanguage`, and `LookupFontString` for a font's name-table
+  strings.
 - **Shape config** — the immutable, shareable pre-computed shaping setup: sizing, placing
   and creating it (optional variation vector, allocator and UID), the
   compress/deduplicate-for-cache pair, reading its UID, and destroying it.
