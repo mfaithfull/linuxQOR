@@ -110,13 +110,6 @@
           defaults to memcpy otherwise.
         QOR_PP_TS_MEMMOVE
           defaults to memmove otherwise.
-      You can redefine the default allocator by redefining these:
-        QOR_PP_TS_MALLOC(AllocatorData, Size)
-          defaults to 0 if KB_TEXT_SHAPE_NO_CRT is defined,
-          defaults to malloc(Size) otherwise.
-        QOR_PP_TS_FREE(AllocatorData, Pointer)
-          defaults to a no-op if KB_TEXT_SHAPE_NO_CRT is defined,
-          defaults to free(Pointer) otherwise.
       In other words,
       if you do not redefine the default allocator, and you #define KB_TEXT_SHAPE_NO_CRT,
       then the default allocator always returns 0.
@@ -1063,8 +1056,7 @@
 
           A zeroed TS_glyph_storage will auto-initialize itself when you try to use it.
 
-          Arena requires an allocator. By default, it will be initialized to QOR_PP_TS_MALLOC
-          and QOR_PP_TS_FREE.
+          Arena requires an allocator.
           You can specify your own allocator by writing to Arena.Allocator and
           Arena.AllocatorData before trying to use a TS_glyph_storage.
           Alternatively, you can use TS_InitializeGlyphStorage() to accomplish the

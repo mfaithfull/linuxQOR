@@ -56,12 +56,12 @@ namespace qor{ namespace textshaping{
 		{
 		case QOR_PP_TS_ALLOCATOR_OP_KIND_ALLOCATE:
 		{
-			Op->Allocate.Pointer = QOR_PP_TS_MALLOC(Data, Op->Allocate.Size);
+			Op->Allocate.Pointer = new unsigned char[Op->Allocate.Size];
 		} break;
 
 		case QOR_PP_TS_ALLOCATOR_OP_KIND_FREE:
 		{
-			QOR_PP_TS_FREE(Data, Op->Free.Pointer);
+			delete [] Op->Free.Pointer;
 		} break;
 		}
 	}

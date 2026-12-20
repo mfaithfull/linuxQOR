@@ -76,14 +76,7 @@ namespace qor{ namespace textshaping{
 #endif
 
 #include <stdio.h>
-
-// D4: non-QOR allocation (stdlib malloc/free). Kept in the first pass;
-// consolidated in shaping/status.md.
-#ifndef QOR_PP_TS_MALLOC
 #include <stdlib.h>
-#define QOR_PP_TS_MALLOC(Data, Size) malloc((Size))
-#define QOR_PP_TS_FREE(Data, Pointer) free((Pointer))
-#endif
 
 #define QOR_PP_TS__VARIATION_NORMALIZATION_COMPATIBILITY
 
