@@ -41,10 +41,10 @@
 
 namespace qor{ namespace textshaping{
 
-int kbts__LookupBeginsWithCoverage(kbts_shaping_table ShapingTable, kbts_u16 LookupType, kbts_u16 Format)
+int TSLookupBeginsWithCoverage(TS_shaping_table ShapingTable, uint16_t LookupType, uint16_t Format)
 {
   int Result = 0;
-  if(ShapingTable == KBTS_SHAPING_TABLE_GSUB)
+  if(ShapingTable == QOR_PP_TS_SHAPING_TABLE_GSUB)
   {
     Result = (LookupType != 7) && (Format != 3);
   }
@@ -55,94 +55,94 @@ int kbts__LookupBeginsWithCoverage(kbts_shaping_table ShapingTable, kbts_u16 Loo
   return Result;
 }
 
-// Except for lookup tables 5.3, 6.3 and 7, all tables begin with (kbts_u16 Format, kbts_u16 CoverageOffset).
-int kbts__GsubLookupBeginsWithCoverage(kbts_u16 LookupType, kbts_u16 Format)
+// Except for lookup tables 5.3, 6.3 and 7, all tables begin with (uint16_t Format, uint16_t CoverageOffset).
+int TSGsubLookupBeginsWithCoverage(uint16_t LookupType, uint16_t Format)
 {
-  int Result = kbts__LookupBeginsWithCoverage(KBTS_SHAPING_TABLE_GSUB, LookupType, Format);
+  int Result = TSLookupBeginsWithCoverage(QOR_PP_TS_SHAPING_TABLE_GSUB, LookupType, Format);
   return Result;
 }
 
-int kbts__GposLookupBeginsWithCoverage(kbts_u16 LookupType, kbts_u16 Format)
+int TSGposLookupBeginsWithCoverage(uint16_t LookupType, uint16_t Format)
 {
-  int Result = kbts__LookupBeginsWithCoverage(KBTS_SHAPING_TABLE_GPOS, LookupType, Format);
+  int Result = TSLookupBeginsWithCoverage(QOR_PP_TS_SHAPING_TABLE_GPOS, LookupType, Format);
   return Result;
 }
 
-void kbts__ByteSwapFeature(kbts__byteswap_context *Context, kbts_un OnePastLastLookupIndex, kbts__feature *Feature)
+void TSByteSwapFeature(TSbyteswap_context *Context, size_t OnePastLastLookupIndex, TSfeature *Feature)
 {
-  kbts_u16 *LookupIndices = KBTS__POINTER_AFTER(kbts_u16, Feature);
-  if(!kbts__AddressIsMarked(Context, Feature) &&
-     kbts__ByteSwapArray16Context(Context, &Feature->FeatureParamsOffset, 2))
+  uint16_t *LookupIndices = QOR_PP_TS__POINTER_AFTER(uint16_t, Feature);
+  if(!TSAddressIsMarked(Context, Feature) &&
+     TSByteSwapArray16Context(Context, &Feature->FeatureParamsOffset, 2))
   {
-    kbts_un Feature_LookupIndexCount = kbts__ReadU16Unaligned(&Feature->LookupIndexCount);
-    if(kbts__ByteSwapArray16Context(Context, LookupIndices, Feature_LookupIndexCount))
+    size_t Feature_LookupIndexCount = TSReadU16Unaligned(&Feature->LookupIndexCount);
+    if(TSByteSwapArray16Context(Context, LookupIndices, Feature_LookupIndexCount))
     {
       // Clip out-of-bounds lookup indices.
-      kbts_un ValidLookupIndexCount = 0;
-      KBTS__FOR(LookupIndexIndex, 0, Feature_LookupIndexCount)
+      size_t ValidLookupIndexCount = 0;
+      QOR_PP_TS__FOR(LookupIndexIndex, 0, Feature_LookupIndexCount)
       {
-        kbts_u16 LookupIndex = kbts__ReadU16Unaligned(&LookupIndices[LookupIndexIndex]);
+        uint16_t LookupIndex = TSReadU16Unaligned(&LookupIndices[LookupIndexIndex]);
 
         if(LookupIndex < OnePastLastLookupIndex)
         {
-          kbts__WriteU16Unaligned_(&LookupIndices[ValidLookupIndexCount++], LookupIndex);
+          TSWriteU16Unaligned_(&LookupIndices[ValidLookupIndexCount++], LookupIndex);
         }
       }
 
       // We require lookup indices to be sorted per feature for the lookup application order to match Harfbuzz.
       // Lookup indices are _typically_ sorted per feature, but we can't assume it is always the case.
-      KBTS__FOR(Iter, 0, ValidLookupIndexCount)
+      QOR_PP_TS__FOR(Iter, 0, ValidLookupIndexCount)
       {
-        KBTS__FOR(IndexIndex, 1, ValidLookupIndexCount)
+        QOR_PP_TS__FOR(IndexIndex, 1, ValidLookupIndexCount)
         {
-          kbts_u16 Left = kbts__ReadU16Unaligned(&LookupIndices[IndexIndex - 1]);
-          kbts_u16 Right = kbts__ReadU16Unaligned(&LookupIndices[IndexIndex]);
+          uint16_t Left = TSReadU16Unaligned(&LookupIndices[IndexIndex - 1]);
+          uint16_t Right = TSReadU16Unaligned(&LookupIndices[IndexIndex]);
 
           if(Left > Right)
           {
-            kbts__WriteU16Unaligned_(&LookupIndices[IndexIndex - 1], Right);
-            kbts__WriteU16Unaligned_(&LookupIndices[IndexIndex], Left);
+            TSWriteU16Unaligned_(&LookupIndices[IndexIndex - 1], Right);
+            TSWriteU16Unaligned_(&LookupIndices[IndexIndex], Left);
           }
         }
       }
 
-      #ifdef KBTS_DUMP
-      KBTS__FOR(LookupIndexIndex, 0, ValidLookupIndexCount)
+      #ifdef QOR_PP_TS_DUMP
+      QOR_PP_TS__FOR(LookupIndexIndex, 0, ValidLookupIndexCount)
       {
-        KBTS_DUMPF("  Lookup index %u\n", kbts__ReadU16Unaligned(&LookupIndices[LookupIndexIndex]));
+        QOR_PP_TS_DUMPF("  Lookup index %u\n", TSReadU16Unaligned(&LookupIndices[LookupIndexIndex]));
       }
       #endif
 
-      kbts__WriteU16Unaligned_(&Feature->LookupIndexCount, (kbts_u16)ValidLookupIndexCount);
+      TSWriteU16Unaligned_(&Feature->LookupIndexCount, (uint16_t)ValidLookupIndexCount);
     }
   }
 }
 
-void kbts__ByteSwapGsubGposCommon(kbts__byteswap_context *Context, kbts__gsub_gpos *Header)
+void TSByteSwapGsubGposCommon(TSbyteswap_context *Context, TSgsub_gpos *Header)
 {
-  kbts__ByteSwapArray16Context(Context, &Header->Major, 5);
-  kbts_u16 Header_Minor = kbts__ReadU16Unaligned(&Header->Minor);
+  TSByteSwapArray16Context(Context, &Header->Major, 5);
+  uint16_t Header_Minor = TSReadU16Unaligned(&Header->Minor);
 
   if(Header_Minor == 1)
   {
-    kbts__ByteSwap32InPlaceContext(Context, &Header->FeatureVariationsOffset, 0);
+    TSByteSwap32InPlaceContext(Context, &Header->FeatureVariationsOffset, 0);
   }
 
-  kbts_un OnePastLastLookupIndex;
+  size_t OnePastLastLookupIndex;
   {
-    kbts__lookup_list *LookupList = KBTS__POINTER_OFFSET(kbts__lookup_list, Header, kbts__ReadU16Unaligned(&Header->LookupListOffset));
+    TSlookup_list *LookupList = QOR_PP_TS__POINTER_OFFSET(TSlookup_list, Header, TSReadU16Unaligned(&Header->LookupListOffset));
 
-    if(!kbts__ByteSwap16InPlaceContext(Context, &LookupList->Count, &OnePastLastLookupIndex))
+    if(!TSByteSwap16InPlaceContext(Context, &LookupList->Count, &OnePastLastLookupIndex))
     {
       return;
     }
   }
 
-  kbts__script_list *ScriptList = KBTS__POINTER_OFFSET(kbts__script_list, Header, kbts__ReadU16Unaligned(&Header->ScriptListOffset));
-  kbts_un ScriptListScriptCount;
-  if(kbts__ByteSwap16InPlaceContext(Context, &ScriptList->Count, &ScriptListScriptCount))
+  TSscript_list *ScriptList = QOR_PP_TS__POINTER_OFFSET(TSscript_list, Header, TSReadU16Unaligned(&Header->ScriptListOffset));
+  size_t ScriptListScriptCount;
+  if(TSByteSwap16InPlaceContext(Context, &ScriptList->Count, &ScriptListScriptCount))
   {
-    kbts__script_record *ScriptRecords = KBTS__POINTER_AFTER(kbts__script_record, ScriptList);
+    TSscript_record *ScriptRecords = QOR_PP_TS__POINTER_AFTER(TSscript_record, ScriptList);
 
     if((char *)(ScriptRecords + ScriptListScriptCount) > Context->BoundsEnd)
     {
@@ -150,75 +150,75 @@ void kbts__ByteSwapGsubGposCommon(kbts__byteswap_context *Context, kbts__gsub_gp
       return;
     }
 
-    KBTS__FOR(It, 0, ScriptListScriptCount)
+    QOR_PP_TS__FOR(It, 0, ScriptListScriptCount)
     {
-      kbts__script_record *Record = &ScriptRecords[It];
-      kbts__MarkOkToReadContext(Context, &Record->Tag, sizeof(Record->Tag));
+      TSscript_record *Record = &ScriptRecords[It];
+      TSMarkOkToReadContext(Context, &Record->Tag, sizeof(Record->Tag));
 
-      kbts_un RecordScriptOffset;
-      if(kbts__ByteSwap16InPlaceContext(Context, &Record->Offset, &RecordScriptOffset))
+      size_t RecordScriptOffset;
+      if(TSByteSwap16InPlaceContext(Context, &Record->Offset, &RecordScriptOffset))
       {
-        KBTS_DUMPF("Script %.4s\n", (char *)&Record->Tag);
+        QOR_PP_TS_DUMPF("Script %.4s\n", (char *)&Record->Tag);
 
-        kbts__ot_script *Script = KBTS__POINTER_OFFSET(kbts__ot_script, ScriptList, RecordScriptOffset);
+        TSot_script *Script = QOR_PP_TS__POINTER_OFFSET(TSot_script, ScriptList, RecordScriptOffset);
 
-        kbts_un ScriptLangsysCount;
-        if(kbts__ByteSwap16InPlaceContext(Context, &Script->DefaultLangsysOffset, 0) &&
-           kbts__ByteSwap16InPlaceContext(Context, &Script->Count, &ScriptLangsysCount))
+        size_t ScriptLangsysCount;
+        if(TSByteSwap16InPlaceContext(Context, &Script->DefaultLangsysOffset, 0) &&
+           TSByteSwap16InPlaceContext(Context, &Script->Count, &ScriptLangsysCount))
         {
-          kbts__langsys *DefaultLangsys = kbts__GetDefaultLangsys(Script);
+          TSlangsys *DefaultLangsys = TSGetDefaultLangsys(Script);
 
           if(DefaultLangsys &&
-             kbts__ByteSwapArray16Context(Context, &DefaultLangsys->LookupOrderOffset, 3))
+             TSByteSwapArray16Context(Context, &DefaultLangsys->LookupOrderOffset, 3))
           {
-            kbts_un FeatureIndexCount = kbts__ReadU16Unaligned(&DefaultLangsys->FeatureIndexCount);
-            kbts__ByteSwapArray16Context(Context, KBTS__POINTER_AFTER(kbts_u16, DefaultLangsys), FeatureIndexCount);
+            size_t FeatureIndexCount = TSReadU16Unaligned(&DefaultLangsys->FeatureIndexCount);
+            TSByteSwapArray16Context(Context, QOR_PP_TS__POINTER_AFTER(uint16_t, DefaultLangsys), FeatureIndexCount);
           }
 
-          kbts__langsys_record *LangsysRecords = KBTS__POINTER_AFTER(kbts__langsys_record, Script);
-          KBTS__FOR(LangsysIndex, 0, ScriptLangsysCount)
+          TSlangsys_record *LangsysRecords = QOR_PP_TS__POINTER_AFTER(TSlangsys_record, Script);
+          QOR_PP_TS__FOR(LangsysIndex, 0, ScriptLangsysCount)
           {
-            kbts__langsys_record *LangsysRecord = &LangsysRecords[LangsysIndex];
-            kbts__MarkOkToReadContext(Context, &LangsysRecord->Tag, sizeof(LangsysRecord->Tag));
-            kbts_un LangsysRecord_Offset;
-            if(kbts__ByteSwap16InPlaceContext(Context, &LangsysRecord->Offset, &LangsysRecord_Offset))
+            TSlangsys_record *LangsysRecord = &LangsysRecords[LangsysIndex];
+            TSMarkOkToReadContext(Context, &LangsysRecord->Tag, sizeof(LangsysRecord->Tag));
+            size_t LangsysRecord_Offset;
+            if(TSByteSwap16InPlaceContext(Context, &LangsysRecord->Offset, &LangsysRecord_Offset))
             {
-              kbts__langsys *Langsys = KBTS__POINTER_OFFSET(kbts__langsys, Script, LangsysRecord_Offset);
-              if(kbts__ByteSwapArray16Context(Context, &Langsys->LookupOrderOffset, 3))
+              TSlangsys *Langsys = QOR_PP_TS__POINTER_OFFSET(TSlangsys, Script, LangsysRecord_Offset);
+              if(TSByteSwapArray16Context(Context, &Langsys->LookupOrderOffset, 3))
               {
-                kbts__ByteSwapArray16Context(Context, KBTS__POINTER_AFTER(kbts_u16, Langsys), kbts__ReadU16Unaligned(&Langsys->FeatureIndexCount));
+                TSByteSwapArray16Context(Context, QOR_PP_TS__POINTER_AFTER(uint16_t, Langsys), TSReadU16Unaligned(&Langsys->FeatureIndexCount));
               }
             }
           }
 
-#  ifdef KBTS_DUMP
+#  ifdef QOR_PP_TS_DUMP
           if(DefaultLangsys)
           {
-            KBTS_DUMPF("  Default langsys @ %zu\n", (char *)DefaultLangsys - Context->FileBase);
-            KBTS_DUMPF("    Lookup order offset %u\n", kbts__ReadU16Unaligned(&DefaultLangsys->LookupOrderOffset));
-            KBTS_DUMPF("    Required feature %u\n", kbts__ReadU16Unaligned(&DefaultLangsys->RequiredFeatureIndex));
-            kbts_u16 *FeatureIndices = KBTS__POINTER_AFTER(kbts_u16, DefaultLangsys);
-            KBTS__FOR(FeatureIndexIndex, 0, kbts__ReadU16Unaligned(&DefaultLangsys->FeatureIndexCount))
+            QOR_PP_TS_DUMPF("  Default langsys @ %zu\n", (char *)DefaultLangsys - Context->FileBase);
+            QOR_PP_TS_DUMPF("    Lookup order offset %u\n", TSReadU16Unaligned(&DefaultLangsys->LookupOrderOffset));
+            QOR_PP_TS_DUMPF("    Required feature %u\n", TSReadU16Unaligned(&DefaultLangsys->RequiredFeatureIndex));
+            uint16_t *FeatureIndices = QOR_PP_TS__POINTER_AFTER(uint16_t, DefaultLangsys);
+            QOR_PP_TS__FOR(FeatureIndexIndex, 0, TSReadU16Unaligned(&DefaultLangsys->FeatureIndexCount))
             {
-              KBTS_DUMPF("      Feature %u\n", kbts__ReadU16Unaligned(&FeatureIndices[FeatureIndexIndex]));
+              QOR_PP_TS_DUMPF("      Feature %u\n", TSReadU16Unaligned(&FeatureIndices[FeatureIndexIndex]));
             }
           }
 
-          KBTS__FOR(LangsysIndex, 0, ScriptLangsysCount)
+          QOR_PP_TS__FOR(LangsysIndex, 0, ScriptLangsysCount)
           {
-            kbts__langsys_record *LangsysRecord = &LangsysRecords[LangsysIndex];
-            kbts_un LangsysRecord_Offset = kbts__ReadU16Unaligned(&LangsysRecord->Offset);
+            TSlangsys_record *LangsysRecord = &LangsysRecords[LangsysIndex];
+            size_t LangsysRecord_Offset = TSReadU16Unaligned(&LangsysRecord->Offset);
 
-            kbts__langsys *Langsys = KBTS__POINTER_OFFSET(kbts__langsys, Script, LangsysRecord_Offset);
-            KBTS_DUMPF("    Langsys %.4s @ %zu\n", (char *)&LangsysRecord->Tag, (char *)Script + LangsysRecord_Offset - Context->FileBase);
-            KBTS_DUMPF("    Lookup order offset %u\n"
+            TSlangsys *Langsys = QOR_PP_TS__POINTER_OFFSET(TSlangsys, Script, LangsysRecord_Offset);
+            QOR_PP_TS_DUMPF("    Langsys %.4s @ %zu\n", (char *)&LangsysRecord->Tag, (char *)Script + LangsysRecord_Offset - Context->FileBase);
+            QOR_PP_TS_DUMPF("    Lookup order offset %u\n"
                        "    Required feature %u\n",
-                       kbts__ReadU16Unaligned(&Langsys->LookupOrderOffset), kbts__ReadU16Unaligned(&Langsys->RequiredFeatureIndex));
-            kbts_u16 *FeatureIndices = KBTS__POINTER_AFTER(kbts_u16, Langsys);
-            kbts_un Langsys_FeatureIndexCount = kbts__ReadU16Unaligned(&Langsys->FeatureIndexCount);
-            KBTS__FOR(FeatureIndexIndex, 0, Langsys_FeatureIndexCount)
+                       TSReadU16Unaligned(&Langsys->LookupOrderOffset), TSReadU16Unaligned(&Langsys->RequiredFeatureIndex));
+            uint16_t *FeatureIndices = QOR_PP_TS__POINTER_AFTER(uint16_t, Langsys);
+            size_t Langsys_FeatureIndexCount = TSReadU16Unaligned(&Langsys->FeatureIndexCount);
+            QOR_PP_TS__FOR(FeatureIndexIndex, 0, Langsys_FeatureIndexCount)
             {
-              KBTS_DUMPF("      Feature %u\n", kbts__ReadU16Unaligned(&FeatureIndices[FeatureIndexIndex]));
+              QOR_PP_TS_DUMPF("      Feature %u\n", TSReadU16Unaligned(&FeatureIndices[FeatureIndexIndex]));
             }
           }
   #  endif
@@ -226,62 +226,62 @@ void kbts__ByteSwapGsubGposCommon(kbts__byteswap_context *Context, kbts__gsub_gp
       }
     }
 
-    kbts_un Header_FeatureVariationsOffset = kbts__ReadU32Unaligned(&Header->FeatureVariationsOffset);
+    size_t Header_FeatureVariationsOffset = TSReadU32Unaligned(&Header->FeatureVariationsOffset);
     if((Header_Minor == 1) && Header_FeatureVariationsOffset)
     {
-      kbts__feature_variations *FeatureVariations = KBTS__POINTER_OFFSET(kbts__feature_variations, Header, Header_FeatureVariationsOffset);
+      TSfeature_variations *FeatureVariations = QOR_PP_TS__POINTER_OFFSET(TSfeature_variations, Header, Header_FeatureVariationsOffset);
 
-      kbts_un FeatureVariations_RecordCount;
-      if(kbts__ByteSwapArray16Context(Context, &FeatureVariations->Major, 2) &&
-         kbts__ByteSwap32InPlaceContext(Context, &FeatureVariations->RecordCount, &FeatureVariations_RecordCount))
+      size_t FeatureVariations_RecordCount;
+      if(TSByteSwapArray16Context(Context, &FeatureVariations->Major, 2) &&
+         TSByteSwap32InPlaceContext(Context, &FeatureVariations->RecordCount, &FeatureVariations_RecordCount))
       {
-        kbts__feature_variation_record *Records = KBTS__POINTER_AFTER(kbts__feature_variation_record, FeatureVariations);
+        TSfeature_variation_record *Records = QOR_PP_TS__POINTER_AFTER(TSfeature_variation_record, FeatureVariations);
 
-        KBTS__FOR(VariationIndex, 0, FeatureVariations_RecordCount)
+        QOR_PP_TS__FOR(VariationIndex, 0, FeatureVariations_RecordCount)
         {
-          kbts__feature_variation_record *Record = &Records[VariationIndex];
+          TSfeature_variation_record *Record = &Records[VariationIndex];
 
-          if(kbts__ByteSwapArray32Context(Context, &Record->ConditionSetOffset, 2))
+          if(TSByteSwapArray32Context(Context, &Record->ConditionSetOffset, 2))
           {
-            kbts_un ConditionSetOffset = kbts__ReadU32Unaligned(&Record->ConditionSetOffset);
+            size_t ConditionSetOffset = TSReadU32Unaligned(&Record->ConditionSetOffset);
             if(ConditionSetOffset)
             {
-              kbts__condition_set *Set = KBTS__POINTER_OFFSET(kbts__condition_set, FeatureVariations, ConditionSetOffset);
-              kbts_un Set_Count;
-              if(kbts__ByteSwap16InPlaceContext(Context, &Set->Count, &Set_Count))
+              TScondition_set *Set = QOR_PP_TS__POINTER_OFFSET(TScondition_set, FeatureVariations, ConditionSetOffset);
+              size_t Set_Count;
+              if(TSByteSwap16InPlaceContext(Context, &Set->Count, &Set_Count))
               {
-                kbts_u32 *ConditionOffsets = KBTS__POINTER_AFTER(kbts_u32, Set);
-                if(kbts__ByteSwapArray32Context(Context, ConditionOffsets, Set_Count))
+                uint32_t *ConditionOffsets = QOR_PP_TS__POINTER_AFTER(uint32_t, Set);
+                if(TSByteSwapArray32Context(Context, ConditionOffsets, Set_Count))
                 {
-                  KBTS__FOR(ConditionIndex, 0, Set_Count)
+                  QOR_PP_TS__FOR(ConditionIndex, 0, Set_Count)
                   {
-                    kbts_un ConditionOffset = kbts__ReadU32Unaligned(&ConditionOffsets[ConditionIndex]);
-                    kbts__condition_1 *Condition = KBTS__POINTER_OFFSET(kbts__condition_1, Set, ConditionOffset);
+                    size_t ConditionOffset = TSReadU32Unaligned(&ConditionOffsets[ConditionIndex]);
+                    TScondition_1 *Condition = QOR_PP_TS__POINTER_OFFSET(TScondition_1, Set, ConditionOffset);
 
-                    kbts__ByteSwapArray16Context(Context, &Condition->Format, 4);
+                    TSByteSwapArray16Context(Context, &Condition->Format, 4);
                   }
                 }
               }
             }
 
-            kbts_un FeatureTableSubstitutionOffset = kbts__ReadU32Unaligned(&Record->FeatureTableSubstitutionOffset);
+            size_t FeatureTableSubstitutionOffset = TSReadU32Unaligned(&Record->FeatureTableSubstitutionOffset);
             if(FeatureTableSubstitutionOffset)
             {
-              kbts__feature_table_substitution *FeatureSubst = KBTS__POINTER_OFFSET(kbts__feature_table_substitution, FeatureVariations, FeatureTableSubstitutionOffset);
-              if(kbts__ByteSwapArray16Context(Context, &FeatureSubst->Major, 3))
+              TSfeature_table_substitution *FeatureSubst = QOR_PP_TS__POINTER_OFFSET(TSfeature_table_substitution, FeatureVariations, FeatureTableSubstitutionOffset);
+              if(TSByteSwapArray16Context(Context, &FeatureSubst->Major, 3))
               {
-                kbts__feature_table_substitution_record *SubstRecords = KBTS__POINTER_AFTER(kbts__feature_table_substitution_record, FeatureSubst);
-                kbts_un FeatureSubst_Count = kbts__ReadU16Unaligned(&FeatureSubst->Count);
-                KBTS__FOR(SubstRecordIndex, 0, FeatureSubst_Count)
+                TSfeature_table_substitution_record *SubstRecords = QOR_PP_TS__POINTER_AFTER(TSfeature_table_substitution_record, FeatureSubst);
+                size_t FeatureSubst_Count = TSReadU16Unaligned(&FeatureSubst->Count);
+                QOR_PP_TS__FOR(SubstRecordIndex, 0, FeatureSubst_Count)
                 {
-                  kbts__feature_table_substitution_record *SubstRecord = &SubstRecords[SubstRecordIndex];
-                  if(kbts__ByteSwap16InPlaceContext(Context, &SubstRecord->FeatureIndex, 0))
+                  TSfeature_table_substitution_record *SubstRecord = &SubstRecords[SubstRecordIndex];
+                  if(TSByteSwap16InPlaceContext(Context, &SubstRecord->FeatureIndex, 0))
                   {
-                    kbts_un SubstRecord_AlternateFeatureOffset;
-                    if(kbts__ByteSwap32InPlaceContext(Context, &SubstRecord->AlternateFeatureOffset, &SubstRecord_AlternateFeatureOffset))
+                    size_t SubstRecord_AlternateFeatureOffset;
+                    if(TSByteSwap32InPlaceContext(Context, &SubstRecord->AlternateFeatureOffset, &SubstRecord_AlternateFeatureOffset))
                     {
-                      kbts__feature *Feature = KBTS__POINTER_OFFSET(kbts__feature, FeatureSubst, SubstRecord_AlternateFeatureOffset);
-                      kbts__ByteSwapFeature(Context, OnePastLastLookupIndex, Feature);
+                      TSfeature *Feature = QOR_PP_TS__POINTER_OFFSET(TSfeature, FeatureSubst, SubstRecord_AlternateFeatureOffset);
+                      TSByteSwapFeature(Context, OnePastLastLookupIndex, Feature);
                     }
                   }
                 }
@@ -293,60 +293,60 @@ void kbts__ByteSwapGsubGposCommon(kbts__byteswap_context *Context, kbts__gsub_gp
     }
   }
 
-  kbts__feature_list *FeatureList = KBTS__POINTER_OFFSET(kbts__feature_list, Header, kbts__ReadU16Unaligned(&Header->FeatureListOffset));
-  kbts_un FeatureList_Count;
-  if(kbts__ByteSwap16InPlaceContext(Context, &FeatureList->Count, &FeatureList_Count))
+  TSfeature_list *FeatureList = QOR_PP_TS__POINTER_OFFSET(TSfeature_list, Header, TSReadU16Unaligned(&Header->FeatureListOffset));
+  size_t FeatureList_Count;
+  if(TSByteSwap16InPlaceContext(Context, &FeatureList->Count, &FeatureList_Count))
   {
-    kbts__feature_record *FeatureRecords = KBTS__POINTER_AFTER(kbts__feature_record, FeatureList);
-    KBTS__FOR(FeatureRecordIndex, 0, FeatureList_Count)
+    TSfeature_record *FeatureRecords = QOR_PP_TS__POINTER_AFTER(TSfeature_record, FeatureList);
+    QOR_PP_TS__FOR(FeatureRecordIndex, 0, FeatureList_Count)
     {
-      kbts__feature_record *FeatureRecord = &FeatureRecords[FeatureRecordIndex];
+      TSfeature_record *FeatureRecord = &FeatureRecords[FeatureRecordIndex];
 
-      KBTS_DUMPF("Feature %llu %.4s\n", FeatureRecordIndex, (char *)&FeatureRecord->Tag);
+      QOR_PP_TS_DUMPF("Feature %llu %.4s\n", FeatureRecordIndex, (char *)&FeatureRecord->Tag);
 
-      kbts__MarkOkToReadContext(Context, &FeatureRecord->Tag, 4);
-      kbts_un FeatureRecord_Offset;
-      if(kbts__ByteSwap16InPlaceContext(Context, &FeatureRecord->Offset, &FeatureRecord_Offset))
+      TSMarkOkToReadContext(Context, &FeatureRecord->Tag, 4);
+      size_t FeatureRecord_Offset;
+      if(TSByteSwap16InPlaceContext(Context, &FeatureRecord->Offset, &FeatureRecord_Offset))
       {
-        kbts__feature *Feature = KBTS__POINTER_OFFSET(kbts__feature, FeatureList, FeatureRecord_Offset);
-        kbts__ByteSwapFeature(Context, OnePastLastLookupIndex, Feature);
+        TSfeature *Feature = QOR_PP_TS__POINTER_OFFSET(TSfeature, FeatureList, FeatureRecord_Offset);
+        TSByteSwapFeature(Context, OnePastLastLookupIndex, Feature);
       }
     }
   }
 }
 
-kbts_b32 kbts__ByteSwapLookup(kbts__byteswap_context *Context, kbts__lookup *Lookup)
+bool TSByteSwapLookup(TSbyteswap_context *Context, TSlookup *Lookup)
 {
-  kbts_b32 Result = 0;
+  bool Result = 0;
 
-  if(!kbts__AddressIsMarked(Context, Lookup))
+  if(!TSAddressIsMarked(Context, Lookup))
   {
     Result = 1;
 
-    kbts__ByteSwapArray16Context(Context, &Lookup->Type, 3);
-    kbts_u16 *SubtableOffsets = KBTS__POINTER_AFTER(kbts_u16, Lookup);
+    TSByteSwapArray16Context(Context, &Lookup->Type, 3);
+    uint16_t *SubtableOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Lookup);
 
-    kbts_un U16Count = kbts__ReadU16Unaligned(&Lookup->SubtableCount);
-    if(kbts__ReadU16Unaligned(&Lookup->Flag) & KBTS__LOOKUP_FLAG_USE_MARK_FILTERING_SET)
+    size_t U16Count = TSReadU16Unaligned(&Lookup->SubtableCount);
+    if(TSReadU16Unaligned(&Lookup->Flag) & QOR_PP_TS__LOOKUP_FLAG_USE_MARK_FILTERING_SET)
     {
       U16Count += 1;
     }
 
-    kbts__ByteSwapArray16Context(Context, SubtableOffsets, U16Count);
+    TSByteSwapArray16Context(Context, SubtableOffsets, U16Count);
   }
 
   return Result;
 }
 
-void kbts__ByteSwapCoverage(kbts__byteswap_context *Context, kbts__coverage *Coverage)
+void TSByteSwapCoverage(TSbyteswap_context *Context, TScoverage *Coverage)
 {
-  if(!kbts__AddressIsMarked(Context, Coverage))
+  if(!TSAddressIsMarked(Context, Coverage))
   {
-    kbts__ByteSwapArray16Context(Context, &Coverage->Format, 2);
+    TSByteSwapArray16Context(Context, &Coverage->Format, 2);
 
-    kbts_un U16Count = 0;
-    kbts_u16 Coverage_Format = kbts__ReadU16Unaligned(&Coverage->Format);
-    kbts_un Coverage_Count = kbts__ReadU16Unaligned(&Coverage->Count);
+    size_t U16Count = 0;
+    uint16_t Coverage_Format = TSReadU16Unaligned(&Coverage->Format);
+    size_t Coverage_Count = TSReadU16Unaligned(&Coverage->Count);
 
     if(Coverage_Format == 1)
     {
@@ -357,19 +357,19 @@ void kbts__ByteSwapCoverage(kbts__byteswap_context *Context, kbts__coverage *Cov
       U16Count = Coverage_Count * 3;
     }
 
-    kbts__ByteSwapArray16Context(Context, KBTS__POINTER_AFTER(kbts_u16, Coverage), U16Count);
+    TSByteSwapArray16Context(Context, QOR_PP_TS__POINTER_AFTER(uint16_t, Coverage), U16Count);
   }
 }
 
-void kbts__ByteSwapDevice(kbts__byteswap_context *Context, kbts__device *Device)
+void TSByteSwapDevice(TSbyteswap_context *Context, TSdevice *Device)
 {
-  if(!kbts__AddressIsMarked(Context, Device))
+  if(!TSAddressIsMarked(Context, Device))
   {
 
-    if(kbts__ByteSwapArray16Context(Context, &Device->U.Device.StartSize, 3))
+    if(TSByteSwapArray16Context(Context, &Device->U.Device.StartSize, 3))
     {
       /* @Incomplete
-      if(kbts__ReadU16Unaligned(&Device->DeltaFormat) <= 3)
+      if(TSReadU16Unaligned(&Device->DeltaFormat) <= 3)
       {
       }
       */
@@ -377,13 +377,13 @@ void kbts__ByteSwapDevice(kbts__byteswap_context *Context, kbts__device *Device)
   }
 }
 
-void kbts__ByteSwapAnchor(kbts__byteswap_context *Context, kbts__anchor *Anchor)
+void TSByteSwapAnchor(TSbyteswap_context *Context, TSanchor *Anchor)
 {
-  kbts_un Anchor_Format;
-  if(!kbts__AddressIsMarked(Context, Anchor) &&
-     kbts__ByteSwap16InPlaceContext(Context, &Anchor->Format, &Anchor_Format))
+  size_t Anchor_Format;
+  if(!TSAddressIsMarked(Context, Anchor) &&
+     TSByteSwap16InPlaceContext(Context, &Anchor->Format, &Anchor_Format))
   {
-    kbts_un U16Count = 2;
+    size_t U16Count = 2;
     if(Anchor_Format == 2)
     {
       U16Count = 3;
@@ -393,36 +393,36 @@ void kbts__ByteSwapAnchor(kbts__byteswap_context *Context, kbts__anchor *Anchor)
       U16Count = 4;
     }
 
-    kbts__ByteSwapArray16Context(Context, (kbts_u16 *)&Anchor->X, U16Count);
+    TSByteSwapArray16Context(Context, (uint16_t *)&Anchor->X, U16Count);
 
     if(Anchor_Format == 3)
     {
-      kbts__device *XDevice = KBTS__POINTER_OFFSET(kbts__device, Anchor, Anchor->U.XDeviceOffset);
-      kbts__ByteSwapDevice(Context, XDevice);
+      TSdevice *XDevice = QOR_PP_TS__POINTER_OFFSET(TSdevice, Anchor, Anchor->U.XDeviceOffset);
+      TSByteSwapDevice(Context, XDevice);
 
-      kbts__device *YDevice = KBTS__POINTER_OFFSET(kbts__device, Anchor, Anchor->YDeviceOffset);
-      kbts__ByteSwapDevice(Context, YDevice);
+      TSdevice *YDevice = QOR_PP_TS__POINTER_OFFSET(TSdevice, Anchor, Anchor->YDeviceOffset);
+      TSByteSwapDevice(Context, YDevice);
     }
   }
 }
 
-void kbts__ByteSwapBaseArray(kbts__byteswap_context *Context, kbts_u16 MarkClassCount, kbts__base_array *Array)
+void TSByteSwapBaseArray(TSbyteswap_context *Context, uint16_t MarkClassCount, TSbase_array *Array)
 {
-  if(!kbts__AddressIsMarked(Context, Array))
+  if(!TSAddressIsMarked(Context, Array))
   {
-    kbts_un Array_BaseCount;
-    if(kbts__ByteSwap16InPlaceContext(Context, &Array->BaseCount, &Array_BaseCount))
+    size_t Array_BaseCount;
+    if(TSByteSwap16InPlaceContext(Context, &Array->BaseCount, &Array_BaseCount))
     {
-      kbts_u16 *BaseAnchorOffsets = KBTS__POINTER_AFTER(kbts_u16, Array);
-      if(kbts__ByteSwapArray16Context(Context, BaseAnchorOffsets, Array_BaseCount * MarkClassCount))
+      uint16_t *BaseAnchorOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Array);
+      if(TSByteSwapArray16Context(Context, BaseAnchorOffsets, Array_BaseCount * MarkClassCount))
       {
-        KBTS__FOR(OffsetIndex, 0, Array_BaseCount * MarkClassCount)
+        QOR_PP_TS__FOR(OffsetIndex, 0, Array_BaseCount * MarkClassCount)
         {
-          kbts_u16 Offset = kbts__ReadU16Unaligned(&BaseAnchorOffsets[OffsetIndex]);
+          uint16_t Offset = TSReadU16Unaligned(&BaseAnchorOffsets[OffsetIndex]);
 
           if(Offset)
           {
-            kbts__ByteSwapAnchor(Context, KBTS__POINTER_OFFSET(kbts__anchor, Array, Offset));
+            TSByteSwapAnchor(Context, QOR_PP_TS__POINTER_OFFSET(TSanchor, Array, Offset));
           }
         }
       }
@@ -430,73 +430,73 @@ void kbts__ByteSwapBaseArray(kbts__byteswap_context *Context, kbts_u16 MarkClass
   }
 }
 
-kbts__unpacked_value_record kbts__ByteSwapValueRecord(kbts__byteswap_context *Context, void *Parent, kbts_u16 ValueFormat, kbts_u16 *Record)
+TSunpacked_value_record TSByteSwapValueRecord(TSbyteswap_context *Context, void *Parent, uint16_t ValueFormat, uint16_t *Record)
 {
-  kbts__unpacked_value_record Result = KBTS__ZERO;
+  TSunpacked_value_record Result = QOR_PP_TS__ZERO;
 
   if(ValueFormat &&
-     !kbts__AddressIsMarked(Context, Record))
+     !TSAddressIsMarked(Context, Record))
   {
-    kbts_un U16Count = kbts__PopCount32(ValueFormat);
+    size_t U16Count = TSPopCount32(ValueFormat);
 
-    kbts__ByteSwapArray16Context(Context, Record, U16Count);
+    TSByteSwapArray16Context(Context, Record, U16Count);
 
-    Result = kbts__UnpackValueRecord(Parent, ValueFormat, Record);
+    Result = TSUnpackValueRecord(Parent, ValueFormat, Record);
 
-    kbts__ByteSwapDevice(Context, Result.PlacementXDevice);
-    kbts__ByteSwapDevice(Context, Result.PlacementYDevice);
-    kbts__ByteSwapDevice(Context, Result.AdvanceXDevice);
-    kbts__ByteSwapDevice(Context, Result.AdvanceYDevice);
+    TSByteSwapDevice(Context, Result.PlacementXDevice);
+    TSByteSwapDevice(Context, Result.PlacementYDevice);
+    TSByteSwapDevice(Context, Result.AdvanceXDevice);
+    TSByteSwapDevice(Context, Result.AdvanceYDevice);
   }
 
   return Result;
 }
 
-kbts_un kbts__DeltaSetIndexMapBytesPerEntry(kbts__delta_set_index_map *Map)
+size_t TSDeltaSetIndexMapBytesPerEntry(TSdelta_set_index_map *Map)
 {
-  kbts_un Result = ((Map->EntryFormat >> 4) & 0x3) + 1;
+  size_t Result = ((Map->EntryFormat >> 4) & 0x3) + 1;
   return Result;
 }
 
-kbts_un kbts__DeltaSetIndexMapBitsPerInnerIndex(kbts__delta_set_index_map *Map)
+size_t TSDeltaSetIndexMapBitsPerInnerIndex(TSdelta_set_index_map *Map)
 {
-  kbts_un Result = (Map->EntryFormat & 0xF) + 1;
+  size_t Result = (Map->EntryFormat & 0xF) + 1;
   return Result;
 }
 
-void kbts__ByteSwapDeltaSetIndexMap(kbts__byteswap_context *Context, kbts__delta_set_index_map *Map)
+void TSByteSwapDeltaSetIndexMap(TSbyteswap_context *Context, TSdelta_set_index_map *Map)
 {
-  if(!kbts__AddressIsMarked(Context, Map) &&
-     kbts__MarkOkToReadContext(Context, Map, 2))
+  if(!TSAddressIsMarked(Context, Map) &&
+     TSMarkOkToReadContext(Context, Map, 2))
   {
-    kbts_un MinimumSize = sizeof(*Map) + ((Map->Format == 0) ? sizeof(kbts_u16) : sizeof(kbts_u32));
-    kbts_un BytesPerEntry = kbts__DeltaSetIndexMapBytesPerEntry(Map);
+    size_t MinimumSize = sizeof(*Map) + ((Map->Format == 0) ? sizeof(uint16_t) : sizeof(uint32_t));
+    size_t BytesPerEntry = TSDeltaSetIndexMapBytesPerEntry(Map);
 
-    if(KBTS__POINTER_OFFSET(char, Map, MinimumSize) <= Context->FileEnd)
+    if(QOR_PP_TS__POINTER_OFFSET(char, Map, MinimumSize) <= Context->FileEnd)
     {
       char *Entries = 0;
-      kbts_un EntryCount = 0;
+      size_t EntryCount = 0;
 
       switch(Map->Format)
       {
       case 0:
       {
-        kbts_u16 *MapCount = KBTS__POINTER_AFTER(kbts_u16, Map);
-        kbts_un MapCount_;
-        if(kbts__ByteSwap16InPlaceContext(Context, MapCount, &MapCount_))
+        uint16_t *MapCount = QOR_PP_TS__POINTER_AFTER(uint16_t, Map);
+        size_t MapCount_;
+        if(TSByteSwap16InPlaceContext(Context, MapCount, &MapCount_))
         {
-          Entries = KBTS__POINTER_AFTER(char, MapCount);
+          Entries = QOR_PP_TS__POINTER_AFTER(char, MapCount);
           EntryCount = MapCount_;
         }
       } break;
 
       case 1:
       {
-        kbts_u32 *MapCount = KBTS__POINTER_AFTER(kbts_u32, Map);
-        kbts_un MapCount_;
-        if(kbts__ByteSwap32InPlaceContext(Context, MapCount, &MapCount_))
+        uint32_t *MapCount = QOR_PP_TS__POINTER_AFTER(uint32_t, Map);
+        size_t MapCount_;
+        if(TSByteSwap32InPlaceContext(Context, MapCount, &MapCount_))
         {
-          Entries = KBTS__POINTER_AFTER(char, MapCount);
+          Entries = QOR_PP_TS__POINTER_AFTER(char, MapCount);
           EntryCount = MapCount_;
         }
       } break;
@@ -514,19 +514,19 @@ void kbts__ByteSwapDeltaSetIndexMap(kbts__byteswap_context *Context, kbts__delta
 
       case 2:
       {
-        kbts__ByteSwapArray16Context(Context, (kbts_u16 *)Entries, EntryCount);
+        TSByteSwapArray16Context(Context, (uint16_t *)Entries, EntryCount);
       } break;
 
       case 3:
       {
         // Unfortunately, this can happen. UGH.
         // We don't bother byteswapping 24-bit integers because they are dumb anyway.
-        kbts__MarkOkToReadContext(Context, Entries, EntryCount * BytesPerEntry);
+        TSMarkOkToReadContext(Context, Entries, EntryCount * BytesPerEntry);
       } break;
 
       case 4:
       {
-        kbts__ByteSwapArray32Context(Context, (kbts_u32 *)Entries, EntryCount);
+        TSByteSwapArray32Context(Context, (uint32_t *)Entries, EntryCount);
       } break;
 
       default: Context->ErrorInCurrentBounds |= 1; break;
@@ -539,62 +539,62 @@ void kbts__ByteSwapDeltaSetIndexMap(kbts__byteswap_context *Context, kbts__delta
   }
 }
 
-void kbts__ByteSwapItemVariationStore(kbts__byteswap_context *Context, kbts__item_variation_store *Store)
+void TSByteSwapItemVariationStore(TSbyteswap_context *Context, TSitem_variation_store *Store)
 {
-  if(!kbts__AddressIsMarked(Context, Store))
+  if(!TSAddressIsMarked(Context, Store))
   {
-    kbts_u32 *Store_VariationRegionListOffset = kbts__item_variation_store_VariationRegionListOffset(Store);
-    kbts_u16 *Store_ItemVariationDataCount = kbts__item_variation_store_ItemVariationDataCount(Store);
-    kbts_u32 *Store_ItemVariationDataOffsets = kbts__item_variation_store_ItemVariationDataOffsets(Store);
+    uint32_t *Store_VariationRegionListOffset = TSitem_variation_store_VariationRegionListOffset(Store);
+    uint16_t *Store_ItemVariationDataCount = TSitem_variation_store_ItemVariationDataCount(Store);
+    uint32_t *Store_ItemVariationDataOffsets = TSitem_variation_store_ItemVariationDataOffsets(Store);
 
-    if(kbts__ByteSwap16InPlaceContext(Context, &Store->Format, 0))
+    if(TSByteSwap16InPlaceContext(Context, &Store->Format, 0))
     {
-      kbts_un VariationRegionListOffset;
-      kbts_un ItemVariationDataCount;
-      if(kbts__ByteSwap32InPlaceContext(Context, Store_VariationRegionListOffset, &VariationRegionListOffset) &&
-         kbts__ByteSwap16InPlaceContext(Context, Store_ItemVariationDataCount, &ItemVariationDataCount))
+      size_t VariationRegionListOffset;
+      size_t ItemVariationDataCount;
+      if(TSByteSwap32InPlaceContext(Context, Store_VariationRegionListOffset, &VariationRegionListOffset) &&
+         TSByteSwap16InPlaceContext(Context, Store_ItemVariationDataCount, &ItemVariationDataCount))
       {
-        kbts__variation_region_list *VariationRegionList = KBTS__POINTER_OFFSET(kbts__variation_region_list, Store, VariationRegionListOffset);
-        kbts__region_axis_coordinates *RegionAxes = KBTS__POINTER_AFTER(kbts__region_axis_coordinates, VariationRegionList);
+        TSvariation_region_list *VariationRegionList = QOR_PP_TS__POINTER_OFFSET(TSvariation_region_list, Store, VariationRegionListOffset);
+        TSregion_axis_coordinates *RegionAxes = QOR_PP_TS__POINTER_AFTER(TSregion_axis_coordinates, VariationRegionList);
 
-        if(kbts__ByteSwapArray16Context(Context, &VariationRegionList->AxisCount, 2))
+        if(TSByteSwapArray16Context(Context, &VariationRegionList->AxisCount, 2))
         {
-          kbts_un VariationRegionList_RegionCount = kbts__ReadU16Unaligned(&VariationRegionList->RegionCount);
-          kbts_un VariationRegionList_AxisCount = kbts__ReadU16Unaligned(&VariationRegionList->AxisCount);
+          size_t VariationRegionList_RegionCount = TSReadU16Unaligned(&VariationRegionList->RegionCount);
+          size_t VariationRegionList_AxisCount = TSReadU16Unaligned(&VariationRegionList->AxisCount);
 
-          kbts__ByteSwapArray16Context(Context, (kbts_u16 *)RegionAxes, VariationRegionList_RegionCount * VariationRegionList_AxisCount * 3);
+          TSByteSwapArray16Context(Context, (uint16_t *)RegionAxes, VariationRegionList_RegionCount * VariationRegionList_AxisCount * 3);
         }
 
         if(!Context->ErrorInCurrentBounds &&
-           kbts__ByteSwapArray32Context(Context, Store_ItemVariationDataOffsets, ItemVariationDataCount))
+           TSByteSwapArray32Context(Context, Store_ItemVariationDataOffsets, ItemVariationDataCount))
         {
-          KBTS__FOR(ItemVariationDataIndex, 0, ItemVariationDataCount)
+          QOR_PP_TS__FOR(ItemVariationDataIndex, 0, ItemVariationDataCount)
           {
-            kbts_un Offset = kbts__ReadU32Unaligned(&Store_ItemVariationDataOffsets[ItemVariationDataIndex]);
+            size_t Offset = TSReadU32Unaligned(&Store_ItemVariationDataOffsets[ItemVariationDataIndex]);
 
             if(Offset)
             {
-              kbts__item_variation_data *Data = KBTS__POINTER_OFFSET(kbts__item_variation_data, Store, Offset);
+              TSitem_variation_data *Data = QOR_PP_TS__POINTER_OFFSET(TSitem_variation_data, Store, Offset);
 
-              if(kbts__ByteSwapArray16Context(Context, &Data->ItemCount, 3))
+              if(TSByteSwapArray16Context(Context, &Data->ItemCount, 3))
               {
-                kbts_u16 *RegionIndices = KBTS__POINTER_AFTER(kbts_u16, Data);
-                kbts_un Data_RegionIndexCount = kbts__ReadU16Unaligned(&Data->RegionIndexCount);
-                if(kbts__ByteSwapArray16Context(Context, RegionIndices, Data_RegionIndexCount))
+                uint16_t *RegionIndices = QOR_PP_TS__POINTER_AFTER(uint16_t, Data);
+                size_t Data_RegionIndexCount = TSReadU16Unaligned(&Data->RegionIndexCount);
+                if(TSByteSwapArray16Context(Context, RegionIndices, Data_RegionIndexCount))
                 {
                   // From the Microsoft docs:
                   //   The LONG_WORDS flag should only be used in top-level tables that include
                   //   32-bit values that can be variable - currently, only the COLR table.
                   // As such, we do not care about (Data->WordDeltaCount & 0x8000).
 
-                  kbts_un WordDeltaCount = kbts__ReadU16Unaligned(&Data->WordDeltaCount) & 0x7FFF;
+                  size_t WordDeltaCount = TSReadU16Unaligned(&Data->WordDeltaCount) & 0x7FFF;
 
                   char *DeltaRow = (char *)(RegionIndices + Data_RegionIndexCount);
-                  kbts_un DeltaRowSize = Data_RegionIndexCount + WordDeltaCount;
-                  kbts_un Data_ItemCount = kbts__ReadU16Unaligned(&Data->ItemCount);
-                  KBTS__FOR(DataItemIndex, 0, Data_ItemCount)
+                  size_t DeltaRowSize = Data_RegionIndexCount + WordDeltaCount;
+                  size_t Data_ItemCount = TSReadU16Unaligned(&Data->ItemCount);
+                  QOR_PP_TS__FOR(DataItemIndex, 0, Data_ItemCount)
                   {
-                    if(!kbts__ByteSwapArray16Context(Context, (kbts_u16 *)DeltaRow, WordDeltaCount))
+                    if(!TSByteSwapArray16Context(Context, (uint16_t *)DeltaRow, WordDeltaCount))
                     {
                       break;
                     }
@@ -611,61 +611,61 @@ void kbts__ByteSwapItemVariationStore(kbts__byteswap_context *Context, kbts__ite
   }
 }
 
-void kbts__ByteSwapMarkArray(kbts__byteswap_context *Context, kbts__mark_array *MarkArray)
+void TSByteSwapMarkArray(TSbyteswap_context *Context, TSmark_array *MarkArray)
 {
-  kbts_un MarkArray_Count;
-  if(!kbts__AddressIsMarked(Context, MarkArray) &&
-     kbts__ByteSwap16InPlaceContext(Context, &MarkArray->Count, &MarkArray_Count) &&
-     kbts__ByteSwapArray16Context(Context, KBTS__POINTER_AFTER(kbts_u16, MarkArray), MarkArray_Count * 2))
+  size_t MarkArray_Count;
+  if(!TSAddressIsMarked(Context, MarkArray) &&
+     TSByteSwap16InPlaceContext(Context, &MarkArray->Count, &MarkArray_Count) &&
+     TSByteSwapArray16Context(Context, QOR_PP_TS__POINTER_AFTER(uint16_t, MarkArray), MarkArray_Count * 2))
   {
-    kbts__mark_record *MarkRecords = KBTS__POINTER_AFTER(kbts__mark_record, MarkArray);
-    KBTS__FOR(MarkRecordIndex, 0, MarkArray_Count)
+    TSmark_record *MarkRecords = QOR_PP_TS__POINTER_AFTER(TSmark_record, MarkArray);
+    QOR_PP_TS__FOR(MarkRecordIndex, 0, MarkArray_Count)
     {
-      kbts__mark_record *MarkRecord = &MarkRecords[MarkRecordIndex];
-      kbts_un MarkRecord_AnchorOffset = kbts__ReadU16Unaligned(&MarkRecord->AnchorOffset);
+      TSmark_record *MarkRecord = &MarkRecords[MarkRecordIndex];
+      size_t MarkRecord_AnchorOffset = TSReadU16Unaligned(&MarkRecord->AnchorOffset);
 
-      kbts__ByteSwapAnchor(Context, KBTS__POINTER_OFFSET(kbts__anchor, MarkArray, MarkRecord_AnchorOffset));
+      TSByteSwapAnchor(Context, QOR_PP_TS__POINTER_OFFSET(TSanchor, MarkArray, MarkRecord_AnchorOffset));
     }
   }
 }
 
-void kbts__ByteSwapChainedSequenceRuleSet(kbts__byteswap_context *Context, kbts__chained_sequence_rule_set *Set)
+void TSByteSwapChainedSequenceRuleSet(TSbyteswap_context *Context, TSchained_sequence_rule_set *Set)
 {
-  if(!kbts__AddressIsMarked(Context, Set))
+  if(!TSAddressIsMarked(Context, Set))
   {
-    kbts_un Set_Count;
-    if(kbts__ByteSwap16InPlaceContext(Context, &Set->Count, &Set_Count) &&
-       kbts__ByteSwapArray16Context(Context, KBTS__POINTER_AFTER(kbts_u16, Set), Set_Count))
+    size_t Set_Count;
+    if(TSByteSwap16InPlaceContext(Context, &Set->Count, &Set_Count) &&
+       TSByteSwapArray16Context(Context, QOR_PP_TS__POINTER_AFTER(uint16_t, Set), Set_Count))
     {
-      KBTS__FOR(RuleIndex, 0, Set_Count)
+      QOR_PP_TS__FOR(RuleIndex, 0, Set_Count)
       {
-        kbts__chained_sequence_rule *Rule = kbts__GetChainedSequenceRule(Set, RuleIndex);
+        TSchained_sequence_rule *Rule = TSGetChainedSequenceRule(Set, RuleIndex);
 
-        if(!kbts__AddressIsMarked(Context, Rule))
+        if(!TSAddressIsMarked(Context, Rule))
         {
-          kbts_un BacktrackCount;
-          if(kbts__ByteSwap16InPlaceContext(Context, &Rule->BacktrackGlyphCount, &BacktrackCount))
+          size_t BacktrackCount;
+          if(TSByteSwap16InPlaceContext(Context, &Rule->BacktrackGlyphCount, &BacktrackCount))
           {
-            kbts_u16 *Backtrack = KBTS__POINTER_AFTER(kbts_u16, Rule);
-            if(kbts__ByteSwapArray16Context(Context, Backtrack, BacktrackCount))
+            uint16_t *Backtrack = QOR_PP_TS__POINTER_AFTER(uint16_t, Rule);
+            if(TSByteSwapArray16Context(Context, Backtrack, BacktrackCount))
             {
-              kbts_un InputCount;
-              if(kbts__ByteSwap16InPlaceContext(Context, &Backtrack[BacktrackCount], &InputCount))
+              size_t InputCount;
+              if(TSByteSwap16InPlaceContext(Context, &Backtrack[BacktrackCount], &InputCount))
               {
-                kbts_u16 *Input = Backtrack + BacktrackCount + 1;
-                if(kbts__ByteSwapArray16Context(Context, Input, InputCount))
+                uint16_t *Input = Backtrack + BacktrackCount + 1;
+                if(TSByteSwapArray16Context(Context, Input, InputCount))
                 {
-                  kbts_un LookaheadCount;
-                  if(kbts__ByteSwap16InPlaceContext(Context, &Input[InputCount - 1], &LookaheadCount))
+                  size_t LookaheadCount;
+                  if(TSByteSwap16InPlaceContext(Context, &Input[InputCount - 1], &LookaheadCount))
                   {
-                    kbts_u16 *Lookahead = Input + InputCount;
-                    if(kbts__ByteSwapArray16Context(Context, Lookahead, LookaheadCount))
+                    uint16_t *Lookahead = Input + InputCount;
+                    if(TSByteSwapArray16Context(Context, Lookahead, LookaheadCount))
                     {
-                      kbts_un RecordCount;
-                      if(kbts__ByteSwap16InPlaceContext(Context, &Lookahead[LookaheadCount], &RecordCount))
+                      size_t RecordCount;
+                      if(TSByteSwap16InPlaceContext(Context, &Lookahead[LookaheadCount], &RecordCount))
                       {
-                        kbts__sequence_lookup_record *Records = (kbts__sequence_lookup_record *)(Lookahead + LookaheadCount + 1);
-                        kbts__ByteSwapArray16Context(Context, &Records->SequenceIndex, RecordCount * 2);
+                        TSsequence_lookup_record *Records = (TSsequence_lookup_record *)(Lookahead + LookaheadCount + 1);
+                        TSByteSwapArray16Context(Context, &Records->SequenceIndex, RecordCount * 2);
                       }
                     }
                   }

@@ -31,60 +31,60 @@
 
 namespace qor{ namespace textshaping{
 
-kbts__script_pointer kbts__GetScript(kbts__script_list *List, kbts_un Index);
+TSscript_pointer TSGetScript(TSscript_list *List, size_t Index);
 
-kbts__langsys *kbts__GetDefaultLangsys(kbts__ot_script *Script);
+TSlangsys *TSGetDefaultLangsys(TSot_script *Script);
 
-kbts__langsys_pointer kbts__GetLangsys(kbts__ot_script *Script, kbts_un Index);
+TSlangsys_pointer TSGetLangsys(TSot_script *Script, size_t Index);
 
-kbts__feature_pointer kbts__GetFeature(kbts__feature_list *List, kbts_un Index);
+TSfeature_pointer TSGetFeature(TSfeature_list *List, size_t Index);
 
-kbts__lookup_list *kbts__GetLookupList(kbts__gsub_gpos *GsubGpos);
+TSlookup_list *TSGetLookupList(TSgsub_gpos *GsubGpos);
 
-kbts__lookup *kbts__GetLookup(kbts__lookup_list *List, kbts_un Index);
+TSlookup *TSGetLookup(TSlookup_list *List, size_t Index);
 
-kbts__sequence_rule_set *kbts__GetSequenceRuleSet(kbts__sequence_context_1 *Context, kbts_un Index);
+TSsequence_rule_set *TSGetSequenceRuleSet(TSsequence_context_1 *Context, size_t Index);
 
-kbts__sequence_rule *kbts__GetSequenceRule(kbts__sequence_rule_set *Set, kbts_un Index);
+TSsequence_rule *TSGetSequenceRule(TSsequence_rule_set *Set, size_t Index);
 
-kbts__class_sequence_rule_set *kbts__GetClassSequenceRuleSet(kbts__sequence_context_2 *Context, kbts_un Index);
+TSclass_sequence_rule_set *TSGetClassSequenceRuleSet(TSsequence_context_2 *Context, size_t Index);
 
-kbts__class_sequence_rule *kbts__GetClassSequenceRule(kbts__class_sequence_rule_set *Set, kbts_un Index);
+TSclass_sequence_rule *TSGetClassSequenceRule(TSclass_sequence_rule_set *Set, size_t Index);
 
-kbts__chained_sequence_rule_set *kbts__GetChainedSequenceRuleSet(kbts__chained_sequence_context_1 *Context, kbts_un Index);
+TSchained_sequence_rule_set *TSGetChainedSequenceRuleSet(TSchained_sequence_context_1 *Context, size_t Index);
 
-kbts__chained_sequence_rule *kbts__GetChainedSequenceRule(kbts__chained_sequence_rule_set *Set, kbts_un Index);
+TSchained_sequence_rule *TSGetChainedSequenceRule(TSchained_sequence_rule_set *Set, size_t Index);
 
-kbts__chained_sequence_rule_set *kbts__GetChainedClassSequenceRuleSet(kbts__chained_sequence_context_2 *Context, kbts_un Index);
+TSchained_sequence_rule_set *TSGetChainedClassSequenceRuleSet(TSchained_sequence_context_2 *Context, size_t Index);
 
-kbts__chained_sequence_rule *kbts__GetChainedClassSequenceRule(kbts__chained_sequence_rule_set *Set, kbts_un Index);
+TSchained_sequence_rule *TSGetChainedClassSequenceRule(TSchained_sequence_rule_set *Set, size_t Index);
 
-kbts__cmap_subtable_pointer kbts__GetCmapSubtable(kbts__cmap *Cmap, kbts_un Index);
+TScmap_subtable_pointer TSGetCmapSubtable(TScmap *Cmap, size_t Index);
 
-kbts__sequence *kbts__GetSequence(kbts__multiple_substitution *Subst, kbts_un Index);
+TSsequence *TSGetSequence(TSmultiple_substitution *Subst, size_t Index);
 
-kbts__alternate_set *kbts__GetAlternateSet(kbts__alternate_substitution *Subst, kbts_un Index);
+TSalternate_set *TSGetAlternateSet(TSalternate_substitution *Subst, size_t Index);
 
-kbts__ligature_set *kbts__GetLigatureSet(kbts__ligature_substitution *Subst, kbts_un Index);
+TSligature_set *TSGetLigatureSet(TSligature_substitution *Subst, size_t Index);
 
-kbts__ligature *kbts__GetLigature(kbts__ligature_set *Set, kbts_un Index);
+TSligature *TSGetLigature(TSligature_set *Set, size_t Index);
 
-kbts__mark_record *kbts__GetMarkRecord(kbts__mark_array *Array, kbts_un Index);
+TSmark_record *TSGetMarkRecord(TSmark_array *Array, size_t Index);
 
-kbts__ligature_attach *kbts__GetLigatureAttach(kbts__ligature_array *Array, kbts_un Index);
+TSligature_attach *TSGetLigatureAttach(TSligature_array *Array, size_t Index);
 
-kbts__anchor *kbts__GetLigatureAttachAnchor(kbts__mark_to_ligature_attachment *Adjust, kbts__ligature_attach *Attach, kbts_u16 MarkClass, kbts_un ComponentIndex);
+TSanchor *TSGetLigatureAttachAnchor(TSmark_to_ligature_attachment *Adjust, TSligature_attach *Attach, uint16_t MarkClass, size_t ComponentIndex);
 
-void kbts__ResolveAnchorXy(kbts_shape_scratchpad *Scratchpad, kbts__anchor *Anchor, kbts_s32 *X_, kbts_s32 *Y_);
+void TSResolveAnchorXy(TS_shape_scratchpad *Scratchpad, TSanchor *Anchor, int32_t *X_, int32_t *Y_);
 
-typedef struct kbts__mark_info
+typedef struct TSmark_info
 {
-  kbts__mark_array *Array;
-  kbts__mark_record *Record;
-  kbts__anchor *Anchor;
-} kbts__mark_info;
+  TSmark_array *Array;
+  TSmark_record *Record;
+  TSanchor *Anchor;
+} TSmark_info;
 
-kbts__mark_info kbts__GetMarkInfo(void *Subtable, kbts_un SubtableOffsetToMarkArray, kbts_un CoverageIndex);
+TSmark_info TSGetMarkInfo(void *Subtable, size_t SubtableOffsetToMarkArray, size_t CoverageIndex);
 
 }}//qor::textshaping
 

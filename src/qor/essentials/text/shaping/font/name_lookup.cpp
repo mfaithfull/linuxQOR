@@ -39,22 +39,22 @@
 
 namespace qor{ namespace textshaping{
 
-int kbts_LookupFontString(kbts_font *Font, kbts_font_info_string_id StringId, kbts_windows_language_id LanguageId, char *String, int StringCapacity)
+int TS_LookupFontString(TS_font *Font, TS_font_info_string_id StringId, TS_windows_language_id LanguageId, char *String, int StringCapacity)
 {
   int Result = 0;
 
   if(Font && Font->Blob)
   {
-    kbts_un StringCapacityU = (kbts_un)StringCapacity;
-    kbts__name *Name = kbts__BlobTableDataType(Font->Blob, KBTS_BLOB_TABLE_ID_NAME, kbts__name);
+    size_t StringCapacityU = (size_t)StringCapacity;
+    TSname *Name = TSBlobTableDataType(Font->Blob, QOR_PP_TS_BLOB_TABLE_ID_NAME, TSname);
 
     if(Name)
     {
-      kbts_u16 OpenTypeStringId = (kbts_u16)StringId;
+      uint16_t OpenTypeStringId = (uint16_t)StringId;
 
-      if(StringId < KBTS_FONT_INFO_STRING_ID_COUNT1)
+      if(StringId < QOR_PP_TS_FONT_INFO_STRING_ID_COUNT1)
       {
-        static const kbts_u16 KbtsStringIdToOpenType[KBTS_FONT_INFO_STRING_ID_COUNT1] = {
+        static const uint16_t KbtsStringIdToOpenType[QOR_PP_TS_FONT_INFO_STRING_ID_COUNT1] = {
           /* NONE */ 0xFFFFu,
           /* COPYRIGHT */ 0,
           /* FAMILY */ 1,
@@ -89,41 +89,41 @@ int kbts_LookupFontString(kbts_font *Font, kbts_font_info_string_id StringId, kb
 
       if(OpenTypeStringId != 0xFFFF)
       {
-        kbts__name_record *Records = KBTS__POINTER_AFTER(kbts__name_record, Name);
-        char *StringBase = KBTS__POINTER_OFFSET(char, Name, kbts__ReadU16Unaligned(&Name->StringStorageOffset));
+        TSname_record *Records = QOR_PP_TS__POINTER_AFTER(TSname_record, Name);
+        char *StringBase = QOR_PP_TS__POINTER_OFFSET(char, Name, TSReadU16Unaligned(&Name->StringStorageOffset));
 
         // @Speed: Binary search?
         // From the Microsoft docs:
         //   As with encoding records in the 'cmap' table, name records must be sorted first by platform ID,
         //   then by platform-specific encoding ID, then by language ID, and then by name ID.
-        kbts_un Name_Count = kbts__ReadU16Unaligned(&Name->Count);
-        KBTS__FOR(RecordIndex, 0, Name_Count)
+        size_t Name_Count = TSReadU16Unaligned(&Name->Count);
+        QOR_PP_TS__FOR(RecordIndex, 0, Name_Count)
         {
-          kbts__name_record *Record = &Records[RecordIndex];
-          kbts_u16 Record_EncodingId = kbts__ReadU16Unaligned(&Record->EncodingId);
+          TSname_record *Record = &Records[RecordIndex];
+          uint16_t Record_EncodingId = TSReadU16Unaligned(&Record->EncodingId);
 
-          if((kbts__ReadU16Unaligned(&Record->PlatformId) == 3) && // Windows platform
+          if((TSReadU16Unaligned(&Record->PlatformId) == 3) && // Windows platform
              ((Record_EncodingId < 3) || (Record_EncodingId > 5)) && // We don't support code pages for now.
-             (kbts__ReadU16Unaligned(&Record->LanguageId) == LanguageId) &&
-             (kbts__ReadU16Unaligned(&Record->NameId) == OpenTypeStringId))
+             (TSReadU16Unaligned(&Record->LanguageId) == LanguageId) &&
+             (TSReadU16Unaligned(&Record->NameId) == OpenTypeStringId))
           {
-            kbts_u16 *Utf16 = KBTS__POINTER_OFFSET(kbts_u16, StringBase, kbts__ReadU16Unaligned(&Record->StringOffset));
-            kbts_un Utf16Length = kbts__ReadU16Unaligned(&Record->Length) / 2;
+            uint16_t *Utf16 = QOR_PP_TS__POINTER_OFFSET(uint16_t, StringBase, TSReadU16Unaligned(&Record->StringOffset));
+            size_t Utf16Length = TSReadU16Unaligned(&Record->Length) / 2;
 
-            kbts_un WriteCursor = 0;
-            kbts_un At = 0;
+            size_t WriteCursor = 0;
+            size_t At = 0;
             while(At < Utf16Length)
             {
-              kbts_decode Decode = kbts_DecodeUtf16(Utf16 + At, Utf16Length - At, KBTS_DECODE_UTF16_FLAG_BIG_ENDIAN);
+              TS_decode Decode = TS_DecodeUtf16(Utf16 + At, Utf16Length - At, QOR_PP_TS_DECODE_UTF16_FLAG_BIG_ENDIAN);
 
               if(Decode.Valid)
               {
-                kbts_encode_utf8 Encode = kbts_EncodeUtf8(Decode.Codepoint);
-                kbts_un EncodeLengthU = (kbts_un)Encode.EncodedLength;
+                TS_encode_utf8 Encode = TS_EncodeUtf8(Decode.Codepoint);
+                size_t EncodeLengthU = (size_t)Encode.EncodedLength;
 
                 if((WriteCursor + EncodeLengthU) <= StringCapacityU)
                 {
-                  KBTS__FOR(ByteIndex, 0, EncodeLengthU)
+                  QOR_PP_TS__FOR(ByteIndex, 0, EncodeLengthU)
                   {
                     String[WriteCursor + ByteIndex] = Encode.Encoded[ByteIndex];
                   }

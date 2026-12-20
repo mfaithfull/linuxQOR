@@ -35,7 +35,7 @@ LICENSE
 
 namespace qor{ namespace textshaping{
 
-kbts_grapheme_break_state kbts_GraphemeBreakTransition[KBTS_GRAPHEME_BREAK_CLASS_COUNT][KBTS_GRAPHEME_BREAK_STATE_COUNT] = {
+TS_grapheme_break_state TS_GraphemeBreakTransition[QOR_PP_TS_GRAPHEME_BREAK_CLASS_COUNT][QOR_PP_TS_GRAPHEME_BREAK_STATE_COUNT] = {
 	/*         0  1  2  3  4  5  6  7  8  9 10 11 12 */
 	/*  0 */ {16,16,16,16,16,16,16,16,16,16, 0,16,16},
 	/*  1 */ {17,17,17,17,17,17,17,17,17,17,17,17,17},
@@ -59,7 +59,7 @@ kbts_grapheme_break_state kbts_GraphemeBreakTransition[KBTS_GRAPHEME_BREAK_CLASS
 };
 
 // @Incomplete: Decrement every state by 1.
-kbts_u8 kbts_IndicSyllabicTransition[KBTS_INDIC_SYLLABIC_CLASS_COUNT][KBTS_INDIC_SYLLABIC_STATE_COUNT] = {
+uint8_t TS_IndicSyllabicTransition[QOR_PP_TS_INDIC_SYLLABIC_CLASS_COUNT][QOR_PP_TS_INDIC_SYLLABIC_STATE_COUNT] = {
 	/*        1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 */
 	/* A */ {43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,43,},
 	/* B */ {14,43,43,43,43,43,43,14,43,43,43,43,43,43,43,14,43,14,43,43,43,43,43,43,43,14,43,43,43,43,43,43,14,43,43,14,43,43,14,43,14,},
@@ -84,7 +84,7 @@ kbts_u8 kbts_IndicSyllabicTransition[KBTS_INDIC_SYLLABIC_CLASS_COUNT][KBTS_INDIC
 };
 
 // @Incomplete: Decrement every state by 1.
-kbts_u8 kbts_MyanmarSyllabicTransition[KBTS_MYANMAR_SYLLABIC_CLASS_COUNT][KBTS_MYANMAR_SYLLABIC_STATE_COUNT] = {
+uint8_t TS_MyanmarSyllabicTransition[QOR_PP_TS_MYANMAR_SYLLABIC_CLASS_COUNT][QOR_PP_TS_MYANMAR_SYLLABIC_STATE_COUNT] = {
 	/*        1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 */
 	/* A */ {33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,},
 	/* B */ {18,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,33,18,33,33,33,33,33,33,33,33,18,18,33,18,},
@@ -126,7 +126,7 @@ kbts_u8 kbts_MyanmarSyllabicTransition[KBTS_MYANMAR_SYLLABIC_CLASS_COUNT][KBTS_M
 };
 
 // @Incomplete: Decrement every state by 1.
-kbts_u8 kbts_KhmerSyllabicTransition[KBTS_KHMER_SYLLABIC_CLASS_COUNT][KBTS_KHMER_SYLLABIC_STATE_COUNT] = {
+uint8_t TS_KhmerSyllabicTransition[QOR_PP_TS_KHMER_SYLLABIC_CLASS_COUNT][QOR_PP_TS_KHMER_SYLLABIC_STATE_COUNT] = {
 	/*        1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 */
 	/* A */ {25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,25,},
 	/* B */ {15,25,25,25,25,18,25,25,25,25,25,25,25,25,25,25,25,25,25,25, 2,25,25,},
@@ -158,7 +158,7 @@ kbts_u8 kbts_KhmerSyllabicTransition[KBTS_KHMER_SYLLABIC_CLASS_COUNT][KBTS_KHMER
 };
 
 // @Incomplete: Decrement every state by 1.
-kbts_u8 kbts_UseTransition[KBTS_USE_SYLLABIC_CLASS_COUNT][KBTS_USE_STATE_s0] = {
+uint8_t TS_UseTransition[QOR_PP_TS_USE_SYLLABIC_CLASS_COUNT][QOR_PP_TS_USE_STATE_s0] = {
 	/*        1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 */
 	/* A */ {24,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,},
 	/* B */ {15,44,44,44,44,44,44,44,44,15,15,44,44,15,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,37,44,37,44,44,44,44,44,44,44,44,44,44,},

@@ -2,26 +2,26 @@
 // SPDX-License-Identifier: BSL-1.0
 
 /*
-    LICENSE
-      zlib License
+	LICENSE
+		zlib License
 
-      (C) Copyright 2024-2025 Jimmy Lefevre
+		(C) Copyright 2024-2025 Jimmy Lefevre
 
-      This software is provided 'as-is', without any express or implied
-      warranty.  In no event will the authors be held liable for any damages
-      arising from the use of this software.
+		This software is provided 'as-is', without any express or implied
+		warranty.  In no event will the authors be held liable for any damages
+		arising from the use of this software.
 
-      Permission is granted to anyone to use this software for any purpose,
-      including commercial applications, and to alter it and redistribute it
-      freely, subject to the following restrictions:
+		Permission is granted to anyone to use this software for any purpose,
+		including commercial applications, and to alter it and redistribute it
+		freely, subject to the following restrictions:
 
-      1. The origin of this software must not be misrepresented; you must not
-         claim that you wrote the original software. If you use this software
-         in a product, an acknowledgment in the product documentation would be
-         appreciated but is not required.
-      2. Altered source versions must be plainly marked as such, and must not be
-         misrepresented as being the original software.
-      3. This notice may not be removed or altered from any source distribution.
+		1. The origin of this software must not be misrepresented; you must not
+				claim that you wrote the original software. If you use this software
+				in a product, an acknowledgment in the product documentation would be
+				appreciated but is not required.
+		2. Altered source versions must be plainly marked as such, and must not be
+				misrepresented as being the original software.
+		3. This notice may not be removed or altered from any source distribution.
 */
 
 // doc: docs/src/qor/essentials/text/shaping/engine/iteration.md
@@ -31,43 +31,40 @@
 
 namespace qor{ namespace textshaping{
 
-typedef struct kbts__iterate_features
-{
-  kbts__gsub_gpos *Header;
-  kbts__feature_list *FeatureList;
-  // @Incomplete
-  // kbts__feature_variations *FeatureVariations;
-  kbts__langsys *Langsys;
+	struct TSiterate_features
+	{
+		TSgsub_gpos *Header;
+		TSfeature_list *FeatureList;
+		// @Incomplete
+		// TSfeature_variations *FeatureVariations;
+		TSlangsys *Langsys;
 
-  kbts__feature_set EnabledFeatures;
+		TSfeature_set EnabledFeatures;
 
-  kbts_u32 CurrentFeatureTag;
-  kbts_u32 CurrentFeatureFlag;
+		uint32_t CurrentFeatureTag;
+		uint32_t CurrentFeatureFlag;
 
-  kbts_u32 FeatureIndex;
-  kbts__feature *Feature;
-} kbts__iterate_features;
+		uint32_t FeatureIndex;
+		TSfeature *Feature;
+	};
 
-kbts__iterate_features kbts__IterateFeatures(kbts_shape_config *Config, kbts_shaping_table ShapingTable, kbts__feature_set EnabledFeatures);
+	TSiterate_features TSIterateFeatures(TS_shape_config *Config, TS_shaping_table ShapingTable, TSfeature_set EnabledFeatures);
+	bool TSIsValidFeatureIteration(TSiterate_features *It);
+	bool TSNextFeature(TSiterate_features *It);
 
-kbts_b32 kbts__IsValidFeatureIteration(kbts__iterate_features *It);
+	struct TSiterate_lookups
+	{
+		TSlookup_list *LookupList;
+		TSfeature *Feature;
 
-kbts_b32 kbts__NextFeature(kbts__iterate_features *It);
+		TSlookup *Lookup;
+		uint16_t LookupIndex;
 
-typedef struct kbts__iterate_lookups
-{
-  kbts__lookup_list *LookupList;
-  kbts__feature *Feature;
+		uint32_t LookupIndexIndex;
+	};
 
-  kbts__lookup *Lookup;
-  kbts_u16 LookupIndex;
-
-  kbts_u32 LookupIndexIndex;
-} kbts__iterate_lookups;
-
-kbts__iterate_lookups kbts__IterateLookups(kbts__lookup_list *List, kbts__feature *Feature);
-
-kbts_b32 kbts__NextLookup(kbts__iterate_lookups *It);
+	TSiterate_lookups TSIterateLookups(TSlookup_list *List, TSfeature *Feature);
+	bool TSNextLookup(TSiterate_lookups *It);
 
 }}//qor::textshaping
 

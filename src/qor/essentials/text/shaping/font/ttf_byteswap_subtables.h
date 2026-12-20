@@ -31,15 +31,15 @@
 
 namespace qor{ namespace textshaping{
 
-#  ifdef KBTS_DUMP
-void kbts__DumpCoverage(kbts__coverage *Coverage);
+#  ifdef QOR_PP_TS_DUMP
+void TSDumpCoverage(TScoverage *Coverage);
 #  endif
 
-void kbts__ByteSwapChainedSequenceContextSubtable(kbts__byteswap_context *Context, kbts_u16 *Base);
+void TSByteSwapChainedSequenceContextSubtable(TSbyteswap_context *Context, uint16_t *Base);
 
-void kbts__ByteSwapGsubLookupSubtable(kbts__byteswap_context *Context, kbts_un LookupType, kbts_u16 *Base);
+void TSByteSwapGsubLookupSubtable(TSbyteswap_context *Context, size_t LookupType, uint16_t *Base);
 
-void kbts__ByteSwapGposLookupSubtable(kbts__byteswap_context *Context, kbts__lookup_list *LookupList, kbts_u16 LookupType, kbts_u16 *Base);
+void TSByteSwapGposLookupSubtable(TSbyteswap_context *Context, TSlookup_list *LookupList, uint16_t LookupType, uint16_t *Base);
 
 }}//qor::textshaping
 

@@ -31,24 +31,14 @@
 
 namespace qor{ namespace textshaping{
 
-kbts__glyph_list kbts__PushGlyphList(kbts_glyph_storage *Storage, kbts_glyph *First, kbts_glyph *Last);
-
-void kbts__PopGlyphList(kbts_glyph_storage *Storage, kbts__glyph_list *List);
-
-void kbts__GsubFrameInitialize(kbts__gsub_frame *Frame, kbts_glyph *InputGlyph, kbts_u16 LookupIndex);
-
-int kbts__WouldSubstitute(kbts_shape_scratchpad *Scratchpad, kbts_shape_config *Config, kbts_glyph_storage *Storage,
-                          kbts__lookup_list *LookupList,
-                          kbts__gsub_frame *Frames, kbts__feature *Feature, kbts__skip_flags SkipFlags,
-                          kbts_glyph *Glyphs, kbts_un GlyphCount);
-
-void kbts__DllistReverseSublist(kbts_glyph *First, kbts_glyph *OnePastLast);
-
-kbts_u32 kbts__ReadU24BeUnaligned(void *Data);
-
-void kbts__FreeGlyphBucket(kbts_shape_scratchpad *Scratchpad, kbts_un SequentialLookupIndex);
-
-void kbts__LoadParents(kbts_glyph *Glyph, kbts_glyph_parent *Parents, kbts_un *ParentCount_, kbts_u32 *ParentsLoaded_);
+   TSglyph_list TSPushGlyphList(TS_glyph_storage *Storage, TS_glyph *First, TS_glyph *Last);
+   void TSPopGlyphList(TS_glyph_storage *Storage, TSglyph_list *List);
+   void TSGsubFrameInitialize(TSgsub_frame *Frame, TS_glyph *InputGlyph, uint16_t LookupIndex);
+   int TSWouldSubstitute(TS_shape_scratchpad *Scratchpad, TS_shape_config *Config, TS_glyph_storage *Storage, TSlookup_list *LookupList, TSgsub_frame *Frames, TSfeature *Feature, TSskip_flags SkipFlags, TS_glyph *Glyphs, size_t GlyphCount);
+   void TSDllistReverseSublist(TS_glyph *First, TS_glyph *OnePastLast);
+   uint32_t TSReadU24BeUnaligned(void *Data);
+   void TSFreeGlyphBucket(TS_shape_scratchpad *Scratchpad, size_t SequentialLookupIndex);
+   void TSLoadParents(TS_glyph *Glyph, TS_glyph_parent *Parents, size_t *ParentCount_, uint32_t *ParentsLoaded_);
 
 }}//qor::textshaping
 

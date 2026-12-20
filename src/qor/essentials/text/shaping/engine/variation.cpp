@@ -2,26 +2,26 @@
 // SPDX-License-Identifier: BSL-1.0
 
 /*
-    LICENSE
-      zlib License
+	LICENSE
+		zlib License
 
-      (C) Copyright 2024-2025 Jimmy Lefevre
+		(C) Copyright 2024-2025 Jimmy Lefevre
 
-      This software is provided 'as-is', without any express or implied
-      warranty.  In no event will the authors be held liable for any damages
-      arising from the use of this software.
+		This software is provided 'as-is', without any express or implied
+		warranty.  In no event will the authors be held liable for any damages
+		arising from the use of this software.
 
-      Permission is granted to anyone to use this software for any purpose,
-      including commercial applications, and to alter it and redistribute it
-      freely, subject to the following restrictions:
+		Permission is granted to anyone to use this software for any purpose,
+		including commercial applications, and to alter it and redistribute it
+		freely, subject to the following restrictions:
 
-      1. The origin of this software must not be misrepresented; you must not
-         claim that you wrote the original software. If you use this software
-         in a product, an acknowledgment in the product documentation would be
-         appreciated but is not required.
-      2. Altered source versions must be plainly marked as such, and must not be
-         misrepresented as being the original software.
-      3. This notice may not be removed or altered from any source distribution.
+		1. The origin of this software must not be misrepresented; you must not
+				claim that you wrote the original software. If you use this software
+				in a product, an acknowledgment in the product documentation would be
+				appreciated but is not required.
+		2. Altered source versions must be plainly marked as such, and must not be
+				misrepresented as being the original software.
+		3. This notice may not be removed or altered from any source distribution.
 */
 
 // doc: docs/src/qor/essentials/text/shaping/engine/variation.md
@@ -40,370 +40,370 @@
 
 namespace qor{ namespace textshaping{
 
-float kbts__Fixed16_16ToFloat(kbts__fixed16_16 X)
+float TSFixed16_16ToFloat(TSfixed16_16 X)
 {
-  float Result = (float)(X.Value >> 16) + (float)(X.Value & 0xFFFF) * (1.0f / 65536.0f);
-  return Result;
+	float Result = (float)(X.Value >> 16) + (float)(X.Value & 0xFFFF) * (1.0f / 65536.0f);
+	return Result;
 }
 
-float kbts__Fixed16_16ToFloatFromMemory(kbts__fixed16_16 *X)
+float TSFixed16_16ToFloatFromMemory(TSfixed16_16 *X)
 {
-  kbts__fixed16_16 Loaded;
-  std::memcpy(&Loaded, X, sizeof(Loaded));
-  float Result = kbts__Fixed16_16ToFloat(Loaded);
-  return Result;
+	TSfixed16_16 Loaded;
+	std::memcpy(&Loaded, X, sizeof(Loaded));
+	float Result = TSFixed16_16ToFloat(Loaded);
+	return Result;
 }
 
-void kbts_GetVariationInfo(kbts_font *Font, int *AxisCount_, int *InstanceCount_)
+void TS_GetVariationInfo(TS_font *Font, int *AxisCount_, int *InstanceCount_)
 {
-  int AxisCount = 0;
-  int InstanceCount = 0;
+	int AxisCount = 0;
+	int InstanceCount = 0;
 
-  if(Font && Font->Blob)
-  {
-    kbts__fvar *Fvar = kbts__BlobTableDataType(Font->Blob, KBTS_BLOB_TABLE_ID_FVAR, kbts__fvar);
+	if(Font && Font->Blob)
+	{
+		TSfvar *Fvar = TSBlobTableDataType(Font->Blob, QOR_PP_TS_BLOB_TABLE_ID_FVAR, TSfvar);
 
-    if(Fvar)
-    {
-      AxisCount = kbts__ReadU16Unaligned(&Fvar->AxisCount);
-      InstanceCount = kbts__ReadU16Unaligned(&Fvar->InstanceCount);
-    }
-  }
+		if(Fvar)
+		{
+			AxisCount = TSReadU16Unaligned(&Fvar->AxisCount);
+			InstanceCount = TSReadU16Unaligned(&Fvar->InstanceCount);
+		}
+	}
 
-  if(AxisCount_)
-  {
-    *AxisCount_ = AxisCount;
-  }
+	if(AxisCount_)
+	{
+		*AxisCount_ = AxisCount;
+	}
 
-  if(InstanceCount_)
-  {
-    *InstanceCount_ = InstanceCount;
-  }
+	if(InstanceCount_)
+	{
+		*InstanceCount_ = InstanceCount;
+	}
 }
 
-void kbts_NormalizeVariationVector(kbts_font *Font, float *VariationVector, kbts_s16 *VariationVectorNormalized)
+void TS_NormalizeVariationVector(TS_font *Font, float *VariationVector, int16_t *VariationVectorNormalized)
 {
-  if(Font && Font->Blob &&
-     VariationVector)
-  {
-    kbts__fvar *Fvar = kbts__BlobTableDataType(Font->Blob, KBTS_BLOB_TABLE_ID_FVAR, kbts__fvar);
-    kbts__avar *Avar = kbts__BlobTableDataType(Font->Blob, KBTS_BLOB_TABLE_ID_AVAR, kbts__avar);
+	if(Font && Font->Blob &&
+		 VariationVector)
+	{
+		TSfvar *Fvar = TSBlobTableDataType(Font->Blob, QOR_PP_TS_BLOB_TABLE_ID_FVAR, TSfvar);
+		TSavar *Avar = TSBlobTableDataType(Font->Blob, QOR_PP_TS_BLOB_TABLE_ID_AVAR, TSavar);
 
-    if(Fvar)
-    {
-      kbts__variation_axis_record *Axes = KBTS__POINTER_OFFSET(kbts__variation_axis_record, Fvar, kbts__ReadU16Unaligned(&Fvar->AxesArrayOffset));
-      kbts_un AxisCount = kbts__ReadU16Unaligned(&Fvar->AxisCount);
+		if(Fvar)
+		{
+			TSvariation_axis_record *Axes = QOR_PP_TS__POINTER_OFFSET(TSvariation_axis_record, Fvar, TSReadU16Unaligned(&Fvar->AxesArrayOffset));
+			size_t AxisCount = TSReadU16Unaligned(&Fvar->AxisCount);
 
-      kbts__segment_maps *SegmentMaps = Avar ? KBTS__POINTER_AFTER(kbts__segment_maps, Avar) : 0;
+			TSsegment_maps *SegmentMaps = Avar ? QOR_PP_TS__POINTER_AFTER(TSsegment_maps, Avar) : 0;
 
-      KBTS__FOR(AxisIndex, 0, AxisCount)
-      {
-        kbts__variation_axis_record *Axis = &Axes[AxisIndex];
+			QOR_PP_TS__FOR(AxisIndex, 0, AxisCount)
+			{
+				TSvariation_axis_record *Axis = &Axes[AxisIndex];
 
-        kbts_un PositionMapCount = SegmentMaps ? kbts__ReadU16Unaligned(&SegmentMaps->PositionMapCount) : 0;
+				size_t PositionMapCount = SegmentMaps ? TSReadU16Unaligned(&SegmentMaps->PositionMapCount) : 0;
 
-        float AxisMin = kbts__Fixed16_16ToFloatFromMemory(&Axis->MinValue);
-        float AxisDefault = kbts__Fixed16_16ToFloatFromMemory(&Axis->DefaultValue);
-        float AxisMax = kbts__Fixed16_16ToFloatFromMemory(&Axis->MaxValue);
+				float AxisMin = TSFixed16_16ToFloatFromMemory(&Axis->MinValue);
+				float AxisDefault = TSFixed16_16ToFloatFromMemory(&Axis->DefaultValue);
+				float AxisMax = TSFixed16_16ToFloatFromMemory(&Axis->MaxValue);
 
-        float InputCoord = VariationVector[AxisIndex];
+				float InputCoord = VariationVector[AxisIndex];
 
-        if(InputCoord < AxisMin)
-        {
-          InputCoord = AxisMin;
-        }
-        else if(InputCoord > AxisMax)
-        {
-          InputCoord = AxisMax;
-        }
+				if(InputCoord < AxisMin)
+				{
+					InputCoord = AxisMin;
+				}
+				else if(InputCoord > AxisMax)
+				{
+					InputCoord = AxisMax;
+				}
 
-        float NormalizedInputFloat;
-        if(InputCoord < AxisDefault)
-        {
-          NormalizedInputFloat = -(AxisDefault - InputCoord) / (AxisDefault - AxisMin);
-        }
-        else if (InputCoord > AxisDefault)
-        {
-          NormalizedInputFloat = (InputCoord - AxisDefault) / (AxisMax - AxisDefault);
-        }
-        else
-        {
-          NormalizedInputFloat = 0;
-        }
+				float NormalizedInputFloat;
+				if(InputCoord < AxisDefault)
+				{
+					NormalizedInputFloat = -(AxisDefault - InputCoord) / (AxisDefault - AxisMin);
+				}
+				else if (InputCoord > AxisDefault)
+				{
+					NormalizedInputFloat = (InputCoord - AxisDefault) / (AxisMax - AxisDefault);
+				}
+				else
+				{
+					NormalizedInputFloat = 0;
+				}
 
-        #ifdef KBTS__VARIATION_NORMALIZATION_COMPATIBILITY
-        NormalizedInputFloat = (float)kbts__Floor32(NormalizedInputFloat * 65536.0f + 0.5f) / 65536.0f;
-        kbts_s16 NormalizedInputFixed = (kbts_s16)(((kbts_s32)(NormalizedInputFloat * 65536.0f) + 2) >> 2);
-        #else
-        kbts_s16 NormalizedInputFixed = kbts__FloatToFixed2_14(NormalizedInputFloat);
-        #endif
+				#ifdef QOR_PP_TS__VARIATION_NORMALIZATION_COMPATIBILITY
+				NormalizedInputFloat = (float)TSFloor32(NormalizedInputFloat * 65536.0f + 0.5f) / 65536.0f;
+				int16_t NormalizedInputFixed = (int16_t)(((int32_t)(NormalizedInputFloat * 65536.0f) + 2) >> 2);
+				#else
+				int16_t NormalizedInputFixed = TSFloatToFixed2_14(NormalizedInputFloat);
+				#endif
 
-        if(PositionMapCount)
-        {
-          kbts__axis_value_map *AxisValueMaps = KBTS__POINTER_AFTER(kbts__axis_value_map, SegmentMaps);
+				if(PositionMapCount)
+				{
+					TSaxis_value_map *AxisValueMaps = QOR_PP_TS__POINTER_AFTER(TSaxis_value_map, SegmentMaps);
 
-          // @Speed: Binary search?
-          kbts_s16 Last_From = kbts__ReadS16Unaligned(&AxisValueMaps[0].FromCoordinate);
-          kbts_s16 Last_To = kbts__ReadS16Unaligned(&AxisValueMaps[0].ToCoordinate);
-          float From0 = kbts__Fixed2_14ToFloat(Last_From);
+					// @Speed: Binary search?
+					int16_t Last_From = TSReadS16Unaligned(&AxisValueMaps[0].FromCoordinate);
+					int16_t Last_To = TSReadS16Unaligned(&AxisValueMaps[0].ToCoordinate);
+					float From0 = TSFixed2_14ToFloat(Last_From);
 
-          #ifdef KBTS__VARIATION_NORMALIZATION_COMPATIBILITY
-          KBTS__FOR(PositionMapIndex, 1, PositionMapCount)
-          {
-            kbts__axis_value_map *Current = &AxisValueMaps[PositionMapIndex];
-            kbts_s16 Current_From = kbts__ReadS16Unaligned(&Current->FromCoordinate);
-            kbts_s16 Current_To = kbts__ReadS16Unaligned(&Current->ToCoordinate);
-            float From1 = kbts__Fixed2_14ToFloat(Current_From);
+					#ifdef QOR_PP_TS__VARIATION_NORMALIZATION_COMPATIBILITY
+					QOR_PP_TS__FOR(PositionMapIndex, 1, PositionMapCount)
+					{
+						TSaxis_value_map *Current = &AxisValueMaps[PositionMapIndex];
+						int16_t Current_From = TSReadS16Unaligned(&Current->FromCoordinate);
+						int16_t Current_To = TSReadS16Unaligned(&Current->ToCoordinate);
+						float From1 = TSFixed2_14ToFloat(Current_From);
 
-            if(From1 >= NormalizedInputFloat)
-            {
-              float To0 = kbts__Fixed2_14ToFloat(Last_To);
-              float To1 = kbts__Fixed2_14ToFloat(Current_To);
+						if(From1 >= NormalizedInputFloat)
+						{
+							float To0 = TSFixed2_14ToFloat(Last_To);
+							float To1 = TSFixed2_14ToFloat(Current_To);
 
-              float LerpFactor = (NormalizedInputFloat - From0) / (From1 - From0);
-              float RemappedFloat = To0 + (To1 - To0) * LerpFactor;
+							float LerpFactor = (NormalizedInputFloat - From0) / (From1 - From0);
+							float RemappedFloat = To0 + (To1 - To0) * LerpFactor;
 
-              RemappedFloat = (float)kbts__Round32(RemappedFloat * 65536.0f);
-              kbts_s16 RemappedFixed = (kbts_s16)(((kbts_s32)RemappedFloat + 2) >> 2);
+							RemappedFloat = (float)TSRound32(RemappedFloat * 65536.0f);
+							int16_t RemappedFixed = (int16_t)(((int32_t)RemappedFloat + 2) >> 2);
 
-              VariationVectorNormalized[AxisIndex] = RemappedFixed;
+							VariationVectorNormalized[AxisIndex] = RemappedFixed;
 
-              break;
-            }
+							break;
+						}
 
-            From0 = From1;
-            Last_From = Current_From;
-            Last_To = Current_To;
-          }
-          #else
-          KBTS__FOR(PositionMapIndex, 1, PositionMapCount)
-          {
-            kbts__axis_value_map *Current = &AxisValueMaps[PositionMapIndex];
-            kbts_s16 Current_From = kbts__ReadS16Unaligned(&Current->FromCoordinate);
-            kbts_s16 Current_To = kbts__ReadS16Unaligned(&Current->ToCoordinate);
+						From0 = From1;
+						Last_From = Current_From;
+						Last_To = Current_To;
+					}
+					#else
+					QOR_PP_TS__FOR(PositionMapIndex, 1, PositionMapCount)
+					{
+						TSaxis_value_map *Current = &AxisValueMaps[PositionMapIndex];
+						int16_t Current_From = TSReadS16Unaligned(&Current->FromCoordinate);
+						int16_t Current_To = TSReadS16Unaligned(&Current->ToCoordinate);
 
-            if(Current_From >= NormalizedInputFixed)
-            {
-              float From0 = kbts__Fixed2_14ToFloat(Last_From);
-              float To0 = kbts__Fixed2_14ToFloat(Last_To);
-              float From1 = kbts__Fixed2_14ToFloat(Current_From);
-              float To1 = kbts__Fixed2_14ToFloat(Current_To);
+						if(Current_From >= NormalizedInputFixed)
+						{
+							float From0 = TSFixed2_14ToFloat(Last_From);
+							float To0 = TSFixed2_14ToFloat(Last_To);
+							float From1 = TSFixed2_14ToFloat(Current_From);
+							float To1 = TSFixed2_14ToFloat(Current_To);
 
-              float LerpFactor = (NormalizedInputFloat - From0) / (From1 - From0);
-              float RemappedFloat = To0 + (To1 - To0) * LerpFactor;
+							float LerpFactor = (NormalizedInputFloat - From0) / (From1 - From0);
+							float RemappedFloat = To0 + (To1 - To0) * LerpFactor;
 
-              kbts_s16 RemappedFixed = kbts__FloatToFixed2_14(RemappedFloat);
+							int16_t RemappedFixed = TSFloatToFixed2_14(RemappedFloat);
 
-              VariationVectorNormalized[AxisIndex] = RemappedFixed;
+							VariationVectorNormalized[AxisIndex] = RemappedFixed;
 
-              break;
-            }
+							break;
+						}
 
-            Last_From = Current_From;
-            Last_To = Current_To;
-          }
-          #endif
-        }
-        else
-        {
-          VariationVectorNormalized[AxisIndex] = NormalizedInputFixed;
-        }
+						Last_From = Current_From;
+						Last_To = Current_To;
+					}
+					#endif
+				}
+				else
+				{
+					VariationVectorNormalized[AxisIndex] = NormalizedInputFixed;
+				}
 
-        if(SegmentMaps)
-        {
-          kbts__axis_value_map *AxisValueMaps = KBTS__POINTER_AFTER(kbts__axis_value_map, SegmentMaps);
-          SegmentMaps = (kbts__segment_maps *)(AxisValueMaps + PositionMapCount);
-        }
-      }
-    }
-  }
+				if(SegmentMaps)
+				{
+					TSaxis_value_map *AxisValueMaps = QOR_PP_TS__POINTER_AFTER(TSaxis_value_map, SegmentMaps);
+					SegmentMaps = (TSsegment_maps *)(AxisValueMaps + PositionMapCount);
+				}
+			}
+		}
+	}
 }
 
-kbts_u16 kbts__StringIdFromOpenTypeStringId(kbts_u16 OpenTypeStringId)
+uint16_t TSStringIdFromOpenTypeStringId(uint16_t OpenTypeStringId)
 {
-  kbts_u16 Result = OpenTypeStringId;
+	uint16_t Result = OpenTypeStringId;
 
-  if(OpenTypeStringId < KBTS_FONT_INFO_STRING_ID_COUNT1)
-  {
-    static const kbts_u8 OpenTypeStringIdToKbts[KBTS_FONT_INFO_STRING_ID_COUNT1] = {
-      KBTS_FONT_INFO_STRING_ID_COPYRIGHT,
-      KBTS_FONT_INFO_STRING_ID_FAMILY,
-      KBTS_FONT_INFO_STRING_ID_SUBFAMILY,
-      KBTS_FONT_INFO_STRING_ID_UID,
-      KBTS_FONT_INFO_STRING_ID_FULL_NAME,
-      KBTS_FONT_INFO_STRING_ID_VERSION,
-      KBTS_FONT_INFO_STRING_ID_POSTSCRIPT_NAME,
-      KBTS_FONT_INFO_STRING_ID_TRADEMARK,
-      KBTS_FONT_INFO_STRING_ID_MANUFACTURER,
-      KBTS_FONT_INFO_STRING_ID_DESIGNER,
-      KBTS_FONT_INFO_STRING_ID_DESCRIPTION,
-      KBTS_FONT_INFO_STRING_ID_VENDOR_URL,
-      KBTS_FONT_INFO_STRING_ID_DESIGNER_URL,
-      KBTS_FONT_INFO_STRING_ID_LICENSE,
-      KBTS_FONT_INFO_STRING_ID_LICENSE_URL,
-      KBTS_FONT_INFO_STRING_ID_RESERVED,
-      KBTS_FONT_INFO_STRING_ID_TYPOGRAPHIC_FAMILY,
-      KBTS_FONT_INFO_STRING_ID_TYPOGRAPHIC_SUBFAMILY,
-      KBTS_FONT_INFO_STRING_ID_COMPATIBLE_FULL_NAME,
-      KBTS_FONT_INFO_STRING_ID_SAMPLE_TEXT,
-      KBTS_FONT_INFO_STRING_ID_POSTSCRIPT_CID_FINDFONT_NAME,
-      KBTS_FONT_INFO_STRING_ID_WWS_FAMILY_NAME,
-      KBTS_FONT_INFO_STRING_ID_WWS_SUBFAMILY_NAME,
-      KBTS_FONT_INFO_STRING_ID_LIGHT_BACKGROUND_PALETTE,
-      KBTS_FONT_INFO_STRING_ID_DARK_BACKGROUND_PALETTE,
-      KBTS_FONT_INFO_STRING_ID_VARIATIONS_POSTSCRIPT_NAME_PREFIX,
-    };
+	if(OpenTypeStringId < QOR_PP_TS_FONT_INFO_STRING_ID_COUNT1)
+	{
+		static const uint8_t OpenTypeStringIdToKbts[QOR_PP_TS_FONT_INFO_STRING_ID_COUNT1] = {
+			QOR_PP_TS_FONT_INFO_STRING_ID_COPYRIGHT,
+			QOR_PP_TS_FONT_INFO_STRING_ID_FAMILY,
+			QOR_PP_TS_FONT_INFO_STRING_ID_SUBFAMILY,
+			QOR_PP_TS_FONT_INFO_STRING_ID_UID,
+			QOR_PP_TS_FONT_INFO_STRING_ID_FULL_NAME,
+			QOR_PP_TS_FONT_INFO_STRING_ID_VERSION,
+			QOR_PP_TS_FONT_INFO_STRING_ID_POSTSCRIPT_NAME,
+			QOR_PP_TS_FONT_INFO_STRING_ID_TRADEMARK,
+			QOR_PP_TS_FONT_INFO_STRING_ID_MANUFACTURER,
+			QOR_PP_TS_FONT_INFO_STRING_ID_DESIGNER,
+			QOR_PP_TS_FONT_INFO_STRING_ID_DESCRIPTION,
+			QOR_PP_TS_FONT_INFO_STRING_ID_VENDOR_URL,
+			QOR_PP_TS_FONT_INFO_STRING_ID_DESIGNER_URL,
+			QOR_PP_TS_FONT_INFO_STRING_ID_LICENSE,
+			QOR_PP_TS_FONT_INFO_STRING_ID_LICENSE_URL,
+			QOR_PP_TS_FONT_INFO_STRING_ID_RESERVED,
+			QOR_PP_TS_FONT_INFO_STRING_ID_TYPOGRAPHIC_FAMILY,
+			QOR_PP_TS_FONT_INFO_STRING_ID_TYPOGRAPHIC_SUBFAMILY,
+			QOR_PP_TS_FONT_INFO_STRING_ID_COMPATIBLE_FULL_NAME,
+			QOR_PP_TS_FONT_INFO_STRING_ID_SAMPLE_TEXT,
+			QOR_PP_TS_FONT_INFO_STRING_ID_POSTSCRIPT_CID_FINDFONT_NAME,
+			QOR_PP_TS_FONT_INFO_STRING_ID_WWS_FAMILY_NAME,
+			QOR_PP_TS_FONT_INFO_STRING_ID_WWS_SUBFAMILY_NAME,
+			QOR_PP_TS_FONT_INFO_STRING_ID_LIGHT_BACKGROUND_PALETTE,
+			QOR_PP_TS_FONT_INFO_STRING_ID_DARK_BACKGROUND_PALETTE,
+			QOR_PP_TS_FONT_INFO_STRING_ID_VARIATIONS_POSTSCRIPT_NAME_PREFIX,
+		};
 
-    Result = OpenTypeStringIdToKbts[OpenTypeStringId];
-  }
+		Result = OpenTypeStringIdToKbts[OpenTypeStringId];
+	}
 
-  return Result;
+	return Result;
 }
 
-int kbts_GetVariationAxisInfo(kbts_font *Font, int AxisIndex, kbts_variation_axis_info *Info)
+int TS_GetVariationAxisInfo(TS_font *Font, int AxisIndex, TS_variation_axis_info *Info)
 {
-  int Result = 0;
+	int Result = 0;
 
-  if(Font && Font->Blob)
-  {
-    kbts__fvar *Fvar = kbts__BlobTableDataType(Font->Blob, KBTS_BLOB_TABLE_ID_FVAR, kbts__fvar);
+	if(Font && Font->Blob)
+	{
+		TSfvar *Fvar = TSBlobTableDataType(Font->Blob, QOR_PP_TS_BLOB_TABLE_ID_FVAR, TSfvar);
 
-    if(Fvar &&
-       ((unsigned)AxisIndex < kbts__ReadU16Unaligned(&Fvar->AxisCount)))
-    {
-      kbts__variation_axis_record *Axes = KBTS__POINTER_OFFSET(kbts__variation_axis_record, Fvar, kbts__ReadU16Unaligned(&Fvar->AxesArrayOffset));
-      kbts__variation_axis_record *Axis = &Axes[AxisIndex];
+		if(Fvar &&
+			 ((unsigned)AxisIndex < TSReadU16Unaligned(&Fvar->AxisCount)))
+		{
+			TSvariation_axis_record *Axes = QOR_PP_TS__POINTER_OFFSET(TSvariation_axis_record, Fvar, TSReadU16Unaligned(&Fvar->AxesArrayOffset));
+			TSvariation_axis_record *Axis = &Axes[AxisIndex];
 
-      Info->Tag = kbts__ReadU32Unaligned(&Axis->Tag);
-      Info->MinimumValue = kbts__Fixed16_16ToFloatFromMemory(&Axis->MinValue);
-      Info->DefaultValue = kbts__Fixed16_16ToFloatFromMemory(&Axis->DefaultValue);
-      Info->MaximumValue = kbts__Fixed16_16ToFloatFromMemory(&Axis->MaxValue);
-      Info->Flags = kbts__ReadU16Unaligned(&Axis->Flags);
-      Info->NameStringId = kbts__StringIdFromOpenTypeStringId(kbts__ReadU16Unaligned(&Axis->AxisNameId));
+			Info->Tag = TSReadU32Unaligned(&Axis->Tag);
+			Info->MinimumValue = TSFixed16_16ToFloatFromMemory(&Axis->MinValue);
+			Info->DefaultValue = TSFixed16_16ToFloatFromMemory(&Axis->DefaultValue);
+			Info->MaximumValue = TSFixed16_16ToFloatFromMemory(&Axis->MaxValue);
+			Info->Flags = TSReadU16Unaligned(&Axis->Flags);
+			Info->NameStringId = TSStringIdFromOpenTypeStringId(TSReadU16Unaligned(&Axis->AxisNameId));
 
-      Result = 1;
-    }
-  }
+			Result = 1;
+		}
+	}
 
-  return Result;
+	return Result;
 }
 
-int kbts_GetVariationInstance(kbts_font *Font, int InstanceIndex, kbts_variation_instance_info *Info, float *VariationVector)
+int TS_GetVariationInstance(TS_font *Font, int InstanceIndex, TS_variation_instance_info *Info, float *VariationVector)
 {
-  int Result = 0;
+	int Result = 0;
 
-  if(Font && Font->Blob)
-  {
-    kbts__fvar *Fvar = kbts__BlobTableDataType(Font->Blob, KBTS_BLOB_TABLE_ID_FVAR, kbts__fvar);
+	if(Font && Font->Blob)
+	{
+		TSfvar *Fvar = TSBlobTableDataType(Font->Blob, QOR_PP_TS_BLOB_TABLE_ID_FVAR, TSfvar);
 
-    if(Fvar &&
-       ((unsigned)InstanceIndex < kbts__ReadU16Unaligned(&Fvar->InstanceCount)))
-    {
-      kbts_un AxisCount = kbts__ReadU16Unaligned(&Fvar->AxisCount);
-      kbts_un InstanceSize = kbts__ReadU16Unaligned(&Fvar->InstanceSize);
-      kbts__variation_axis_record *Axes = KBTS__POINTER_OFFSET(kbts__variation_axis_record, Fvar, kbts__ReadU16Unaligned(&Fvar->AxesArrayOffset));
-      kbts__instance_record *Instance = KBTS__POINTER_OFFSET(kbts__instance_record, Axes, AxisCount * kbts__ReadU16Unaligned(&Fvar->AxisSize) + InstanceIndex * InstanceSize);
-      kbts__fixed16_16 *InstanceCoordinates = KBTS__POINTER_AFTER(kbts__fixed16_16, Instance);
-      kbts_u16 *PostscriptNameId = (kbts_u16 *)(InstanceCoordinates + AxisCount);
+		if(Fvar &&
+			 ((unsigned)InstanceIndex < TSReadU16Unaligned(&Fvar->InstanceCount)))
+		{
+			size_t AxisCount = TSReadU16Unaligned(&Fvar->AxisCount);
+			size_t InstanceSize = TSReadU16Unaligned(&Fvar->InstanceSize);
+			TSvariation_axis_record *Axes = QOR_PP_TS__POINTER_OFFSET(TSvariation_axis_record, Fvar, TSReadU16Unaligned(&Fvar->AxesArrayOffset));
+			TSinstance_record *Instance = QOR_PP_TS__POINTER_OFFSET(TSinstance_record, Axes, AxisCount * TSReadU16Unaligned(&Fvar->AxisSize) + InstanceIndex * InstanceSize);
+			TSfixed16_16 *InstanceCoordinates = QOR_PP_TS__POINTER_AFTER(TSfixed16_16, Instance);
+			uint16_t *PostscriptNameId = (uint16_t *)(InstanceCoordinates + AxisCount);
 
-      kbts_variation_instance_flags Flags = 0;
-      kbts_u16 PostscriptNameStringId = 0xFFFF;
-      if(InstanceSize == (AxisCount * sizeof(kbts__fixed16_16) + 6))
-      {
-        Flags |= KBTS_VARIATION_INSTANCE_FLAG_HAS_POSTSCRIPT_NAME;
-        PostscriptNameStringId = kbts__ReadU16Unaligned(PostscriptNameId);
-      }
+			TS_variation_instance_flags Flags = 0;
+			uint16_t PostscriptNameStringId = 0xFFFF;
+			if(InstanceSize == (AxisCount * sizeof(TSfixed16_16) + 6))
+			{
+				Flags |= QOR_PP_TS_VARIATION_INSTANCE_FLAG_HAS_POSTSCRIPT_NAME;
+				PostscriptNameStringId = TSReadU16Unaligned(PostscriptNameId);
+			}
 
-      Info->SubfamilyNameStringId = kbts__StringIdFromOpenTypeStringId(kbts__ReadU16Unaligned(&Instance->SubfamilyNameId));
-      Info->PostscriptNameStringId = kbts__StringIdFromOpenTypeStringId(PostscriptNameStringId);
-      Info->Flags = Flags;
+			Info->SubfamilyNameStringId = TSStringIdFromOpenTypeStringId(TSReadU16Unaligned(&Instance->SubfamilyNameId));
+			Info->PostscriptNameStringId = TSStringIdFromOpenTypeStringId(PostscriptNameStringId);
+			Info->Flags = Flags;
 
-      if(VariationVector)
-      {
-        KBTS__FOR(AxisIndex, 0, AxisCount)
-        {
-          VariationVector[AxisIndex] = kbts__Fixed16_16ToFloatFromMemory(&InstanceCoordinates[AxisIndex]);
-        }
-      }
+			if(VariationVector)
+			{
+				QOR_PP_TS__FOR(AxisIndex, 0, AxisCount)
+				{
+					VariationVector[AxisIndex] = TSFixed16_16ToFloatFromMemory(&InstanceCoordinates[AxisIndex]);
+				}
+			}
 
-      Result = 1;
-    }
-  }
+			Result = 1;
+		}
+	}
 
-  return Result;
+	return Result;
 }
 
-int kbts__IsNan32(float X)
+int TSIsNan32(float X)
 {
-  int Result = (X != X);
-  return Result;
+	int Result = (X != X);
+	return Result;
 }
 
-float kbts_FontMetric(kbts_font *Font, kbts_u32 Tag, float *VariationVector)
+float TS_FontMetric(TS_font *Font, uint32_t Tag, float *VariationVector)
 {
-  float Result = 0;
+	float Result = 0;
 
-  if(Font && Font->Blob)
-  {
-    if(VariationVector)
-    {
-      kbts__mvar *Mvar = kbts__BlobTableDataType(Font->Blob, KBTS_BLOB_TABLE_ID_MVAR, kbts__mvar);
+	if(Font && Font->Blob)
+	{
+		if(VariationVector)
+		{
+			TSmvar *Mvar = TSBlobTableDataType(Font->Blob, QOR_PP_TS_BLOB_TABLE_ID_MVAR, TSmvar);
 
-      if(Mvar)
-      {
-        kbts__mvar_value_record *FoundValueRecord = 0;
+			if(Mvar)
+			{
+				TSmvar_value_record *FoundValueRecord = 0;
 
-        char *AtValueRecords = KBTS__POINTER_AFTER(char, Mvar);
-        kbts_un Mvar_ValueRecordCount = kbts__ReadU16Unaligned(&Mvar->ValueRecordCount);
-        KBTS__FOR(ValueRecordIndex, 0, Mvar_ValueRecordCount)
-        {
-          kbts__mvar_value_record *ValueRecord = (kbts__mvar_value_record *)AtValueRecords;
+				char *AtValueRecords = QOR_PP_TS__POINTER_AFTER(char, Mvar);
+				size_t Mvar_ValueRecordCount = TSReadU16Unaligned(&Mvar->ValueRecordCount);
+				QOR_PP_TS__FOR(ValueRecordIndex, 0, Mvar_ValueRecordCount)
+				{
+					TSmvar_value_record *ValueRecord = (TSmvar_value_record *)AtValueRecords;
 
-          if(kbts__ReadU32Unaligned(&ValueRecord->Tag) == Tag)
-          {
-            FoundValueRecord = ValueRecord;
+					if(TSReadU32Unaligned(&ValueRecord->Tag) == Tag)
+					{
+						FoundValueRecord = ValueRecord;
 
-            break;
-          }
+						break;
+					}
 
-          AtValueRecords += kbts__ReadU16Unaligned(&Mvar->ValueRecordSize);
-        }
+					AtValueRecords += TSReadU16Unaligned(&Mvar->ValueRecordSize);
+				}
 
-        if(FoundValueRecord)
-        {
-          kbts__item_variation_store *Store = KBTS__POINTER_OFFSET(kbts__item_variation_store, Mvar, kbts__ReadU16Unaligned(&Mvar->ItemVariationStoreOffset));
-          kbts_u32 *Store_VariationRegionListOffset = kbts__item_variation_store_VariationRegionListOffset(Store);
+				if(FoundValueRecord)
+				{
+					TSitem_variation_store *Store = QOR_PP_TS__POINTER_OFFSET(TSitem_variation_store, Mvar, TSReadU16Unaligned(&Mvar->ItemVariationStoreOffset));
+					uint32_t *Store_VariationRegionListOffset = TSitem_variation_store_VariationRegionListOffset(Store);
 
-          kbts__variation_region_list *VariationRegionList = KBTS__POINTER_OFFSET(kbts__variation_region_list, Store, kbts__ReadU32Unaligned(Store_VariationRegionListOffset));
-          // @Hardcoded
-          if(kbts__ReadU16Unaligned(&VariationRegionList->AxisCount) <= 64)
-          {
-            kbts_s16 VariationVectorNormalized[64];
-            kbts_NormalizeVariationVector(Font, VariationVector, (kbts_s16 *)VariationVectorNormalized);
+					TSvariation_region_list *VariationRegionList = QOR_PP_TS__POINTER_OFFSET(TSvariation_region_list, Store, TSReadU32Unaligned(Store_VariationRegionListOffset));
+					// @Hardcoded
+					if(TSReadU16Unaligned(&VariationRegionList->AxisCount) <= 64)
+					{
+						int16_t VariationVectorNormalized[64];
+						TS_NormalizeVariationVector(Font, VariationVector, (int16_t *)VariationVectorNormalized);
 
-            Result = kbts__ItemVariationStoreDelta(Store, kbts__ReadU16Unaligned(&FoundValueRecord->DeltaSetOuterIndex), kbts__ReadU16Unaligned(&FoundValueRecord->DeltaSetInnerIndex), VariationVectorNormalized);
-          }
-        }
-      }
-      else
-      {
-        // No valid variation table. Fall back to static font info.
-        kbts_font_info2_2 Info;
-        Info.Base.Size = sizeof(Info);
-        kbts_GetFontInfo2(Font, &Info.Base);
+						Result = TSItemVariationStoreDelta(Store, TSReadU16Unaligned(&FoundValueRecord->DeltaSetOuterIndex), TSReadU16Unaligned(&FoundValueRecord->DeltaSetInnerIndex), VariationVectorNormalized);
+					}
+				}
+			}
+			else
+			{
+				// No valid variation table. Fall back to static font info.
+				TS_font_info2_2 Info;
+				Info.Base.Size = sizeof(Info);
+				TS_GetFontInfo2(Font, &Info.Base);
 
-        switch(Tag)
-        {
-        case KBTS_FOURCC('v', 'a', 's', 'c'): Result = (float)Info.Ascent; break;
-        case KBTS_FOURCC('v', 'd', 's', 'c'): Result = (float)Info.Descent; break;
-        case KBTS_FOURCC('v', 'l', 'g', 'p'): Result = (float)Info.LineGap; break;
-        case KBTS_FOURCC('c', 'p', 'h', 't'): Result = (float)Info.CapitalHeight; break;
-        }
-      }
-    }
-  }
+				switch(Tag)
+				{
+				case QOR_PP_TS_FOURCC('v', 'a', 's', 'c'): Result = (float)Info.Ascent; break;
+				case QOR_PP_TS_FOURCC('v', 'd', 's', 'c'): Result = (float)Info.Descent; break;
+				case QOR_PP_TS_FOURCC('v', 'l', 'g', 'p'): Result = (float)Info.LineGap; break;
+				case QOR_PP_TS_FOURCC('c', 'p', 'h', 't'): Result = (float)Info.CapitalHeight; break;
+				}
+			}
+		}
+	}
 
-  return Result;
+	return Result;
 }
 
 }}//qor::textshaping

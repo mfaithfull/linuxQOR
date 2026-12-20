@@ -2,26 +2,26 @@
 // SPDX-License-Identifier: BSL-1.0
 
 /*
-    LICENSE
-      zlib License
+	LICENSE
+		zlib License
 
-      (C) Copyright 2024-2025 Jimmy Lefevre
+		(C) Copyright 2024-2025 Jimmy Lefevre
 
-      This software is provided 'as-is', without any express or implied
-      warranty.  In no event will the authors be held liable for any damages
-      arising from the use of this software.
+		This software is provided 'as-is', without any express or implied
+		warranty.  In no event will the authors be held liable for any damages
+		arising from the use of this software.
 
-      Permission is granted to anyone to use this software for any purpose,
-      including commercial applications, and to alter it and redistribute it
-      freely, subject to the following restrictions:
+		Permission is granted to anyone to use this software for any purpose,
+		including commercial applications, and to alter it and redistribute it
+		freely, subject to the following restrictions:
 
-      1. The origin of this software must not be misrepresented; you must not
-         claim that you wrote the original software. If you use this software
-         in a product, an acknowledgment in the product documentation would be
-         appreciated but is not required.
-      2. Altered source versions must be plainly marked as such, and must not be
-         misrepresented as being the original software.
-      3. This notice may not be removed or altered from any source distribution.
+		1. The origin of this software must not be misrepresented; you must not
+				claim that you wrote the original software. If you use this software
+				in a product, an acknowledgment in the product documentation would be
+				appreciated but is not required.
+		2. Altered source versions must be plainly marked as such, and must not be
+				misrepresented as being the original software.
+		3. This notice may not be removed or altered from any source distribution.
 */
 
 // doc: docs/src/qor/essentials/text/shaping/engine/shape_input.md
@@ -40,314 +40,318 @@
 
 namespace qor{ namespace textshaping{
 
-void kbts_ShapeCodepointWithUserId(kbts_shape_context *Context, int Codepoint, int UserId)
-{
-  if(!Context->Error)
-  {
-    if(Context->Flags & KBTS__CONTEXT_FLAG_FEATURE_OVERRIDES_DIRTY)
-    {
-      kbts_un NewFeatureOverrideCount = Context->ScratchFeatureOverrideCount;
+	void TS_ShapeCodepointWithUserId(TS_shape_context *Context, int Codepoint, int UserId)
+	{
+		if(!Context->Error)
+		{
+			if(Context->Flags & QOR_PP_TS__CONTEXT_FLAG_FEATURE_OVERRIDES_DIRTY)
+			{
+				size_t NewFeatureOverrideCount = Context->ScratchFeatureOverrideCount;
 
-      if(Context->ScratchFeatureOverrideCount)
-      {
-        kbts_feature_override UniqueFeatureOverrides[KBTS_MAX_SIMULTANEOUS_FEATURES];
-        kbts_un UniqueFeatureOverrideCount = 0;
+				if(Context->ScratchFeatureOverrideCount)
+				{
+					TS_feature_override UniqueFeatureOverrides[QOR_PP_TS_MAX_SIMULTANEOUS_FEATURES];
+					size_t UniqueFeatureOverrideCount = 0;
 
-        for(kbts_un ScratchFeatureOverrideIndex = Context->ScratchFeatureOverrideCount;
-            ScratchFeatureOverrideIndex;
-            --ScratchFeatureOverrideIndex)
-        {
-          kbts_feature_override *ScratchOverride = &Context->ScratchFeatureOverrides[ScratchFeatureOverrideIndex - 1];
-          kbts_u32 ScratchTag = ScratchOverride->Tag;
+					for(size_t ScratchFeatureOverrideIndex = Context->ScratchFeatureOverrideCount;
+							ScratchFeatureOverrideIndex;
+							--ScratchFeatureOverrideIndex)
+					{
+						TS_feature_override *ScratchOverride = &Context->ScratchFeatureOverrides[ScratchFeatureOverrideIndex - 1];
+						uint32_t ScratchTag = ScratchOverride->Tag;
 
-          kbts_b32 Dupe = 0;
-          KBTS__FOR(UniqueFeatureOverrideIndex, 0, UniqueFeatureOverrideCount)
-          {
-            kbts_feature_override *UniqueOverride = &UniqueFeatureOverrides[UniqueFeatureOverrideIndex];
+						bool Dupe = 0;
+						QOR_PP_TS__FOR(UniqueFeatureOverrideIndex, 0, UniqueFeatureOverrideCount)
+						{
+							TS_feature_override *UniqueOverride = &UniqueFeatureOverrides[UniqueFeatureOverrideIndex];
 
-            if(UniqueOverride->Tag == ScratchTag)
-            {
-              Dupe = 1;
-              break;
-            }
-          }
+							if(UniqueOverride->Tag == ScratchTag)
+							{
+								Dupe = 1;
+								break;
+							}
+						}
 
-          if(!Dupe)
-          {
-            UniqueFeatureOverrides[UniqueFeatureOverrideCount++] = *ScratchOverride;
-          }
-        }
+						if(!Dupe)
+						{
+							UniqueFeatureOverrides[UniqueFeatureOverrideCount++] = *ScratchOverride;
+						}
+					}
 
-        // D4: non-QOR allocation. Hoisted feature overrides pushed via the scratch
-        // arena (its allocator defaults to kbts__DefaultAllocator); see shaping/status.md.
-        kbts_feature_override *Hoisted = kbts__PushArray(&Context->ScratchArena, kbts_feature_override, UniqueFeatureOverrideCount);
-        if(!Hoisted)
-        {
-          Context->Error = KBTS_SHAPE_ERROR_OUT_OF_MEMORY;
-          return;
-        }
-        std::memcpy(Hoisted, Context->ScratchFeatureOverrides, sizeof(*Hoisted) * UniqueFeatureOverrideCount);
+					// D4: non-QOR allocation. Hoisted feature overrides pushed via the scratch
+					// arena (its allocator defaults to TSDefaultAllocator); see shaping/status.md.
+					TS_feature_override *Hoisted = TSPushArray(&Context->ScratchArena, TS_feature_override, UniqueFeatureOverrideCount);
+					if(!Hoisted)
+					{
+						Context->Error = QOR_PP_TS_SHAPE_ERROR_OUT_OF_MEMORY;
+						return;
+					}
+					std::memcpy(Hoisted, Context->ScratchFeatureOverrides, sizeof(*Hoisted) * UniqueFeatureOverrideCount);
 
-        Context->CurrentFeatureOverrides = Hoisted;
-        NewFeatureOverrideCount = UniqueFeatureOverrideCount;
-      }
+					Context->CurrentFeatureOverrides = Hoisted;
+					NewFeatureOverrideCount = UniqueFeatureOverrideCount;
+				}
 
-      Context->CurrentFeatureOverrideCount = (kbts_u32)NewFeatureOverrideCount;
-      Context->Flags &= ~KBTS__CONTEXT_FLAG_FEATURE_OVERRIDES_DIRTY;
-    }
+				Context->CurrentFeatureOverrideCount = (uint32_t)NewFeatureOverrideCount;
+				Context->Flags &= ~QOR_PP_TS__CONTEXT_FLAG_FEATURE_OVERRIDES_DIRTY;
+			}
 
-    if(Context->Flags & KBTS__CONTEXT_FLAG_GLOBAL_VARIATIONS_DIRTY)
-    {
-      kbts_un NewGlobalVariationCount = 0;
+			if(Context->Flags & QOR_PP_TS__CONTEXT_FLAG_GLOBAL_VARIATIONS_DIRTY)
+			{
+				size_t NewGlobalVariationCount = 0;
 
-      if(Context->ScratchGlobalVariationCount)
-      {
-        kbts_variation UniqueVariations[KBTS__MAX_VARIATION_AXIS_COUNT];
-        kbts_un UniqueVariationCount = 0;
+				if(Context->ScratchGlobalVariationCount)
+				{
+					TS_variation UniqueVariations[QOR_PP_TS__MAX_VARIATION_AXIS_COUNT];
+					size_t UniqueVariationCount = 0;
 
-        for(kbts_un ScratchGlobalVariationIndex = Context->ScratchGlobalVariationCount - 1;
-            ScratchGlobalVariationIndex < Context->ScratchGlobalVariationCount;
-            --ScratchGlobalVariationIndex)
-        {
-          kbts_variation *ScratchVariation = &Context->ScratchGlobalVariations[ScratchGlobalVariationIndex];
+					for(size_t ScratchGlobalVariationIndex = Context->ScratchGlobalVariationCount - 1;
+							ScratchGlobalVariationIndex < Context->ScratchGlobalVariationCount;
+							--ScratchGlobalVariationIndex)
+					{
+						TS_variation *ScratchVariation = &Context->ScratchGlobalVariations[ScratchGlobalVariationIndex];
 
-          kbts_b32 Dupe = 0;
-          KBTS__FOR(UniqueVariationIndex, 0, UniqueVariationCount)
-          {
-            kbts_variation *UniqueVariation = &UniqueVariations[UniqueVariationIndex];
+						bool Dupe = 0;
+						QOR_PP_TS__FOR(UniqueVariationIndex, 0, UniqueVariationCount)
+						{
+							TS_variation *UniqueVariation = &UniqueVariations[UniqueVariationIndex];
 
-            if(UniqueVariation->Tag == ScratchVariation->Tag)
-            {
-              Dupe = 1;
+							if(UniqueVariation->Tag == ScratchVariation->Tag)
+							{
+								Dupe = 1;
 
-              break;
-            }
-          }
+								break;
+							}
+						}
 
-          if(!Dupe)
-          {
-            UniqueVariations[UniqueVariationCount++] = *ScratchVariation;
+						if(!Dupe)
+						{
+							UniqueVariations[UniqueVariationCount++] = *ScratchVariation;
 
-            if(UniqueVariationCount >= KBTS__ARRAY_LENGTH(UniqueVariations))
-            {
-              break;
-            }
-          }
-        }
+							if(UniqueVariationCount >= QOR_PP_TS__ARRAY_LENGTH(UniqueVariations))
+							{
+								break;
+							}
+						}
+					}
 
-        // D4: non-QOR allocation. Hoisted global variations pushed via the scratch
-        // arena (its allocator defaults to kbts__DefaultAllocator); see shaping/status.md.
-        kbts_variation *Hoisted = kbts__PushArray(&Context->ScratchArena, kbts_variation, UniqueVariationCount);
-        if(!Hoisted)
-        {
-          Context->Error = KBTS_SHAPE_ERROR_OUT_OF_MEMORY;
-          return;
-        }
-        std::memcpy(Hoisted, UniqueVariations, sizeof(*UniqueVariations) * UniqueVariationCount);
+					// D4: non-QOR allocation. Hoisted global variations pushed via the scratch
+					// arena (its allocator defaults to TSDefaultAllocator); see shaping/status.md.
+					TS_variation *Hoisted = TSPushArray(&Context->ScratchArena, TS_variation, UniqueVariationCount);
+					if(!Hoisted)
+					{
+						Context->Error = QOR_PP_TS_SHAPE_ERROR_OUT_OF_MEMORY;
+						return;
+					}
+					std::memcpy(Hoisted, UniqueVariations, sizeof(*UniqueVariations) * UniqueVariationCount);
 
-        Context->CurrentGlobalVariations = Hoisted;
-        NewGlobalVariationCount = UniqueVariationCount;
-      }
+					Context->CurrentGlobalVariations = Hoisted;
+					NewGlobalVariationCount = UniqueVariationCount;
+				}
 
-      Context->CurrentGlobalVariationCount = (kbts_u32)NewGlobalVariationCount;
-      Context->Flags &= ~KBTS__CONTEXT_FLAG_GLOBAL_VARIATIONS_DIRTY;
-    }
+				Context->CurrentGlobalVariationCount = (uint32_t)NewGlobalVariationCount;
+				Context->Flags &= ~QOR_PP_TS__CONTEXT_FLAG_GLOBAL_VARIATIONS_DIRTY;
+			}
 
-    { // Add the codepoint.
-      kbts_un FlatCodepointIndex = Context->InputCodepointCount;
-      kbts__shape_codepoint InputCodepoint = KBTS__ZERO;
-      InputCodepoint.Codepoint = Codepoint;
-      InputCodepoint.UserId = UserId;
-      InputCodepoint.FeatureOverrides = Context->CurrentFeatureOverrides;
-      InputCodepoint.FeatureOverrideCount = Context->CurrentFeatureOverrideCount;
+			{ // Add the codepoint.
+				size_t FlatCodepointIndex = Context->InputCodepointCount;
+				TSshape_codepoint InputCodepoint = QOR_PP_TS__ZERO;
+				InputCodepoint.Codepoint = Codepoint;
+				InputCodepoint.UserId = UserId;
+				InputCodepoint.FeatureOverrides = Context->CurrentFeatureOverrides;
+				InputCodepoint.FeatureOverrideCount = Context->CurrentFeatureOverrideCount;
 
-      // @Robustness: There is probably a saner way of doing this.
-      // When we do a manual break, we may have line breaks go out-of-bounds, and we
-      // do not want to lose that information.
-      if(FlatCodepointIndex &&
-         (FlatCodepointIndex == Context->LastLineBreakIndex))
-      {
-        InputCodepoint.BreakFlags |= KBTS_BREAK_FLAG_LINE;
-      }
+				// @Robustness: There is probably a saner way of doing this.
+				// When we do a manual break, we may have line breaks go out-of-bounds, and we
+				// do not want to lose that information.
+				if(FlatCodepointIndex &&
+					(FlatCodepointIndex == Context->LastLineBreakIndex))
+				{
+					InputCodepoint.BreakFlags |= QOR_PP_TS_BREAK_FLAG_LINE;
+				}
 
-      if(Context->Flags & KBTS__CONTEXT_FLAG_START_OF_MANUAL_RUN)
-      {
-        InputCodepoint.BreakFlags |= KBTS_BREAK_FLAG_MANUAL;
+				if(Context->Flags & QOR_PP_TS__CONTEXT_FLAG_START_OF_MANUAL_RUN)
+				{
+					InputCodepoint.BreakFlags |= QOR_PP_TS_BREAK_FLAG_MANUAL;
 
-        if(Context->Flags & KBTS__CONTEXT_FLAG_USE_MANUAL_BREAK_INFO)
-        {
-          InputCodepoint.Direction = Context->ManualRunDirection;
-          InputCodepoint.Script = Context->ManualRunScript;
-        }
+					if(Context->Flags & QOR_PP_TS__CONTEXT_FLAG_USE_MANUAL_BREAK_INFO)
+					{
+						InputCodepoint.Direction = Context->ManualRunDirection;
+						InputCodepoint.Script = Context->ManualRunScript;
+					}
 
-        Context->Flags &= ~KBTS__CONTEXT_FLAG_START_OF_MANUAL_RUN;
-      }
+					Context->Flags &= ~QOR_PP_TS__CONTEXT_FLAG_START_OF_MANUAL_RUN;
+				}
 
-      kbts__shape_codepoint *To = kbts__InputCodepoint(Context, FlatCodepointIndex, 1);
-      if(To)
-      {
-        *To = InputCodepoint;
-      }
+				TSshape_codepoint *To = TSInputCodepoint(Context, FlatCodepointIndex, 1);
+				if(To)
+				{
+					*To = InputCodepoint;
+				}
 
-      if(!Context->LastGraphemeBreak)
-      {
-        Context->LastGraphemeBreak = To;
-      }
+				if(!Context->LastGraphemeBreak)
+				{
+					Context->LastGraphemeBreak = To;
+				}
 
-      Context->InputCodepointCount += 1;
-    }
+				Context->InputCodepointCount += 1;
+			}
 
-    if(!(Context->Flags & KBTS__CONTEXT_FLAG_MANUAL_SEGMENTATION))
-    {
-      // Check for breaks.
-      kbts_BreakAddCodepoint(&Context->BreakState, Codepoint, 1, 0);
+			if(!(Context->Flags & QOR_PP_TS__CONTEXT_FLAG_MANUAL_SEGMENTATION))
+			{
+				// Check for breaks.
+				TS_BreakAddCodepoint(&Context->BreakState, Codepoint, 1, 0);
 
-      kbts__UpdateBreaks(Context);
-    }
-  }
-}
-void kbts__ShapeCodepoint(kbts_shape_context *Context, int Codepoint, int UserIdIncrement)
-{
-  int UserId = Context->NextUserId;
-  Context->NextUserId += UserIdIncrement;
-  kbts_ShapeCodepointWithUserId(Context, Codepoint, UserId);
-}
-void kbts_ShapeCodepoint(kbts_shape_context *Context, int Codepoint)
-{
-  if(!Context->Error)
-  {
-    kbts__ShapeCodepoint(Context, Codepoint, 1);
-  }
-}
+				TSUpdateBreaks(Context);
+			}
+		}
+	}
 
-void kbts_ShapeUtf32WithUserId(kbts_shape_context *Context, int *Utf32, int Length, int BaseUserId, int UserIdIncrement)
-{
-  if(!Context->Error && (Length > 0))
-  {
-    int UserId = BaseUserId;
+	void TSShapeCodepoint(TS_shape_context *Context, int Codepoint, int UserIdIncrement)
+	{
+		int UserId = Context->NextUserId;
+		Context->NextUserId += UserIdIncrement;
+		TS_ShapeCodepointWithUserId(Context, Codepoint, UserId);
+	}
 
-    KBTS__FOR(Utf32Index, 0, (kbts_un)Length)
-    {
-      int Codepoint = Utf32[Utf32Index];
-      kbts_ShapeCodepointWithUserId(Context, Codepoint, UserId);
+	void TS_ShapeCodepoint(TS_shape_context *Context, int Codepoint)
+	{
+		if(!Context->Error)
+		{
+			TSShapeCodepoint(Context, Codepoint, 1);
+		}
+	}
 
-      UserId += UserIdIncrement;
-    }
-  }
-}
-void kbts_ShapeUtf32(kbts_shape_context *Context, int *Utf32, int Length)
-{
-  if(!Context->Error && (Length > 0))
-  {
-    KBTS__FOR(Utf32Index, 0, (kbts_un)Length)
-    {
-      int Codepoint = Utf32[Utf32Index];
-      kbts_ShapeCodepoint(Context, Codepoint);
-    }
-  }
-}
+	void TS_ShapeUtf32WithUserId(TS_shape_context *Context, int *Utf32, int Length, int BaseUserId, int UserIdIncrement)
+	{
+		if(!Context->Error && (Length > 0))
+		{
+			int UserId = BaseUserId;
 
-void kbts_ShapeUtf8WithUserId(kbts_shape_context *Context, const char *Utf8, int Length, int BaseUserId, kbts_user_id_generation_mode UserIdGenerationMode)
-{
-  if(!Context->Error && (Length > 0))
-  {
-    const char *At = Utf8;
-    const char *End = Utf8 + Length;
-    int UserId = BaseUserId;
+			QOR_PP_TS__FOR(Utf32Index, 0, (size_t)Length)
+			{
+				int Codepoint = Utf32[Utf32Index];
+				TS_ShapeCodepointWithUserId(Context, Codepoint, UserId);
 
-    int CodepointIncrement = (UserIdGenerationMode == KBTS_USER_ID_GENERATION_MODE_CODEPOINT_INDEX) ? 1 : 0;
-    int SourceCharacterMask = (UserIdGenerationMode == KBTS_USER_ID_GENERATION_MODE_SOURCE_INDEX) ? ~0 : 0;
+				UserId += UserIdIncrement;
+			}
+		}
+	}
 
-    while(At < End)
-    {
-      kbts_decode Decode = kbts_DecodeUtf8(At, (kbts_un)(End - At));
+	void TS_ShapeUtf32(TS_shape_context *Context, int *Utf32, int Length)
+	{
+		if(!Context->Error && (Length > 0))
+		{
+			QOR_PP_TS__FOR(Utf32Index, 0, (size_t)Length)
+			{
+				int Codepoint = Utf32[Utf32Index];
+				TS_ShapeCodepoint(Context, Codepoint);
+			}
+		}
+	}
 
-      if(Decode.Valid)
-      {
-        kbts_ShapeCodepointWithUserId(Context, Decode.Codepoint, UserId);
+	void TS_ShapeUtf8WithUserId(TS_shape_context *Context, const char *Utf8, int Length, int BaseUserId, TS_user_id_generation_mode UserIdGenerationMode)
+	{
+		if(!Context->Error && (Length > 0))
+		{
+			const char *At = Utf8;
+			const char *End = Utf8 + Length;
+			int UserId = BaseUserId;
 
-        UserId += CodepointIncrement;
-      }
+			int CodepointIncrement = (UserIdGenerationMode == QOR_PP_TS_USER_ID_GENERATION_MODE_CODEPOINT_INDEX) ? 1 : 0;
+			int SourceCharacterMask = (UserIdGenerationMode == QOR_PP_TS_USER_ID_GENERATION_MODE_SOURCE_INDEX) ? ~0 : 0;
 
-      At += Decode.SourceCharactersConsumed;
-      UserId += Decode.SourceCharactersConsumed & SourceCharacterMask;
-    }
-  }
-}
-void kbts_ShapeUtf8(kbts_shape_context *Context, const char *Utf8, int Length, kbts_user_id_generation_mode UserIdGenerationMode)
-{
-  if(!Context->Error && (Length > 0))
-  {
-    const char *At = Utf8;
-    const char *End = Utf8 + Length;
-    while(At < End)
-    {
-      kbts_decode Decode = kbts_DecodeUtf8(At, (kbts_un)(End - At));
+			while(At < End)
+			{
+				TS_decode Decode = TS_DecodeUtf8(At, (size_t)(End - At));
 
-      if(Decode.Valid)
-      {
-        int Increment = 0;
-        if(UserIdGenerationMode == KBTS_USER_ID_GENERATION_MODE_CODEPOINT_INDEX)
-        {
-          Increment = 1;
-        }
-        else if(UserIdGenerationMode == KBTS_USER_ID_GENERATION_MODE_SOURCE_INDEX)
-        {
-          Increment = Decode.SourceCharactersConsumed;
-        }
+				if(Decode.Valid)
+				{
+					TS_ShapeCodepointWithUserId(Context, Decode.Codepoint, UserId);
 
-        kbts__ShapeCodepoint(Context, Decode.Codepoint, Increment);
-      }
+					UserId += CodepointIncrement;
+				}
 
-      At += Decode.SourceCharactersConsumed;
-    }
-  }
-}
+				At += Decode.SourceCharactersConsumed;
+				UserId += Decode.SourceCharactersConsumed & SourceCharacterMask;
+			}
+		}
+	}
 
-void kbts_ShapePushFeature(kbts_shape_context *Context, kbts_u32 Tag, int Value)
-{
-  if(!Context->Error)
-  {
-    if(Context->ScratchFeatureOverrideCount < KBTS__ARRAY_LENGTH(Context->ScratchFeatureOverrides))
-    {
-      kbts_feature_override *Override = &Context->ScratchFeatureOverrides[Context->ScratchFeatureOverrideCount++];
-      Override->Tag = Tag;
-      Override->Value = Value;
+	void TS_ShapeUtf8(TS_shape_context *Context, const char *Utf8, int Length, TS_user_id_generation_mode UserIdGenerationMode)
+	{
+		if(!Context->Error && (Length > 0))
+		{
+			const char *At = Utf8;
+			const char *End = Utf8 + Length;
+			while(At < End)
+			{
+				TS_decode Decode = TS_DecodeUtf8(At, (size_t)(End - At));
 
-      Context->Flags |= KBTS__CONTEXT_FLAG_FEATURE_OVERRIDES_DIRTY;
-    }
-  }
-}
+				if(Decode.Valid)
+				{
+					int Increment = 0;
+					if(UserIdGenerationMode == QOR_PP_TS_USER_ID_GENERATION_MODE_CODEPOINT_INDEX)
+					{
+						Increment = 1;
+					}
+					else if(UserIdGenerationMode == QOR_PP_TS_USER_ID_GENERATION_MODE_SOURCE_INDEX)
+					{
+						Increment = Decode.SourceCharactersConsumed;
+					}
 
-int kbts_ShapePopFeature(kbts_shape_context *Context, kbts_u32 Tag)
-{
-  int Result = 0;
+					TSShapeCodepoint(Context, Decode.Codepoint, Increment);
+				}
 
-  if(!Context->Error)
-  {
-    for(kbts_un ScratchFeatureOverrideIndex = Context->ScratchFeatureOverrideCount;
-        ScratchFeatureOverrideIndex;
-        --ScratchFeatureOverrideIndex)
-    {
-      kbts_feature_override *Override = &Context->ScratchFeatureOverrides[ScratchFeatureOverrideIndex - 1];
+				At += Decode.SourceCharactersConsumed;
+			}
+		}
+	}
 
-      if(Override->Tag == Tag)
-      {
-        KBTS__FOR(MoveIndex, ScratchFeatureOverrideIndex, Context->ScratchFeatureOverrideCount)
-        {
-          Context->ScratchFeatureOverrides[MoveIndex - 1] = Context->ScratchFeatureOverrides[MoveIndex];
-        }
+	void TS_ShapePushFeature(TS_shape_context *Context, uint32_t Tag, int Value)
+	{
+		if(!Context->Error)
+		{
+			if(Context->ScratchFeatureOverrideCount < QOR_PP_TS__ARRAY_LENGTH(Context->ScratchFeatureOverrides))
+			{
+				TS_feature_override *Override = &Context->ScratchFeatureOverrides[Context->ScratchFeatureOverrideCount++];
+				Override->Tag = Tag;
+				Override->Value = Value;
 
-        Context->ScratchFeatureOverrideCount -= 1;
-        Result = 1;
-        Context->Flags |= KBTS__CONTEXT_FLAG_FEATURE_OVERRIDES_DIRTY;
+				Context->Flags |= QOR_PP_TS__CONTEXT_FLAG_FEATURE_OVERRIDES_DIRTY;
+			}
+		}
+	}
 
-        break;
-      }
-    }
-  }
+	int TS_ShapePopFeature(TS_shape_context *Context, uint32_t Tag)
+	{
+		int Result = 0;
 
-  return Result;
-}
+		if(!Context->Error)
+		{
+			for(size_t ScratchFeatureOverrideIndex = Context->ScratchFeatureOverrideCount;
+					ScratchFeatureOverrideIndex;
+					--ScratchFeatureOverrideIndex)
+			{
+				TS_feature_override *Override = &Context->ScratchFeatureOverrides[ScratchFeatureOverrideIndex - 1];
+
+				if(Override->Tag == Tag)
+				{
+					QOR_PP_TS__FOR(MoveIndex, ScratchFeatureOverrideIndex, Context->ScratchFeatureOverrideCount)
+					{
+						Context->ScratchFeatureOverrides[MoveIndex - 1] = Context->ScratchFeatureOverrides[MoveIndex];
+					}
+
+					Context->ScratchFeatureOverrideCount -= 1;
+					Result = 1;
+					Context->Flags |= QOR_PP_TS__CONTEXT_FLAG_FEATURE_OVERRIDES_DIRTY;
+
+					break;
+				}
+			}
+		}
+
+		return Result;
+	}
 
 }}//qor::textshaping

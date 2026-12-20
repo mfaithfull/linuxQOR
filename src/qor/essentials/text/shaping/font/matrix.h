@@ -31,9 +31,9 @@
 
 namespace qor{ namespace textshaping{
 
-void kbts__MarkMatrixCoverage(kbts_u32 *Matrix, kbts_un TableIndex, kbts_un TableCount, kbts_un GlyphCount, kbts__coverage *Coverage, int SubtableMatrix);
+void TSMarkMatrixCoverage(uint32_t *Matrix, size_t TableIndex, size_t TableCount, size_t GlyphCount, TScoverage *Coverage, int SubtableMatrix);
 
-void kbts__MarkMatrixClassDef(kbts_u32 *Matrix, kbts_un SubtableIndex, kbts_un SubtableCount, kbts_un GlyphCount, kbts_u16 *ClassDefBase, kbts_u64 *ClassesIncluded, kbts_un ClassesIncludedLength);
+void TSMarkMatrixClassDef(uint32_t *Matrix, size_t SubtableIndex, size_t SubtableCount, size_t GlyphCount, uint16_t *ClassDefBase, uint64_t *ClassesIncluded, size_t ClassesIncludedLength);
 
 }}//qor::textshaping
 

@@ -2,26 +2,26 @@
 // SPDX-License-Identifier: BSL-1.0
 
 /*
-    LICENSE
-      zlib License
+	LICENSE
+		zlib License
 
-      (C) Copyright 2024-2025 Jimmy Lefevre
+		(C) Copyright 2024-2025 Jimmy Lefevre
 
-      This software is provided 'as-is', without any express or implied
-      warranty.  In no event will the authors be held liable for any damages
-      arising from the use of this software.
+		This software is provided 'as-is', without any express or implied
+		warranty.  In no event will the authors be held liable for any damages
+		arising from the use of this software.
 
-      Permission is granted to anyone to use this software for any purpose,
-      including commercial applications, and to alter it and redistribute it
-      freely, subject to the following restrictions:
+		Permission is granted to anyone to use this software for any purpose,
+		including commercial applications, and to alter it and redistribute it
+		freely, subject to the following restrictions:
 
-      1. The origin of this software must not be misrepresented; you must not
-         claim that you wrote the original software. If you use this software
-         in a product, an acknowledgment in the product documentation would be
-         appreciated but is not required.
-      2. Altered source versions must be plainly marked as such, and must not be
-         misrepresented as being the original software.
-      3. This notice may not be removed or altered from any source distribution.
+		1. The origin of this software must not be misrepresented; you must not
+				claim that you wrote the original software. If you use this software
+				in a product, an acknowledgment in the product documentation would be
+				appreciated but is not required.
+		2. Altered source versions must be plainly marked as such, and must not be
+				misrepresented as being the original software.
+		3. This notice may not be removed or altered from any source distribution.
 */
 
 // doc: docs/src/qor/essentials/text/shaping/engine/glyph_config.md
@@ -46,251 +46,251 @@
 
 namespace qor{ namespace textshaping{
 
-kbts_u32 kbts__GlyphConfigHash(kbts_shape_config *ShapeConfig, kbts_feature_override *Overrides, kbts_un OverrideCount)
-{
-  kbts__murmur_state Murmur;
-  kbts__MurmurBegin(&Murmur, ShapeConfig->Uid.Data[0] ^ ShapeConfig->Uid.Data[1] ^ ShapeConfig->Uid.Data[2] ^ ShapeConfig->Uid.Data[3]);
+	uint32_t TSGlyphConfigHash(TS_shape_config *ShapeConfig, TS_feature_override *Overrides, size_t OverrideCount)
+	{
+		TSmurmur_state Murmur;
+		TSMurmurBegin(&Murmur, ShapeConfig->Uid.Data[0] ^ ShapeConfig->Uid.Data[1] ^ ShapeConfig->Uid.Data[2] ^ ShapeConfig->Uid.Data[3]);
 
-  // Note that different override orders will result in different hashes.
-  KBTS__FOR(OverrideIndex, 0, OverrideCount)
-  {
-    kbts_feature_override *Override = &Overrides[OverrideIndex];
+		// Note that different override orders will result in different hashes.
+		QOR_PP_TS__FOR(OverrideIndex, 0, OverrideCount)
+		{
+			TS_feature_override *Override = &Overrides[OverrideIndex];
 
-    kbts__MurmurAbsorb(&Murmur, Override->Tag);
-    kbts__MurmurAbsorb(&Murmur, (kbts_u32)Override->Value);
-  }
+			TSMurmurAbsorb(&Murmur, Override->Tag);
+			TSMurmurAbsorb(&Murmur, (uint32_t)Override->Value);
+		}
 
-  kbts_u32 Result = kbts__MurmurFinalize(&Murmur);
-  return Result;
-}
+		uint32_t Result = TSMurmurFinalize(&Murmur);
+		return Result;
+	}
 
-kbts_glyph_config *kbts__PlaceGlyphConfig(kbts_shape_config *ShapeConfig, kbts_feature_override *Overrides, int OverrideCount, void *Memory, kbts_un *Size_)
-{
-  kbts__pointer_bump_allocator Bump = kbts__PointerBumpAllocator(Memory);
-  kbts_glyph_config *Result = kbts__PointerPushType(&Bump, kbts_glyph_config);
+	TS_glyph_config *TSPlaceGlyphConfig(TS_shape_config *ShapeConfig, TS_feature_override *Overrides, int OverrideCount, void *Memory, size_t *Size_)
+	{
+		TSpointer_bump_allocator Bump = TSPointerBumpAllocator(Memory);
+		TS_glyph_config *Result = TSPointerPushType(&Bump, TS_glyph_config);
 
-  if(ShapeConfig)
-  {
-    if(Memory)
-    {
-      std::memset(Result, 0, sizeof(*Result));
-    }
+		if(ShapeConfig)
+		{
+			if(Memory)
+			{
+				std::memset(Result, 0, sizeof(*Result));
+			}
 
-    kbts_un SequentialLookupCount = kbts__SequentialLookupCount(ShapeConfig);
-    kbts_un LastSequentialLookupIndex = (SequentialLookupCount) ? (SequentialLookupCount - 1) : 0;
-    kbts__matrix_index LastRowEntryMatrixIndex = kbts__IdSequentialLookupMatrixIndex(LastSequentialLookupIndex, 0, SequentialLookupCount);
-    kbts_un MatrixRowSizeInBytes = sizeof(kbts_u32) * (LastRowEntryMatrixIndex.WordIndex + 1);
-    kbts_u32 *EnabledLookupBits = (kbts_u32 *)kbts__PointerPush(&Bump, MatrixRowSizeInBytes, std::alignment_of<kbts_u32>::value);
-    kbts_u32 *DisabledLookupBits = (kbts_u32 *)kbts__PointerPush(&Bump, MatrixRowSizeInBytes, std::alignment_of<kbts_u32>::value);
-    if(Memory)
-    {
-      std::memset(EnabledLookupBits, 0, MatrixRowSizeInBytes);
-      std::memset(DisabledLookupBits, 0, MatrixRowSizeInBytes);
-    }
+			size_t SequentialLookupCount = TSSequentialLookupCount(ShapeConfig);
+			size_t LastSequentialLookupIndex = (SequentialLookupCount) ? (SequentialLookupCount - 1) : 0;
+			TSmatrix_index LastRowEntryMatrixIndex = TSIdSequentialLookupMatrixIndex(LastSequentialLookupIndex, 0, SequentialLookupCount);
+			size_t MatrixRowSizeInBytes = sizeof(uint32_t) * (LastRowEntryMatrixIndex.WordIndex + 1);
+			uint32_t *EnabledLookupBits = (uint32_t *)TSPointerPush(&Bump, MatrixRowSizeInBytes, std::alignment_of<uint32_t>::value);
+			uint32_t *DisabledLookupBits = (uint32_t *)TSPointerPush(&Bump, MatrixRowSizeInBytes, std::alignment_of<uint32_t>::value);
+			if(Memory)
+			{
+				std::memset(EnabledLookupBits, 0, MatrixRowSizeInBytes);
+				std::memset(DisabledLookupBits, 0, MatrixRowSizeInBytes);
+			}
 
-    kbts_glyph_flags EnabledFilterFlags = 0;
-    kbts_glyph_flags DisabledFilterFlags = 0;
+			TS_glyph_flags EnabledFilterFlags = 0;
+			TS_glyph_flags DisabledFilterFlags = 0;
 
-    kbts__enabled_lookup NonBinaryEnabledLookups[KBTS_MAX_SIMULTANEOUS_FEATURES];
-    kbts_un NonBinaryEnabledLookupCount = 0;
+			TSenabled_lookup NonBinaryEnabledLookups[QOR_PP_TS_MAX_SIMULTANEOUS_FEATURES];
+			size_t NonBinaryEnabledLookupCount = 0;
 
-    kbts__feature_set OverriddenFeatures = KBTS__ZERO;
-    KBTS__FOR(OverrideIndex, 0, (kbts_un)OverrideCount)
-    {
-      kbts_feature_override *Override = &Overrides[OverrideIndex];
-      kbts__AddFeature(&OverriddenFeatures, kbts__FeatureTagToId(Override->Tag));
+			TSfeature_set OverriddenFeatures = QOR_PP_TS__ZERO;
+			QOR_PP_TS__FOR(OverrideIndex, 0, (size_t)OverrideCount)
+			{
+				TS_feature_override *Override = &Overrides[OverrideIndex];
+				TSAddFeature(&OverriddenFeatures, TSFeatureTagToId(Override->Tag));
 
-      kbts_glyph_flags *Flags = Override->Value ? &EnabledFilterFlags : &DisabledFilterFlags;
+				TS_glyph_flags *Flags = Override->Value ? &EnabledFilterFlags : &DisabledFilterFlags;
 
-      switch(Override->Tag)
-      {
-      case KBTS_FEATURE_TAG_isol: *Flags |= KBTS_GLYPH_FLAG_ISOL; break;
-      case KBTS_FEATURE_TAG_fina: *Flags |= KBTS_GLYPH_FLAG_FINA; break;
-      case KBTS_FEATURE_TAG_fin2: *Flags |= KBTS_GLYPH_FLAG_FIN2; break;
-      case KBTS_FEATURE_TAG_fin3: *Flags |= KBTS_GLYPH_FLAG_FIN3; break;
-      case KBTS_FEATURE_TAG_medi: *Flags |= KBTS_GLYPH_FLAG_MEDI; break;
-      case KBTS_FEATURE_TAG_med2: *Flags |= KBTS_GLYPH_FLAG_MED2; break;
-      case KBTS_FEATURE_TAG_init: *Flags |= KBTS_GLYPH_FLAG_INIT; break;
-      case KBTS_FEATURE_TAG_ljmo: *Flags |= KBTS_GLYPH_FLAG_LJMO; break;
-      case KBTS_FEATURE_TAG_vjmo: *Flags |= KBTS_GLYPH_FLAG_VJMO; break;
-      case KBTS_FEATURE_TAG_tjmo: *Flags |= KBTS_GLYPH_FLAG_TJMO; break;
-      case KBTS_FEATURE_TAG_rphf: *Flags |= KBTS_GLYPH_FLAG_RPHF; break;
-      case KBTS_FEATURE_TAG_blwf: *Flags |= KBTS_GLYPH_FLAG_BLWF; break;
-      case KBTS_FEATURE_TAG_half: *Flags |= KBTS_GLYPH_FLAG_HALF; break;
-      case KBTS_FEATURE_TAG_pstf: *Flags |= KBTS_GLYPH_FLAG_PSTF; break;
-      case KBTS_FEATURE_TAG_abvf: *Flags |= KBTS_GLYPH_FLAG_ABVF; break;
-      case KBTS_FEATURE_TAG_pref: *Flags |= KBTS_GLYPH_FLAG_PREF; break;
-      case KBTS_FEATURE_TAG_numr: *Flags |= KBTS_GLYPH_FLAG_NUMR; break;
-      case KBTS_FEATURE_TAG_frac: *Flags |= KBTS_GLYPH_FLAG_FRAC; break;
-      case KBTS_FEATURE_TAG_dnom: *Flags |= KBTS_GLYPH_FLAG_DNOM; break;
-      case KBTS_FEATURE_TAG_cfar: *Flags |= KBTS_GLYPH_FLAG_CFAR; break;
-      }
-    }
+				switch(Override->Tag)
+				{
+				case QOR_PP_TS_FEATURE_TAG_isol: *Flags |= QOR_PP_TS_GLYPH_FLAG_ISOL; break;
+				case QOR_PP_TS_FEATURE_TAG_fina: *Flags |= QOR_PP_TS_GLYPH_FLAG_FINA; break;
+				case QOR_PP_TS_FEATURE_TAG_fin2: *Flags |= QOR_PP_TS_GLYPH_FLAG_FIN2; break;
+				case QOR_PP_TS_FEATURE_TAG_fin3: *Flags |= QOR_PP_TS_GLYPH_FLAG_FIN3; break;
+				case QOR_PP_TS_FEATURE_TAG_medi: *Flags |= QOR_PP_TS_GLYPH_FLAG_MEDI; break;
+				case QOR_PP_TS_FEATURE_TAG_med2: *Flags |= QOR_PP_TS_GLYPH_FLAG_MED2; break;
+				case QOR_PP_TS_FEATURE_TAG_init: *Flags |= QOR_PP_TS_GLYPH_FLAG_INIT; break;
+				case QOR_PP_TS_FEATURE_TAG_ljmo: *Flags |= QOR_PP_TS_GLYPH_FLAG_LJMO; break;
+				case QOR_PP_TS_FEATURE_TAG_vjmo: *Flags |= QOR_PP_TS_GLYPH_FLAG_VJMO; break;
+				case QOR_PP_TS_FEATURE_TAG_tjmo: *Flags |= QOR_PP_TS_GLYPH_FLAG_TJMO; break;
+				case QOR_PP_TS_FEATURE_TAG_rphf: *Flags |= QOR_PP_TS_GLYPH_FLAG_RPHF; break;
+				case QOR_PP_TS_FEATURE_TAG_blwf: *Flags |= QOR_PP_TS_GLYPH_FLAG_BLWF; break;
+				case QOR_PP_TS_FEATURE_TAG_half: *Flags |= QOR_PP_TS_GLYPH_FLAG_HALF; break;
+				case QOR_PP_TS_FEATURE_TAG_pstf: *Flags |= QOR_PP_TS_GLYPH_FLAG_PSTF; break;
+				case QOR_PP_TS_FEATURE_TAG_abvf: *Flags |= QOR_PP_TS_GLYPH_FLAG_ABVF; break;
+				case QOR_PP_TS_FEATURE_TAG_pref: *Flags |= QOR_PP_TS_GLYPH_FLAG_PREF; break;
+				case QOR_PP_TS_FEATURE_TAG_numr: *Flags |= QOR_PP_TS_GLYPH_FLAG_NUMR; break;
+				case QOR_PP_TS_FEATURE_TAG_frac: *Flags |= QOR_PP_TS_GLYPH_FLAG_FRAC; break;
+				case QOR_PP_TS_FEATURE_TAG_dnom: *Flags |= QOR_PP_TS_GLYPH_FLAG_DNOM; break;
+				case QOR_PP_TS_FEATURE_TAG_cfar: *Flags |= QOR_PP_TS_GLYPH_FLAG_CFAR; break;
+				}
+			}
 
-    KBTS__FOR(ShapingTable, 0, KBTS_SHAPING_TABLE_COUNT)
-    {
-      // @Duplication
-      kbts__gsub_gpos *GsubGpos = kbts__BlobTableDataType(ShapeConfig->Font->Blob, (ShapingTable == KBTS_SHAPING_TABLE_GSUB) ? KBTS_BLOB_TABLE_ID_GSUB : KBTS_BLOB_TABLE_ID_GPOS, kbts__gsub_gpos);
+			QOR_PP_TS__FOR(ShapingTable, 0, QOR_PP_TS_SHAPING_TABLE_COUNT)
+			{
+				// @Duplication
+				TSgsub_gpos *GsubGpos = TSBlobTableDataType(ShapeConfig->Font->Blob, (ShapingTable == QOR_PP_TS_SHAPING_TABLE_GSUB) ? QOR_PP_TS_BLOB_TABLE_ID_GSUB : QOR_PP_TS_BLOB_TABLE_ID_GPOS, TSgsub_gpos);
 
-      kbts_un FirstSequentialLookupIndex = 0;
-      kbts_un OnePastLastSequentialLookupIndex = kbts__GsubSequentialLookupCount(ShapeConfig);
-      if(ShapingTable == KBTS_SHAPING_TABLE_GPOS)
-      {
-        FirstSequentialLookupIndex = OnePastLastSequentialLookupIndex;
-        OnePastLastSequentialLookupIndex = kbts__SequentialLookupCount(ShapeConfig);
-      }
+				size_t FirstSequentialLookupIndex = 0;
+				size_t OnePastLastSequentialLookupIndex = TSGsubSequentialLookupCount(ShapeConfig);
+				if(ShapingTable == QOR_PP_TS_SHAPING_TABLE_GPOS)
+				{
+					FirstSequentialLookupIndex = OnePastLastSequentialLookupIndex;
+					OnePastLastSequentialLookupIndex = TSSequentialLookupCount(ShapeConfig);
+				}
 
-      kbts__lookup_list *LookupList = kbts__GetLookupList(GsubGpos);
+				TSlookup_list *LookupList = TSGetLookupList(GsubGpos);
 
-      kbts__iterate_features IterateFeatures = kbts__IterateFeatures(ShapeConfig, (kbts_shaping_table)ShapingTable, OverriddenFeatures);
+				TSiterate_features IterateFeatures = TSIterateFeatures(ShapeConfig, (TS_shaping_table)ShapingTable, OverriddenFeatures);
 
-      while(kbts__NextFeature(&IterateFeatures))
-      {
-        kbts_feature_override *FoundOverride = 0;
+				while(TSNextFeature(&IterateFeatures))
+				{
+					TS_feature_override *FoundOverride = 0;
 
-        KBTS__FOR(OverrideIndex, 0, (kbts_un)OverrideCount)
-        {
-          kbts_feature_override *Override = &Overrides[OverrideIndex];
+					QOR_PP_TS__FOR(OverrideIndex, 0, (size_t)OverrideCount)
+					{
+						TS_feature_override *Override = &Overrides[OverrideIndex];
 
-          if(Override->Tag == IterateFeatures.CurrentFeatureTag)
-          {
-            FoundOverride = Override;
+						if(Override->Tag == IterateFeatures.CurrentFeatureTag)
+						{
+							FoundOverride = Override;
 
-            break;
-          }
-        }
+							break;
+						}
+					}
 
-        // @Robustness: Why did we check for unregistered features here?
-        // if(!FoundOverride &&
-        //    (kbts__FeatureTagToId(IterateFeatures.CurrentFeatureTag) == KBTS__FEATURE_ID_UNREGISTERED))
-        // {
-        //   continue;
-        // }
-        if(FoundOverride)
-        {
-          kbts__iterate_lookups IterateLookups = kbts__IterateLookups(LookupList, IterateFeatures.Feature);
+					// @Robustness: Why did we check for unregistered features here?
+					// if(!FoundOverride &&
+					//    (TSFeatureTagToId(IterateFeatures.CurrentFeatureTag) == QOR_PP_TS__FEATURE_ID_UNREGISTERED))
+					// {
+					//   continue;
+					// }
+					if(FoundOverride)
+					{
+						TSiterate_lookups IterateLookups = TSIterateLookups(LookupList, IterateFeatures.Feature);
 
-          while(kbts__NextLookup(&IterateLookups))
-          {
-            if(IterateLookups.Lookup)
-            {
-              kbts_u16 LookupIndex = IterateLookups.LookupIndex;
-              kbts_un FoundSequentialLookupIndex = 0;
-              kbts_b32 Found = 0;
-              KBTS__FOR(SequentialLookupIndex, FirstSequentialLookupIndex, OnePastLastSequentialLookupIndex)
-              {
-                kbts__sequential_lookup *SequentialLookup = &kbts__shape_config_SequentialLookups(ShapeConfig)[SequentialLookupIndex];
+						while(TSNextLookup(&IterateLookups))
+						{
+							if(IterateLookups.Lookup)
+							{
+								uint16_t LookupIndex = IterateLookups.LookupIndex;
+								size_t FoundSequentialLookupIndex = 0;
+								bool Found = 0;
+								QOR_PP_TS__FOR(SequentialLookupIndex, FirstSequentialLookupIndex, OnePastLastSequentialLookupIndex)
+								{
+									TSsequential_lookup *SequentialLookup = &TSshape_config_SequentialLookups(ShapeConfig)[SequentialLookupIndex];
 
-                if(SequentialLookup->LookupIndex == LookupIndex)
-                {
-                  FoundSequentialLookupIndex = SequentialLookupIndex;
-                  Found = 1;
+									if(SequentialLookup->LookupIndex == LookupIndex)
+									{
+										FoundSequentialLookupIndex = SequentialLookupIndex;
+										Found = 1;
 
-                  break;
-                }
-              }
+										break;
+									}
+								}
 
-              if(Found)
-              {
-                kbts__matrix_index SequentialMatrixIndex = kbts__IdSequentialLookupMatrixIndex(FoundSequentialLookupIndex, 0, SequentialLookupCount);
-                if(FoundOverride->Value)
-                {
-                  if(Memory)
-                  {
-                    EnabledLookupBits[SequentialMatrixIndex.WordIndex] |= 1u << SequentialMatrixIndex.BitIndex;
-                  }
+								if(Found)
+								{
+									TSmatrix_index SequentialMatrixIndex = TSIdSequentialLookupMatrixIndex(FoundSequentialLookupIndex, 0, SequentialLookupCount);
+									if(FoundOverride->Value)
+									{
+										if(Memory)
+										{
+											EnabledLookupBits[SequentialMatrixIndex.WordIndex] |= 1u << SequentialMatrixIndex.BitIndex;
+										}
 
-                  if((FoundOverride->Value > 1) &&
-                     (NonBinaryEnabledLookupCount < KBTS_MAX_SIMULTANEOUS_FEATURES))
-                  {
-                    kbts__enabled_lookup *NewEnabled = &NonBinaryEnabledLookups[NonBinaryEnabledLookupCount++];
-                    NewEnabled->SequentialLookupIndex = (kbts_u16)FoundSequentialLookupIndex;
-                    NewEnabled->Value = (kbts_u16)FoundOverride->Value;
-                  }
-                }
-                else
-                {
-                  if(Memory)
-                  {
-                    DisabledLookupBits[SequentialMatrixIndex.WordIndex] |= 1u << SequentialMatrixIndex.BitIndex;
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
+										if((FoundOverride->Value > 1) &&
+											(NonBinaryEnabledLookupCount < QOR_PP_TS_MAX_SIMULTANEOUS_FEATURES))
+										{
+											TSenabled_lookup *NewEnabled = &NonBinaryEnabledLookups[NonBinaryEnabledLookupCount++];
+											NewEnabled->SequentialLookupIndex = (uint16_t)FoundSequentialLookupIndex;
+											NewEnabled->Value = (uint16_t)FoundOverride->Value;
+										}
+									}
+									else
+									{
+										if(Memory)
+										{
+											DisabledLookupBits[SequentialMatrixIndex.WordIndex] |= 1u << SequentialMatrixIndex.BitIndex;
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
 
-    kbts__enabled_lookup *OutNonBinaryEnabledLookups = 0;
-    if(NonBinaryEnabledLookupCount)
-    {
-      OutNonBinaryEnabledLookups = kbts__PointerPushArray(&Bump, kbts__enabled_lookup, NonBinaryEnabledLookupCount);
-      if(Memory)
-      {
-        std::memcpy(OutNonBinaryEnabledLookups, NonBinaryEnabledLookups, sizeof(*NonBinaryEnabledLookups) * NonBinaryEnabledLookupCount);
-      }
-    }
+			TSenabled_lookup *OutNonBinaryEnabledLookups = 0;
+			if(NonBinaryEnabledLookupCount)
+			{
+				OutNonBinaryEnabledLookups = TSPointerPushArray(&Bump, TSenabled_lookup, NonBinaryEnabledLookupCount);
+				if(Memory)
+				{
+					std::memcpy(OutNonBinaryEnabledLookups, NonBinaryEnabledLookups, sizeof(*NonBinaryEnabledLookups) * NonBinaryEnabledLookupCount);
+				}
+			}
 
-    if(Memory)
-    {
-      Result->NonBinaryEnabledLookups = OutNonBinaryEnabledLookups;
-      Result->NonBinaryEnabledLookupCount = (kbts_u32)NonBinaryEnabledLookupCount;
-      Result->EnabledLookupBits = EnabledLookupBits;
-      Result->DisabledLookupBits = DisabledLookupBits;
-      Result->EnabledFilterFlags = EnabledFilterFlags;
-      Result->DisabledFilterFlags = DisabledFilterFlags;
-    }
-  }
+			if(Memory)
+			{
+				Result->NonBinaryEnabledLookups = OutNonBinaryEnabledLookups;
+				Result->NonBinaryEnabledLookupCount = (uint32_t)NonBinaryEnabledLookupCount;
+				Result->EnabledLookupBits = EnabledLookupBits;
+				Result->DisabledLookupBits = DisabledLookupBits;
+				Result->EnabledFilterFlags = EnabledFilterFlags;
+				Result->DisabledFilterFlags = DisabledFilterFlags;
+			}
+		}
 
-  if(!Memory)
-  {
-    // Pad to alignment to accept any memory address.
-    *Size_ = Bump.At - (kbts_uptr)Memory + std::alignment_of<kbts_glyph_config>::value - 1;
-  }
+		if(!Memory)
+		{
+			// Pad to alignment to accept any memory address.
+			*Size_ = Bump.At - (size_t)Memory + std::alignment_of<TS_glyph_config>::value - 1;
+		}
 
-  return Result;
-}
+		return Result;
+	}
 
-int kbts_SizeOfGlyphConfig(kbts_shape_config *ShapeConfig, kbts_feature_override *Overrides, int OverrideCount)
-{
-  kbts_un Result;
-  kbts__PlaceGlyphConfig(ShapeConfig, Overrides, OverrideCount, 0, &Result);
-  return (int)Result;
-}
+	int TS_SizeOfGlyphConfig(TS_shape_config *ShapeConfig, TS_feature_override *Overrides, int OverrideCount)
+	{
+		size_t Result;
+		TSPlaceGlyphConfig(ShapeConfig, Overrides, OverrideCount, 0, &Result);
+		return (int)Result;
+	}
 
-kbts_glyph_config *kbts_PlaceGlyphConfig(kbts_shape_config *ShapeConfig, kbts_feature_override *Overrides, int OverrideCount, void *Memory)
-{
-  kbts_un Size = 0;
-  kbts_glyph_config *Result = kbts__PlaceGlyphConfig(ShapeConfig, Overrides, OverrideCount, Memory, &Size);
-  return Result;
-}
+	TS_glyph_config *TS_PlaceGlyphConfig(TS_shape_config *ShapeConfig, TS_feature_override *Overrides, int OverrideCount, void *Memory)
+	{
+		size_t Size = 0;
+		TS_glyph_config *Result = TSPlaceGlyphConfig(ShapeConfig, Overrides, OverrideCount, Memory, &Size);
+		return Result;
+	}
 
-kbts_glyph_config *kbts_CreateGlyphConfig(kbts_shape_config *ShapeConfig, kbts_feature_override *Overrides, int OverrideCount, kbts_allocator_function *Allocator, void *AllocatorData)
-{
-  if(!Allocator)
-  {
-    // D4: non-QOR allocation. Default allocator fallback; see shaping/status.md.
-    Allocator = kbts__DefaultAllocator;
-  }
+	TS_glyph_config *TS_CreateGlyphConfig(TS_shape_config *ShapeConfig, TS_feature_override *Overrides, int OverrideCount, TS_allocator_function *Allocator, void *AllocatorData)
+	{
+		if(!Allocator)
+		{
+			// D4: non-QOR allocation. Default allocator fallback; see shaping/status.md.
+			Allocator = TSDefaultAllocator;
+		}
 
-  kbts_glyph_config *Result = kbts_PlaceGlyphConfig(ShapeConfig, Overrides, OverrideCount, kbts__AllocatorAllocate(Allocator, AllocatorData, (kbts_un)kbts_SizeOfGlyphConfig(ShapeConfig, Overrides, OverrideCount)));
+		TS_glyph_config *Result = TS_PlaceGlyphConfig(ShapeConfig, Overrides, OverrideCount, TSAllocatorAllocate(Allocator, AllocatorData, (size_t)TS_SizeOfGlyphConfig(ShapeConfig, Overrides, OverrideCount)));
 
-  if(Result)
-  {
-    Result->Allocator = Allocator;
-    Result->AllocatorData = AllocatorData;
-  }
+		if(Result)
+		{
+			Result->Allocator = Allocator;
+			Result->AllocatorData = AllocatorData;
+		}
 
-  return Result;
-}
+		return Result;
+	}
 
-void kbts_DestroyGlyphConfig(kbts_glyph_config *Config)
-{
-  if(Config && Config->Allocator)
-  {
-    kbts__AllocatorFree(Config->Allocator, Config->AllocatorData, Config);
-  }
-}
+	void TS_DestroyGlyphConfig(TS_glyph_config *Config)
+	{
+		if(Config && Config->Allocator)
+		{
+			TSAllocatorFree(Config->Allocator, Config->AllocatorData, Config);
+		}
+	}
 
 }}//qor::textshaping

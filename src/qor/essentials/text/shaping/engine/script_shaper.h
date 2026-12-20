@@ -31,11 +31,9 @@
 
 namespace qor{ namespace textshaping{
 
-int kbts__ScriptIsWeak(kbts_script Script);
-
-int kbts__ShaperRtl(kbts_shaper Shaper);
-
-int kbts__ShaperIsComplex(kbts_shaper Shaper);
+   int TSScriptIsWeak(TS_script Script);
+   int TSShaperRtl(TS_shaper Shaper);
+   int TSShaperIsComplex(TS_shaper Shaper);
 
 }}//qor::textshaping
 

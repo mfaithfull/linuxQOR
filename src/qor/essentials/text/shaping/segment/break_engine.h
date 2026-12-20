@@ -31,7 +31,7 @@
 
 namespace qor{ namespace textshaping{
 
-	void kbts__DoBreak(kbts_break_state *State, kbts_s32 Position, kbts_u8 Flags, kbts_direction Direction, kbts_direction ParagraphDirection, kbts_script Script);
+	void TSDoBreak(TS_break_state *State, int32_t Position, uint8_t Flags, TS_direction Direction, TS_direction ParagraphDirection, TS_script Script);
 
 	// The line break state is a 4-character history. Each character is a bags of 12 bits (padded to 16 bits).
 	// Each character specifies allowed and required breaks on 6 levels of priority.
@@ -39,39 +39,39 @@ namespace qor{ namespace textshaping{
 	// A priority N break implies priority 0..N-1 breaks.
 	enum
 	{
-		KBTS__LINE_BREAK_ALLOWED0 = 1,
-		KBTS__LINE_BREAK_ALLOWED1 = 3,
-		KBTS__LINE_BREAK_ALLOWED2 = 7,
-		KBTS__LINE_BREAK_ALLOWED3 = 0xF,
-		KBTS__LINE_BREAK_ALLOWED4 = 0x1F,
-		KBTS__LINE_BREAK_ALLOWED5 = 0x3F,
-		KBTS__LINE_BREAK_REQUIRED0 = (1 << 6) | KBTS__LINE_BREAK_ALLOWED0,
-		KBTS__LINE_BREAK_REQUIRED1 = (3 << 6) | KBTS__LINE_BREAK_ALLOWED1,
-		KBTS__LINE_BREAK_REQUIRED2 = (7 << 6) | KBTS__LINE_BREAK_ALLOWED2,
-		KBTS__LINE_BREAK_REQUIRED3 = (0xF << 6) | KBTS__LINE_BREAK_ALLOWED3,
-		KBTS__LINE_BREAK_REQUIRED4 = (0x1F << 6) | KBTS__LINE_BREAK_ALLOWED4,
-		KBTS__LINE_BREAK_REQUIRED5 = (0x3F << 6) | KBTS__LINE_BREAK_ALLOWED5,
-		KBTS__LINE_BREAK_REQUIRED_MASK = 0x3F << 6,
-		KBTS__LINE_BREAK_ALLOWED_MASK = 0x3F,
-		KBTS__LINE_BREAK_MASK = KBTS__LINE_BREAK_REQUIRED_MASK | KBTS__LINE_BREAK_ALLOWED_MASK,
+		QOR_PP_TS__LINE_BREAK_ALLOWED0 = 1,
+		QOR_PP_TS__LINE_BREAK_ALLOWED1 = 3,
+		QOR_PP_TS__LINE_BREAK_ALLOWED2 = 7,
+		QOR_PP_TS__LINE_BREAK_ALLOWED3 = 0xF,
+		QOR_PP_TS__LINE_BREAK_ALLOWED4 = 0x1F,
+		QOR_PP_TS__LINE_BREAK_ALLOWED5 = 0x3F,
+		QOR_PP_TS__LINE_BREAK_REQUIRED0 = (1 << 6) | QOR_PP_TS__LINE_BREAK_ALLOWED0,
+		QOR_PP_TS__LINE_BREAK_REQUIRED1 = (3 << 6) | QOR_PP_TS__LINE_BREAK_ALLOWED1,
+		QOR_PP_TS__LINE_BREAK_REQUIRED2 = (7 << 6) | QOR_PP_TS__LINE_BREAK_ALLOWED2,
+		QOR_PP_TS__LINE_BREAK_REQUIRED3 = (0xF << 6) | QOR_PP_TS__LINE_BREAK_ALLOWED3,
+		QOR_PP_TS__LINE_BREAK_REQUIRED4 = (0x1F << 6) | QOR_PP_TS__LINE_BREAK_ALLOWED4,
+		QOR_PP_TS__LINE_BREAK_REQUIRED5 = (0x3F << 6) | QOR_PP_TS__LINE_BREAK_ALLOWED5,
+		QOR_PP_TS__LINE_BREAK_REQUIRED_MASK = 0x3F << 6,
+		QOR_PP_TS__LINE_BREAK_ALLOWED_MASK = 0x3F,
+		QOR_PP_TS__LINE_BREAK_MASK = QOR_PP_TS__LINE_BREAK_REQUIRED_MASK | QOR_PP_TS__LINE_BREAK_ALLOWED_MASK,
 	};
 
-	void kbts__DoLineBreak(kbts_break_state *State, int Position, kbts_u64 EffectiveLineBreaks);
-	void kbts__BreakStateStartParagraph(kbts_break_state *State);
+	void TSDoLineBreak(TS_break_state *State, int Position, uint64_t EffectiveLineBreaks);
+	void TSBreakStateStartParagraph(TS_break_state *State);
 
-	typedef kbts_u32 kbts__break_flush_flags;
+	typedef uint32_t TSbreak_flush_flags;
 
-	enum kbts__break_flush_flags_enum
+	enum TSbreak_flush_flags_enum
 	{
-		KBTS__BREAK_FLUSH_FLAG_NONE,
-		KBTS__BREAK_FLUSH_FLAG_SCRIPT = (1 << 0),
-		KBTS__BREAK_FLUSH_FLAG_DIRECTION_2 = (1 << 1),
-		KBTS__BREAK_FLUSH_FLAG_DIRECTION_1 = (1 << 2),
-		KBTS__BREAK_FLUSH_FLAG_DIRECTION_PARAGRAPH = (1 << 3),
+		QOR_PP_TS__BREAK_FLUSH_FLAG_NONE,
+		QOR_PP_TS__BREAK_FLUSH_FLAG_SCRIPT = (1 << 0),
+		QOR_PP_TS__BREAK_FLUSH_FLAG_DIRECTION_2 = (1 << 1),
+		QOR_PP_TS__BREAK_FLUSH_FLAG_DIRECTION_1 = (1 << 2),
+		QOR_PP_TS__BREAK_FLUSH_FLAG_DIRECTION_PARAGRAPH = (1 << 3),
 	};
 
-	void kbts__FlushDirection(kbts_break_state *State, kbts_direction *LastDirection, kbts_unicode_bidirectional_class BidirectionalClass, kbts_s16 PositionOffset);
-	void kbts__BreakAddCodepoint(kbts_break_state *State, kbts_u32 Codepoint, kbts_u32 PositionIncrement, int MaybeEndOfText);
+	void TSFlushDirection(TS_break_state *State, TS_direction *LastDirection, TS_unicode_bidirectional_class BidirectionalClass, int16_t PositionOffset);
+	void TSBreakAddCodepoint(TS_break_state *State, uint32_t Codepoint, uint32_t PositionIncrement, int MaybeEndOfText);
 
 }}//qor::textshaping
 

@@ -2,26 +2,26 @@
 // SPDX-License-Identifier: BSL-1.0
 
 /*
-    LICENSE
-      zlib License
+		LICENSE
+			zlib License
 
-      (C) Copyright 2024-2025 Jimmy Lefevre
+			(C) Copyright 2024-2025 Jimmy Lefevre
 
-      This software is provided 'as-is', without any express or implied
-      warranty.  In no event will the authors be held liable for any damages
-      arising from the use of this software.
+			This software is provided 'as-is', without any express or implied
+			warranty.  In no event will the authors be held liable for any damages
+			arising from the use of this software.
 
-      Permission is granted to anyone to use this software for any purpose,
-      including commercial applications, and to alter it and redistribute it
-      freely, subject to the following restrictions:
+			Permission is granted to anyone to use this software for any purpose,
+			including commercial applications, and to alter it and redistribute it
+			freely, subject to the following restrictions:
 
-      1. The origin of this software must not be misrepresented; you must not
-         claim that you wrote the original software. If you use this software
-         in a product, an acknowledgment in the product documentation would be
-         appreciated but is not required.
-      2. Altered source versions must be plainly marked as such, and must not be
-         misrepresented as being the original software.
-      3. This notice may not be removed or altered from any source distribution.
+			1. The origin of this software must not be misrepresented; you must not
+				 claim that you wrote the original software. If you use this software
+				 in a product, an acknowledgment in the product documentation would be
+				 appreciated but is not required.
+			2. Altered source versions must be plainly marked as such, and must not be
+				 misrepresented as being the original software.
+			3. This notice may not be removed or altered from any source distribution.
 */
 
 // doc: docs/src/qor/essentials/text/shaping/engine/shape_context.md
@@ -38,131 +38,130 @@
 #include "../font/ttf_byteswap.h"
 #include "../font/ttf_byteswap_tables.h"
 #include "../core/allocator.h"
-#include "../engine/shape_context.h"
 
 namespace qor{ namespace textshaping{
 
-int kbts_SizeOfShapeContext(void)
-{
-  int Result = sizeof(kbts_shape_context);
-  return Result;
-}
+	int TS_SizeOfShapeContext(void)
+	{
+		int Result = sizeof(TS_shape_context);
+		return Result;
+	}
 
-kbts_shape_context *kbts_PlaceShapeContext2(kbts_allocator_function *Allocator, void *AllocatorData, void *Memory, kbts_shape_context_flags Flags)
-{
-  kbts_shape_context *Result = (kbts_shape_context *)Memory;
+	TS_shape_context *TS_PlaceShapeContext2(TS_allocator_function *Allocator, void *AllocatorData, void *Memory, TS_shape_context_flags Flags)
+	{
+		TS_shape_context *Result = (TS_shape_context *)Memory;
 
-  if(Memory)
-  {
-    if(!Allocator)
-    {
-      // D4: non-QOR allocation. Default allocator fallback; see shaping/status.md.
-      Allocator = kbts__DefaultAllocator;
-    }
+		if(Memory)
+		{
+			if(!Allocator)
+			{
+				// D4: non-QOR allocation. Default allocator fallback; see shaping/status.md.
+				Allocator = TSDefaultAllocator;
+			}
 
-    std::memset(Result, 0, sizeof(*Result));
+			std::memset(Result, 0, sizeof(*Result));
 
-    Result->PermanentArena.Allocator = Allocator;
-    Result->PermanentArena.AllocatorData = AllocatorData;
+			Result->PermanentArena.Allocator = Allocator;
+			Result->PermanentArena.AllocatorData = AllocatorData;
 
-    Result->FontArena.Allocator = Allocator;
-    Result->FontArena.AllocatorData = AllocatorData;
+			Result->FontArena.Allocator = Allocator;
+			Result->FontArena.AllocatorData = AllocatorData;
 
-    Result->ConfigArena.Allocator = Allocator;
-    Result->ConfigArena.AllocatorData = AllocatorData;
+			Result->ConfigArena.Allocator = Allocator;
+			Result->ConfigArena.AllocatorData = AllocatorData;
 
-    Result->ScratchArena.Allocator = Allocator;
-    Result->ScratchArena.AllocatorData = AllocatorData;
+			Result->ScratchArena.Allocator = Allocator;
+			Result->ScratchArena.AllocatorData = AllocatorData;
 
-    Result->GlyphStorage.Arena.Allocator = Allocator;
-    Result->GlyphStorage.Arena.AllocatorData = AllocatorData;
+			Result->GlyphStorage.Arena.Allocator = Allocator;
+			Result->GlyphStorage.Arena.AllocatorData = AllocatorData;
 
-    Result->PublicFlags = Flags;
+			Result->PublicFlags = Flags;
 
-    KBTS__DLLIST_SENTINEL_INIT(&Result->ExistingShapeConfigBlockSentinel);
-    KBTS__DLLIST_SENTINEL_INIT(&Result->ExistingGlyphConfigBlockSentinel);
-    KBTS__DLLIST_SENTINEL_INIT(&Result->FontBlockSentinel);
-  }
+			QOR_PP_TS__DLLIST_SENTINEL_INIT(&Result->ExistingShapeConfigBlockSentinel);
+			QOR_PP_TS__DLLIST_SENTINEL_INIT(&Result->ExistingGlyphConfigBlockSentinel);
+			QOR_PP_TS__DLLIST_SENTINEL_INIT(&Result->FontBlockSentinel);
+		}
 
-  return Result;
-}
+		return Result;
+	}
 
-kbts_shape_context *kbts_PlaceShapeContext(kbts_allocator_function *Allocator, void *AllocatorData, void *Memory)
-{
-  kbts_shape_context *Result = kbts_PlaceShapeContext2(Allocator, AllocatorData, Memory, KBTS_SHAPE_CONTEXT_FLAG_NONE);
-  return Result;
-}
+	TS_shape_context *TS_PlaceShapeContext(TS_allocator_function *Allocator, void *AllocatorData, void *Memory)
+	{
+		TS_shape_context *Result = TS_PlaceShapeContext2(Allocator, AllocatorData, Memory, QOR_PP_TS_SHAPE_CONTEXT_FLAG_NONE);
+		return Result;
+	}
 
-kbts_shape_context *kbts_PlaceShapeContextFixedMemory2(void *Memory, int Size, kbts_shape_context_flags Flags)
-{
-  kbts_shape_context *Result = 0;
-  kbts_un SizeOfShapeContext = kbts_SizeOfShapeContext();
-  kbts_un ContextAndArenaSize = sizeof(kbts_arena) + SizeOfShapeContext;
+	TS_shape_context *TS_PlaceShapeContextFixedMemory2(void *Memory, int Size, TS_shape_context_flags Flags)
+	{
+		TS_shape_context *Result = 0;
+		size_t SizeOfShapeContext = TS_SizeOfShapeContext();
+		size_t ContextAndArenaSize = sizeof(TS_arena) + SizeOfShapeContext;
 
-  if((Size >= 0) && ((kbts_un)Size >= ContextAndArenaSize))
-  {
-    kbts_arena *Arena = (kbts_arena *)KBTS__POINTER_OFFSET(kbts_arena, Memory, SizeOfShapeContext);
-    kbts__InitializeFixedMemoryArena(Arena, KBTS__POINTER_AFTER(void, Arena), (kbts_un)Size - ContextAndArenaSize);
+		if((Size >= 0) && ((size_t)Size >= ContextAndArenaSize))
+		{
+			TS_arena *Arena = (TS_arena *)QOR_PP_TS__POINTER_OFFSET(TS_arena, Memory, SizeOfShapeContext);
+			TSInitializeFixedMemoryArena(Arena, QOR_PP_TS__POINTER_AFTER(void, Arena), (size_t)Size - ContextAndArenaSize);
 
-    Result = kbts_PlaceShapeContext2(kbts__ArenaAllocator, Arena, Memory, Flags);
-  }
+			Result = TS_PlaceShapeContext2(TSArenaAllocator, Arena, Memory, Flags);
+		}
 
-  return Result;
-}
+		return Result;
+	}
 
-kbts_shape_context *kbts_PlaceShapeContextFixedMemory(void *Memory, int Size)
-{
-  kbts_shape_context *Result = kbts_PlaceShapeContextFixedMemory2(Memory, Size, KBTS_SHAPE_CONTEXT_FLAG_NONE);
-  return Result;
-}
+	TS_shape_context *TS_PlaceShapeContextFixedMemory(void *Memory, int Size)
+	{
+		TS_shape_context *Result = TS_PlaceShapeContextFixedMemory2(Memory, Size, QOR_PP_TS_SHAPE_CONTEXT_FLAG_NONE);
+		return Result;
+	}
 
-kbts_shape_context *kbts_CreateShapeContext2(kbts_allocator_function *Allocator, void *AllocatorData, kbts_shape_context_flags Flags)
-{
-  if(!Allocator)
-  {
-    // D4: non-QOR allocation. Default allocator fallback; see shaping/status.md.
-    Allocator = kbts__DefaultAllocator;
-  }
+	TS_shape_context *TS_CreateShapeContext2(TS_allocator_function *Allocator, void *AllocatorData, TS_shape_context_flags Flags)
+	{
+		if(!Allocator)
+		{
+			// D4: non-QOR allocation. Default allocator fallback; see shaping/status.md.
+			Allocator = TSDefaultAllocator;
+		}
 
-  kbts_shape_context *Result = kbts_PlaceShapeContext2(Allocator, AllocatorData, kbts__AllocatorAllocate(Allocator, AllocatorData, (kbts_un)kbts_SizeOfShapeContext()), Flags);
-  if(Result)
-  {
-    Result->SelfAllocator = Allocator;
-    Result->SelfAllocatorData = AllocatorData;
-  }
-  return Result;
-}
+		TS_shape_context *Result = TS_PlaceShapeContext2(Allocator, AllocatorData, TSAllocatorAllocate(Allocator, AllocatorData, (size_t)TS_SizeOfShapeContext()), Flags);
+		if(Result)
+		{
+			Result->SelfAllocator = Allocator;
+			Result->SelfAllocatorData = AllocatorData;
+		}
+		return Result;
+	}
 
-kbts_shape_context *kbts_CreateShapeContext(kbts_allocator_function *Allocator, void *AllocatorData)
-{
-  kbts_shape_context *Result = kbts_CreateShapeContext2(Allocator, AllocatorData, KBTS_SHAPE_CONTEXT_FLAG_NONE);
-  return Result;
-}
+	TS_shape_context *TS_CreateShapeContext(TS_allocator_function *Allocator, void *AllocatorData)
+	{
+		TS_shape_context *Result = TS_CreateShapeContext2(Allocator, AllocatorData, QOR_PP_TS_SHAPE_CONTEXT_FLAG_NONE);
+		return Result;
+	}
 
-void kbts_DestroyShapeContext(kbts_shape_context *Context)
-{
-  if(Context)
-  {
-    KBTS__FOR(HugeShapeConfigIndex, 0, Context->HugeShapeConfigCount)
-    {
-      kbts__huge_shape_config *HugeShapeConfig = &Context->HugeShapeConfigs[HugeShapeConfigIndex];
-      kbts__existing_shape_config_block *Block = HugeShapeConfig->Block;
-      kbts__existing_shape_config *Existing = &Block->Items[HugeShapeConfig->IndexWithinBlock];
+	void TS_DestroyShapeContext(TS_shape_context *Context)
+	{
+		if(Context)
+		{
+			QOR_PP_TS__FOR(HugeShapeConfigIndex, 0, Context->HugeShapeConfigCount)
+			{
+				TShuge_shape_config *HugeShapeConfig = &Context->HugeShapeConfigs[HugeShapeConfigIndex];
+				TSexisting_shape_config_block *Block = HugeShapeConfig->Block;
+				TSexisting_shape_config *Existing = &Block->Items[HugeShapeConfig->IndexWithinBlock];
 
-      kbts_DestroyShapeConfig(Existing->Config);
-    }
+				TS_DestroyShapeConfig(Existing->Config);
+			}
 
-    kbts__FreeArena(&Context->PermanentArena);
-    kbts__FreeArena(&Context->ConfigArena);
-    kbts__FreeArena(&Context->ScratchArena);
-    kbts__FreeArena(&Context->FontArena);
-    kbts__FreeArena(&Context->GlyphStorage.Arena);
+			TSFreeArena(&Context->PermanentArena);
+			TSFreeArena(&Context->ConfigArena);
+			TSFreeArena(&Context->ScratchArena);
+			TSFreeArena(&Context->FontArena);
+			TSFreeArena(&Context->GlyphStorage.Arena);
 
-    if(Context->SelfAllocator)
-    {
-      kbts__AllocatorFree(Context->SelfAllocator, Context->SelfAllocatorData, Context);
-    }
-  }
-}
+			if(Context->SelfAllocator)
+			{
+				TSAllocatorFree(Context->SelfAllocator, Context->SelfAllocatorData, Context);
+			}
+		}
+	}
 
 }}//qor::textshaping

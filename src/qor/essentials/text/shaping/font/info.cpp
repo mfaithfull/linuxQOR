@@ -39,163 +39,163 @@
 
 namespace qor{ namespace textshaping{
 
-void kbts_GetFontInfo2(kbts_font *Font, kbts_font_info2 *Info)
+void TS_GetFontInfo2(TS_font *Font, TS_font_info2 *Info)
 {
   if(Info && Info->Size)
   {
-    kbts_un InfoSize = Info->Size;
+    size_t InfoSize = Info->Size;
     std::memset(Info, 0, InfoSize);
-    Info->Size = (kbts_u32)InfoSize;
+    Info->Size = (uint32_t)InfoSize;
 
-    kbts_blob_header *Blob = Font->Blob;
+    TS_blob_header *Blob = Font->Blob;
 
-    if(Font && kbts_FontIsValid(Font) && Blob)
+    if(Font && TS_FontIsValid(Font) && Blob)
     {
-      kbts__name *Name = kbts__BlobTableDataType(Blob, KBTS_BLOB_TABLE_ID_NAME, kbts__name);
-      kbts__os2 *Os2 = kbts__BlobTableDataType(Blob, KBTS_BLOB_TABLE_ID_OS2, kbts__os2);
+      TSname *Name = TSBlobTableDataType(Blob, QOR_PP_TS_BLOB_TABLE_ID_NAME, TSname);
+      TSos2 *Os2 = TSBlobTableDataType(Blob, QOR_PP_TS_BLOB_TABLE_ID_OS2, TSos2);
       // @Incomplete: Support vhea, too.
-      kbts__hea *Hhea = kbts__BlobTableDataType(Blob, KBTS_BLOB_TABLE_ID_HHEA, kbts__hea);
-      kbts__head *Head = kbts__BlobTableDataType(Blob, KBTS_BLOB_TABLE_ID_HEAD, kbts__head);
+      TShea *Hhea = TSBlobTableDataType(Blob, QOR_PP_TS_BLOB_TABLE_ID_HHEA, TShea);
+      TShead *Head = TSBlobTableDataType(Blob, QOR_PP_TS_BLOB_TABLE_ID_HEAD, TShead);
 
       switch(InfoSize)
       {
-      case sizeof(kbts_font_info2_2):
+      case sizeof(TS_font_info2_2):
       {
-        kbts_font_info2_2 *Info2_2 = (kbts_font_info2_2 *)Info;
+        TS_font_info2_2 *Info2_2 = (TS_font_info2_2 *)Info;
 
         if(Os2)
         {
-          Info2_2->CapitalHeight = kbts__ReadS16Unaligned(&Os2->CapHeight);
+          Info2_2->CapitalHeight = TSReadS16Unaligned(&Os2->CapHeight);
         }
       }
       [[fallthrough]];
 
-      case sizeof(kbts_font_info2_1):
+      case sizeof(TS_font_info2_1):
       {
-        kbts_font_info2_1 *Info2_1 = (kbts_font_info2_1 *)Info;
+        TS_font_info2_1 *Info2_1 = (TS_font_info2_1 *)Info;
 
         if(Os2)
         {
-          Info2_1->Ascent = kbts__ReadS16Unaligned(&Os2->TypoAscender);
-          Info2_1->Descent = kbts__ReadS16Unaligned(&Os2->TypoDescender);
-          Info2_1->LineGap = kbts__ReadS16Unaligned(&Os2->TypoLineGap);
+          Info2_1->Ascent = TSReadS16Unaligned(&Os2->TypoAscender);
+          Info2_1->Descent = TSReadS16Unaligned(&Os2->TypoDescender);
+          Info2_1->LineGap = TSReadS16Unaligned(&Os2->TypoLineGap);
         }
         else if(Hhea)
         {
-          Info2_1->Ascent = kbts__ReadS16Unaligned(&Hhea->Ascent);
-          Info2_1->Descent = kbts__ReadS16Unaligned(&Hhea->Descent);
-          Info2_1->LineGap = kbts__ReadS16Unaligned(&Hhea->LineGap);
+          Info2_1->Ascent = TSReadS16Unaligned(&Hhea->Ascent);
+          Info2_1->Descent = TSReadS16Unaligned(&Hhea->Descent);
+          Info2_1->LineGap = TSReadS16Unaligned(&Hhea->LineGap);
         }
 
         if(Head)
         {
-          Info2_1->UnitsPerEm = kbts__ReadU16Unaligned(&Head->UnitsPerEm);
+          Info2_1->UnitsPerEm = TSReadU16Unaligned(&Head->UnitsPerEm);
 
-          Info2_1->XMin = kbts__ReadS16Unaligned(&Head->XMin);
-          Info2_1->YMin = kbts__ReadS16Unaligned(&Head->YMin);
-          Info2_1->XMax = kbts__ReadS16Unaligned(&Head->XMax);
-          Info2_1->YMax = kbts__ReadS16Unaligned(&Head->YMax);
+          Info2_1->XMin = TSReadS16Unaligned(&Head->XMin);
+          Info2_1->YMin = TSReadS16Unaligned(&Head->YMin);
+          Info2_1->XMax = TSReadS16Unaligned(&Head->XMax);
+          Info2_1->YMax = TSReadS16Unaligned(&Head->YMax);
         }
       }
       [[fallthrough]];
 
-      case sizeof(kbts_font_info2):
+      case sizeof(TS_font_info2):
       {
         if(Name)
         {
-          kbts__name_record *Records = KBTS__POINTER_AFTER(kbts__name_record, Name);
-          char *StringBase = KBTS__POINTER_OFFSET(char, Name, kbts__ReadU16Unaligned(&Name->StringStorageOffset));
-          kbts_un Name_Count = kbts__ReadU16Unaligned(&Name->Count);
+          TSname_record *Records = QOR_PP_TS__POINTER_AFTER(TSname_record, Name);
+          char *StringBase = QOR_PP_TS__POINTER_OFFSET(char, Name, TSReadU16Unaligned(&Name->StringStorageOffset));
+          size_t Name_Count = TSReadU16Unaligned(&Name->Count);
 
-          KBTS__FOR(RecordIndex, 0, Name_Count)
+          QOR_PP_TS__FOR(RecordIndex, 0, Name_Count)
           {
-            kbts__name_record *Record = &Records[RecordIndex];
+            TSname_record *Record = &Records[RecordIndex];
 
-            if(!kbts__ReadU16Unaligned(&Record->LanguageId))
+            if(!TSReadU16Unaligned(&Record->LanguageId))
             {
-              kbts_font_info_string_id Id = KBTS_FONT_INFO_STRING_ID_NONE;
+              TS_font_info_string_id Id = QOR_PP_TS_FONT_INFO_STRING_ID_NONE;
 
-              switch(kbts__ReadU16Unaligned(&Record->NameId))
+              switch(TSReadU16Unaligned(&Record->NameId))
               {
-              case 0: Id = KBTS_FONT_INFO_STRING_ID_COPYRIGHT; break;
-              case 1: Id = KBTS_FONT_INFO_STRING_ID_FAMILY; break;
-              case 2: Id = KBTS_FONT_INFO_STRING_ID_SUBFAMILY; break;
-              case 3: Id = KBTS_FONT_INFO_STRING_ID_UID; break;
-              case 4: Id = KBTS_FONT_INFO_STRING_ID_FULL_NAME; break;
-              case 5: Id = KBTS_FONT_INFO_STRING_ID_VERSION; break;
-              case 6: Id = KBTS_FONT_INFO_STRING_ID_POSTSCRIPT_NAME; break;
-              case 7: Id = KBTS_FONT_INFO_STRING_ID_TRADEMARK; break;
-              case 8: Id = KBTS_FONT_INFO_STRING_ID_MANUFACTURER; break;
-              case 9: Id = KBTS_FONT_INFO_STRING_ID_DESIGNER; break;
-              case 10: Id = KBTS_FONT_INFO_STRING_ID_TYPOGRAPHIC_FAMILY; break;
-              case 11: Id = KBTS_FONT_INFO_STRING_ID_TYPOGRAPHIC_SUBFAMILY; break;
+              case 0: Id = QOR_PP_TS_FONT_INFO_STRING_ID_COPYRIGHT; break;
+              case 1: Id = QOR_PP_TS_FONT_INFO_STRING_ID_FAMILY; break;
+              case 2: Id = QOR_PP_TS_FONT_INFO_STRING_ID_SUBFAMILY; break;
+              case 3: Id = QOR_PP_TS_FONT_INFO_STRING_ID_UID; break;
+              case 4: Id = QOR_PP_TS_FONT_INFO_STRING_ID_FULL_NAME; break;
+              case 5: Id = QOR_PP_TS_FONT_INFO_STRING_ID_VERSION; break;
+              case 6: Id = QOR_PP_TS_FONT_INFO_STRING_ID_POSTSCRIPT_NAME; break;
+              case 7: Id = QOR_PP_TS_FONT_INFO_STRING_ID_TRADEMARK; break;
+              case 8: Id = QOR_PP_TS_FONT_INFO_STRING_ID_MANUFACTURER; break;
+              case 9: Id = QOR_PP_TS_FONT_INFO_STRING_ID_DESIGNER; break;
+              case 10: Id = QOR_PP_TS_FONT_INFO_STRING_ID_TYPOGRAPHIC_FAMILY; break;
+              case 11: Id = QOR_PP_TS_FONT_INFO_STRING_ID_TYPOGRAPHIC_SUBFAMILY; break;
               }
 
               if(Id)
               {
-                Info->Strings[Id] = KBTS__POINTER_OFFSET(char, StringBase, kbts__ReadU16Unaligned(&Record->StringOffset));
-                Info->StringLengths[Id] = kbts__ReadU16Unaligned(&Record->Length);
+                Info->Strings[Id] = QOR_PP_TS__POINTER_OFFSET(char, StringBase, TSReadU16Unaligned(&Record->StringOffset));
+                Info->StringLengths[Id] = TSReadU16Unaligned(&Record->Length);
               }
             }
           }
 
-          if(!Info->Strings[KBTS_FONT_INFO_STRING_ID_TYPOGRAPHIC_FAMILY])
+          if(!Info->Strings[QOR_PP_TS_FONT_INFO_STRING_ID_TYPOGRAPHIC_FAMILY])
           {
-            Info->Strings[KBTS_FONT_INFO_STRING_ID_TYPOGRAPHIC_FAMILY] = Info->Strings[KBTS_FONT_INFO_STRING_ID_FAMILY];
-            Info->StringLengths[KBTS_FONT_INFO_STRING_ID_TYPOGRAPHIC_FAMILY] = Info->StringLengths[KBTS_FONT_INFO_STRING_ID_FAMILY];
+            Info->Strings[QOR_PP_TS_FONT_INFO_STRING_ID_TYPOGRAPHIC_FAMILY] = Info->Strings[QOR_PP_TS_FONT_INFO_STRING_ID_FAMILY];
+            Info->StringLengths[QOR_PP_TS_FONT_INFO_STRING_ID_TYPOGRAPHIC_FAMILY] = Info->StringLengths[QOR_PP_TS_FONT_INFO_STRING_ID_FAMILY];
           }
 
-          if(!Info->Strings[KBTS_FONT_INFO_STRING_ID_TYPOGRAPHIC_SUBFAMILY])
+          if(!Info->Strings[QOR_PP_TS_FONT_INFO_STRING_ID_TYPOGRAPHIC_SUBFAMILY])
           {
-            Info->Strings[KBTS_FONT_INFO_STRING_ID_TYPOGRAPHIC_SUBFAMILY] = Info->Strings[KBTS_FONT_INFO_STRING_ID_SUBFAMILY];
-            Info->StringLengths[KBTS_FONT_INFO_STRING_ID_TYPOGRAPHIC_SUBFAMILY] = Info->StringLengths[KBTS_FONT_INFO_STRING_ID_SUBFAMILY];
+            Info->Strings[QOR_PP_TS_FONT_INFO_STRING_ID_TYPOGRAPHIC_SUBFAMILY] = Info->Strings[QOR_PP_TS_FONT_INFO_STRING_ID_SUBFAMILY];
+            Info->StringLengths[QOR_PP_TS_FONT_INFO_STRING_ID_TYPOGRAPHIC_SUBFAMILY] = Info->StringLengths[QOR_PP_TS_FONT_INFO_STRING_ID_SUBFAMILY];
           }
         }
 
         if(Os2)
         {
-          kbts_font_weight Weight = KBTS_FONT_WEIGHT_UNKNOWN;
-          kbts_font_width Width = KBTS_FONT_WIDTH_UNKNOWN;
-          kbts_font_style_flags StyleFlags = KBTS_FONT_STYLE_FLAG_NONE;
+          TS_font_weight Weight = QOR_PP_TS_FONT_WEIGHT_UNKNOWN;
+          TS_font_width Width = QOR_PP_TS_FONT_WIDTH_UNKNOWN;
+          TS_font_style_flags StyleFlags = QOR_PP_TS_FONT_STYLE_FLAG_NONE;
 
-          switch(kbts__ReadU16Unaligned(&Os2->WeightClass))
+          switch(TSReadU16Unaligned(&Os2->WeightClass))
           {
-          case 100: Weight = KBTS_FONT_WEIGHT_THIN; break;
-          case 200: Weight = KBTS_FONT_WEIGHT_EXTRA_LIGHT; break;
-          case 300: Weight = KBTS_FONT_WEIGHT_LIGHT; break;
-          case 400: Weight = KBTS_FONT_WEIGHT_NORMAL; break;
-          case 500: Weight = KBTS_FONT_WEIGHT_MEDIUM; break;
-          case 600: Weight = KBTS_FONT_WEIGHT_SEMI_BOLD; break;
-          case 700: Weight = KBTS_FONT_WEIGHT_BOLD; break;
-          case 800: Weight = KBTS_FONT_WEIGHT_EXTRA_BOLD; break;
-          case 900: Weight = KBTS_FONT_WEIGHT_BLACK; break;
-          }
-
-          switch(kbts__ReadU16Unaligned(&Os2->WidthClass))
-          {
-          case 1: Width = KBTS_FONT_WIDTH_ULTRA_CONDENSED; break;
-          case 2: Width = KBTS_FONT_WIDTH_EXTRA_CONDENSED; break;
-          case 3: Width = KBTS_FONT_WIDTH_CONDENSED; break;
-          case 4: Width = KBTS_FONT_WIDTH_SEMI_CONDENSED; break;
-          case 5: Width = KBTS_FONT_WIDTH_NORMAL; break;
-          case 6: Width = KBTS_FONT_WIDTH_SEMI_EXPANDED; break;
-          case 7: Width = KBTS_FONT_WIDTH_EXPANDED; break;
-          case 8: Width = KBTS_FONT_WIDTH_EXTRA_EXPANDED; break;
-          case 9: Width = KBTS_FONT_WIDTH_ULTRA_EXPANDED; break;
+          case 100: Weight = QOR_PP_TS_FONT_WEIGHT_THIN; break;
+          case 200: Weight = QOR_PP_TS_FONT_WEIGHT_EXTRA_LIGHT; break;
+          case 300: Weight = QOR_PP_TS_FONT_WEIGHT_LIGHT; break;
+          case 400: Weight = QOR_PP_TS_FONT_WEIGHT_NORMAL; break;
+          case 500: Weight = QOR_PP_TS_FONT_WEIGHT_MEDIUM; break;
+          case 600: Weight = QOR_PP_TS_FONT_WEIGHT_SEMI_BOLD; break;
+          case 700: Weight = QOR_PP_TS_FONT_WEIGHT_BOLD; break;
+          case 800: Weight = QOR_PP_TS_FONT_WEIGHT_EXTRA_BOLD; break;
+          case 900: Weight = QOR_PP_TS_FONT_WEIGHT_BLACK; break;
           }
 
-          kbts_u16 Os2_Selection = kbts__ReadU16Unaligned(&Os2->Selection);
-          if(Os2_Selection & (KBTS__OS2_SELECTION_FLAG_ITALIC | KBTS__OS2_SELECTION_FLAG_OBLIQUE))
+          switch(TSReadU16Unaligned(&Os2->WidthClass))
           {
-            StyleFlags |= KBTS_FONT_STYLE_FLAG_ITALIC;
+          case 1: Width = QOR_PP_TS_FONT_WIDTH_ULTRA_CONDENSED; break;
+          case 2: Width = QOR_PP_TS_FONT_WIDTH_EXTRA_CONDENSED; break;
+          case 3: Width = QOR_PP_TS_FONT_WIDTH_CONDENSED; break;
+          case 4: Width = QOR_PP_TS_FONT_WIDTH_SEMI_CONDENSED; break;
+          case 5: Width = QOR_PP_TS_FONT_WIDTH_NORMAL; break;
+          case 6: Width = QOR_PP_TS_FONT_WIDTH_SEMI_EXPANDED; break;
+          case 7: Width = QOR_PP_TS_FONT_WIDTH_EXPANDED; break;
+          case 8: Width = QOR_PP_TS_FONT_WIDTH_EXTRA_EXPANDED; break;
+          case 9: Width = QOR_PP_TS_FONT_WIDTH_ULTRA_EXPANDED; break;
           }
-          if(Os2_Selection & KBTS__OS2_SELECTION_FLAG_BOLD)
+
+          uint16_t Os2_Selection = TSReadU16Unaligned(&Os2->Selection);
+          if(Os2_Selection & (QOR_PP_TS__OS2_SELECTION_FLAG_ITALIC | QOR_PP_TS__OS2_SELECTION_FLAG_OBLIQUE))
           {
-            StyleFlags |= KBTS_FONT_STYLE_FLAG_BOLD;
+            StyleFlags |= QOR_PP_TS_FONT_STYLE_FLAG_ITALIC;
           }
-          if(Os2_Selection & KBTS__OS2_SELECTION_FLAG_REGULAR)
+          if(Os2_Selection & QOR_PP_TS__OS2_SELECTION_FLAG_BOLD)
           {
-            StyleFlags |= KBTS_FONT_STYLE_FLAG_REGULAR;
+            StyleFlags |= QOR_PP_TS_FONT_STYLE_FLAG_BOLD;
+          }
+          if(Os2_Selection & QOR_PP_TS__OS2_SELECTION_FLAG_REGULAR)
+          {
+            StyleFlags |= QOR_PP_TS_FONT_STYLE_FLAG_REGULAR;
           }
 
           Info->Weight = Weight;
@@ -208,12 +208,12 @@ void kbts_GetFontInfo2(kbts_font *Font, kbts_font_info2 *Info)
   }
 }
 
-void kbts_GetFontInfo(kbts_font *Font, kbts_font_info *Info)
+void TS_GetFontInfo(TS_font *Font, TS_font_info *Info)
 {
-  kbts_font_info2 Info2;
+  TS_font_info2 Info2;
   Info2.Size = sizeof(Info2);
 
-  kbts_GetFontInfo2(Font, &Info2);
+  TS_GetFontInfo2(Font, &Info2);
 
   std::memcpy(Info, Info2.Strings, sizeof(*Info));
 }

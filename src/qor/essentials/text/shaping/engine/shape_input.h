@@ -31,7 +31,7 @@
 
 namespace qor{ namespace textshaping{
 
-void kbts__ShapeCodepoint(kbts_shape_context *Context, int Codepoint, int UserIdIncrement);
+   void TSShapeCodepoint(TS_shape_context *Context, int Codepoint, int UserIdIncrement);
 
 }}//qor::textshaping
 

@@ -31,13 +31,13 @@
 
 namespace qor{ namespace textshaping{
 
-void *kbts__BlobTableData(kbts_blob_header *Header, kbts_blob_table_id TableId);
-#define kbts__BlobTableDataType(Header, TableId, Type) (Type *)kbts__BlobTableData((Header), (TableId))
+void *TSBlobTableData(TS_blob_header *Header, TS_blob_table_id TableId);
+#define TSBlobTableDataType(Header, TableId, Type) (Type *)TSBlobTableData((Header), (TableId))
 
-void *kbts__BlobTableHeaderCheckedManualSize(kbts_blob_header *Header, kbts_blob_table_id TableId, kbts_un HeaderSize, char **TableEnd, kbts_load_font_error *Error);
-#define kbts__BlobTableHeaderChecked(Header, TableId, HeaderType, TableEnd, Error) (HeaderType *)kbts__BlobTableHeaderCheckedManualSize((Header), (TableId), sizeof(HeaderType), (TableEnd), (Error))
+void *TSBlobTableHeaderCheckedManualSize(TS_blob_header *Header, TS_blob_table_id TableId, size_t HeaderSize, char **TableEnd, TS_load_font_error *Error);
+#define TSBlobTableHeaderChecked(Header, TableId, HeaderType, TableEnd, Error) (HeaderType *)TSBlobTableHeaderCheckedManualSize((Header), (TableId), sizeof(HeaderType), (TableEnd), (Error))
 
-kbts_glyph_classes kbts__GlyphClasses(kbts_font *Font, kbts_u32 Id);
+TS_glyph_classes TSGlyphClasses(TS_font *Font, uint32_t Id);
 
 }}//qor::textshaping
 

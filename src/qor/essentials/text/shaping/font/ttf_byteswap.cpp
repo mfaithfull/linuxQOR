@@ -39,9 +39,9 @@
 
 namespace qor{ namespace textshaping{
 
-kbts__bounds kbts__BeginBounds(kbts__byteswap_context *Context, void *Start, void *End)
+TSbounds TSBeginBounds(TSbyteswap_context *Context, void *Start, void *End)
 {
-  kbts__bounds Result;
+  TSbounds Result;
   Result.Start = Context->BoundsStart;
   Result.End = Context->BoundsEnd;
 
@@ -54,7 +54,7 @@ kbts__bounds kbts__BeginBounds(kbts__byteswap_context *Context, void *Start, voi
   return Result;
 }
 
-kbts_b32 kbts__EndBounds(kbts__byteswap_context *Context, kbts__bounds *Bounds)
+bool TSEndBounds(TSbyteswap_context *Context, TSbounds *Bounds)
 {
   Context->BoundsStart = Bounds->Start;
   Context->BoundsEnd = Bounds->End;
@@ -62,20 +62,20 @@ kbts_b32 kbts__EndBounds(kbts__byteswap_context *Context, kbts__bounds *Bounds)
   return Context->ErrorInCurrentBounds;
 }
 
-kbts_b32 kbts__AddressIsMarked(kbts__byteswap_context *Context, void *Pointer)
+bool TSAddressIsMarked(TSbyteswap_context *Context, void *Pointer)
 {
-  kbts_b32 Result = 1;
+  bool Result = 1;
 
   if(!Context->ErrorInCurrentBounds && Pointer)
   {
     if(((char *)Pointer >= Context->BoundsStart) && ((char *)Pointer < Context->BoundsEnd))
     {
       // @Incomplete: Make this table-local.
-      char *OnePastHeader = Context->FileBase + sizeof(kbts_blob_header);
-      kbts_un Offset = (char *)Pointer - OnePastHeader;
+      char *OnePastHeader = Context->FileBase + sizeof(TS_blob_header);
+      size_t Offset = (char *)Pointer - OnePastHeader;
 
-      kbts_un WordOffset = Offset / 32;
-      kbts_un BitOffset = Offset % 32;
+      size_t WordOffset = Offset / 32;
+      size_t BitOffset = Offset % 32;
 
       Result = Context->MarkedBytesBitfield[WordOffset] & (1u << BitOffset);
     }
@@ -88,43 +88,43 @@ kbts_b32 kbts__AddressIsMarked(kbts__byteswap_context *Context, void *Pointer)
   return Result;
 }
 
-kbts_b32 kbts__SpanIsInBounds(kbts__byteswap_context *Context, void *Start, void *End)
+bool TSSpanIsInBounds(TSbyteswap_context *Context, void *Start, void *End)
 {
-  kbts_b32 Result = (Start <= End) &&
+  bool Result = (Start <= End) &&
                     ((char *)Start >= Context->BoundsStart) && ((char *)End <= (char *)Context->BoundsEnd);
   return Result;
 }
 
-kbts_b32 kbts__UnpackChainedSequenceRuleChecked(kbts__byteswap_context *Context, kbts__chained_sequence_rule *Rule, kbts__unpacked_chained_sequence_rule *Unpacked)
+bool TSUnpackChainedSequenceRuleChecked(TSbyteswap_context *Context, TSchained_sequence_rule *Rule, TSunpacked_chained_sequence_rule *Unpacked)
 {
-  kbts_b32 Result = 0;
+  bool Result = 0;
 
-  if(kbts__SpanIsInBounds(Context, Rule, Rule + 1))
+  if(TSSpanIsInBounds(Context, Rule, Rule + 1))
   {
-    kbts_un BacktrackCount = kbts__ReadU16Unaligned(&Rule->BacktrackGlyphCount);
-    kbts_u16 *Backtrack = KBTS__POINTER_AFTER(kbts_u16, Rule);
-    if(kbts__SpanIsInBounds(Context, Backtrack, Backtrack + BacktrackCount + 1))
+    size_t BacktrackCount = TSReadU16Unaligned(&Rule->BacktrackGlyphCount);
+    uint16_t *Backtrack = QOR_PP_TS__POINTER_AFTER(uint16_t, Rule);
+    if(TSSpanIsInBounds(Context, Backtrack, Backtrack + BacktrackCount + 1))
     {
-      kbts_un InputCount = kbts__ReadU16Unaligned(&Backtrack[BacktrackCount]);
-      kbts_u16 *Input = Backtrack + BacktrackCount + 1;
+      size_t InputCount = TSReadU16Unaligned(&Backtrack[BacktrackCount]);
+      uint16_t *Input = Backtrack + BacktrackCount + 1;
       if(InputCount &&
-         kbts__SpanIsInBounds(Context, Input, Input + InputCount))
+         TSSpanIsInBounds(Context, Input, Input + InputCount))
       {
-        kbts_un LookaheadCount = kbts__ReadU16Unaligned(&Input[InputCount - 1]);
-        kbts_u16 *Lookahead = Input + InputCount;
-        if(kbts__SpanIsInBounds(Context, Lookahead, Lookahead + LookaheadCount + 1))
+        size_t LookaheadCount = TSReadU16Unaligned(&Input[InputCount - 1]);
+        uint16_t *Lookahead = Input + InputCount;
+        if(TSSpanIsInBounds(Context, Lookahead, Lookahead + LookaheadCount + 1))
         {
-          kbts_un RecordCount = kbts__ReadU16Unaligned(&Lookahead[LookaheadCount]);
-          kbts__sequence_lookup_record *Records = (kbts__sequence_lookup_record *)(Lookahead + LookaheadCount + 1);
-          if(kbts__SpanIsInBounds(Context, Records, Records + RecordCount))
+          size_t RecordCount = TSReadU16Unaligned(&Lookahead[LookaheadCount]);
+          TSsequence_lookup_record *Records = (TSsequence_lookup_record *)(Lookahead + LookaheadCount + 1);
+          if(TSSpanIsInBounds(Context, Records, Records + RecordCount))
           {
-            Unpacked->BacktrackCount = (kbts_u16)BacktrackCount;
+            Unpacked->BacktrackCount = (uint16_t)BacktrackCount;
             Unpacked->Backtrack = Backtrack;
-            Unpacked->InputCount = (kbts_u16)InputCount;
+            Unpacked->InputCount = (uint16_t)InputCount;
             Unpacked->Input = Input;
-            Unpacked->LookaheadCount = (kbts_u16)LookaheadCount;
+            Unpacked->LookaheadCount = (uint16_t)LookaheadCount;
             Unpacked->Lookahead = Lookahead;
-            Unpacked->RecordCount = (kbts_u16)RecordCount;
+            Unpacked->RecordCount = (uint16_t)RecordCount;
             Unpacked->Records = Records;
 
             Result = 1;
@@ -137,42 +137,42 @@ kbts_b32 kbts__UnpackChainedSequenceRuleChecked(kbts__byteswap_context *Context,
   return Result;
 }
 
-kbts__check_and_mark_region_result_flags kbts__CheckAndMarkRegion(kbts__byteswap_context *Context, void *Start, void *End)
+TScheck_and_mark_region_result_flags TSCheckAndMarkRegion(TSbyteswap_context *Context, void *Start, void *End)
 {
-  kbts__check_and_mark_region_result_flags Result = 0;
+  TScheck_and_mark_region_result_flags Result = 0;
 
   if(!Context->ErrorInCurrentBounds)
   {
     if(((char *)Start <= (char *)End) &&
        ((char *)Start >= Context->BoundsStart) && ((char *)End <= (char *)Context->BoundsEnd))
     {
-      Result |= KBTS__CHECK_AND_MARK_REGION_RESULT_FLAG_IN_BOUNDS;
+      Result |= QOR_PP_TS__CHECK_AND_MARK_REGION_RESULT_FLAG_IN_BOUNDS;
 
       // @Incomplete: Make this table-local.
-      char *OnePastHeader = Context->FileBase + sizeof(kbts_blob_header);
-      kbts_un StartOffset = (char *)Start - OnePastHeader;
-      kbts_un EndOffset = (char *)End - OnePastHeader;
+      char *OnePastHeader = Context->FileBase + sizeof(TS_blob_header);
+      size_t StartOffset = (char *)Start - OnePastHeader;
+      size_t EndOffset = (char *)End - OnePastHeader;
 
-      kbts_un StartWordOffset = StartOffset / 32;
-      kbts_un StartWordBitOffset = StartOffset % 32;
-      kbts_un OnePastLastWordOffset = ((EndOffset - 1) / 32) + 1;
-      kbts_un EndWordBitOffset = EndOffset % 32;
+      size_t StartWordOffset = StartOffset / 32;
+      size_t StartWordBitOffset = StartOffset % 32;
+      size_t OnePastLastWordOffset = ((EndOffset - 1) / 32) + 1;
+      size_t EndWordBitOffset = EndOffset % 32;
 
       // We expect the whole range to be either fully marked or fully unmarked.
-      kbts_u32 ExpectedBitsMask = (Context->MarkedBytesBitfield[StartWordOffset] & (1u << StartWordBitOffset)) ? 0xFFFFFFFFu : 0;
+      uint32_t ExpectedBitsMask = (Context->MarkedBytesBitfield[StartWordOffset] & (1u << StartWordBitOffset)) ? 0xFFFFFFFFu : 0;
 
-      kbts_u32 StartWordMask = 0xFFFFFFFFu << StartWordBitOffset;
-      kbts_u32 EndWordMask = 0xFFFFFFFFu;
+      uint32_t StartWordMask = 0xFFFFFFFFu << StartWordBitOffset;
+      uint32_t EndWordMask = 0xFFFFFFFFu;
       if(EndWordBitOffset)
       {
         EndWordMask >>= 32 - EndWordBitOffset;
       }
 
-      for(kbts_un WordOffset = StartWordOffset;
+      for(size_t WordOffset = StartWordOffset;
           WordOffset < OnePastLastWordOffset;
           ++WordOffset)
       {
-        kbts_u32 UnexpectedBits = Context->MarkedBytesBitfield[WordOffset] ^ ExpectedBitsMask;
+        uint32_t UnexpectedBits = Context->MarkedBytesBitfield[WordOffset] ^ ExpectedBitsMask;
         if(WordOffset == StartWordOffset)
         {
           UnexpectedBits &= StartWordMask;
@@ -193,13 +193,13 @@ kbts__check_and_mark_region_result_flags kbts__CheckAndMarkRegion(kbts__byteswap
       if(!Context->ErrorInCurrentBounds & !ExpectedBitsMask)
       {
         // All good. We can mark.
-        Result |= KBTS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP;
+        Result |= QOR_PP_TS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP;
 
-        for(kbts_un WordOffset = StartWordOffset;
+        for(size_t WordOffset = StartWordOffset;
             WordOffset < OnePastLastWordOffset;
             ++WordOffset)
         {
-          kbts_u32 Mask = 0xFFFFFFFFu;
+          uint32_t Mask = 0xFFFFFFFFu;
           if(WordOffset == StartWordOffset)
           {
             Mask &= StartWordMask;
@@ -222,53 +222,53 @@ kbts__check_and_mark_region_result_flags kbts__CheckAndMarkRegion(kbts__byteswap
   return Result;
 }
 
-kbts_b32 kbts__MarkOkToReadContext(kbts__byteswap_context *Context, void *Pointer, kbts_un Size)
+bool TSMarkOkToReadContext(TSbyteswap_context *Context, void *Pointer, size_t Size)
 {
-  kbts__check_and_mark_region_result_flags Flags = kbts__CheckAndMarkRegion(Context, Pointer, (char *)Pointer + Size);
-  if(Flags & KBTS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP)
+  TScheck_and_mark_region_result_flags Flags = TSCheckAndMarkRegion(Context, Pointer, (char *)Pointer + Size);
+  if(Flags & QOR_PP_TS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP)
   {
-    kbts__MarkOkToRead(Pointer, Size);
+    TSMarkOkToRead(Pointer, Size);
   }
 
   return !Context->ErrorInCurrentBounds;
 }
 
-kbts_b32 kbts__ByteSwapArray16Context(kbts__byteswap_context *Context, kbts_u16 *Array, kbts_un Count)
+bool TSByteSwapArray16Context(TSbyteswap_context *Context, uint16_t *Array, size_t Count)
 {
-  kbts__check_and_mark_region_result_flags Flags = kbts__CheckAndMarkRegion(Context, Array, Array + Count);
-  if(Flags & KBTS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP)
+  TScheck_and_mark_region_result_flags Flags = TSCheckAndMarkRegion(Context, Array, Array + Count);
+  if(Flags & QOR_PP_TS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP)
   {
-    kbts__ByteSwapArray16Unchecked(Array, Count);
+    TSByteSwapArray16Unchecked(Array, Count);
   }
 
   return !Context->ErrorInCurrentBounds;
 }
 
-kbts_b32 kbts__ByteSwapArray32Context(kbts__byteswap_context *Context, kbts_u32 *Array, kbts_un Count)
+bool TSByteSwapArray32Context(TSbyteswap_context *Context, uint32_t *Array, size_t Count)
 {
-  kbts__check_and_mark_region_result_flags Flags = kbts__CheckAndMarkRegion(Context, Array, Array + Count);
-  if(Flags & KBTS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP)
+  TScheck_and_mark_region_result_flags Flags = TSCheckAndMarkRegion(Context, Array, Array + Count);
+  if(Flags & QOR_PP_TS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP)
   {
-    kbts__ByteSwapArray32Unchecked(Array, Count);
+    TSByteSwapArray32Unchecked(Array, Count);
   }
 
   return !Context->ErrorInCurrentBounds;
 }
 
-kbts_b32 kbts__ByteSwap16InPlaceContext(kbts__byteswap_context *Context, kbts_u16 *Pointer, kbts_un *ByteSwappedValue)
+bool TSByteSwap16InPlaceContext(TSbyteswap_context *Context, uint16_t *Pointer, size_t *ByteSwappedValue)
 {
-  kbts__check_and_mark_region_result_flags Flags = kbts__CheckAndMarkRegion(Context, Pointer, Pointer + 1);
-  kbts_u16 Value = 0;
+  TScheck_and_mark_region_result_flags Flags = TSCheckAndMarkRegion(Context, Pointer, Pointer + 1);
+  uint16_t Value = 0;
 
-  if(Flags & KBTS__CHECK_AND_MARK_REGION_RESULT_FLAG_IN_BOUNDS)
+  if(Flags & QOR_PP_TS__CHECK_AND_MARK_REGION_RESULT_FLAG_IN_BOUNDS)
   {
-    Value = kbts__ReadU16Unaligned(Pointer);
+    Value = TSReadU16Unaligned(Pointer);
 
-    if(Flags & KBTS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP)
+    if(Flags & QOR_PP_TS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP)
     {
-      Value = kbts__ByteSwap16(Value);
+      Value = TSByteSwap16(Value);
 
-      kbts__WriteU16Unaligned(Pointer, Value);
+      TSWriteU16Unaligned(Pointer, Value);
     }
   }
 
@@ -280,20 +280,20 @@ kbts_b32 kbts__ByteSwap16InPlaceContext(kbts__byteswap_context *Context, kbts_u1
   return !Context->ErrorInCurrentBounds;
 }
 
-kbts_b32 kbts__ByteSwap32InPlaceContext(kbts__byteswap_context *Context, kbts_u32 *Pointer, kbts_un *ByteSwappedValue)
+bool TSByteSwap32InPlaceContext(TSbyteswap_context *Context, uint32_t *Pointer, size_t *ByteSwappedValue)
 {
-  kbts__check_and_mark_region_result_flags Flags = kbts__CheckAndMarkRegion(Context, Pointer, Pointer + 1);
-  kbts_u32 Value = 0;
+  TScheck_and_mark_region_result_flags Flags = TSCheckAndMarkRegion(Context, Pointer, Pointer + 1);
+  uint32_t Value = 0;
 
-  if(Flags & KBTS__CHECK_AND_MARK_REGION_RESULT_FLAG_IN_BOUNDS)
+  if(Flags & QOR_PP_TS__CHECK_AND_MARK_REGION_RESULT_FLAG_IN_BOUNDS)
   {
-    Value = kbts__ReadU32Unaligned(Pointer);
+    Value = TSReadU32Unaligned(Pointer);
 
-    if(Flags & KBTS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP)
+    if(Flags & QOR_PP_TS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP)
     {
-      Value = kbts__ByteSwap32(Value);
+      Value = TSByteSwap32(Value);
 
-      kbts__WriteU32Unaligned(Pointer, Value);
+      TSWriteU32Unaligned(Pointer, Value);
     }
   }
 

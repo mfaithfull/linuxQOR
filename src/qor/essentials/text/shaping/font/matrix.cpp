@@ -40,23 +40,23 @@
 
 namespace qor{ namespace textshaping{
 
-void kbts__MarkMatrixCoverage(kbts_u32 *Matrix, kbts_un TableIndex, kbts_un TableCount, kbts_un GlyphCount, kbts__coverage *Coverage, int SubtableMatrix)
+void TSMarkMatrixCoverage(uint32_t *Matrix, size_t TableIndex, size_t TableCount, size_t GlyphCount, TScoverage *Coverage, int SubtableMatrix)
 {
   if(Coverage)
   {
-    kbts_u16 Coverage_Format = kbts__ReadU16Unaligned(&Coverage->Format);
-    kbts_u16 Coverage_Count = kbts__ReadU16Unaligned(&Coverage->Count);
+    uint16_t Coverage_Format = TSReadU16Unaligned(&Coverage->Format);
+    uint16_t Coverage_Count = TSReadU16Unaligned(&Coverage->Count);
 
     if(Coverage_Format == 1)
     {
-      kbts_u16 *GlyphIds = KBTS__POINTER_AFTER(kbts_u16, Coverage);
+      uint16_t *GlyphIds = QOR_PP_TS__POINTER_AFTER(uint16_t, Coverage);
 
-      KBTS__FOR(GlyphIndex, 0, Coverage_Count)
+      QOR_PP_TS__FOR(GlyphIndex, 0, Coverage_Count)
       {
-        kbts_un GlyphId = kbts__ReadU16Unaligned(&GlyphIds[GlyphIndex]);
-        kbts__matrix_index MatrixIndex = SubtableMatrix ?
-          kbts__GlyphLookupSubtableMatrixIndex(TableIndex, TableCount, GlyphId, GlyphCount) :
-          kbts__GlyphLookupMatrixIndex(TableIndex, GlyphId, GlyphCount);
+        size_t GlyphId = TSReadU16Unaligned(&GlyphIds[GlyphIndex]);
+        TSmatrix_index MatrixIndex = SubtableMatrix ?
+          TSGlyphLookupSubtableMatrixIndex(TableIndex, TableCount, GlyphId, GlyphCount) :
+          TSGlyphLookupMatrixIndex(TableIndex, GlyphId, GlyphCount);
 
         if(GlyphId < GlyphCount)
         {
@@ -67,19 +67,19 @@ void kbts__MarkMatrixCoverage(kbts_u32 *Matrix, kbts_un TableIndex, kbts_un Tabl
     }
     else if(Coverage_Format == 2)
     {
-      kbts__range_record *Ranges = KBTS__POINTER_AFTER(kbts__range_record, Coverage);
+      TSrange_record *Ranges = QOR_PP_TS__POINTER_AFTER(TSrange_record, Coverage);
 
-      KBTS__FOR(RangeIndex, 0, Coverage_Count)
+      QOR_PP_TS__FOR(RangeIndex, 0, Coverage_Count)
       {
-        kbts__range_record *Range = &Ranges[RangeIndex];
-        kbts_un Range_StartGlyphId = kbts__ReadU16Unaligned(&Range->StartGlyphId);
-        kbts_un Range_EndGlyphId = kbts__ReadU16Unaligned(&Range->EndGlyphId);
+        TSrange_record *Range = &Ranges[RangeIndex];
+        size_t Range_StartGlyphId = TSReadU16Unaligned(&Range->StartGlyphId);
+        size_t Range_EndGlyphId = TSReadU16Unaligned(&Range->EndGlyphId);
 
-        KBTS__FOR(GlyphId, Range_StartGlyphId, Range_EndGlyphId + 1)
+        QOR_PP_TS__FOR(GlyphId, Range_StartGlyphId, Range_EndGlyphId + 1)
         {
-          kbts__matrix_index MatrixIndex = SubtableMatrix ?
-            kbts__GlyphLookupSubtableMatrixIndex(TableIndex, TableCount, GlyphId, GlyphCount) :
-            kbts__GlyphLookupMatrixIndex(TableIndex, GlyphId, GlyphCount);
+          TSmatrix_index MatrixIndex = SubtableMatrix ?
+            TSGlyphLookupSubtableMatrixIndex(TableIndex, TableCount, GlyphId, GlyphCount) :
+            TSGlyphLookupMatrixIndex(TableIndex, GlyphId, GlyphCount);
 
           if(GlyphId < GlyphCount)
           {
@@ -91,30 +91,30 @@ void kbts__MarkMatrixCoverage(kbts_u32 *Matrix, kbts_un TableIndex, kbts_un Tabl
   }
 }
 
-void kbts__MarkMatrixClassDef(kbts_u32 *Matrix, kbts_un SubtableIndex, kbts_un SubtableCount, kbts_un GlyphCount, kbts_u16 *ClassDefBase, kbts_u64 *ClassesIncluded, kbts_un ClassesIncludedLength)
+void TSMarkMatrixClassDef(uint32_t *Matrix, size_t SubtableIndex, size_t SubtableCount, size_t GlyphCount, uint16_t *ClassDefBase, uint64_t *ClassesIncluded, size_t ClassesIncludedLength)
 {
   if(ClassDefBase)
   {
-    kbts_u16 ClassDefFormat = kbts__ReadU16Unaligned(ClassDefBase);
+    uint16_t ClassDefFormat = TSReadU16Unaligned(ClassDefBase);
 
     if(ClassDefFormat == 1)
     {
-      kbts__class_definition_1 *ClassDef = (kbts__class_definition_1 *)ClassDefBase;
-      kbts_un ClassDef_GlyphCount = kbts__ReadU16Unaligned(&ClassDef->GlyphCount);
-      kbts_un ClassDef_StartGlyphId = kbts__ReadU16Unaligned(&ClassDef->StartGlyphId);
-      kbts_u16 *GlyphClasses = KBTS__POINTER_AFTER(kbts_u16, ClassDef);
+      TSclass_definition_1 *ClassDef = (TSclass_definition_1 *)ClassDefBase;
+      size_t ClassDef_GlyphCount = TSReadU16Unaligned(&ClassDef->GlyphCount);
+      size_t ClassDef_StartGlyphId = TSReadU16Unaligned(&ClassDef->StartGlyphId);
+      uint16_t *GlyphClasses = QOR_PP_TS__POINTER_AFTER(uint16_t, ClassDef);
 
-      KBTS__FOR(GlyphIndex, 0, ClassDef_GlyphCount)
+      QOR_PP_TS__FOR(GlyphIndex, 0, ClassDef_GlyphCount)
       {
-        kbts_un GlyphId = ClassDef_StartGlyphId + GlyphIndex;
-        kbts_un GlyphClass = kbts__ReadU16Unaligned(&GlyphClasses[GlyphIndex]);
+        size_t GlyphId = ClassDef_StartGlyphId + GlyphIndex;
+        size_t GlyphClass = TSReadU16Unaligned(&GlyphClasses[GlyphIndex]);
 
         if((GlyphId >= (ClassesIncludedLength * 64)) ||
            (ClassesIncluded[GlyphClass / 64] & (1ull << (GlyphClass % 64))))
         {
           if(GlyphId < GlyphCount)
           {
-            kbts__matrix_index SubtableMatrixIndex = kbts__GlyphLookupSubtableMatrixIndex(SubtableIndex, SubtableCount, GlyphId, GlyphCount);
+            TSmatrix_index SubtableMatrixIndex = TSGlyphLookupSubtableMatrixIndex(SubtableIndex, SubtableCount, GlyphId, GlyphCount);
             Matrix[SubtableMatrixIndex.WordIndex] |= 1u << SubtableMatrixIndex.BitIndex;
           }
         }
@@ -122,32 +122,32 @@ void kbts__MarkMatrixClassDef(kbts_u32 *Matrix, kbts_un SubtableIndex, kbts_un S
     }
     else if(ClassDefFormat == 2)
     {
-      kbts__class_definition_2 *ClassDef = (kbts__class_definition_2 *)ClassDefBase;
-      kbts_un ClassDef_Count = kbts__ReadU16Unaligned(&ClassDef->Count);
-      kbts__class_range_record *Ranges = KBTS__POINTER_AFTER(kbts__class_range_record, ClassDef);
+      TSclass_definition_2 *ClassDef = (TSclass_definition_2 *)ClassDefBase;
+      size_t ClassDef_Count = TSReadU16Unaligned(&ClassDef->Count);
+      TSclass_range_record *Ranges = QOR_PP_TS__POINTER_AFTER(TSclass_range_record, ClassDef);
 
-      KBTS__FOR(RangeIndex, 0, ClassDef_Count)
+      QOR_PP_TS__FOR(RangeIndex, 0, ClassDef_Count)
       {
-        kbts__class_range_record *Range = &Ranges[RangeIndex];
-        kbts_un RangeClass = kbts__ReadU16Unaligned(&Range->Class);
+        TSclass_range_record *Range = &Ranges[RangeIndex];
+        size_t RangeClass = TSReadU16Unaligned(&Range->Class);
 
         if((RangeClass >= (ClassesIncludedLength * 64)) ||
            (ClassesIncluded[RangeClass / 64] & (1ull << (RangeClass % 64))))
         {
-          kbts_u16 Range_StartGlyphId = kbts__ReadU16Unaligned(&Range->StartGlyphId);
-          kbts_u16 Range_EndGlyphId = kbts__ReadU16Unaligned(&Range->EndGlyphId);
+          uint16_t Range_StartGlyphId = TSReadU16Unaligned(&Range->StartGlyphId);
+          uint16_t Range_EndGlyphId = TSReadU16Unaligned(&Range->EndGlyphId);
 
-          kbts_un OnePastLastGlyphId = Range_EndGlyphId + 1;
+          size_t OnePastLastGlyphId = Range_EndGlyphId + 1;
           if(OnePastLastGlyphId > GlyphCount)
           {
             OnePastLastGlyphId = GlyphCount;
           }
 
-          KBTS__FOR(GlyphId, Range_StartGlyphId, OnePastLastGlyphId)
+          QOR_PP_TS__FOR(GlyphId, Range_StartGlyphId, OnePastLastGlyphId)
           {
             if(GlyphId < GlyphCount)
             {
-              kbts__matrix_index SubtableMatrixIndex = kbts__GlyphLookupSubtableMatrixIndex(SubtableIndex, SubtableCount, GlyphId, GlyphCount);
+              TSmatrix_index SubtableMatrixIndex = TSGlyphLookupSubtableMatrixIndex(SubtableIndex, SubtableCount, GlyphId, GlyphCount);
               Matrix[SubtableMatrixIndex.WordIndex] |= 1u << SubtableMatrixIndex.BitIndex;
             }
           }

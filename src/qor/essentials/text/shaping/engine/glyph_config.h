@@ -31,9 +31,8 @@
 
 namespace qor{ namespace textshaping{
 
-kbts_u32 kbts__GlyphConfigHash(kbts_shape_config *ShapeConfig, kbts_feature_override *Overrides, kbts_un OverrideCount);
-
-kbts_glyph_config *kbts__PlaceGlyphConfig(kbts_shape_config *ShapeConfig, kbts_feature_override *Overrides, int OverrideCount, void *Memory, kbts_un *Size_);
+   uint32_t TSGlyphConfigHash(TS_shape_config *ShapeConfig, TS_feature_override *Overrides, size_t OverrideCount);
+   TS_glyph_config *TSPlaceGlyphConfig(TS_shape_config *ShapeConfig, TS_feature_override *Overrides, int OverrideCount, void *Memory, size_t *Size_);
 
 }}//qor::textshaping
 

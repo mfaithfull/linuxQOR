@@ -38,34 +38,34 @@
 
 namespace qor{ namespace textshaping{
 
-kbts_font kbts_FontFromMemory(void *FileData, int FileSize, int FontIndex, kbts_allocator_function *Allocator, void *AllocatorData)
+TS_font TS_FontFromMemory(void *FileData, int FileSize, int FontIndex, TS_allocator_function *Allocator, void *AllocatorData)
 {
-  kbts_font Result = KBTS__ZERO;
+  TS_font Result = QOR_PP_TS__ZERO;
 
   if(!Allocator)
   {
     // D4: non-QOR allocation. Default allocator fallback; see shaping/status.md.
-    Allocator = kbts__DefaultAllocator;
+    Allocator = TSDefaultAllocator;
   }
 
   if(FileData && (FileSize > 0))
   {
-    kbts_load_font_state LoadFontState = KBTS__ZERO;
+    TS_load_font_state LoadFontState = QOR_PP_TS__ZERO;
     int ScratchSize, OutputSize;
-    kbts_load_font_error Error = kbts_LoadFont(&Result, &LoadFontState, FileData, (int)FileSize, FontIndex, &ScratchSize, &OutputSize);
+    TS_load_font_error Error = TS_LoadFont(&Result, &LoadFontState, FileData, (int)FileSize, FontIndex, &ScratchSize, &OutputSize);
 
-    if(Error == KBTS_LOAD_FONT_ERROR_NEED_TO_CREATE_BLOB)
+    if(Error == QOR_PP_TS_LOAD_FONT_ERROR_NEED_TO_CREATE_BLOB)
     {
-      void *ScratchMemory = kbts__AllocatorAllocate(Allocator, AllocatorData, (kbts_un)ScratchSize);
-      void *OutputMemory = kbts__AllocatorAllocate(Allocator, AllocatorData, (kbts_un)OutputSize);
+      void *ScratchMemory = TSAllocatorAllocate(Allocator, AllocatorData, (size_t)ScratchSize);
+      void *OutputMemory = TSAllocatorAllocate(Allocator, AllocatorData, (size_t)OutputSize);
 
-      kbts_PlaceBlob(&Result, &LoadFontState, ScratchMemory, OutputMemory);
+      TS_PlaceBlob(&Result, &LoadFontState, ScratchMemory, OutputMemory);
 
       if(Result.Error)
       {
-        kbts__AllocatorFree(Allocator, AllocatorData, OutputMemory);
+        TSAllocatorFree(Allocator, AllocatorData, OutputMemory);
       }
-      kbts__AllocatorFree(Allocator, AllocatorData, ScratchMemory);
+      TSAllocatorFree(Allocator, AllocatorData, ScratchMemory);
 
       Result.Allocator = Allocator;
       Result.AllocatorData = AllocatorData;
@@ -75,14 +75,14 @@ kbts_font kbts_FontFromMemory(void *FileData, int FileSize, int FontIndex, kbts_
   return Result;
 }
 
-kbts_font kbts_FontFromFile(const char *FileName, int FontIndex, kbts_allocator_function *Allocator, void *AllocatorData, void **FileData, int *FileSize_)
+TS_font TS_FontFromFile(const char *FileName, int FontIndex, TS_allocator_function *Allocator, void *AllocatorData, void **FileData, int *FileSize_)
 {
-  kbts_font Result = KBTS__ZERO;
+  TS_font Result = QOR_PP_TS__ZERO;
 
   if(!Allocator)
   {
     // D4: non-QOR allocation. Default allocator fallback; see shaping/status.md.
-    Allocator = kbts__DefaultAllocator;
+    Allocator = TSDefaultAllocator;
   }
 
   FILE *File = fopen(FileName, "rb");
@@ -95,15 +95,15 @@ kbts_font kbts_FontFromFile(const char *FileName, int FontIndex, kbts_allocator_
 
     if(FileSize > 0)
     {
-      void *Data = kbts__AllocatorAllocate(Allocator, AllocatorData, (kbts_un)FileSize);
+      void *Data = TSAllocatorAllocate(Allocator, AllocatorData, (size_t)FileSize);
 
       if(Data)
       {
-        kbts_un Ok = fread(Data, (kbts_un)FileSize, 1, File);
+        size_t Ok = fread(Data, (size_t)FileSize, 1, File);
 
         if(Ok)
         {
-          Result = kbts_FontFromMemory(Data, (int)FileSize, FontIndex, Allocator, AllocatorData);
+          Result = TS_FontFromMemory(Data, (int)FileSize, FontIndex, Allocator, AllocatorData);
 
           if(!Result.Error)
           {
@@ -113,7 +113,7 @@ kbts_font kbts_FontFromFile(const char *FileName, int FontIndex, kbts_allocator_
             }
             else
             {
-              kbts__AllocatorFree(Allocator, AllocatorData, Data);
+              TSAllocatorFree(Allocator, AllocatorData, Data);
             }
 
             if(FileSize_)
@@ -124,17 +124,17 @@ kbts_font kbts_FontFromFile(const char *FileName, int FontIndex, kbts_allocator_
         }
         else
         {
-          Result.Error = KBTS_LOAD_FONT_ERROR_READ_ERROR;
+          Result.Error = QOR_PP_TS_LOAD_FONT_ERROR_READ_ERROR;
         }
 
         if(Result.Error)
         {
-          kbts__AllocatorFree(Allocator, AllocatorData, Data);
+          TSAllocatorFree(Allocator, AllocatorData, Data);
         }
       }
       else
       {
-        Result.Error = KBTS_LOAD_FONT_ERROR_OUT_OF_MEMORY;
+        Result.Error = QOR_PP_TS_LOAD_FONT_ERROR_OUT_OF_MEMORY;
       }
     }
 
@@ -142,17 +142,17 @@ kbts_font kbts_FontFromFile(const char *FileName, int FontIndex, kbts_allocator_
   }
   else
   {
-    Result.Error = KBTS_LOAD_FONT_ERROR_COULD_NOT_OPEN_FILE;
+    Result.Error = QOR_PP_TS_LOAD_FONT_ERROR_COULD_NOT_OPEN_FILE;
   }
 
   return Result;
 }
 
-void kbts_FreeFont(kbts_font *Font)
+void TS_FreeFont(TS_font *Font)
 {
   if(Font->Blob && Font->Allocator)
   {
-    kbts__AllocatorFree(Font->Allocator, Font->AllocatorData, Font->Blob);
+    TSAllocatorFree(Font->Allocator, Font->AllocatorData, Font->Blob);
   }
 }
 

@@ -31,9 +31,9 @@
 
 namespace qor{ namespace textshaping{
 
-kbts__cmap_subtable_pointer kbts__SelectCmapSubtable(kbts__cmap *Cmap, kbts_b32 ByteSwap, char *TableEnd, kbts__cmap_14 **Cmap14, kbts_u16 *ResultFormat);
+TScmap_subtable_pointer TSSelectCmapSubtable(TScmap *Cmap, bool ByteSwap, char *TableEnd, TScmap_14 **Cmap14, uint16_t *ResultFormat);
 
-kbts__cmap_subtable_pointer kbts__SelectCmapSubtableFromBlob(kbts_blob_header *Header, kbts_blob_table *CmapTable, kbts__cmap_14 **Cmap14, kbts_u16 *ResultFormat);
+TScmap_subtable_pointer TSSelectCmapSubtableFromBlob(TS_blob_header *Header, TS_blob_table *CmapTable, TScmap_14 **Cmap14, uint16_t *ResultFormat);
 
 }}//qor::textshaping
 

@@ -31,112 +31,112 @@
 
 namespace qor{ namespace textshaping{
 
-#define KBTS__UNUSED(X) (void)sizeof((X))
-#define KBTS__FOR(I, Start, End) for(kbts_un I = (Start); I < (End); ++I)
-#define KBTS__ZERO {}
-#define KBTS__ZERO_TYPE(X) std::memset((X), 0, sizeof(*(X)))
-#define KBTS__MAX(A, B) (((A) < (B)) ? (B) : (A))
-#define KBTS__MIN(A, B) (((A) < (B)) ? (A) : (B))
-#define KBTS__IDIV_ROUND_UP(A, B) (((A) + ((B) - 1)) / (B))
-#define KBTS__ROUND_UP_POW2(A, B) (((A) + ((B) - 1)) & ~((B) - 1))
-#define KBTS__ARRAY_LENGTH(A) (sizeof(A)/sizeof(*(A)))
-#define KBTS__POINTER_AFTER(Type, X) ((Type *)((X) + 1))
-#define KBTS__POINTER_OFFSET(Type, Base, Offset) ((Type *)((char *)(Base) + (Offset)))
-#define KBTS__POINTER_DIFF32(Pointer, Base) ((kbts_u32)((kbts_uptr)(Pointer) - (kbts_uptr)(Base)))
-#define KBTS__POINTER_DIFF(Pointer, Base) ((kbts_un)((kbts_uptr)(Pointer) - (kbts_uptr)(Base)))
-#define KBTS__ALIGN_POINTER(Type, Pointer, Align) (Type *)(((kbts_un)(Pointer) + ((Align) - 1)) & ~((Align) - 1))
-#define KBTS__PASTE_1(A, B) A##B
-#define KBTS__PASTE_0(A, B) KBTS__PASTE_1(A, B)
-#define KBTS__PASTE(A, B) KBTS__PASTE_0(A, B)
-#define KBTS__IN_SET(X, Set) ((1u << (X)) & (Set))
-#define KBTS__SET32_0(Arg) | (1u << (Arg)) KBTS__SET32_1
-#define KBTS__SET32_1(Arg) | (1u << (Arg)) KBTS__SET32_0
-#define KBTS__SET32_0End
-#define KBTS__SET32_1End
-#define KBTS__SET32(Args) (0u KBTS__PASTE(KBTS__SET32_0 Args, End))
-#define KBTS__IN_SET64(X, Set) ((1ull << (X)) & (Set))
-#define KBTS__SET64_0(Arg) | (1ull << (Arg)) KBTS__SET64_1
-#define KBTS__SET64_1(Arg) | (1ull << (Arg)) KBTS__SET64_0
-#define KBTS__SET64_0End
-#define KBTS__SET64_1End
-#define KBTS__SET64(Args) (0ull KBTS__PASTE(KBTS__SET64_0 Args, End))
-#define KBTS__U32BE(X) kbts__ByteSwap32((X))
-#define KBTS__U32LE(X) (X)
-#define KBTS__BIT_WIDTH(Type) (sizeof(Type)*8)
+#define QOR_PP_TS__UNUSED(X) (void)sizeof((X))
+#define QOR_PP_TS__FOR(I, Start, End) for(size_t I = (Start); I < (End); ++I)
+#define QOR_PP_TS__ZERO {}
+#define QOR_PP_TS__ZERO_TYPE(X) std::memset((X), 0, sizeof(*(X)))
+#define QOR_PP_TS__MAX(A, B) (((A) < (B)) ? (B) : (A))
+#define QOR_PP_TS__MIN(A, B) (((A) < (B)) ? (A) : (B))
+#define QOR_PP_TS__IDIV_ROUND_UP(A, B) (((A) + ((B) - 1)) / (B))
+#define QOR_PP_TS__ROUND_UP_POW2(A, B) (((A) + ((B) - 1)) & ~((B) - 1))
+#define QOR_PP_TS__ARRAY_LENGTH(A) (sizeof(A)/sizeof(*(A)))
+#define QOR_PP_TS__POINTER_AFTER(Type, X) ((Type *)((X) + 1))
+#define QOR_PP_TS__POINTER_OFFSET(Type, Base, Offset) ((Type *)((char *)(Base) + (Offset)))
+#define QOR_PP_TS__POINTER_DIFF32(Pointer, Base) ((uint32_t)((size_t)(Pointer) - (size_t)(Base)))
+#define QOR_PP_TS__POINTER_DIFF(Pointer, Base) ((size_t)((size_t)(Pointer) - (size_t)(Base)))
+#define QOR_PP_TS__ALIGN_POINTER(Type, Pointer, Align) (Type *)(((size_t)(Pointer) + ((Align) - 1)) & ~((Align) - 1))
+#define QOR_PP_TS__PASTE_1(A, B) A##B
+#define QOR_PP_TS__PASTE_0(A, B) QOR_PP_TS__PASTE_1(A, B)
+#define QOR_PP_TS__PASTE(A, B) QOR_PP_TS__PASTE_0(A, B)
+#define QOR_PP_TS__IN_SET(X, Set) ((1u << (X)) & (Set))
+#define QOR_PP_TS__SET32_0(Arg) | (1u << (Arg)) QOR_PP_TS__SET32_1
+#define QOR_PP_TS__SET32_1(Arg) | (1u << (Arg)) QOR_PP_TS__SET32_0
+#define QOR_PP_TS__SET32_0End
+#define QOR_PP_TS__SET32_1End
+#define QOR_PP_TS__SET32(Args) (0u QOR_PP_TS__PASTE(QOR_PP_TS__SET32_0 Args, End))
+#define QOR_PP_TS__IN_SET64(X, Set) ((1ull << (X)) & (Set))
+#define QOR_PP_TS__SET64_0(Arg) | (1ull << (Arg)) QOR_PP_TS__SET64_1
+#define QOR_PP_TS__SET64_1(Arg) | (1ull << (Arg)) QOR_PP_TS__SET64_0
+#define QOR_PP_TS__SET64_0End
+#define QOR_PP_TS__SET64_1End
+#define QOR_PP_TS__SET64(Args) (0ull QOR_PP_TS__PASTE(QOR_PP_TS__SET64_0 Args, End))
+#define QOR_PP_TS__U32BE(X) TSByteSwap32((X))
+#define QOR_PP_TS__U32LE(X) (X)
+#define QOR_PP_TS__BIT_WIDTH(Type) (sizeof(Type)*8)
 
-#define KBTS__DELETED_SORT_KEY 0xFFFFFFFF
+#define QOR_PP_TS__DELETED_SORT_KEY 0xFFFFFFFF
 
-#define KBTS__BUCKETED_GLYPHS_PER_BLOCK 64
-#define KBTS_LOOKUP_STACK_SIZE 32
-#define KBTS_MAX_GPOS_LOOKUP_DEPTH 64
+#define QOR_PP_TS__BUCKETED_GLYPHS_PER_BLOCK 64
+#define QOR_PP_TS_LOOKUP_STACK_SIZE 32
+#define QOR_PP_TS_MAX_GPOS_LOOKUP_DEPTH 64
 
-#ifndef KBTS_ASSERT
+#ifndef QOR_PP_TS_ASSERT
 #  include <assert.h>
-#  define KBTS_ASSERT(Cond) assert(Cond)
+#  define QOR_PP_TS_ASSERT(Cond) assert(Cond)
 #endif
 
 #include <stdio.h>
 
 // D4: non-QOR allocation (stdlib malloc/free). Kept in the first pass;
 // consolidated in shaping/status.md.
-#ifndef KBTS_MALLOC
+#ifndef QOR_PP_TS_MALLOC
 #include <stdlib.h>
-#define KBTS_MALLOC(Data, Size) malloc((Size))
-#define KBTS_FREE(Data, Pointer) free((Pointer))
+#define QOR_PP_TS_MALLOC(Data, Size) malloc((Size))
+#define QOR_PP_TS_FREE(Data, Pointer) free((Pointer))
 #endif
 
-#define KBTS__VARIATION_NORMALIZATION_COMPATIBILITY
+#define QOR_PP_TS__VARIATION_NORMALIZATION_COMPATIBILITY
 
-#ifndef kbts__ByteSwap16
-kbts_u16 kbts__ByteSwap16(kbts_u16 X);
-kbts_u32 kbts__ByteSwap32(kbts_u32 X);
-kbts_un kbts__PopCount32(kbts_u32 X);
+#ifndef TSByteSwap16
+uint16_t TSByteSwap16(uint16_t X);
+uint32_t TSByteSwap32(uint32_t X);
+size_t TSPopCount32(uint32_t X);
 #endif
 
-#ifndef kbts__Round32
-kbts_s32 kbts__Round32(float X);
+#ifndef TSRound32
+int32_t TSRound32(float X);
 #endif
 
-#ifndef kbts__Floor32
-kbts_s32 kbts__Floor32(float X);
+#ifndef TSFloor32
+int32_t TSFloor32(float X);
 #endif
 
-#ifndef kbts__MsbPositionOrZero32
-kbts_u32 kbts__MsbPositionOrZero32(kbts_u32 X);
-kbts_u32 kbts__LsbPositionOrBitWidth32(kbts_u32 X);
+#ifndef TSMsbPositionOrZero32
+uint32_t TSMsbPositionOrZero32(uint32_t X);
+uint32_t TSLsbPositionOrBitWidth32(uint32_t X);
 #endif
 
-#define KBTS__FEATURE_FLAG0(Feature) (1ull << KBTS__FEATURE_ID_##Feature)
-#define KBTS__FEATURE_FLAG1(Feature) (1ull << (KBTS__FEATURE_ID_##Feature - 64))
-#define KBTS__FEATURE_FLAG2(Feature) (1ull << (KBTS__FEATURE_ID_##Feature - 128))
-#define KBTS__FEATURE_FLAG3(Feature) (1ull << (KBTS__FEATURE_ID_##Feature - 192))
+#define QOR_PP_TS__FEATURE_FLAG0(Feature) (1ull << QOR_PP_TS__FEATURE_ID_##Feature)
+#define QOR_PP_TS__FEATURE_FLAG1(Feature) (1ull << (QOR_PP_TS__FEATURE_ID_##Feature - 64))
+#define QOR_PP_TS__FEATURE_FLAG2(Feature) (1ull << (QOR_PP_TS__FEATURE_ID_##Feature - 128))
+#define QOR_PP_TS__FEATURE_FLAG3(Feature) (1ull << (QOR_PP_TS__FEATURE_ID_##Feature - 192))
 
-// #define KBTS_SANITY_CHECK
-// #define KBTS_DUMP
+// #define QOR_PP_TS_SANITY_CHECK
+// #define QOR_PP_TS_DUMP
 
-#ifdef KBTS_DUMP
-  #define KBTS_DUMPF(...) printf(__VA_ARGS__), fflush(stdout)
+#ifdef QOR_PP_TS_DUMP
+  #define QOR_PP_TS_DUMPF(...) printf(__VA_ARGS__), fflush(stdout)
 #else
-  #define KBTS_DUMPF(...)
+  #define QOR_PP_TS_DUMPF(...)
 #endif
 
-#ifndef KBTS_INSTRUMENT_BLOCK_BEGIN
-#define KBTS_INSTRUMENT_BLOCK_BEGIN(Name)
-#define KBTS_INSTRUMENT_BLOCK_END(Name)
-#define KBTS_INSTRUMENT_FUNCTION_BEGIN
-#define KBTS_INSTRUMENT_FUNCTION_END
+#ifndef QOR_PP_TS_INSTRUMENT_BLOCK_BEGIN
+#define QOR_PP_TS_INSTRUMENT_BLOCK_BEGIN(Name)
+#define QOR_PP_TS_INSTRUMENT_BLOCK_END(Name)
+#define QOR_PP_TS_INSTRUMENT_FUNCTION_BEGIN
+#define QOR_PP_TS_INSTRUMENT_FUNCTION_END
 #endif
 
-#define KBTS__GLYPH_FEATURE_MASK ((KBTS_GLYPH_FLAG_CFAR << 1) - 1)
+#define QOR_PP_TS__GLYPH_FEATURE_MASK ((QOR_PP_TS_GLYPH_FLAG_CFAR << 1) - 1)
 // In USE, glyphs are mostly not pre-flagged for feature application.
 // However, we do want to flag rphf/pref results for reordering, so we want to
 // keep all of the flags as usual, and only use these feature flags for filtering.
-#define KBTS__USE_GLYPH_FEATURE_MASK (KBTS_GLYPH_FLAG_ISOL | KBTS_GLYPH_FLAG_FINA | KBTS_GLYPH_FLAG_FIN2 | KBTS_GLYPH_FLAG_FIN3 | \
-                                      KBTS_GLYPH_FLAG_MEDI | KBTS_GLYPH_FLAG_MED2 | KBTS_GLYPH_FLAG_INIT | KBTS_GLYPH_FLAG_NUMR | \
-                                      KBTS_GLYPH_FLAG_DNOM | KBTS_GLYPH_FLAG_FRAC)
-#define KBTS__JOINING_FEATURE_MASK (KBTS_GLYPH_FLAG_ISOL | KBTS_GLYPH_FLAG_FINA | KBTS_GLYPH_FLAG_FIN2 | KBTS_GLYPH_FLAG_FIN3 | \
-                                    KBTS_GLYPH_FLAG_MEDI | KBTS_GLYPH_FLAG_MED2 | KBTS_GLYPH_FLAG_INIT)
-#define KBTS__JOINING_FEATURE_TO_GLYPH_FLAG(Feature) (1 << ((Feature) - 1))
+#define QOR_PP_TS__USE_GLYPH_FEATURE_MASK (QOR_PP_TS_GLYPH_FLAG_ISOL | QOR_PP_TS_GLYPH_FLAG_FINA | QOR_PP_TS_GLYPH_FLAG_FIN2 | QOR_PP_TS_GLYPH_FLAG_FIN3 | \
+                                      QOR_PP_TS_GLYPH_FLAG_MEDI | QOR_PP_TS_GLYPH_FLAG_MED2 | QOR_PP_TS_GLYPH_FLAG_INIT | QOR_PP_TS_GLYPH_FLAG_NUMR | \
+                                      QOR_PP_TS_GLYPH_FLAG_DNOM | QOR_PP_TS_GLYPH_FLAG_FRAC)
+#define QOR_PP_TS__JOINING_FEATURE_MASK (QOR_PP_TS_GLYPH_FLAG_ISOL | QOR_PP_TS_GLYPH_FLAG_FINA | QOR_PP_TS_GLYPH_FLAG_FIN2 | QOR_PP_TS_GLYPH_FLAG_FIN3 | \
+                                    QOR_PP_TS_GLYPH_FLAG_MEDI | QOR_PP_TS_GLYPH_FLAG_MED2 | QOR_PP_TS_GLYPH_FLAG_INIT)
+#define QOR_PP_TS__JOINING_FEATURE_TO_GLYPH_FLAG(Feature) (1 << ((Feature) - 1))
 
 }}//qor::textshaping
 

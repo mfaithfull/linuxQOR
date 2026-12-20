@@ -49,44 +49,44 @@
 
 namespace qor{ namespace textshaping{
 
-kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State, void *ScratchMemory, void *OutputMemory)
+TS_load_font_error TS_PlaceBlob(TS_font *Font, TS_load_font_state *State, void *ScratchMemory, void *OutputMemory)
 {
-  kbts_load_font_error Result = 0;
+  TS_load_font_error Result = 0;
 
   if(!Font)
   {
-    Result = KBTS_LOAD_FONT_ERROR_INVALID_FONT;
+    Result = QOR_PP_TS_LOAD_FONT_ERROR_INVALID_FONT;
   }
 
   if((State->ScratchSize && !ScratchMemory) ||
      (State->TotalSize && !OutputMemory))
   {
-    Result = KBTS_LOAD_FONT_ERROR_OUT_OF_MEMORY;
+    Result = QOR_PP_TS_LOAD_FONT_ERROR_OUT_OF_MEMORY;
   }
 
-  if((Result == KBTS_LOAD_FONT_ERROR_NONE) &&
+  if((Result == QOR_PP_TS_LOAD_FONT_ERROR_NONE) &&
      State->TotalSize)
   {
-    kbts__pointer_bump_allocator Bump = kbts__PointerBumpAllocator(OutputMemory);
+    TSpointer_bump_allocator Bump = TSPointerBumpAllocator(OutputMemory);
 
-    kbts_blob_header *Header = kbts__PointerPushType(&Bump, kbts_blob_header);
+    TS_blob_header *Header = TSPointerPushType(&Bump, TS_blob_header);
     std::memset(Header, 0, sizeof(*Header));
-    Header->Magic = KBTS_FOURCC('k', 'b', 't', 's');
-    Header->Version = KBTS_BLOB_VERSION_CURRENT;
+    Header->Magic = QOR_PP_TS_FOURCC('k', 'b', 't', 's');
+    Header->Version = QOR_PP_TS_BLOB_VERSION_CURRENT;
     Header->LookupCount = State->LookupCount;
     Header->LookupSubtableCount = State->LookupSubtableCount;
 
     // Stamp packed font data.
-    KBTS__FOR(TableId, 0, KBTS_BLOB_TABLE_ID_COUNT)
+    QOR_PP_TS__FOR(TableId, 0, QOR_PP_TS_BLOB_TABLE_ID_COUNT)
     {
-      kbts_blob_table InTable = State->Tables[TableId];
-      kbts_blob_table *OutTable = &Header->Tables[TableId];
+      TS_blob_table InTable = State->Tables[TableId];
+      TS_blob_table *OutTable = &Header->Tables[TableId];
 
-      char *TableBase = (char *)kbts__PointerPush(&Bump, InTable.Length, 4);
-      OutTable->OffsetFromStartOfFile = KBTS__POINTER_DIFF32(TableBase, Header);
+      char *TableBase = (char *)TSPointerPush(&Bump, InTable.Length, 4);
+      OutTable->OffsetFromStartOfFile = QOR_PP_TS__POINTER_DIFF32(TableBase, Header);
       OutTable->Length = InTable.Length;
 
-      void *InData = KBTS__POINTER_OFFSET(void, State->FontData, InTable.OffsetFromStartOfFile);
+      void *InData = QOR_PP_TS__POINTER_OFFSET(void, State->FontData, InTable.OffsetFromStartOfFile);
       std::memcpy(TableBase, InData, InTable.Length);
     }
 
@@ -94,94 +94,94 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
     // Byteswap it.
 
-    kbts__byteswap_context ByteSwapContext = KBTS__ZERO;
+    TSbyteswap_context ByteSwapContext = QOR_PP_TS__ZERO;
     // We don't need to track our own header.
     ByteSwapContext.FileBase = (char *)Header;
     ByteSwapContext.FileEnd = (char *)Header + State->TotalSize;
 
-    kbts_un FileSizeExcludingHeader = (kbts_un)(ByteSwapContext.FileEnd - ByteSwapContext.FileBase) - sizeof(kbts_blob_header);
-    kbts_un MarkedBytesBitfieldSize = KBTS__IDIV_ROUND_UP(FileSizeExcludingHeader, 32) * sizeof(kbts_u32);
-    ByteSwapContext.MarkedBytesBitfield = (kbts_u32 *)ScratchMemory;
+    size_t FileSizeExcludingHeader = (size_t)(ByteSwapContext.FileEnd - ByteSwapContext.FileBase) - sizeof(TS_blob_header);
+    size_t MarkedBytesBitfieldSize = QOR_PP_TS__IDIV_ROUND_UP(FileSizeExcludingHeader, 32) * sizeof(uint32_t);
+    ByteSwapContext.MarkedBytesBitfield = (uint32_t *)ScratchMemory;
     std::memset(ByteSwapContext.MarkedBytesBitfield, 0, MarkedBytesBitfieldSize);
 
     {
       char *TableEnd;
-      kbts__head *Head = kbts__BlobTableHeaderChecked(Header, KBTS_BLOB_TABLE_ID_HEAD, kbts__head, &TableEnd, &Result);
+      TShead *Head = TSBlobTableHeaderChecked(Header, QOR_PP_TS_BLOB_TABLE_ID_HEAD, TShead, &TableEnd, &Result);
       if(Head &&
-         ((kbts_un)(TableEnd - (char *)Head) >= sizeof(kbts__head)))
+         ((size_t)(TableEnd - (char *)Head) >= sizeof(TShead)))
       {
-        kbts__ByteSwapArray16Unchecked(&Head->Major, 2);
-        kbts__ByteSwapArray32Unchecked(&Head->Revision, 2);
+        TSByteSwapArray16Unchecked(&Head->Major, 2);
+        TSByteSwapArray32Unchecked(&Head->Revision, 2);
         // We do not swap the magic number.
-        kbts__ByteSwapArray16Unchecked(&Head->Flags, 2);
+        TSByteSwapArray16Unchecked(&Head->Flags, 2);
         // We do not swap file times.
-        kbts__ByteSwapArray16Unchecked((kbts_u16 *)&Head->XMin, 9);
+        TSByteSwapArray16Unchecked((uint16_t *)&Head->XMin, 9);
       }
     }
 
     {
       char *TableEnd;
-      kbts__cmap *Cmap = kbts__BlobTableHeaderChecked(Header, KBTS_BLOB_TABLE_ID_CMAP, kbts__cmap, &TableEnd, &Result);
+      TScmap *Cmap = TSBlobTableHeaderChecked(Header, QOR_PP_TS_BLOB_TABLE_ID_CMAP, TScmap, &TableEnd, &Result);
       if(Cmap)
       {
-        kbts__bounds Bounds = kbts__BeginBounds(&ByteSwapContext, Cmap, TableEnd);
+        TSbounds Bounds = TSBeginBounds(&ByteSwapContext, Cmap, TableEnd);
 
         int TableValid = 0;
 
-        if(kbts__ByteSwap16InPlaceContext(&ByteSwapContext, &Cmap->Version, 0) &&
-           kbts__ByteSwap16InPlaceContext(&ByteSwapContext, &Cmap->TableCount, 0))
+        if(TSByteSwap16InPlaceContext(&ByteSwapContext, &Cmap->Version, 0) &&
+           TSByteSwap16InPlaceContext(&ByteSwapContext, &Cmap->TableCount, 0))
         {
-          kbts__encoding_record *Records = KBTS__POINTER_AFTER(kbts__encoding_record, Cmap);
-          kbts_un Cmap_TableCount = kbts__ReadU16Unaligned(&Cmap->TableCount);
+          TSencoding_record *Records = QOR_PP_TS__POINTER_AFTER(TSencoding_record, Cmap);
+          size_t Cmap_TableCount = TSReadU16Unaligned(&Cmap->TableCount);
 
           if((char *)(Records + Cmap_TableCount) <= TableEnd)
           {
-            KBTS__FOR(It, 0, Cmap_TableCount)
+            QOR_PP_TS__FOR(It, 0, Cmap_TableCount)
             {
-              kbts__encoding_record *Record = &Records[It];
-              kbts__ByteSwap16InPlaceContext(&ByteSwapContext, &Record->EncodingId, 0);
-              kbts__ByteSwap16InPlaceContext(&ByteSwapContext, &Record->PlatformId, 0);
-              kbts__ByteSwap32InPlaceContext(&ByteSwapContext, &Record->SubtableOffset, 0);
+              TSencoding_record *Record = &Records[It];
+              TSByteSwap16InPlaceContext(&ByteSwapContext, &Record->EncodingId, 0);
+              TSByteSwap16InPlaceContext(&ByteSwapContext, &Record->PlatformId, 0);
+              TSByteSwap32InPlaceContext(&ByteSwapContext, &Record->SubtableOffset, 0);
             }
 
-            kbts_u16 PreferredFormat = 1;
+            uint16_t PreferredFormat = 1;
 
-            kbts__cmap_subtable_pointer PreferredSubtable = kbts__SelectCmapSubtable(Cmap, 1, TableEnd, &Font->Cmap14, &PreferredFormat);
+            TScmap_subtable_pointer PreferredSubtable = TSSelectCmapSubtable(Cmap, 1, TableEnd, &Font->Cmap14, &PreferredFormat);
 
-            kbts__cmap_14 *Cmap14 = Font->Cmap14;
+            TScmap_14 *Cmap14 = Font->Cmap14;
             if(Cmap14)
             {
-              kbts__ByteSwap16InPlaceContext(&ByteSwapContext, &Cmap14->Format, 0);
-              kbts__ByteSwap32InPlaceContext(&ByteSwapContext, &Cmap14->Length, 0);
-              kbts__ByteSwap32InPlaceContext(&ByteSwapContext, &Cmap14->SelectorCount, 0);
+              TSByteSwap16InPlaceContext(&ByteSwapContext, &Cmap14->Format, 0);
+              TSByteSwap32InPlaceContext(&ByteSwapContext, &Cmap14->Length, 0);
+              TSByteSwap32InPlaceContext(&ByteSwapContext, &Cmap14->SelectorCount, 0);
 
-              kbts_un VariationSelectorCount = kbts__ReadU32Unaligned(&Cmap14->SelectorCount);
-              kbts__variation_selector *VariationSelectors = KBTS__POINTER_AFTER(kbts__variation_selector, Cmap14);
-              KBTS__FOR(VariationSelectorIndex, 0, VariationSelectorCount)
+              size_t VariationSelectorCount = TSReadU32Unaligned(&Cmap14->SelectorCount);
+              TSvariation_selector *VariationSelectors = QOR_PP_TS__POINTER_AFTER(TSvariation_selector, Cmap14);
+              QOR_PP_TS__FOR(VariationSelectorIndex, 0, VariationSelectorCount)
               {
-                kbts__variation_selector *VariationSelector = &VariationSelectors[VariationSelectorIndex];
+                TSvariation_selector *VariationSelector = &VariationSelectors[VariationSelectorIndex];
 
-                kbts_un DefaultUvsOffset, NonDefaultUvsOffset;
-                if(kbts__ByteSwap32InPlaceContext(&ByteSwapContext, &VariationSelector->DefaultUvsOffset, &DefaultUvsOffset) &&
-                   kbts__ByteSwap32InPlaceContext(&ByteSwapContext, &VariationSelector->NonDefaultUvsOffset, &NonDefaultUvsOffset))
+                size_t DefaultUvsOffset, NonDefaultUvsOffset;
+                if(TSByteSwap32InPlaceContext(&ByteSwapContext, &VariationSelector->DefaultUvsOffset, &DefaultUvsOffset) &&
+                   TSByteSwap32InPlaceContext(&ByteSwapContext, &VariationSelector->NonDefaultUvsOffset, &NonDefaultUvsOffset))
                 {
                   if(DefaultUvsOffset)
                   {
-                    kbts__default_uvs *Uvs = KBTS__POINTER_OFFSET(kbts__default_uvs, Cmap14, DefaultUvsOffset);
-                    kbts__ByteSwap32InPlaceContext(&ByteSwapContext, &Uvs->RangeCount, 0);
+                    TSdefault_uvs *Uvs = QOR_PP_TS__POINTER_OFFSET(TSdefault_uvs, Cmap14, DefaultUvsOffset);
+                    TSByteSwap32InPlaceContext(&ByteSwapContext, &Uvs->RangeCount, 0);
                   }
 
                   if(NonDefaultUvsOffset)
                   {
-                    kbts__non_default_uvs *Uvs = KBTS__POINTER_OFFSET(kbts__non_default_uvs, Cmap14, NonDefaultUvsOffset);
-                    kbts_un MappingCount;
-                    if(kbts__ByteSwap32InPlaceContext(&ByteSwapContext, &Uvs->MappingCount, &MappingCount))
+                    TSnon_default_uvs *Uvs = QOR_PP_TS__POINTER_OFFSET(TSnon_default_uvs, Cmap14, NonDefaultUvsOffset);
+                    size_t MappingCount;
+                    if(TSByteSwap32InPlaceContext(&ByteSwapContext, &Uvs->MappingCount, &MappingCount))
                     {
-                      kbts__uvs_mapping *Mappings = KBTS__POINTER_AFTER(kbts__uvs_mapping, Uvs);
+                      TSuvs_mapping *Mappings = QOR_PP_TS__POINTER_AFTER(TSuvs_mapping, Uvs);
 
-                      KBTS__FOR(MappingIndex, 0, MappingCount)
+                      QOR_PP_TS__FOR(MappingIndex, 0, MappingCount)
                       {
-                        kbts__ByteSwap16InPlaceContext(&ByteSwapContext, &Mappings[MappingIndex].GlyphId, 0);
+                        TSByteSwap16InPlaceContext(&ByteSwapContext, &Mappings[MappingIndex].GlyphId, 0);
                       }
                     }
                   }
@@ -191,53 +191,53 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
             if(PreferredSubtable.Subtable)
             {
-              kbts_un SubtableFormat;
-              if(kbts__ByteSwap16InPlaceContext(&ByteSwapContext, PreferredSubtable.Subtable, &SubtableFormat))
+              size_t SubtableFormat;
+              if(TSByteSwap16InPlaceContext(&ByteSwapContext, PreferredSubtable.Subtable, &SubtableFormat))
               {
                 switch(SubtableFormat)
                 {
                 case 0:
                 {
-                  kbts__cmap_0 *Cmap0 = (kbts__cmap_0 *)PreferredSubtable.Subtable;
-                  if(kbts__ByteSwap16InPlaceContext(&ByteSwapContext, &Cmap0->Length, 0) &&
-                     kbts__ByteSwap16InPlaceContext(&ByteSwapContext, &Cmap0->Language, 0))
+                  TScmap_0 *Cmap0 = (TScmap_0 *)PreferredSubtable.Subtable;
+                  if(TSByteSwap16InPlaceContext(&ByteSwapContext, &Cmap0->Length, 0) &&
+                     TSByteSwap16InPlaceContext(&ByteSwapContext, &Cmap0->Language, 0))
                   {
                     TableValid = 1;
 
-                    kbts__MarkOkToReadContext(&ByteSwapContext, Cmap0->GlyphIdArray, sizeof(Cmap0->GlyphIdArray));
+                    TSMarkOkToReadContext(&ByteSwapContext, Cmap0->GlyphIdArray, sizeof(Cmap0->GlyphIdArray));
                   }
                 }
                 break;
 
                 case 2:
                 {
-                  kbts__cmap_2 *Cmap2 = (kbts__cmap_2 *)PreferredSubtable.Subtable;
-                  if(kbts__ByteSwapArray16Context(&ByteSwapContext, &Cmap2->Length, 258))
+                  TScmap_2 *Cmap2 = (TScmap_2 *)PreferredSubtable.Subtable;
+                  if(TSByteSwapArray16Context(&ByteSwapContext, &Cmap2->Length, 258))
                   {
-                    kbts_un SubHeaderCount = 0;
-                    KBTS__FOR(It, 0, 256)
+                    size_t SubHeaderCount = 0;
+                    QOR_PP_TS__FOR(It, 0, 256)
                     {
-                      kbts_un SubHeaderIndex = kbts__ReadU16Unaligned(&Cmap2->SubHeaderKeys[It]);
-                      SubHeaderCount = KBTS__MAX(SubHeaderCount, SubHeaderIndex + 1);
+                      size_t SubHeaderIndex = TSReadU16Unaligned(&Cmap2->SubHeaderKeys[It]);
+                      SubHeaderCount = QOR_PP_TS__MAX(SubHeaderCount, SubHeaderIndex + 1);
                     }
 
-                    kbts__sub_header *SubHeaders = KBTS__POINTER_AFTER(kbts__sub_header, Cmap2);
-                    if(kbts__ByteSwapArray16Context(&ByteSwapContext, &SubHeaders->FirstCode, 4 * SubHeaderCount))
+                    TSsub_header *SubHeaders = QOR_PP_TS__POINTER_AFTER(TSsub_header, Cmap2);
+                    if(TSByteSwapArray16Context(&ByteSwapContext, &SubHeaders->FirstCode, 4 * SubHeaderCount))
                     {
-                      kbts_u16 *GlyphIds = (kbts_u16 *)(SubHeaders + SubHeaderCount);
+                      uint16_t *GlyphIds = (uint16_t *)(SubHeaders + SubHeaderCount);
 
-                      kbts_sn GlyphIdCount = 0;
-                      KBTS__FOR(It, 0, SubHeaderCount)
+                      ptrdiff_t GlyphIdCount = 0;
+                      QOR_PP_TS__FOR(It, 0, SubHeaderCount)
                       {
-                        kbts__sub_header *SubHeader = &SubHeaders[It];
-                        kbts_u16 SubHeader_IdRangeOffset = kbts__ReadU16Unaligned(&SubHeader->IdRangeOffset);
-                        kbts_u16 SubHeader_EntryCount = kbts__ReadU16Unaligned(&SubHeader->EntryCount);
+                        TSsub_header *SubHeader = &SubHeaders[It];
+                        uint16_t SubHeader_IdRangeOffset = TSReadU16Unaligned(&SubHeader->IdRangeOffset);
+                        uint16_t SubHeader_EntryCount = TSReadU16Unaligned(&SubHeader->EntryCount);
 
-                        kbts_u16 *OnePastLastGlyphId = &SubHeader->IdRangeOffset + SubHeader_IdRangeOffset / 2 + SubHeader_EntryCount;
-                        GlyphIdCount = KBTS__MAX(GlyphIdCount, OnePastLastGlyphId - GlyphIds);
+                        uint16_t *OnePastLastGlyphId = &SubHeader->IdRangeOffset + SubHeader_IdRangeOffset / 2 + SubHeader_EntryCount;
+                        GlyphIdCount = QOR_PP_TS__MAX(GlyphIdCount, OnePastLastGlyphId - GlyphIds);
                       }
 
-                      if(kbts__ByteSwapArray16Context(&ByteSwapContext, GlyphIds, (kbts_un)GlyphIdCount))
+                      if(TSByteSwapArray16Context(&ByteSwapContext, GlyphIds, (size_t)GlyphIdCount))
                       {
                         TableValid = 1;
                       }
@@ -248,45 +248,45 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
                 case 4:
                 {
-                  kbts__cmap_4 *Cmap4 = (kbts__cmap_4 *)PreferredSubtable.Subtable;
+                  TScmap_4 *Cmap4 = (TScmap_4 *)PreferredSubtable.Subtable;
 
-                  if(kbts__ByteSwapArray16Context(&ByteSwapContext, &Cmap4->Length, 5))
+                  if(TSByteSwapArray16Context(&ByteSwapContext, &Cmap4->Length, 5))
                   {
-                    kbts_u16 Cmap4_SegmentCountTimesTwo = kbts__ReadU16Unaligned(&Cmap4->SegmentCountTimesTwo);
+                    uint16_t Cmap4_SegmentCountTimesTwo = TSReadU16Unaligned(&Cmap4->SegmentCountTimesTwo);
 
-                    if(kbts__ByteSwapArray16Context(&ByteSwapContext, KBTS__POINTER_AFTER(kbts_u16, Cmap4), Cmap4_SegmentCountTimesTwo * 2 + 1))
+                    if(TSByteSwapArray16Context(&ByteSwapContext, QOR_PP_TS__POINTER_AFTER(uint16_t, Cmap4), Cmap4_SegmentCountTimesTwo * 2 + 1))
                     {
-                      kbts_un SegmentCount = Cmap4_SegmentCountTimesTwo / 2;
-                      kbts_u16 *EndCodes = KBTS__POINTER_AFTER(kbts_u16, Cmap4);
-                      kbts_u16 *StartCodes = EndCodes + SegmentCount + 1;
-                      kbts_s16 *IdDeltas = (kbts_s16 *)(StartCodes + SegmentCount);
-                      kbts_u16 *IdRangeOffsets = (kbts_u16 *)(IdDeltas + SegmentCount);
-                      kbts_u16 *GlyphIds = IdRangeOffsets + SegmentCount;
+                      size_t SegmentCount = Cmap4_SegmentCountTimesTwo / 2;
+                      uint16_t *EndCodes = QOR_PP_TS__POINTER_AFTER(uint16_t, Cmap4);
+                      uint16_t *StartCodes = EndCodes + SegmentCount + 1;
+                      int16_t *IdDeltas = (int16_t *)(StartCodes + SegmentCount);
+                      uint16_t *IdRangeOffsets = (uint16_t *)(IdDeltas + SegmentCount);
+                      uint16_t *GlyphIds = IdRangeOffsets + SegmentCount;
 
-                      kbts_sn GlyphIdCount = 0;
+                      ptrdiff_t GlyphIdCount = 0;
 
-                      KBTS__FOR(SegmentIndex, 0, SegmentCount)
+                      QOR_PP_TS__FOR(SegmentIndex, 0, SegmentCount)
                       {
-                        kbts_u16 Offset = kbts__ReadU16Unaligned(&IdRangeOffsets[SegmentIndex]);
-                        kbts_u16 StartCode = kbts__ReadU16Unaligned(&StartCodes[SegmentIndex]);
-                        kbts_u16 EndCode = kbts__ReadU16Unaligned(&EndCodes[SegmentIndex]);
+                        uint16_t Offset = TSReadU16Unaligned(&IdRangeOffsets[SegmentIndex]);
+                        uint16_t StartCode = TSReadU16Unaligned(&StartCodes[SegmentIndex]);
+                        uint16_t EndCode = TSReadU16Unaligned(&EndCodes[SegmentIndex]);
 
                         if((StartCode == 0xFFFF) && (EndCode == 0xFFFF))
                         {
-                          kbts__OverwriteU16Unaligned(&IdRangeOffsets[SegmentIndex], 0);
+                          TSOverwriteU16Unaligned(&IdRangeOffsets[SegmentIndex], 0);
 
                           Offset = 0;
                         }
 
                         if(Offset)
                         {
-                          kbts_u16 *OnePastIdLookup = &IdRangeOffsets[SegmentIndex] + (EndCode - StartCode + 1) + Offset / 2;
+                          uint16_t *OnePastIdLookup = &IdRangeOffsets[SegmentIndex] + (EndCode - StartCode + 1) + Offset / 2;
 
-                          GlyphIdCount = KBTS__MAX(GlyphIdCount, (kbts_sn)(OnePastIdLookup - GlyphIds));
+                          GlyphIdCount = QOR_PP_TS__MAX(GlyphIdCount, (ptrdiff_t)(OnePastIdLookup - GlyphIds));
                         }
                       }
 
-                      if(kbts__ByteSwapArray16Context(&ByteSwapContext, GlyphIds, (kbts_un)GlyphIdCount))
+                      if(TSByteSwapArray16Context(&ByteSwapContext, GlyphIds, (size_t)GlyphIdCount))
                       {
                         TableValid = 1;
                       }
@@ -297,9 +297,9 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
                 case 6:
                 {
-                  kbts__cmap_6 *Cmap6 = (kbts__cmap_6 *)PreferredSubtable.Subtable;
-                  if(kbts__ByteSwapArray16Context(&ByteSwapContext, &Cmap6->Length, 4) &&
-                     kbts__ByteSwapArray16Context(&ByteSwapContext, KBTS__POINTER_AFTER(kbts_u16, Cmap6), kbts__ReadU16Unaligned(&Cmap6->EntryCount)))
+                  TScmap_6 *Cmap6 = (TScmap_6 *)PreferredSubtable.Subtable;
+                  if(TSByteSwapArray16Context(&ByteSwapContext, &Cmap6->Length, 4) &&
+                     TSByteSwapArray16Context(&ByteSwapContext, QOR_PP_TS__POINTER_AFTER(uint16_t, Cmap6), TSReadU16Unaligned(&Cmap6->EntryCount)))
                   {
                     TableValid = 1;
                   }
@@ -308,9 +308,9 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
                 case 12:
                 {
-                  kbts__cmap_12_13 *Cmap12 = (kbts__cmap_12_13 *)PreferredSubtable.Subtable;
-                  if(kbts__ByteSwapArray32Context(&ByteSwapContext, &Cmap12->Length, 3) &&
-                     kbts__ByteSwapArray32Context(&ByteSwapContext, KBTS__POINTER_AFTER(kbts_u32, Cmap12), kbts__ReadU32Unaligned(&Cmap12->GroupCount) * 3))
+                  TScmap_12_13 *Cmap12 = (TScmap_12_13 *)PreferredSubtable.Subtable;
+                  if(TSByteSwapArray32Context(&ByteSwapContext, &Cmap12->Length, 3) &&
+                     TSByteSwapArray32Context(&ByteSwapContext, QOR_PP_TS__POINTER_AFTER(uint32_t, Cmap12), TSReadU32Unaligned(&Cmap12->GroupCount) * 3))
                   {
                     TableValid = 1;
                   }
@@ -324,80 +324,80 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
           }
         }
 
-        kbts_b32 ContextError = kbts__EndBounds(&ByteSwapContext, &Bounds);
+        bool ContextError = TSEndBounds(&ByteSwapContext, &Bounds);
         if(ContextError | !TableValid)
         {
           Font->Cmap = 0;
-          Font->Blob->Tables[KBTS_BLOB_TABLE_ID_CMAP].Length = 0;
+          Font->Blob->Tables[QOR_PP_TS_BLOB_TABLE_ID_CMAP].Length = 0;
         }
       }
     }
 
-    kbts__gdef *Gdef;
+    TSgdef *Gdef;
     { // @Cleanup: Merge this with the other GDEF pass.
       char *TableEnd;
-      Gdef = (kbts__gdef *)kbts__BlobTableHeaderCheckedManualSize(Header, KBTS_BLOB_TABLE_ID_GDEF, 12, &TableEnd, &Result);
+      Gdef = (TSgdef *)TSBlobTableHeaderCheckedManualSize(Header, QOR_PP_TS_BLOB_TABLE_ID_GDEF, 12, &TableEnd, &Result);
 
       if(Gdef)
       {
-        kbts__bounds Bounds = kbts__BeginBounds(&ByteSwapContext, Gdef, TableEnd);
+        TSbounds Bounds = TSBeginBounds(&ByteSwapContext, Gdef, TableEnd);
 
-        if(kbts__ByteSwapArray16Context(&ByteSwapContext, &Gdef->Major, 6))
+        if(TSByteSwapArray16Context(&ByteSwapContext, &Gdef->Major, 6))
         {
-          kbts_u16 Gdef_Minor = kbts__ReadU16Unaligned(&Gdef->Minor);
+          uint16_t Gdef_Minor = TSReadU16Unaligned(&Gdef->Minor);
 
           if(Gdef_Minor >= 2)
           {
-            if(kbts__ByteSwap16InPlaceContext(&ByteSwapContext, &Gdef->MarkGlyphSetsDefinitionOffset, 0))
+            if(TSByteSwap16InPlaceContext(&ByteSwapContext, &Gdef->MarkGlyphSetsDefinitionOffset, 0))
             {
               if(Gdef_Minor >= 3)
               {
-                kbts__ByteSwap32InPlaceContext(&ByteSwapContext, &Gdef->ItemVariationStoreOffset, 0);
+                TSByteSwap32InPlaceContext(&ByteSwapContext, &Gdef->ItemVariationStoreOffset, 0);
               }
             }
           }
         }
         else
         {
-          Result = KBTS_LOAD_FONT_ERROR_INVALID_FONT;
+          Result = QOR_PP_TS_LOAD_FONT_ERROR_INVALID_FONT;
         }
 
-        kbts_un Gdef_ClassDefinitionOffset = kbts__ReadU16Unaligned(&Gdef->ClassDefinitionOffset);
+        size_t Gdef_ClassDefinitionOffset = TSReadU16Unaligned(&Gdef->ClassDefinitionOffset);
         if(Gdef_ClassDefinitionOffset)
         {
-          kbts_u16 *ClassDefBase = KBTS__POINTER_OFFSET(kbts_u16, Gdef, Gdef_ClassDefinitionOffset);
-          kbts__ByteSwapClassDefinition(&ByteSwapContext, ClassDefBase);
+          uint16_t *ClassDefBase = QOR_PP_TS__POINTER_OFFSET(uint16_t, Gdef, Gdef_ClassDefinitionOffset);
+          TSByteSwapClassDefinition(&ByteSwapContext, ClassDefBase);
         }
 
-        kbts_un Gdef_MarkAttachmentClassDefinitionOffset = kbts__ReadU16Unaligned(&Gdef->MarkAttachmentClassDefinitionOffset);
+        size_t Gdef_MarkAttachmentClassDefinitionOffset = TSReadU16Unaligned(&Gdef->MarkAttachmentClassDefinitionOffset);
         if(Gdef_MarkAttachmentClassDefinitionOffset)
         {
-          kbts_u16 *ClassDefBase = KBTS__POINTER_OFFSET(kbts_u16, Gdef, Gdef_MarkAttachmentClassDefinitionOffset);
-          kbts__ByteSwapClassDefinition(&ByteSwapContext, ClassDefBase);
+          uint16_t *ClassDefBase = QOR_PP_TS__POINTER_OFFSET(uint16_t, Gdef, Gdef_MarkAttachmentClassDefinitionOffset);
+          TSByteSwapClassDefinition(&ByteSwapContext, ClassDefBase);
         }
 
-        kbts_u16 Gdef_Minor = kbts__ReadU16Unaligned(&Gdef->Minor);
+        uint16_t Gdef_Minor = TSReadU16Unaligned(&Gdef->Minor);
         if(Gdef_Minor >= 2)
         {
-          kbts_un Gdef_MarkGlyphSetsDefinitionOffset = kbts__ReadU16Unaligned(&Gdef->MarkGlyphSetsDefinitionOffset);
+          size_t Gdef_MarkGlyphSetsDefinitionOffset = TSReadU16Unaligned(&Gdef->MarkGlyphSetsDefinitionOffset);
 
           if(Gdef_MarkGlyphSetsDefinitionOffset)
           {
-            kbts__mark_glyph_sets *MarkGlyphSets = KBTS__POINTER_OFFSET(kbts__mark_glyph_sets, Gdef, Gdef_MarkGlyphSetsDefinitionOffset);
-            if(kbts__ByteSwapArray16Context(&ByteSwapContext, &MarkGlyphSets->Format, 2))
+            TSmark_glyph_sets *MarkGlyphSets = QOR_PP_TS__POINTER_OFFSET(TSmark_glyph_sets, Gdef, Gdef_MarkGlyphSetsDefinitionOffset);
+            if(TSByteSwapArray16Context(&ByteSwapContext, &MarkGlyphSets->Format, 2))
             {
-              if(kbts__ReadU16Unaligned(&MarkGlyphSets->Format) == 1)
+              if(TSReadU16Unaligned(&MarkGlyphSets->Format) == 1)
               {
-                kbts_un MarkGlyphSets_MarkGlyphSetCount = kbts__ReadU16Unaligned(&MarkGlyphSets->MarkGlyphSetCount);
+                size_t MarkGlyphSets_MarkGlyphSetCount = TSReadU16Unaligned(&MarkGlyphSets->MarkGlyphSetCount);
 
-                kbts_u32 *CoverageOffsets = KBTS__POINTER_AFTER(kbts_u32, MarkGlyphSets);
-                if(kbts__ByteSwapArray32Context(&ByteSwapContext, CoverageOffsets, MarkGlyphSets_MarkGlyphSetCount))
+                uint32_t *CoverageOffsets = QOR_PP_TS__POINTER_AFTER(uint32_t, MarkGlyphSets);
+                if(TSByteSwapArray32Context(&ByteSwapContext, CoverageOffsets, MarkGlyphSets_MarkGlyphSetCount))
                 {
-                  KBTS__FOR(MarkGlyphSetIndex, 0, MarkGlyphSets_MarkGlyphSetCount)
+                  QOR_PP_TS__FOR(MarkGlyphSetIndex, 0, MarkGlyphSets_MarkGlyphSetCount)
                   {
-                    kbts_un CoverageOffset = kbts__ReadU32Unaligned(&CoverageOffsets[MarkGlyphSetIndex]);
-                    kbts__coverage *Coverage = KBTS__POINTER_OFFSET(kbts__coverage, MarkGlyphSets, CoverageOffset);
-                    kbts__ByteSwapCoverage(&ByteSwapContext, Coverage);
+                    size_t CoverageOffset = TSReadU32Unaligned(&CoverageOffsets[MarkGlyphSetIndex]);
+                    TScoverage *Coverage = QOR_PP_TS__POINTER_OFFSET(TScoverage, MarkGlyphSets, CoverageOffset);
+                    TSByteSwapCoverage(&ByteSwapContext, Coverage);
 
                     if(ByteSwapContext.ErrorInCurrentBounds)
                     {
@@ -412,35 +412,35 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
         if(Gdef_Minor >= 3)
         {
-          kbts_un Gdef_ItemVariationStoreOffset = kbts__ReadU32Unaligned(&Gdef->ItemVariationStoreOffset);
+          size_t Gdef_ItemVariationStoreOffset = TSReadU32Unaligned(&Gdef->ItemVariationStoreOffset);
 
           if(Gdef_ItemVariationStoreOffset)
           {
-            kbts__ByteSwapItemVariationStore(&ByteSwapContext, KBTS__POINTER_OFFSET(kbts__item_variation_store, Gdef, Gdef_ItemVariationStoreOffset));
+            TSByteSwapItemVariationStore(&ByteSwapContext, QOR_PP_TS__POINTER_OFFSET(TSitem_variation_store, Gdef, Gdef_ItemVariationStoreOffset));
           }
         }
 
-        if(kbts__EndBounds(&ByteSwapContext, &Bounds))
+        if(TSEndBounds(&ByteSwapContext, &Bounds))
         {
-          Font->Blob->Tables[KBTS_BLOB_TABLE_ID_GDEF].Length = 0;
+          Font->Blob->Tables[QOR_PP_TS_BLOB_TABLE_ID_GDEF].Length = 0;
         }
       }
     }
 
     {
-      kbts_blob_table_id HeaTableIds[2] = {KBTS_BLOB_TABLE_ID_HHEA, KBTS_BLOB_TABLE_ID_VHEA};
-      KBTS__FOR(HeaTableIndex, 0, KBTS__ARRAY_LENGTH(HeaTableIds))
+      TS_blob_table_id HeaTableIds[2] = {QOR_PP_TS_BLOB_TABLE_ID_HHEA, QOR_PP_TS_BLOB_TABLE_ID_VHEA};
+      QOR_PP_TS__FOR(HeaTableIndex, 0, QOR_PP_TS__ARRAY_LENGTH(HeaTableIds))
       {
         char *TableEnd;
-        kbts__hea *Hea = kbts__BlobTableHeaderChecked(Header, HeaTableIds[HeaTableIndex], kbts__hea, &TableEnd, &Result);
+        TShea *Hea = TSBlobTableHeaderChecked(Header, HeaTableIds[HeaTableIndex], TShea, &TableEnd, &Result);
 
         if(Hea)
         {
-          kbts__bounds Bounds = kbts__BeginBounds(&ByteSwapContext, Hea, TableEnd);
+          TSbounds Bounds = TSBeginBounds(&ByteSwapContext, Hea, TableEnd);
 
-          kbts__ByteSwapArray16Context(&ByteSwapContext, (kbts_u16 *)Hea, sizeof(kbts__hea) / sizeof(kbts_u16));
+          TSByteSwapArray16Context(&ByteSwapContext, (uint16_t *)Hea, sizeof(TShea) / sizeof(uint16_t));
 
-          if(kbts__EndBounds(&ByteSwapContext, &Bounds))
+          if(TSEndBounds(&ByteSwapContext, &Bounds))
           {
             Font->Blob->Tables[HeaTableIds[HeaTableIndex]].Length = 0;
           }
@@ -449,38 +449,38 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
     }
 
     {
-      kbts_blob_table_id MtxTableIds[2] = {KBTS_BLOB_TABLE_ID_HMTX, KBTS_BLOB_TABLE_ID_VMTX};
+      TS_blob_table_id MtxTableIds[2] = {QOR_PP_TS_BLOB_TABLE_ID_HMTX, QOR_PP_TS_BLOB_TABLE_ID_VMTX};
 
-      KBTS__FOR(MtxTableIndex, 0, KBTS__ARRAY_LENGTH(MtxTableIds))
+      QOR_PP_TS__FOR(MtxTableIndex, 0, QOR_PP_TS__ARRAY_LENGTH(MtxTableIds))
       {
         char *TableEnd;
-        kbts_u16 *Mtx = kbts__BlobTableHeaderChecked(Header, MtxTableIds[MtxTableIndex], kbts_u16, &TableEnd, &Result);
+        uint16_t *Mtx = TSBlobTableHeaderChecked(Header, MtxTableIds[MtxTableIndex], uint16_t, &TableEnd, &Result);
 
         if(Mtx)
         {
-          kbts__ByteSwapArray16Unchecked(Mtx, (kbts_un)(TableEnd - (char *)Mtx) / sizeof(kbts_u16));
+          TSByteSwapArray16Unchecked(Mtx, (size_t)(TableEnd - (char *)Mtx) / sizeof(uint16_t));
         }
       }
     }
 
     {
-      kbts_blob_table *MaxpTable = &Header->Tables[KBTS_BLOB_TABLE_ID_MAXP];
+      TS_blob_table *MaxpTable = &Header->Tables[QOR_PP_TS_BLOB_TABLE_ID_MAXP];
 
       if(MaxpTable->Length)
       {
         if(MaxpTable->Length >= 6)
         {
-          kbts__maxp *Maxp = KBTS__POINTER_OFFSET(kbts__maxp, Header, MaxpTable->OffsetFromStartOfFile);
-          char *TableEnd = KBTS__POINTER_OFFSET(char, Header, MaxpTable->OffsetFromStartOfFile + MaxpTable->Length);
+          TSmaxp *Maxp = QOR_PP_TS__POINTER_OFFSET(TSmaxp, Header, MaxpTable->OffsetFromStartOfFile);
+          char *TableEnd = QOR_PP_TS__POINTER_OFFSET(char, Header, MaxpTable->OffsetFromStartOfFile + MaxpTable->Length);
 
-          kbts__bounds Bounds = kbts__BeginBounds(&ByteSwapContext, Maxp, TableEnd);
+          TSbounds Bounds = TSBeginBounds(&ByteSwapContext, Maxp, TableEnd);
 
-          kbts_un Maxp_Major;
-          kbts_un Maxp_Minor;
-          if(kbts__ByteSwap16InPlaceContext(&ByteSwapContext, &Maxp->Major, &Maxp_Major) &&
-             kbts__ByteSwap16InPlaceContext(&ByteSwapContext, &Maxp->Minor, &Maxp_Minor))
+          size_t Maxp_Major;
+          size_t Maxp_Minor;
+          if(TSByteSwap16InPlaceContext(&ByteSwapContext, &Maxp->Major, &Maxp_Major) &&
+             TSByteSwap16InPlaceContext(&ByteSwapContext, &Maxp->Minor, &Maxp_Minor))
           {
-            kbts_un U16Count = 0;
+            size_t U16Count = 0;
             if(!Maxp_Major && (Maxp_Minor == 0x5000))
             {
               U16Count = 1;
@@ -492,90 +492,90 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
             if(U16Count)
             {
-              if(kbts__ByteSwapArray16Context(&ByteSwapContext, &Maxp->GlyphCount, U16Count))
+              if(TSByteSwapArray16Context(&ByteSwapContext, &Maxp->GlyphCount, U16Count))
               {
-                Header->GlyphCount = kbts__ReadU16Unaligned(&Maxp->GlyphCount);
+                Header->GlyphCount = TSReadU16Unaligned(&Maxp->GlyphCount);
               }
               else
               {
                 // We need a valid MAXP table.
-                Result = KBTS_LOAD_FONT_ERROR_INVALID_FONT;
+                Result = QOR_PP_TS_LOAD_FONT_ERROR_INVALID_FONT;
               }
             }
           }
 
-          if(kbts__EndBounds(&ByteSwapContext, &Bounds))
+          if(TSEndBounds(&ByteSwapContext, &Bounds))
           {
-            Font->Blob->Tables[KBTS_BLOB_TABLE_ID_MAXP].Length = 0;
+            Font->Blob->Tables[QOR_PP_TS_BLOB_TABLE_ID_MAXP].Length = 0;
           }
         }
         else
         {
-          Result = KBTS_LOAD_FONT_ERROR_INVALID_FONT;
+          Result = QOR_PP_TS_LOAD_FONT_ERROR_INVALID_FONT;
         }
       }
     }
 
     {
-      kbts_blob_table *Os2Table = &Header->Tables[KBTS_BLOB_TABLE_ID_OS2];
+      TS_blob_table *Os2Table = &Header->Tables[QOR_PP_TS_BLOB_TABLE_ID_OS2];
 
       if(Os2Table->Length)
       {
-        kbts__os2 *Os2 = KBTS__POINTER_OFFSET(kbts__os2, Header, Os2Table->OffsetFromStartOfFile);
-        kbts_un Length = Os2Table->Length;
+        TSos2 *Os2 = QOR_PP_TS__POINTER_OFFSET(TSos2, Header, Os2Table->OffsetFromStartOfFile);
+        size_t Length = Os2Table->Length;
 
         if(Length >= 68)
         {
-          kbts__ByteSwapArray16Unchecked(&Os2->Version, 16);
-          kbts__ByteSwapArray32Unchecked(Os2->UnicodeRange, 4);
-          kbts__ByteSwapArray16Unchecked(&Os2->Selection, 3);
+          TSByteSwapArray16Unchecked(&Os2->Version, 16);
+          TSByteSwapArray32Unchecked(Os2->UnicodeRange, 4);
+          TSByteSwapArray16Unchecked(&Os2->Selection, 3);
 
-          kbts_un Version = kbts__ReadU16Unaligned(&Os2->Version);
+          size_t Version = TSReadU16Unaligned(&Os2->Version);
 
           if(Length >= 78)
           {
-            kbts__ByteSwapArray16Unchecked((kbts_u16 *)&Os2->TypoAscender, 5);
+            TSByteSwapArray16Unchecked((uint16_t *)&Os2->TypoAscender, 5);
 
             if(Version >= 1)
             {
               if(Length >= 86)
               {
-                kbts__ByteSwapArray32Unchecked(Os2->CodePageRange, 2);
+                TSByteSwapArray32Unchecked(Os2->CodePageRange, 2);
 
                 if(Version >= 2)
                 {
                   if(Length >= 96)
                   {
-                    kbts__ByteSwapArray16Unchecked((kbts_u16 *)&Os2->Height, 5);
+                    TSByteSwapArray16Unchecked((uint16_t *)&Os2->Height, 5);
 
                     if(Version >= 5)
                     {
                       if(Length >= 100)
                       {
-                        kbts__ByteSwapArray16Unchecked(&Os2->LowerOpticalPointSize, 2);
+                        TSByteSwapArray16Unchecked(&Os2->LowerOpticalPointSize, 2);
                       }
                       else
                       {
-                        Result = KBTS_LOAD_FONT_ERROR_INVALID_FONT;
+                        Result = QOR_PP_TS_LOAD_FONT_ERROR_INVALID_FONT;
                       }
                     }
                   }
                   else
                   {
-                    Result = KBTS_LOAD_FONT_ERROR_INVALID_FONT;
+                    Result = QOR_PP_TS_LOAD_FONT_ERROR_INVALID_FONT;
                   }
                 }
               }
               else
               {
-                Result = KBTS_LOAD_FONT_ERROR_INVALID_FONT;
+                Result = QOR_PP_TS_LOAD_FONT_ERROR_INVALID_FONT;
               }
             }
           }
         }
         else
         {
-          Result = KBTS_LOAD_FONT_ERROR_INVALID_FONT;
+          Result = QOR_PP_TS_LOAD_FONT_ERROR_INVALID_FONT;
         }
       }
       // We should normally set Result to INVALID_FONT if there is no OS/2 table.
@@ -584,25 +584,25 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
     {
       char *TableEnd;
-      kbts__name *Name = kbts__BlobTableHeaderChecked(Header, KBTS_BLOB_TABLE_ID_NAME, kbts__name, &TableEnd, &Result);
+      TSname *Name = TSBlobTableHeaderChecked(Header, QOR_PP_TS_BLOB_TABLE_ID_NAME, TSname, &TableEnd, &Result);
       if(Name)
       {
-        kbts__bounds Bounds = kbts__BeginBounds(&ByteSwapContext, Name, TableEnd);
+        TSbounds Bounds = TSBeginBounds(&ByteSwapContext, Name, TableEnd);
 
-        if(kbts__ByteSwapArray16Context(&ByteSwapContext, &Name->Version, 3))
+        if(TSByteSwapArray16Context(&ByteSwapContext, &Name->Version, 3))
         {
-          kbts__name_record *NameRecords = KBTS__POINTER_AFTER(kbts__name_record, Name);
+          TSname_record *NameRecords = QOR_PP_TS__POINTER_AFTER(TSname_record, Name);
 
-          kbts_un Name_Count = kbts__ReadU16Unaligned(&Name->Count);
-          if(kbts__ByteSwapArray16Context(&ByteSwapContext, &NameRecords->PlatformId, Name_Count * 6))
+          size_t Name_Count = TSReadU16Unaligned(&Name->Count);
+          if(TSByteSwapArray16Context(&ByteSwapContext, &NameRecords->PlatformId, Name_Count * 6))
           {
-            kbts__MarkOkToReadContext(&ByteSwapContext, NameRecords + Name_Count, TableEnd - (char *)(NameRecords + Name_Count));
+            TSMarkOkToReadContext(&ByteSwapContext, NameRecords + Name_Count, TableEnd - (char *)(NameRecords + Name_Count));
           }
         }
 
-        if(kbts__EndBounds(&ByteSwapContext, &Bounds))
+        if(TSEndBounds(&ByteSwapContext, &Bounds))
         {
-          Font->Blob->Tables[KBTS_BLOB_TABLE_ID_NAME].Length = 0;
+          Font->Blob->Tables[QOR_PP_TS_BLOB_TABLE_ID_NAME].Length = 0;
         }
       }
 
@@ -612,80 +612,80 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
     {
       char *TableEnd;
-      kbts__fvar *Fvar = kbts__BlobTableHeaderChecked(Header, KBTS_BLOB_TABLE_ID_FVAR, kbts__fvar, &TableEnd, &Result);
+      TSfvar *Fvar = TSBlobTableHeaderChecked(Header, QOR_PP_TS_BLOB_TABLE_ID_FVAR, TSfvar, &TableEnd, &Result);
       if(Fvar)
       {
-        kbts__bounds Bounds = kbts__BeginBounds(&ByteSwapContext, Fvar, TableEnd);
+        TSbounds Bounds = TSBeginBounds(&ByteSwapContext, Fvar, TableEnd);
 
-        if(kbts__ByteSwapArray16Context(&ByteSwapContext, &Fvar->Major, 8))
+        if(TSByteSwapArray16Context(&ByteSwapContext, &Fvar->Major, 8))
         {
-          kbts__variation_axis_record *Axes = KBTS__POINTER_OFFSET(kbts__variation_axis_record, Fvar, kbts__ReadU16Unaligned(&Fvar->AxesArrayOffset));
-          kbts_un AxisCount = kbts__ReadU16Unaligned(&Fvar->AxisCount);
+          TSvariation_axis_record *Axes = QOR_PP_TS__POINTER_OFFSET(TSvariation_axis_record, Fvar, TSReadU16Unaligned(&Fvar->AxesArrayOffset));
+          size_t AxisCount = TSReadU16Unaligned(&Fvar->AxisCount);
 
-          kbts__instance_record *Instances = (kbts__instance_record *)(Axes + AxisCount);
-          kbts_un InstanceCount = kbts__ReadU16Unaligned(&Fvar->InstanceCount);
-          kbts_un InstanceSize = kbts__ReadU16Unaligned(&Fvar->InstanceSize);
+          TSinstance_record *Instances = (TSinstance_record *)(Axes + AxisCount);
+          size_t InstanceCount = TSReadU16Unaligned(&Fvar->InstanceCount);
+          size_t InstanceSize = TSReadU16Unaligned(&Fvar->InstanceSize);
 
           if((char *)(Axes + AxisCount) <= TableEnd)
           {
-            KBTS__FOR(AxisIndex, 0, AxisCount)
+            QOR_PP_TS__FOR(AxisIndex, 0, AxisCount)
             {
-              kbts__variation_axis_record *Axis = &Axes[AxisIndex];
+              TSvariation_axis_record *Axis = &Axes[AxisIndex];
 
-              kbts__MarkOkToReadContext(&ByteSwapContext, &Axis->Tag, sizeof(Axis->Tag));
-              kbts__ByteSwapArray32Context(&ByteSwapContext, (kbts_u32 *)&Axis->MinValue, 3);
-              kbts__ByteSwapArray16Context(&ByteSwapContext, &Axis->Flags, 2);
+              TSMarkOkToReadContext(&ByteSwapContext, &Axis->Tag, sizeof(Axis->Tag));
+              TSByteSwapArray32Context(&ByteSwapContext, (uint32_t *)&Axis->MinValue, 3);
+              TSByteSwapArray16Context(&ByteSwapContext, &Axis->Flags, 2);
             }
 
-            kbts_b32 InstancesContainPostscriptNameId = (InstanceSize >= (sizeof(kbts__instance_record) + sizeof(kbts__fixed16_16) * AxisCount + sizeof(kbts_u16)));
+            bool InstancesContainPostscriptNameId = (InstanceSize >= (sizeof(TSinstance_record) + sizeof(TSfixed16_16) * AxisCount + sizeof(uint16_t)));
 
-            KBTS__FOR(InstanceIndex, 0, InstanceCount)
+            QOR_PP_TS__FOR(InstanceIndex, 0, InstanceCount)
             {
-              kbts__instance_record *Instance = KBTS__POINTER_OFFSET(kbts__instance_record, Instances, InstanceIndex * InstanceSize);
-              kbts__fixed16_16 *InstanceCoordinates = KBTS__POINTER_AFTER(kbts__fixed16_16, Instance);
+              TSinstance_record *Instance = QOR_PP_TS__POINTER_OFFSET(TSinstance_record, Instances, InstanceIndex * InstanceSize);
+              TSfixed16_16 *InstanceCoordinates = QOR_PP_TS__POINTER_AFTER(TSfixed16_16, Instance);
 
-              kbts__ByteSwap16InPlaceContext(&ByteSwapContext, &Instance->SubfamilyNameId, 0);
-              kbts__ByteSwapArray32Context(&ByteSwapContext, (kbts_u32 *)InstanceCoordinates, AxisCount);
+              TSByteSwap16InPlaceContext(&ByteSwapContext, &Instance->SubfamilyNameId, 0);
+              TSByteSwapArray32Context(&ByteSwapContext, (uint32_t *)InstanceCoordinates, AxisCount);
 
               if(InstancesContainPostscriptNameId)
               {
-                kbts_u16 *InstancePostscriptNameId = (kbts_u16 *)(InstanceCoordinates + AxisCount);
-                kbts__ByteSwap16InPlaceContext(&ByteSwapContext, InstancePostscriptNameId, 0);
+                uint16_t *InstancePostscriptNameId = (uint16_t *)(InstanceCoordinates + AxisCount);
+                TSByteSwap16InPlaceContext(&ByteSwapContext, InstancePostscriptNameId, 0);
               }
             }
           }
         }
 
-        if(kbts__EndBounds(&ByteSwapContext, &Bounds))
+        if(TSEndBounds(&ByteSwapContext, &Bounds))
         {
-          Font->Blob->Tables[KBTS_BLOB_TABLE_ID_FVAR].Length = 0;
+          Font->Blob->Tables[QOR_PP_TS_BLOB_TABLE_ID_FVAR].Length = 0;
         }
       }
     }
 
     {
       char *TableEnd;
-      kbts__avar *Avar = kbts__BlobTableHeaderChecked(Header, KBTS_BLOB_TABLE_ID_AVAR, kbts__avar, &TableEnd, &Result);
+      TSavar *Avar = TSBlobTableHeaderChecked(Header, QOR_PP_TS_BLOB_TABLE_ID_AVAR, TSavar, &TableEnd, &Result);
       if(Avar)
       {
-        kbts__bounds Bounds = kbts__BeginBounds(&ByteSwapContext, Avar, TableEnd);
+        TSbounds Bounds = TSBeginBounds(&ByteSwapContext, Avar, TableEnd);
 
-        if(kbts__ByteSwapArray16Context(&ByteSwapContext, &Avar->Major, 4))
+        if(TSByteSwapArray16Context(&ByteSwapContext, &Avar->Major, 4))
         {
-          char *At = KBTS__POINTER_AFTER(char, Avar);
-          kbts_un Avar_AxisCount = kbts__ReadU16Unaligned(&Avar->AxisCount);
+          char *At = QOR_PP_TS__POINTER_AFTER(char, Avar);
+          size_t Avar_AxisCount = TSReadU16Unaligned(&Avar->AxisCount);
 
-          KBTS__FOR(AxisIndex, 0, Avar_AxisCount)
+          QOR_PP_TS__FOR(AxisIndex, 0, Avar_AxisCount)
           {
-            kbts__segment_maps *SegmentMaps = (kbts__segment_maps *)At;
+            TSsegment_maps *SegmentMaps = (TSsegment_maps *)At;
 
             if((char *)(SegmentMaps + 1) <= TableEnd)
             {
-              kbts_un SegmentMaps_PositionMapCount;
-              if(kbts__ByteSwap16InPlaceContext(&ByteSwapContext, &SegmentMaps->PositionMapCount, &SegmentMaps_PositionMapCount))
+              size_t SegmentMaps_PositionMapCount;
+              if(TSByteSwap16InPlaceContext(&ByteSwapContext, &SegmentMaps->PositionMapCount, &SegmentMaps_PositionMapCount))
               {
-                kbts__axis_value_map *AxisValueMaps = KBTS__POINTER_AFTER(kbts__axis_value_map, SegmentMaps);
-                if(kbts__ByteSwapArray16Context(&ByteSwapContext, (kbts_u16 *)&AxisValueMaps->FromCoordinate, 2 * SegmentMaps_PositionMapCount))
+                TSaxis_value_map *AxisValueMaps = QOR_PP_TS__POINTER_AFTER(TSaxis_value_map, SegmentMaps);
+                if(TSByteSwapArray16Context(&ByteSwapContext, (uint16_t *)&AxisValueMaps->FromCoordinate, 2 * SegmentMaps_PositionMapCount))
                 {
                   At = (char *)(AxisValueMaps + SegmentMaps_PositionMapCount);
                 }
@@ -702,64 +702,64 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
           }
         }
 
-        if(kbts__EndBounds(&ByteSwapContext, &Bounds))
+        if(TSEndBounds(&ByteSwapContext, &Bounds))
         {
-          Font->Blob->Tables[KBTS_BLOB_TABLE_ID_AVAR].Length = 0;
+          Font->Blob->Tables[QOR_PP_TS_BLOB_TABLE_ID_AVAR].Length = 0;
         }
       }
     }
 
     {
-      kbts_blob_table_id TableIds[] = {KBTS_BLOB_TABLE_ID_HVAR, KBTS_BLOB_TABLE_ID_VVAR};
-      kbts_u32 HeaderSizes[] = {sizeof(kbts__hvar_vvar_common), sizeof(kbts__vvar)};
+      TS_blob_table_id TableIds[] = {QOR_PP_TS_BLOB_TABLE_ID_HVAR, QOR_PP_TS_BLOB_TABLE_ID_VVAR};
+      uint32_t HeaderSizes[] = {sizeof(TShvar_vvar_common), sizeof(TSvvar)};
 
-      KBTS__FOR(TableIdIndex, 0, KBTS__ARRAY_LENGTH(TableIds))
+      QOR_PP_TS__FOR(TableIdIndex, 0, QOR_PP_TS__ARRAY_LENGTH(TableIds))
       {
-        kbts_u32 TableId = TableIds[TableIdIndex];
-        kbts_un HeaderSize = HeaderSizes[TableIdIndex];
+        uint32_t TableId = TableIds[TableIdIndex];
+        size_t HeaderSize = HeaderSizes[TableIdIndex];
 
         char *TableEnd;
-        kbts__hvar_vvar_common *HvarVvar = (kbts__hvar_vvar_common *)kbts__BlobTableHeaderCheckedManualSize(Header, TableId, HeaderSize, &TableEnd, &Result);
+        TShvar_vvar_common *HvarVvar = (TShvar_vvar_common *)TSBlobTableHeaderCheckedManualSize(Header, TableId, HeaderSize, &TableEnd, &Result);
 
         if(HvarVvar)
         {
-          kbts__bounds Bounds = kbts__BeginBounds(&ByteSwapContext, HvarVvar, TableEnd);
+          TSbounds Bounds = TSBeginBounds(&ByteSwapContext, HvarVvar, TableEnd);
 
-          kbts__ByteSwapArray16Context(&ByteSwapContext, &HvarVvar->Major, 2);
-          kbts__ByteSwapArray32Context(&ByteSwapContext, &HvarVvar->ItemVariationStoreOffset, 4);
+          TSByteSwapArray16Context(&ByteSwapContext, &HvarVvar->Major, 2);
+          TSByteSwapArray32Context(&ByteSwapContext, &HvarVvar->ItemVariationStoreOffset, 4);
 
-          kbts__ByteSwapItemVariationStore(&ByteSwapContext, KBTS__POINTER_OFFSET(kbts__item_variation_store, HvarVvar, kbts__ReadU32Unaligned(&HvarVvar->ItemVariationStoreOffset)));
+          TSByteSwapItemVariationStore(&ByteSwapContext, QOR_PP_TS__POINTER_OFFSET(TSitem_variation_store, HvarVvar, TSReadU32Unaligned(&HvarVvar->ItemVariationStoreOffset)));
 
-          kbts_un HvarVvar_AdvanceWidthMappingOffset = kbts__ReadU32Unaligned(&HvarVvar->AdvanceWidthMappingOffset);
+          size_t HvarVvar_AdvanceWidthMappingOffset = TSReadU32Unaligned(&HvarVvar->AdvanceWidthMappingOffset);
           if(HvarVvar_AdvanceWidthMappingOffset)
           {
-            kbts__ByteSwapDeltaSetIndexMap(&ByteSwapContext, KBTS__POINTER_OFFSET(kbts__delta_set_index_map, HvarVvar, HvarVvar_AdvanceWidthMappingOffset));
+            TSByteSwapDeltaSetIndexMap(&ByteSwapContext, QOR_PP_TS__POINTER_OFFSET(TSdelta_set_index_map, HvarVvar, HvarVvar_AdvanceWidthMappingOffset));
           }
 
-          kbts_un HvarVvar_LsbMappingOffset = kbts__ReadU32Unaligned(&HvarVvar->LsbMappingOffset);
+          size_t HvarVvar_LsbMappingOffset = TSReadU32Unaligned(&HvarVvar->LsbMappingOffset);
           if(HvarVvar_LsbMappingOffset)
           {
-            kbts__ByteSwapDeltaSetIndexMap(&ByteSwapContext, KBTS__POINTER_OFFSET(kbts__delta_set_index_map, HvarVvar, HvarVvar_LsbMappingOffset));
+            TSByteSwapDeltaSetIndexMap(&ByteSwapContext, QOR_PP_TS__POINTER_OFFSET(TSdelta_set_index_map, HvarVvar, HvarVvar_LsbMappingOffset));
           }
 
-          kbts_un HvarVvar_RsbMappingOffset = kbts__ReadU32Unaligned(&HvarVvar->RsbMappingOffset);
+          size_t HvarVvar_RsbMappingOffset = TSReadU32Unaligned(&HvarVvar->RsbMappingOffset);
           if(HvarVvar_RsbMappingOffset)
           {
-            kbts__ByteSwapDeltaSetIndexMap(&ByteSwapContext, KBTS__POINTER_OFFSET(kbts__delta_set_index_map, HvarVvar, HvarVvar_RsbMappingOffset));
+            TSByteSwapDeltaSetIndexMap(&ByteSwapContext, QOR_PP_TS__POINTER_OFFSET(TSdelta_set_index_map, HvarVvar, HvarVvar_RsbMappingOffset));
           }
 
-          if(TableId == KBTS_BLOB_TABLE_ID_VVAR)
+          if(TableId == QOR_PP_TS_BLOB_TABLE_ID_VVAR)
           {
-            kbts__vvar *Vvar = (kbts__vvar *)(HvarVvar);
-            kbts_un Vvar_OriginMappingOffset;
-            if(kbts__ByteSwap32InPlaceContext(&ByteSwapContext, &Vvar->OriginMappingOffset, &Vvar_OriginMappingOffset) &&
+            TSvvar *Vvar = (TSvvar *)(HvarVvar);
+            size_t Vvar_OriginMappingOffset;
+            if(TSByteSwap32InPlaceContext(&ByteSwapContext, &Vvar->OriginMappingOffset, &Vvar_OriginMappingOffset) &&
                Vvar_OriginMappingOffset)
             {
-              kbts__ByteSwapDeltaSetIndexMap(&ByteSwapContext, KBTS__POINTER_OFFSET(kbts__delta_set_index_map, Vvar, Vvar_OriginMappingOffset));
+              TSByteSwapDeltaSetIndexMap(&ByteSwapContext, QOR_PP_TS__POINTER_OFFSET(TSdelta_set_index_map, Vvar, Vvar_OriginMappingOffset));
             }
           }
 
-          if(kbts__EndBounds(&ByteSwapContext, &Bounds))
+          if(TSEndBounds(&ByteSwapContext, &Bounds))
           {
             Font->Blob->Tables[TableId].Length = 0;
           }
@@ -769,27 +769,27 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
     {
       char *TableEnd;
-      kbts__mvar *Mvar = kbts__BlobTableHeaderChecked(Header, KBTS_BLOB_TABLE_ID_MVAR, kbts__mvar, &TableEnd, &Result);
+      TSmvar *Mvar = TSBlobTableHeaderChecked(Header, QOR_PP_TS_BLOB_TABLE_ID_MVAR, TSmvar, &TableEnd, &Result);
 
       if(Mvar)
       {
-        kbts__bounds Bounds = kbts__BeginBounds(&ByteSwapContext, Mvar, TableEnd);
+        TSbounds Bounds = TSBeginBounds(&ByteSwapContext, Mvar, TableEnd);
 
-        if(kbts__ByteSwapArray16Context(&ByteSwapContext, &Mvar->Major, 6))
+        if(TSByteSwapArray16Context(&ByteSwapContext, &Mvar->Major, 6))
         {
-          kbts_un ValueRecordCount = kbts__ReadU16Unaligned(&Mvar->ValueRecordCount);
-          kbts_un ValueRecordSize = kbts__ReadU16Unaligned(&Mvar->ValueRecordSize);
+          size_t ValueRecordCount = TSReadU16Unaligned(&Mvar->ValueRecordCount);
+          size_t ValueRecordSize = TSReadU16Unaligned(&Mvar->ValueRecordSize);
 
-          char *ValueRecordAt = KBTS__POINTER_AFTER(char, Mvar);
-          if((ValueRecordSize >= sizeof(kbts__mvar_value_record)) &&
+          char *ValueRecordAt = QOR_PP_TS__POINTER_AFTER(char, Mvar);
+          if((ValueRecordSize >= sizeof(TSmvar_value_record)) &&
              ((ValueRecordAt + ValueRecordCount * ValueRecordSize) <= TableEnd))
           {
-            KBTS__FOR(ValueRecordIndex, 0, ValueRecordCount)
+            QOR_PP_TS__FOR(ValueRecordIndex, 0, ValueRecordCount)
             {
-              kbts__mvar_value_record *ValueRecord = (kbts__mvar_value_record *)ValueRecordAt;
-              kbts__MarkOkToReadContext(&ByteSwapContext, &ValueRecord->Tag, sizeof(ValueRecord->Tag));
+              TSmvar_value_record *ValueRecord = (TSmvar_value_record *)ValueRecordAt;
+              TSMarkOkToReadContext(&ByteSwapContext, &ValueRecord->Tag, sizeof(ValueRecord->Tag));
 
-              if(kbts__ByteSwapArray16Context(&ByteSwapContext, &ValueRecord->DeltaSetOuterIndex, 2))
+              if(TSByteSwapArray16Context(&ByteSwapContext, &ValueRecord->DeltaSetOuterIndex, 2))
               {
                 ValueRecordAt += ValueRecordSize;
               }
@@ -799,7 +799,7 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
               }
             }
 
-            kbts__ByteSwapItemVariationStore(&ByteSwapContext, KBTS__POINTER_OFFSET(kbts__item_variation_store, Mvar, kbts__ReadU16Unaligned(&Mvar->ItemVariationStoreOffset)));
+            TSByteSwapItemVariationStore(&ByteSwapContext, QOR_PP_TS__POINTER_OFFSET(TSitem_variation_store, Mvar, TSReadU16Unaligned(&Mvar->ItemVariationStoreOffset)));
           }
           else
           {
@@ -807,57 +807,57 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
           }
         }
 
-        if(kbts__EndBounds(&ByteSwapContext, &Bounds))
+        if(TSEndBounds(&ByteSwapContext, &Bounds))
         {
-          Font->Blob->Tables[KBTS_BLOB_TABLE_ID_MVAR].Length = 0;
+          Font->Blob->Tables[QOR_PP_TS_BLOB_TABLE_ID_MVAR].Length = 0;
         }
       }
     }
 
     char *GsubTableEnd;
-    kbts__gsub_gpos *Gsub = (kbts__gsub_gpos *)kbts__BlobTableHeaderCheckedManualSize(Header, KBTS_BLOB_TABLE_ID_GSUB, 10, &GsubTableEnd, 0);
+    TSgsub_gpos *Gsub = (TSgsub_gpos *)TSBlobTableHeaderCheckedManualSize(Header, QOR_PP_TS_BLOB_TABLE_ID_GSUB, 10, &GsubTableEnd, 0);
     if(Gsub)
     {
-      kbts__bounds Bounds = kbts__BeginBounds(&ByteSwapContext, Gsub, GsubTableEnd);
+      TSbounds Bounds = TSBeginBounds(&ByteSwapContext, Gsub, GsubTableEnd);
 
-      kbts__ByteSwapGsubGposCommon(&ByteSwapContext, Gsub);
+      TSByteSwapGsubGposCommon(&ByteSwapContext, Gsub);
 
       if(!ByteSwapContext.ErrorInCurrentBounds)
       {
-        kbts_u16 LookupListOffset = kbts__ReadU16Unaligned(&Gsub->LookupListOffset);
-        kbts_u16 ScriptListOffset = kbts__ReadU16Unaligned(&Gsub->ScriptListOffset);
-        kbts_u16 FeatureListOffset = kbts__ReadU16Unaligned(&Gsub->FeatureListOffset);
+        uint16_t LookupListOffset = TSReadU16Unaligned(&Gsub->LookupListOffset);
+        uint16_t ScriptListOffset = TSReadU16Unaligned(&Gsub->ScriptListOffset);
+        uint16_t FeatureListOffset = TSReadU16Unaligned(&Gsub->FeatureListOffset);
 
         // @Robustness: Is this enough?
         if((LookupListOffset >= 10) &&
            (LookupListOffset != ScriptListOffset) &&
            (LookupListOffset != FeatureListOffset))
         {
-          kbts__lookup_list *LookupList = kbts__GetLookupList(Gsub);
-          kbts_un LookupList_Count = kbts__ReadU16Unaligned(&LookupList->Count);
+          TSlookup_list *LookupList = TSGetLookupList(Gsub);
+          size_t LookupList_Count = TSReadU16Unaligned(&LookupList->Count);
 
-          kbts_u16 *LookupList_Offsets = KBTS__POINTER_AFTER(kbts_u16, LookupList);
-          if(kbts__ByteSwapArray16Context(&ByteSwapContext, LookupList_Offsets, LookupList_Count))
+          uint16_t *LookupList_Offsets = QOR_PP_TS__POINTER_AFTER(uint16_t, LookupList);
+          if(TSByteSwapArray16Context(&ByteSwapContext, LookupList_Offsets, LookupList_Count))
           {
-            KBTS__FOR(LookupIndex, 0, LookupList_Count)
+            QOR_PP_TS__FOR(LookupIndex, 0, LookupList_Count)
             {
-              kbts__lookup *PackedLookup = kbts__GetLookup(LookupList, LookupIndex);
+              TSlookup *PackedLookup = TSGetLookup(LookupList, LookupIndex);
 
-              KBTS_DUMPF("GSUB Lookup %llu:\n", LookupIndex);
+              QOR_PP_TS_DUMPF("GSUB Lookup %llu:\n", LookupIndex);
 
-              if(kbts__ByteSwapLookup(&ByteSwapContext, PackedLookup) &&
+              if(TSByteSwapLookup(&ByteSwapContext, PackedLookup) &&
                  !ByteSwapContext.ErrorInCurrentBounds)
               {
-                kbts__unpacked_lookup Lookup = kbts__UnpackLookup(Gdef, PackedLookup);
-                KBTS_DUMPF("  Flags %u\n", Lookup.Flags);
+                TSunpacked_lookup Lookup = TSUnpackLookup(Gdef, PackedLookup);
+                QOR_PP_TS_DUMPF("  Flags %u\n", Lookup.Flags);
 
-                KBTS__FOR(SubstitutionIndex, 0, Lookup.SubtableCount)
+                QOR_PP_TS__FOR(SubstitutionIndex, 0, Lookup.SubtableCount)
                 {
-                  kbts_u16 *Base = KBTS__POINTER_OFFSET(kbts_u16, PackedLookup, kbts__ReadU16Unaligned(&Lookup.SubtableOffsets[SubstitutionIndex]));
+                  uint16_t *Base = QOR_PP_TS__POINTER_OFFSET(uint16_t, PackedLookup, TSReadU16Unaligned(&Lookup.SubtableOffsets[SubstitutionIndex]));
 
-                  KBTS_DUMPF("  Subtable %llu:\n", SubstitutionIndex);
+                  QOR_PP_TS_DUMPF("  Subtable %llu:\n", SubstitutionIndex);
 
-                  kbts__ByteSwapGsubLookupSubtable(&ByteSwapContext, Lookup.Type, Base);
+                  TSByteSwapGsubLookupSubtable(&ByteSwapContext, Lookup.Type, Base);
                 }
               }
             }
@@ -865,57 +865,57 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
         }
       }
 
-      if(kbts__EndBounds(&ByteSwapContext, &Bounds))
+      if(TSEndBounds(&ByteSwapContext, &Bounds))
       {
-        Font->Blob->Tables[KBTS_BLOB_TABLE_ID_GSUB].Length = 0;
+        Font->Blob->Tables[QOR_PP_TS_BLOB_TABLE_ID_GSUB].Length = 0;
       }
     }
 
     {
       char *TableEnd;
-      kbts__gsub_gpos *Gpos = (kbts__gsub_gpos *)kbts__BlobTableHeaderCheckedManualSize(Header, KBTS_BLOB_TABLE_ID_GPOS, 10, &TableEnd, 0);
+      TSgsub_gpos *Gpos = (TSgsub_gpos *)TSBlobTableHeaderCheckedManualSize(Header, QOR_PP_TS_BLOB_TABLE_ID_GPOS, 10, &TableEnd, 0);
 
       if(Gpos)
       {
-        kbts__bounds Bounds = kbts__BeginBounds(&ByteSwapContext, Gpos, TableEnd);
+        TSbounds Bounds = TSBeginBounds(&ByteSwapContext, Gpos, TableEnd);
 
-        kbts__ByteSwapGsubGposCommon(&ByteSwapContext, Gpos);
+        TSByteSwapGsubGposCommon(&ByteSwapContext, Gpos);
         if(!ByteSwapContext.ErrorInCurrentBounds)
         {
-          kbts__lookup_list *LookupList = kbts__GetLookupList(Gpos);
-          kbts_un LookupList_Count = kbts__ReadU16Unaligned(&LookupList->Count);
+          TSlookup_list *LookupList = TSGetLookupList(Gpos);
+          size_t LookupList_Count = TSReadU16Unaligned(&LookupList->Count);
 
-          if(kbts__ByteSwapArray16Context(&ByteSwapContext, KBTS__POINTER_AFTER(kbts_u16, LookupList), LookupList_Count))
+          if(TSByteSwapArray16Context(&ByteSwapContext, QOR_PP_TS__POINTER_AFTER(uint16_t, LookupList), LookupList_Count))
           {
-            KBTS__FOR(LookupIndex, 0, LookupList_Count)
+            QOR_PP_TS__FOR(LookupIndex, 0, LookupList_Count)
             {
-              kbts__lookup *PackedLookup = kbts__GetLookup(LookupList, LookupIndex);
+              TSlookup *PackedLookup = TSGetLookup(LookupList, LookupIndex);
 
-              KBTS_DUMPF("GPOS Lookup %llu:\n", LookupIndex);
+              QOR_PP_TS_DUMPF("GPOS Lookup %llu:\n", LookupIndex);
 
-              if(kbts__ByteSwapLookup(&ByteSwapContext, PackedLookup) &&
+              if(TSByteSwapLookup(&ByteSwapContext, PackedLookup) &&
                  !ByteSwapContext.ErrorInCurrentBounds)
               {
-                kbts__unpacked_lookup Lookup = kbts__UnpackLookup(Gdef, PackedLookup);
+                TSunpacked_lookup Lookup = TSUnpackLookup(Gdef, PackedLookup);
 
-                KBTS_DUMPF("  Flags %x\n", Lookup.Flags);
+                QOR_PP_TS_DUMPF("  Flags %x\n", Lookup.Flags);
 
-                KBTS__FOR(SubstitutionIndex, 0, Lookup.SubtableCount)
+                QOR_PP_TS__FOR(SubstitutionIndex, 0, Lookup.SubtableCount)
                 {
-                  kbts_u16 *Base = KBTS__POINTER_OFFSET(kbts_u16, PackedLookup, kbts__ReadU16Unaligned(&Lookup.SubtableOffsets[SubstitutionIndex]));
+                  uint16_t *Base = QOR_PP_TS__POINTER_OFFSET(uint16_t, PackedLookup, TSReadU16Unaligned(&Lookup.SubtableOffsets[SubstitutionIndex]));
 
-                  KBTS_DUMPF("  Subtable %llu:\n", (kbts_un)SubstitutionIndex);
+                  QOR_PP_TS_DUMPF("  Subtable %llu:\n", (size_t)SubstitutionIndex);
 
-                  kbts__ByteSwapGposLookupSubtable(&ByteSwapContext, LookupList, Lookup.Type, Base);
+                  TSByteSwapGposLookupSubtable(&ByteSwapContext, LookupList, Lookup.Type, Base);
                 }
               }
             }
           }
         }
 
-        if(kbts__EndBounds(&ByteSwapContext, &Bounds))
+        if(TSEndBounds(&ByteSwapContext, &Bounds))
         {
-          Font->Blob->Tables[KBTS_BLOB_TABLE_ID_GPOS].Length = 0;
+          Font->Blob->Tables[QOR_PP_TS_BLOB_TABLE_ID_GPOS].Length = 0;
         }
       }
     }
@@ -924,149 +924,149 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
     // Bake our own data.
 
-    if(!Result && Header->Tables[KBTS_BLOB_TABLE_ID_MAXP].Length)
+    if(!Result && Header->Tables[QOR_PP_TS_BLOB_TABLE_ID_MAXP].Length)
     {
-      kbts_un GlyphCount = Header->GlyphCount;
-      kbts_un LookupCount = Header->LookupCount;
-      kbts_un SubtableCount = Header->LookupSubtableCount;
+      size_t GlyphCount = Header->GlyphCount;
+      size_t LookupCount = Header->LookupCount;
+      size_t SubtableCount = Header->LookupSubtableCount;
 
-      kbts_u32 *GlyphLookupMatrix = kbts__PointerPushArray(&Bump, kbts_u32, State->GlyphLookupMatrixSizeInBytes / sizeof(kbts_u32));
-      kbts_u32 *GlyphLookupSubtableMatrix = kbts__PointerPushArray(&Bump, kbts_u32, State->GlyphLookupSubtableMatrixSizeInBytes / sizeof(kbts_u32));
-      kbts_u32 *LookupSubtableIndexOffsets = kbts__PointerPushArray(&Bump, kbts_u32, State->LookupCount);
+      uint32_t *GlyphLookupMatrix = TSPointerPushArray(&Bump, uint32_t, State->GlyphLookupMatrixSizeInBytes / sizeof(uint32_t));
+      uint32_t *GlyphLookupSubtableMatrix = TSPointerPushArray(&Bump, uint32_t, State->GlyphLookupSubtableMatrixSizeInBytes / sizeof(uint32_t));
+      uint32_t *LookupSubtableIndexOffsets = TSPointerPushArray(&Bump, uint32_t, State->LookupCount);
 
       std::memset(GlyphLookupMatrix, 0, State->GlyphLookupMatrixSizeInBytes);
       std::memset(GlyphLookupSubtableMatrix, 0, State->GlyphLookupSubtableMatrixSizeInBytes);
-      std::memset(LookupSubtableIndexOffsets, 0, sizeof(kbts_u32) * State->LookupCount);
+      std::memset(LookupSubtableIndexOffsets, 0, sizeof(uint32_t) * State->LookupCount);
 
-      kbts_un GposLookupIndexOffset = 0;
-      kbts_un RunningLookupIndex = 0;
-      kbts_un RunningSubtableIndex = 0;
+      size_t GposLookupIndexOffset = 0;
+      size_t RunningLookupIndex = 0;
+      size_t RunningSubtableIndex = 0;
 
-      kbts_blob_table_id TableIds[2] = {KBTS_BLOB_TABLE_ID_GSUB, KBTS_BLOB_TABLE_ID_GPOS};
-      KBTS__FOR(TableIdIndex, 0, KBTS__ARRAY_LENGTH(TableIds))
+      TS_blob_table_id TableIds[2] = {QOR_PP_TS_BLOB_TABLE_ID_GSUB, QOR_PP_TS_BLOB_TABLE_ID_GPOS};
+      QOR_PP_TS__FOR(TableIdIndex, 0, QOR_PP_TS__ARRAY_LENGTH(TableIds))
       {
-        kbts_blob_table_id TableId = TableIds[TableIdIndex];
-        kbts_blob_table *Table = &Header->Tables[TableId];
+        TS_blob_table_id TableId = TableIds[TableIdIndex];
+        TS_blob_table *Table = &Header->Tables[TableId];
 
         if(Table->Length)
         {
-          kbts__gsub_gpos *ShapingTable = KBTS__POINTER_OFFSET(kbts__gsub_gpos, Header, Table->OffsetFromStartOfFile);
-          int InGpos = (TableId == KBTS_BLOB_TABLE_ID_GPOS);
-          kbts_shaping_table ShapingTableId = (kbts_shaping_table)(InGpos ? KBTS_SHAPING_TABLE_GPOS : KBTS_SHAPING_TABLE_GSUB);
+          TSgsub_gpos *ShapingTable = QOR_PP_TS__POINTER_OFFSET(TSgsub_gpos, Header, Table->OffsetFromStartOfFile);
+          int InGpos = (TableId == QOR_PP_TS_BLOB_TABLE_ID_GPOS);
+          TS_shaping_table ShapingTableId = (TS_shaping_table)(InGpos ? QOR_PP_TS_SHAPING_TABLE_GPOS : QOR_PP_TS_SHAPING_TABLE_GSUB);
 
           if(ShapingTable)
           {
-            kbts__bounds Bounds = kbts__BeginBounds(&ByteSwapContext, ShapingTable, (char *)ShapingTable + Table->Length);
+            TSbounds Bounds = TSBeginBounds(&ByteSwapContext, ShapingTable, (char *)ShapingTable + Table->Length);
 
-            kbts__lookup_list *LookupList = kbts__GetLookupList(ShapingTable);
-            if(!kbts__SpanIsInBounds(&ByteSwapContext, LookupList, LookupList + 1))
+            TSlookup_list *LookupList = TSGetLookupList(ShapingTable);
+            if(!TSSpanIsInBounds(&ByteSwapContext, LookupList, LookupList + 1))
             {
               goto InvalidTable;
             }
 
-            kbts_un LookupList_Count = kbts__ReadU16Unaligned(&LookupList->Count);
+            size_t LookupList_Count = TSReadU16Unaligned(&LookupList->Count);
 
-            KBTS__FOR(LookupIndex, 0, LookupList_Count)
+            QOR_PP_TS__FOR(LookupIndex, 0, LookupList_Count)
             {
-              kbts__lookup *PackedLookup = kbts__GetLookup(LookupList, LookupIndex);
-              if(!kbts__SpanIsInBounds(&ByteSwapContext, PackedLookup, PackedLookup + 1))
+              TSlookup *PackedLookup = TSGetLookup(LookupList, LookupIndex);
+              if(!TSSpanIsInBounds(&ByteSwapContext, PackedLookup, PackedLookup + 1))
               {
                 goto InvalidTable;
               }
 
-              kbts_u16 Lookup_Type = kbts__ReadU16Unaligned(&PackedLookup->Type);
-              kbts_un Lookup_SubtableCount = kbts__ReadU16Unaligned(&PackedLookup->SubtableCount);
-              kbts_un OffsetCount = Lookup_SubtableCount;
-              if(kbts__ReadU16Unaligned(&PackedLookup->Flag) & KBTS__LOOKUP_FLAG_USE_MARK_FILTERING_SET)
+              uint16_t Lookup_Type = TSReadU16Unaligned(&PackedLookup->Type);
+              size_t Lookup_SubtableCount = TSReadU16Unaligned(&PackedLookup->SubtableCount);
+              size_t OffsetCount = Lookup_SubtableCount;
+              if(TSReadU16Unaligned(&PackedLookup->Flag) & QOR_PP_TS__LOOKUP_FLAG_USE_MARK_FILTERING_SET)
               {
                 OffsetCount += 1;
               }
 
-              kbts_u16 *Lookup_SubtableOffsets = KBTS__POINTER_AFTER(kbts_u16, PackedLookup);
-              if(!kbts__SpanIsInBounds(&ByteSwapContext, Lookup_SubtableOffsets, Lookup_SubtableOffsets + OffsetCount))
+              uint16_t *Lookup_SubtableOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, PackedLookup);
+              if(!TSSpanIsInBounds(&ByteSwapContext, Lookup_SubtableOffsets, Lookup_SubtableOffsets + OffsetCount))
               {
                 goto InvalidTable;
               }
 
-              LookupSubtableIndexOffsets[RunningLookupIndex] = (kbts_u32)RunningSubtableIndex;
+              LookupSubtableIndexOffsets[RunningLookupIndex] = (uint32_t)RunningSubtableIndex;
 
-              KBTS__FOR(SubtableIndex, 0, Lookup_SubtableCount)
+              QOR_PP_TS__FOR(SubtableIndex, 0, Lookup_SubtableCount)
               {
-                kbts_u16 LookupType = Lookup_Type;
-                kbts_u16 *Base = KBTS__POINTER_OFFSET(kbts_u16, PackedLookup, kbts__ReadU16Unaligned(&Lookup_SubtableOffsets[SubtableIndex]));
+                uint16_t LookupType = Lookup_Type;
+                uint16_t *Base = QOR_PP_TS__POINTER_OFFSET(uint16_t, PackedLookup, TSReadU16Unaligned(&Lookup_SubtableOffsets[SubtableIndex]));
 
                 while((!InGpos && (LookupType == 7)) ||
                       (InGpos && (LookupType == 9)))
                 {
-                  kbts__extension *Extension = (kbts__extension *)Base;
-                  if(!kbts__SpanIsInBounds(&ByteSwapContext, Extension, Extension + 1))
+                  TSextension *Extension = (TSextension *)Base;
+                  if(!TSSpanIsInBounds(&ByteSwapContext, Extension, Extension + 1))
                   {
                     goto InvalidTable;
                   }
 
                   // CAREFUL: Here, we remap LookupType only.
                   // Do not use Lookup.Type beyond this point!
-                  LookupType = kbts__ReadU16Unaligned(&Extension->LookupType);
-                  Base = KBTS__POINTER_OFFSET(kbts_u16, Extension, kbts__ReadU32Unaligned(&Extension->Offset));
+                  LookupType = TSReadU16Unaligned(&Extension->LookupType);
+                  Base = QOR_PP_TS__POINTER_OFFSET(uint16_t, Extension, TSReadU32Unaligned(&Extension->Offset));
                 }
 
-                kbts__coverage *Coverage = 0;
+                TScoverage *Coverage = 0;
 
-                if(!kbts__SpanIsInBounds(&ByteSwapContext, Base, Base + 1))
+                if(!TSSpanIsInBounds(&ByteSwapContext, Base, Base + 1))
                 {
                   goto InvalidTable;
                 }
 
-                if(kbts__LookupBeginsWithCoverage(ShapingTableId, LookupType, kbts__ReadU16Unaligned(&Base[0])))
+                if(TSLookupBeginsWithCoverage(ShapingTableId, LookupType, TSReadU16Unaligned(&Base[0])))
                 {
-                  Coverage = KBTS__POINTER_OFFSET(kbts__coverage, Base, kbts__ReadU16Unaligned(&Base[1]));
+                  Coverage = QOR_PP_TS__POINTER_OFFSET(TScoverage, Base, TSReadU16Unaligned(&Base[1]));
                 }
 
                 if(!InGpos && (LookupType == 4))
                 {
-                  kbts__ligature_substitution *Subst = (kbts__ligature_substitution *)Base;
-                  if(!kbts__SpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
+                  TSligature_substitution *Subst = (TSligature_substitution *)Base;
+                  if(!TSSpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
                   {
                     goto InvalidTable;
                   }
 
-                  kbts_un Subst_LigatureSetCount = kbts__ReadU16Unaligned(&Subst->LigatureSetCount);
+                  size_t Subst_LigatureSetCount = TSReadU16Unaligned(&Subst->LigatureSetCount);
 
-                  KBTS__FOR(SetIndex, 0, Subst_LigatureSetCount)
+                  QOR_PP_TS__FOR(SetIndex, 0, Subst_LigatureSetCount)
                   {
-                    kbts__ligature_set *Set = kbts__GetLigatureSet(Subst, SetIndex);
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, Set, Set + 1))
+                    TSligature_set *Set = TSGetLigatureSet(Subst, SetIndex);
+                    if(!TSSpanIsInBounds(&ByteSwapContext, Set, Set + 1))
                     {
                       goto InvalidTable;
                     }
 
-                    kbts_un Set_Count = kbts__ReadU16Unaligned(&Set->Count);
-                    kbts_u16 *LigatureOffsets = KBTS__POINTER_AFTER(kbts_u16, Set);
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, LigatureOffsets, LigatureOffsets + Set_Count))
+                    size_t Set_Count = TSReadU16Unaligned(&Set->Count);
+                    uint16_t *LigatureOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Set);
+                    if(!TSSpanIsInBounds(&ByteSwapContext, LigatureOffsets, LigatureOffsets + Set_Count))
                     {
                       goto InvalidTable;
                     }
 
-                    KBTS__FOR(LigatureIndex, 0, Set_Count)
+                    QOR_PP_TS__FOR(LigatureIndex, 0, Set_Count)
                     {
-                      kbts__ligature *Ligature = kbts__GetLigature(Set, LigatureIndex);
-                      if(!kbts__SpanIsInBounds(&ByteSwapContext, Ligature, Ligature + 1))
+                      TSligature *Ligature = TSGetLigature(Set, LigatureIndex);
+                      if(!TSSpanIsInBounds(&ByteSwapContext, Ligature, Ligature + 1))
                       {
                         goto InvalidTable;
                       }
 
-                      kbts_un Ligature_ComponentCount = kbts__ReadU16Unaligned(&Ligature->ComponentCount);
-                      kbts_u16 *Ids = KBTS__POINTER_AFTER(kbts_u16, Ligature);
-                      if(!kbts__SpanIsInBounds(&ByteSwapContext, Ids, Ids + Ligature_ComponentCount - 1))
+                      size_t Ligature_ComponentCount = TSReadU16Unaligned(&Ligature->ComponentCount);
+                      uint16_t *Ids = QOR_PP_TS__POINTER_AFTER(uint16_t, Ligature);
+                      if(!TSSpanIsInBounds(&ByteSwapContext, Ids, Ids + Ligature_ComponentCount - 1))
                       {
                         goto InvalidTable;
                       }
 
-                      KBTS__FOR(IdIndex, 1, Ligature_ComponentCount)
+                      QOR_PP_TS__FOR(IdIndex, 1, Ligature_ComponentCount)
                       {
-                        kbts_un GlyphId = kbts__ReadU16Unaligned(&Ids[IdIndex - 1]);
+                        size_t GlyphId = TSReadU16Unaligned(&Ids[IdIndex - 1]);
 
-                        kbts__matrix_index SubtableMatrixIndex = kbts__GlyphLookupSubtableMatrixIndex(RunningSubtableIndex, SubtableCount, GlyphId, GlyphCount);
+                        TSmatrix_index SubtableMatrixIndex = TSGlyphLookupSubtableMatrixIndex(RunningSubtableIndex, SubtableCount, GlyphId, GlyphCount);
                         if(SubtableMatrixIndex.Valid)
                         {
                           GlyphLookupSubtableMatrix[SubtableMatrixIndex.WordIndex] |= 1u << SubtableMatrixIndex.BitIndex;
@@ -1082,55 +1082,55 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
                 else if((!InGpos && (LookupType == 5)) ||
                         (InGpos && (LookupType == 7)))
                 {
-                  switch(kbts__ReadU16Unaligned(&Base[0]))
+                  switch(TSReadU16Unaligned(&Base[0]))
                   {
                   case 1:
                   {
-                    kbts__sequence_context_1 *Subst = (kbts__sequence_context_1 *)Base;
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
+                    TSsequence_context_1 *Subst = (TSsequence_context_1 *)Base;
+                    if(!TSSpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
                     {
                       goto InvalidTable;
                     }
-                    kbts_un Subst_SeqRuleSetCount = kbts__ReadU16Unaligned(&Subst->SeqRuleSetCount);
+                    size_t Subst_SeqRuleSetCount = TSReadU16Unaligned(&Subst->SeqRuleSetCount);
 
-                    kbts_u16 *SequenceRuleSetOffsets = KBTS__POINTER_AFTER(kbts_u16, Subst);
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, SequenceRuleSetOffsets, SequenceRuleSetOffsets + Subst_SeqRuleSetCount))
+                    uint16_t *SequenceRuleSetOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Subst);
+                    if(!TSSpanIsInBounds(&ByteSwapContext, SequenceRuleSetOffsets, SequenceRuleSetOffsets + Subst_SeqRuleSetCount))
                     {
                       goto InvalidTable;
                     }
 
-                    KBTS__FOR(SetIndex, 0, Subst_SeqRuleSetCount)
+                    QOR_PP_TS__FOR(SetIndex, 0, Subst_SeqRuleSetCount)
                     {
-                      kbts__sequence_rule_set *Set = kbts__GetSequenceRuleSet(Subst, SetIndex);
+                      TSsequence_rule_set *Set = TSGetSequenceRuleSet(Subst, SetIndex);
 
                       if(Set)
                       {
-                        if(!kbts__SpanIsInBounds(&ByteSwapContext, Set, Set + 1))
+                        if(!TSSpanIsInBounds(&ByteSwapContext, Set, Set + 1))
                         {
                           goto InvalidTable;
                         }
-                        kbts_un Set_Count = kbts__ReadU16Unaligned(&Set->Count);
+                        size_t Set_Count = TSReadU16Unaligned(&Set->Count);
 
-                        KBTS__FOR(RuleIndex, 0, Set_Count)
+                        QOR_PP_TS__FOR(RuleIndex, 0, Set_Count)
                         {
-                          kbts__sequence_rule *Rule = kbts__GetSequenceRule(Set, RuleIndex);
-                          if(!kbts__SpanIsInBounds(&ByteSwapContext, Rule, Rule + 1))
+                          TSsequence_rule *Rule = TSGetSequenceRule(Set, RuleIndex);
+                          if(!TSSpanIsInBounds(&ByteSwapContext, Rule, Rule + 1))
                           {
                             goto InvalidTable;
                           }
-                          kbts_un Rule_GlyphCount = kbts__ReadU16Unaligned(&Rule->GlyphCount);
+                          size_t Rule_GlyphCount = TSReadU16Unaligned(&Rule->GlyphCount);
 
-                          kbts_u16 *SequenceGlyphIds = KBTS__POINTER_AFTER(kbts_u16, Rule);
-                          if(!kbts__SpanIsInBounds(&ByteSwapContext, SequenceGlyphIds, SequenceGlyphIds + Rule_GlyphCount))
+                          uint16_t *SequenceGlyphIds = QOR_PP_TS__POINTER_AFTER(uint16_t, Rule);
+                          if(!TSSpanIsInBounds(&ByteSwapContext, SequenceGlyphIds, SequenceGlyphIds + Rule_GlyphCount))
                           {
                             goto InvalidTable;
                           }
 
-                          KBTS__FOR(InputIndex, 1, Rule_GlyphCount)
+                          QOR_PP_TS__FOR(InputIndex, 1, Rule_GlyphCount)
                           {
-                            kbts_un GlyphId = kbts__ReadU16Unaligned(&SequenceGlyphIds[InputIndex - 1]);
+                            size_t GlyphId = TSReadU16Unaligned(&SequenceGlyphIds[InputIndex - 1]);
 
-                            kbts__matrix_index SubtableMatrixIndex = kbts__GlyphLookupSubtableMatrixIndex(RunningSubtableIndex, SubtableCount, GlyphId, GlyphCount);
+                            TSmatrix_index SubtableMatrixIndex = TSGlyphLookupSubtableMatrixIndex(RunningSubtableIndex, SubtableCount, GlyphId, GlyphCount);
                             if(SubtableMatrixIndex.Valid)
                             {
                               GlyphLookupSubtableMatrix[SubtableMatrixIndex.WordIndex] |= 1u << SubtableMatrixIndex.BitIndex;
@@ -1147,52 +1147,52 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
                   case 2:
                   {
-                    kbts__sequence_context_2 *Subst = (kbts__sequence_context_2 *)Base;
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
+                    TSsequence_context_2 *Subst = (TSsequence_context_2 *)Base;
+                    if(!TSSpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
                     {
                       goto InvalidTable;
                     }
-                    kbts_un Subst_ClassSequenceRuleSetCount = kbts__ReadU16Unaligned(&Subst->ClassSequenceRuleSetCount);
+                    size_t Subst_ClassSequenceRuleSetCount = TSReadU16Unaligned(&Subst->ClassSequenceRuleSetCount);
 
-                    kbts_u16 *ClassSequenceRuleSetOffsets = KBTS__POINTER_AFTER(kbts_u16, Subst);
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, ClassSequenceRuleSetOffsets, ClassSequenceRuleSetOffsets + Subst_ClassSequenceRuleSetCount))
+                    uint16_t *ClassSequenceRuleSetOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Subst);
+                    if(!TSSpanIsInBounds(&ByteSwapContext, ClassSequenceRuleSetOffsets, ClassSequenceRuleSetOffsets + Subst_ClassSequenceRuleSetCount))
                     {
                       goto InvalidTable;
                     }
 
-                    kbts_u64 ClassesIncluded[16] = KBTS__ZERO;
+                    uint64_t ClassesIncluded[16] = QOR_PP_TS__ZERO;
 
-                    KBTS__FOR(SetIndex, 0, Subst_ClassSequenceRuleSetCount)
+                    QOR_PP_TS__FOR(SetIndex, 0, Subst_ClassSequenceRuleSetCount)
                     {
-                      kbts__class_sequence_rule_set *Set = kbts__GetClassSequenceRuleSet(Subst, SetIndex);
+                      TSclass_sequence_rule_set *Set = TSGetClassSequenceRuleSet(Subst, SetIndex);
                       if(Set)
                       {
-                        if(!kbts__SpanIsInBounds(&ByteSwapContext, Set, Set + 1))
+                        if(!TSSpanIsInBounds(&ByteSwapContext, Set, Set + 1))
                         {
                           goto InvalidTable;
                         }
-                        kbts_un Set_Count = kbts__ReadU16Unaligned(&Set->Count);
+                        size_t Set_Count = TSReadU16Unaligned(&Set->Count);
 
-                        KBTS__FOR(RuleIndex, 0, Set_Count)
+                        QOR_PP_TS__FOR(RuleIndex, 0, Set_Count)
                         {
-                          kbts__class_sequence_rule *Rule = kbts__GetClassSequenceRule(Set, RuleIndex);
-                          if(!kbts__SpanIsInBounds(&ByteSwapContext, Rule, Rule + 1))
+                          TSclass_sequence_rule *Rule = TSGetClassSequenceRule(Set, RuleIndex);
+                          if(!TSSpanIsInBounds(&ByteSwapContext, Rule, Rule + 1))
                           {
                             goto InvalidTable;
                           }
-                          kbts_un Rule_GlyphCount = kbts__ReadU16Unaligned(&Rule->GlyphCount);
+                          size_t Rule_GlyphCount = TSReadU16Unaligned(&Rule->GlyphCount);
 
-                          kbts_u16 *SequenceClasses = KBTS__POINTER_AFTER(kbts_u16, Rule);
-                          if(!kbts__SpanIsInBounds(&ByteSwapContext, SequenceClasses, SequenceClasses + Rule_GlyphCount - 1))
+                          uint16_t *SequenceClasses = QOR_PP_TS__POINTER_AFTER(uint16_t, Rule);
+                          if(!TSSpanIsInBounds(&ByteSwapContext, SequenceClasses, SequenceClasses + Rule_GlyphCount - 1))
                           {
                             goto InvalidTable;
                           }
 
-                          KBTS__FOR(SequenceIndex, 1, Rule_GlyphCount)
+                          QOR_PP_TS__FOR(SequenceIndex, 1, Rule_GlyphCount)
                           {
-                            kbts_un Class = kbts__ReadU16Unaligned(&SequenceClasses[SequenceIndex - 1]);
+                            size_t Class = TSReadU16Unaligned(&SequenceClasses[SequenceIndex - 1]);
 
-                            if(Class < (KBTS__ARRAY_LENGTH(ClassesIncluded) * 64))
+                            if(Class < (QOR_PP_TS__ARRAY_LENGTH(ClassesIncluded) * 64))
                             {
                               ClassesIncluded[Class / 64] |= 1ull << (Class % 64);
                             }
@@ -1201,105 +1201,105 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
                       }
                     }
 
-                    kbts_u16 *ClassDefBase = KBTS__POINTER_OFFSET(kbts_u16, Subst, kbts__ReadU16Unaligned(&Subst->ClassDefOffset));
-                    kbts__MarkMatrixClassDef(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, ClassDefBase, ClassesIncluded, KBTS__ARRAY_LENGTH(ClassesIncluded));
+                    uint16_t *ClassDefBase = QOR_PP_TS__POINTER_OFFSET(uint16_t, Subst, TSReadU16Unaligned(&Subst->ClassDefOffset));
+                    TSMarkMatrixClassDef(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, ClassDefBase, ClassesIncluded, QOR_PP_TS__ARRAY_LENGTH(ClassesIncluded));
                   } break;
 
                   case 3:
                   {
-                    kbts__sequence_context_3 *Subst = (kbts__sequence_context_3 *)Base;
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
+                    TSsequence_context_3 *Subst = (TSsequence_context_3 *)Base;
+                    if(!TSSpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
                     {
                       goto InvalidTable;
                     }
-                    kbts_un Subst_GlyphCount = kbts__ReadU16Unaligned(&Subst->GlyphCount);
+                    size_t Subst_GlyphCount = TSReadU16Unaligned(&Subst->GlyphCount);
 
-                    kbts_u16 *CoverageOffsets = KBTS__POINTER_AFTER(kbts_u16, Subst);
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, CoverageOffsets, CoverageOffsets + Subst_GlyphCount))
+                    uint16_t *CoverageOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Subst);
+                    if(!TSSpanIsInBounds(&ByteSwapContext, CoverageOffsets, CoverageOffsets + Subst_GlyphCount))
                     {
                       goto InvalidTable;
                     }
 
-                    KBTS__FOR(CoverageIndex, 1, Subst_GlyphCount)
+                    QOR_PP_TS__FOR(CoverageIndex, 1, Subst_GlyphCount)
                     {
-                      kbts__coverage *SubstCoverage = KBTS__POINTER_OFFSET(kbts__coverage, Subst, kbts__ReadU16Unaligned(&CoverageOffsets[CoverageIndex]));
+                      TScoverage *SubstCoverage = QOR_PP_TS__POINTER_OFFSET(TScoverage, Subst, TSReadU16Unaligned(&CoverageOffsets[CoverageIndex]));
 
-                      kbts__MarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, SubstCoverage, 1);
+                      TSMarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, SubstCoverage, 1);
                     }
 
-                    Coverage = KBTS__POINTER_OFFSET(kbts__coverage, Subst, kbts__ReadU16Unaligned(&CoverageOffsets[0]));
+                    Coverage = QOR_PP_TS__POINTER_OFFSET(TScoverage, Subst, TSReadU16Unaligned(&CoverageOffsets[0]));
                   } break;
                   }
                 }
                 else if((!InGpos && (LookupType == 6)) ||
                         (InGpos && (LookupType == 8)))
                 {
-                  switch(kbts__ReadU16Unaligned(&Base[0]))
+                  switch(TSReadU16Unaligned(&Base[0]))
                   {
                   case 1:
                   {
-                    kbts__chained_sequence_context_1 *Subst = (kbts__chained_sequence_context_1 *)Base;
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
+                    TSchained_sequence_context_1 *Subst = (TSchained_sequence_context_1 *)Base;
+                    if(!TSSpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
                     {
                       goto InvalidTable;
                     }
-                    kbts_un Subst_ChainedSequenceRuleSetCount = kbts__ReadU16Unaligned(&Subst->ChainedSequenceRuleSetCount);
+                    size_t Subst_ChainedSequenceRuleSetCount = TSReadU16Unaligned(&Subst->ChainedSequenceRuleSetCount);
 
-                    kbts_u16 *ChainedSequenceRuleSetOffsets = KBTS__POINTER_AFTER(kbts_u16, Subst);
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, ChainedSequenceRuleSetOffsets, ChainedSequenceRuleSetOffsets + Subst_ChainedSequenceRuleSetCount))
+                    uint16_t *ChainedSequenceRuleSetOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Subst);
+                    if(!TSSpanIsInBounds(&ByteSwapContext, ChainedSequenceRuleSetOffsets, ChainedSequenceRuleSetOffsets + Subst_ChainedSequenceRuleSetCount))
                     {
                       goto InvalidTable;
                     }
 
-                    KBTS__FOR(SetIndex, 0, Subst_ChainedSequenceRuleSetCount)
+                    QOR_PP_TS__FOR(SetIndex, 0, Subst_ChainedSequenceRuleSetCount)
                     {
-                      kbts__chained_sequence_rule_set *Set = KBTS__POINTER_OFFSET(kbts__chained_sequence_rule_set, Subst, kbts__ReadU16Unaligned(&ChainedSequenceRuleSetOffsets[SetIndex]));
-                      if(!kbts__SpanIsInBounds(&ByteSwapContext, Set, Set + 1))
+                      TSchained_sequence_rule_set *Set = QOR_PP_TS__POINTER_OFFSET(TSchained_sequence_rule_set, Subst, TSReadU16Unaligned(&ChainedSequenceRuleSetOffsets[SetIndex]));
+                      if(!TSSpanIsInBounds(&ByteSwapContext, Set, Set + 1))
                       {
                         goto InvalidTable;
                       }
-                      kbts_un Set_Count = kbts__ReadU16Unaligned(&Set->Count);
+                      size_t Set_Count = TSReadU16Unaligned(&Set->Count);
 
-                      kbts_u16 *ChainedClassSequenceRuleOffsets = KBTS__POINTER_AFTER(kbts_u16, Set);
-                      if(!kbts__SpanIsInBounds(&ByteSwapContext, ChainedClassSequenceRuleOffsets, ChainedClassSequenceRuleOffsets + Set_Count))
+                      uint16_t *ChainedClassSequenceRuleOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Set);
+                      if(!TSSpanIsInBounds(&ByteSwapContext, ChainedClassSequenceRuleOffsets, ChainedClassSequenceRuleOffsets + Set_Count))
                       {
                         goto InvalidTable;
                       }
 
-                      KBTS__FOR(RuleIndex, 0, Set_Count)
+                      QOR_PP_TS__FOR(RuleIndex, 0, Set_Count)
                       {
-                        kbts__chained_sequence_rule *Rule = kbts__GetChainedClassSequenceRule(Set, RuleIndex);
+                        TSchained_sequence_rule *Rule = TSGetChainedClassSequenceRule(Set, RuleIndex);
 
-                        kbts__unpacked_chained_sequence_rule Unpacked;
-                        if(!kbts__UnpackChainedSequenceRuleChecked(&ByteSwapContext, Rule, &Unpacked))
+                        TSunpacked_chained_sequence_rule Unpacked;
+                        if(!TSUnpackChainedSequenceRuleChecked(&ByteSwapContext, Rule, &Unpacked))
                         {
                           goto InvalidTable;
                         }
 
-                        KBTS__FOR(BacktrackIndex, 0, Unpacked.BacktrackCount)
+                        QOR_PP_TS__FOR(BacktrackIndex, 0, Unpacked.BacktrackCount)
                         {
-                          kbts_un GlyphId = kbts__ReadU16Unaligned(&Unpacked.Backtrack[BacktrackIndex]);
-                          kbts__matrix_index SubtableMatrixIndex = kbts__GlyphLookupSubtableMatrixIndex(RunningSubtableIndex, SubtableCount, GlyphId, GlyphCount);
+                          size_t GlyphId = TSReadU16Unaligned(&Unpacked.Backtrack[BacktrackIndex]);
+                          TSmatrix_index SubtableMatrixIndex = TSGlyphLookupSubtableMatrixIndex(RunningSubtableIndex, SubtableCount, GlyphId, GlyphCount);
                           if(SubtableMatrixIndex.Valid)
                           {
                             GlyphLookupSubtableMatrix[SubtableMatrixIndex.WordIndex] |= 1u << SubtableMatrixIndex.BitIndex;
                           }
                         }
 
-                        KBTS__FOR(InputIndex, 1, Unpacked.InputCount)
+                        QOR_PP_TS__FOR(InputIndex, 1, Unpacked.InputCount)
                         {
-                          kbts_un GlyphId = kbts__ReadU16Unaligned(&Unpacked.Input[InputIndex - 1]);
-                          kbts__matrix_index SubtableMatrixIndex = kbts__GlyphLookupSubtableMatrixIndex(RunningSubtableIndex, SubtableCount, GlyphId, GlyphCount);
+                          size_t GlyphId = TSReadU16Unaligned(&Unpacked.Input[InputIndex - 1]);
+                          TSmatrix_index SubtableMatrixIndex = TSGlyphLookupSubtableMatrixIndex(RunningSubtableIndex, SubtableCount, GlyphId, GlyphCount);
                           if(SubtableMatrixIndex.Valid)
                           {
                             GlyphLookupSubtableMatrix[SubtableMatrixIndex.WordIndex] |= 1u << SubtableMatrixIndex.BitIndex;
                           }
                         }
 
-                        KBTS__FOR(LookaheadIndex, 0, Unpacked.LookaheadCount)
+                        QOR_PP_TS__FOR(LookaheadIndex, 0, Unpacked.LookaheadCount)
                         {
-                          kbts_un GlyphId = kbts__ReadU16Unaligned(&Unpacked.Lookahead[LookaheadIndex]);
-                          kbts__matrix_index SubtableMatrixIndex = kbts__GlyphLookupSubtableMatrixIndex(RunningSubtableIndex, SubtableCount, GlyphId, GlyphCount);
+                          size_t GlyphId = TSReadU16Unaligned(&Unpacked.Lookahead[LookaheadIndex]);
+                          TSmatrix_index SubtableMatrixIndex = TSGlyphLookupSubtableMatrixIndex(RunningSubtableIndex, SubtableCount, GlyphId, GlyphCount);
                           if(SubtableMatrixIndex.Valid)
                           {
                             GlyphLookupSubtableMatrix[SubtableMatrixIndex.WordIndex] |= 1u << SubtableMatrixIndex.BitIndex;
@@ -1311,95 +1311,95 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
 
                   case 2:
                   {
-                    kbts__chained_sequence_context_2 *Subst = (kbts__chained_sequence_context_2 *)Base;
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
+                    TSchained_sequence_context_2 *Subst = (TSchained_sequence_context_2 *)Base;
+                    if(!TSSpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
                     {
                       goto InvalidTable;
                     }
 
-                    kbts_un BacktrackClassDefOffset = kbts__ReadU16Unaligned(&Subst->BacktrackClassDefOffset);
-                    kbts_un InputClassDefOffset = kbts__ReadU16Unaligned(&Subst->InputClassDefOffset);
-                    kbts_un LookaheadClassDefOffset = kbts__ReadU16Unaligned(&Subst->LookaheadClassDefOffset);
+                    size_t BacktrackClassDefOffset = TSReadU16Unaligned(&Subst->BacktrackClassDefOffset);
+                    size_t InputClassDefOffset = TSReadU16Unaligned(&Subst->InputClassDefOffset);
+                    size_t LookaheadClassDefOffset = TSReadU16Unaligned(&Subst->LookaheadClassDefOffset);
 
-                    kbts_u16 *BacktrackClassDefinition = 0;
+                    uint16_t *BacktrackClassDefinition = 0;
                     if(BacktrackClassDefOffset)
                     {
-                      BacktrackClassDefinition = KBTS__POINTER_OFFSET(kbts_u16, Subst, BacktrackClassDefOffset);
+                      BacktrackClassDefinition = QOR_PP_TS__POINTER_OFFSET(uint16_t, Subst, BacktrackClassDefOffset);
                     }
 
-                    kbts_u16 *InputClassDefinition = 0;
+                    uint16_t *InputClassDefinition = 0;
                     if(InputClassDefOffset)
                     {
-                      InputClassDefinition = KBTS__POINTER_OFFSET(kbts_u16, Subst, InputClassDefOffset);
+                      InputClassDefinition = QOR_PP_TS__POINTER_OFFSET(uint16_t, Subst, InputClassDefOffset);
                     }
 
-                    kbts_u16 *LookaheadClassDefinition = 0;
+                    uint16_t *LookaheadClassDefinition = 0;
                     if(LookaheadClassDefOffset)
                     {
-                      LookaheadClassDefinition = KBTS__POINTER_OFFSET(kbts_u16, Subst, LookaheadClassDefOffset);
+                      LookaheadClassDefinition = QOR_PP_TS__POINTER_OFFSET(uint16_t, Subst, LookaheadClassDefOffset);
                     }
 
-                    kbts_u64 BacktrackClassesIncluded[16] = KBTS__ZERO;
-                    kbts_u64 InputClassesIncluded[16] = KBTS__ZERO;
-                    kbts_u64 LookaheadClassesIncluded[16] = KBTS__ZERO;
+                    uint64_t BacktrackClassesIncluded[16] = QOR_PP_TS__ZERO;
+                    uint64_t InputClassesIncluded[16] = QOR_PP_TS__ZERO;
+                    uint64_t LookaheadClassesIncluded[16] = QOR_PP_TS__ZERO;
 
-                    kbts_un Subst_ChainedClassSequenceRuleSetCount = kbts__ReadU16Unaligned(&Subst->ChainedClassSequenceRuleSetCount);
-                    kbts_u16 *ChainedClassSequenceRuleSetOffsets = KBTS__POINTER_AFTER(kbts_u16, Subst);
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, ChainedClassSequenceRuleSetOffsets, ChainedClassSequenceRuleSetOffsets + Subst_ChainedClassSequenceRuleSetCount))
+                    size_t Subst_ChainedClassSequenceRuleSetCount = TSReadU16Unaligned(&Subst->ChainedClassSequenceRuleSetCount);
+                    uint16_t *ChainedClassSequenceRuleSetOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Subst);
+                    if(!TSSpanIsInBounds(&ByteSwapContext, ChainedClassSequenceRuleSetOffsets, ChainedClassSequenceRuleSetOffsets + Subst_ChainedClassSequenceRuleSetCount))
                     {
                       goto InvalidTable;
                     }
 
-                    KBTS__FOR(SetIndex, 0, Subst_ChainedClassSequenceRuleSetCount)
+                    QOR_PP_TS__FOR(SetIndex, 0, Subst_ChainedClassSequenceRuleSetCount)
                     {
-                      kbts__chained_sequence_rule_set *Set = kbts__GetChainedClassSequenceRuleSet(Subst, SetIndex);
+                      TSchained_sequence_rule_set *Set = TSGetChainedClassSequenceRuleSet(Subst, SetIndex);
                       if(Set)
                       {
-                        if(!kbts__SpanIsInBounds(&ByteSwapContext, Set, Set + 1))
+                        if(!TSSpanIsInBounds(&ByteSwapContext, Set, Set + 1))
                         {
                           goto InvalidTable;
                         }
 
-                        kbts_un Set_Count = kbts__ReadU16Unaligned(&Set->Count);
+                        size_t Set_Count = TSReadU16Unaligned(&Set->Count);
 
-                        kbts_u16 *ChainedSequenceRuleOffsets = KBTS__POINTER_AFTER(kbts_u16, Set);
-                        if(!kbts__SpanIsInBounds(&ByteSwapContext, ChainedSequenceRuleOffsets, ChainedSequenceRuleOffsets + Set_Count))
+                        uint16_t *ChainedSequenceRuleOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Set);
+                        if(!TSSpanIsInBounds(&ByteSwapContext, ChainedSequenceRuleOffsets, ChainedSequenceRuleOffsets + Set_Count))
                         {
                           goto InvalidTable;
                         }
 
-                        KBTS__FOR(RuleIndex, 0, Set_Count)
+                        QOR_PP_TS__FOR(RuleIndex, 0, Set_Count)
                         {
-                          kbts__chained_sequence_rule *Rule = kbts__GetChainedSequenceRule(Set, RuleIndex);
+                          TSchained_sequence_rule *Rule = TSGetChainedSequenceRule(Set, RuleIndex);
 
-                          kbts__unpacked_chained_sequence_rule Unpacked;
-                          if(!kbts__UnpackChainedSequenceRuleChecked(&ByteSwapContext, Rule, &Unpacked))
+                          TSunpacked_chained_sequence_rule Unpacked;
+                          if(!TSUnpackChainedSequenceRuleChecked(&ByteSwapContext, Rule, &Unpacked))
                           {
                             goto InvalidTable;
                           }
 
-                          KBTS__FOR(BacktrackIndex, 0, Unpacked.BacktrackCount)
+                          QOR_PP_TS__FOR(BacktrackIndex, 0, Unpacked.BacktrackCount)
                           {
-                            kbts_un Class = kbts__ReadU16Unaligned(&Unpacked.Backtrack[BacktrackIndex]);
-                            if(Class < (KBTS__ARRAY_LENGTH(BacktrackClassesIncluded) * 64))
+                            size_t Class = TSReadU16Unaligned(&Unpacked.Backtrack[BacktrackIndex]);
+                            if(Class < (QOR_PP_TS__ARRAY_LENGTH(BacktrackClassesIncluded) * 64))
                             {
                               BacktrackClassesIncluded[Class / 64] |= 1ull << (Class % 64);
                             }
                           }
 
-                          KBTS__FOR(InputIndex, 1, Unpacked.InputCount)
+                          QOR_PP_TS__FOR(InputIndex, 1, Unpacked.InputCount)
                           {
-                            kbts_un Class = kbts__ReadU16Unaligned(&Unpacked.Input[InputIndex - 1]);
-                            if(Class < (KBTS__ARRAY_LENGTH(InputClassesIncluded) * 64))
+                            size_t Class = TSReadU16Unaligned(&Unpacked.Input[InputIndex - 1]);
+                            if(Class < (QOR_PP_TS__ARRAY_LENGTH(InputClassesIncluded) * 64))
                             {
                               InputClassesIncluded[Class / 64] |= 1ull << (Class % 64);
                             }
                           }
 
-                          KBTS__FOR(LookaheadIndex, 0, Unpacked.LookaheadCount)
+                          QOR_PP_TS__FOR(LookaheadIndex, 0, Unpacked.LookaheadCount)
                           {
-                            kbts_un Class = kbts__ReadU16Unaligned(&Unpacked.Lookahead[LookaheadIndex]);
-                            if(Class < (KBTS__ARRAY_LENGTH(LookaheadClassesIncluded) * 64))
+                            size_t Class = TSReadU16Unaligned(&Unpacked.Lookahead[LookaheadIndex]);
+                            if(Class < (QOR_PP_TS__ARRAY_LENGTH(LookaheadClassesIncluded) * 64))
                             {
                               LookaheadClassesIncluded[Class / 64] |= 1ull << (Class % 64);
                             }
@@ -1408,113 +1408,113 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
                       }
                     }
 
-                    kbts__MarkMatrixClassDef(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, BacktrackClassDefinition, BacktrackClassesIncluded, KBTS__ARRAY_LENGTH(BacktrackClassesIncluded));
-                    kbts__MarkMatrixClassDef(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, InputClassDefinition, InputClassesIncluded, KBTS__ARRAY_LENGTH(InputClassesIncluded));
-                    kbts__MarkMatrixClassDef(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, LookaheadClassDefinition, LookaheadClassesIncluded, KBTS__ARRAY_LENGTH(LookaheadClassesIncluded));
+                    TSMarkMatrixClassDef(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, BacktrackClassDefinition, BacktrackClassesIncluded, QOR_PP_TS__ARRAY_LENGTH(BacktrackClassesIncluded));
+                    TSMarkMatrixClassDef(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, InputClassDefinition, InputClassesIncluded, QOR_PP_TS__ARRAY_LENGTH(InputClassesIncluded));
+                    TSMarkMatrixClassDef(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, LookaheadClassDefinition, LookaheadClassesIncluded, QOR_PP_TS__ARRAY_LENGTH(LookaheadClassesIncluded));
                   } break;
 
                   case 3:
                   {
-                    kbts__chained_sequence_context_3 *Subst = (kbts__chained_sequence_context_3 *)Base;
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
+                    TSchained_sequence_context_3 *Subst = (TSchained_sequence_context_3 *)Base;
+                    if(!TSSpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
                     {
                       goto InvalidTable;
                     }
 
-                    kbts_un BacktrackCount = kbts__ReadU16Unaligned(&Subst->BacktrackGlyphCount);
-                    kbts_u16 *BacktrackCoverageOffsets = KBTS__POINTER_AFTER(kbts_u16, Subst);
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, BacktrackCoverageOffsets, BacktrackCoverageOffsets + BacktrackCount + 1))
+                    size_t BacktrackCount = TSReadU16Unaligned(&Subst->BacktrackGlyphCount);
+                    uint16_t *BacktrackCoverageOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Subst);
+                    if(!TSSpanIsInBounds(&ByteSwapContext, BacktrackCoverageOffsets, BacktrackCoverageOffsets + BacktrackCount + 1))
                     {
                       goto InvalidTable;
                     }
 
-                    kbts_un InputCount = kbts__ReadU16Unaligned(&BacktrackCoverageOffsets[BacktrackCount]);
-                    kbts_u16 *InputCoverageOffsets = BacktrackCoverageOffsets + BacktrackCount + 1;
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, InputCoverageOffsets, InputCoverageOffsets + InputCount + 1))
+                    size_t InputCount = TSReadU16Unaligned(&BacktrackCoverageOffsets[BacktrackCount]);
+                    uint16_t *InputCoverageOffsets = BacktrackCoverageOffsets + BacktrackCount + 1;
+                    if(!TSSpanIsInBounds(&ByteSwapContext, InputCoverageOffsets, InputCoverageOffsets + InputCount + 1))
                     {
                       goto InvalidTable;
                     }
 
-                    kbts_un LookaheadCount = kbts__ReadU16Unaligned(&InputCoverageOffsets[InputCount]);
-                    kbts_u16 *LookaheadCoverageOffsets = InputCoverageOffsets + InputCount + 1;
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, LookaheadCoverageOffsets, LookaheadCoverageOffsets + LookaheadCount + 1))
+                    size_t LookaheadCount = TSReadU16Unaligned(&InputCoverageOffsets[InputCount]);
+                    uint16_t *LookaheadCoverageOffsets = InputCoverageOffsets + InputCount + 1;
+                    if(!TSSpanIsInBounds(&ByteSwapContext, LookaheadCoverageOffsets, LookaheadCoverageOffsets + LookaheadCount + 1))
                     {
                       goto InvalidTable;
                     }
 
-                    kbts_un RecordCount = kbts__ReadU16Unaligned(&LookaheadCoverageOffsets[LookaheadCount]);
-                    kbts__sequence_lookup_record *Records = (kbts__sequence_lookup_record *)(LookaheadCoverageOffsets + LookaheadCount + 1);
-                    if(!kbts__SpanIsInBounds(&ByteSwapContext, Records, Records + RecordCount))
+                    size_t RecordCount = TSReadU16Unaligned(&LookaheadCoverageOffsets[LookaheadCount]);
+                    TSsequence_lookup_record *Records = (TSsequence_lookup_record *)(LookaheadCoverageOffsets + LookaheadCount + 1);
+                    if(!TSSpanIsInBounds(&ByteSwapContext, Records, Records + RecordCount))
                     {
                       goto InvalidTable;
                     }
 
-                    Coverage = KBTS__POINTER_OFFSET(kbts__coverage, Subst, kbts__ReadU16Unaligned(&InputCoverageOffsets[0]));
+                    Coverage = QOR_PP_TS__POINTER_OFFSET(TScoverage, Subst, TSReadU16Unaligned(&InputCoverageOffsets[0]));
 
-                    KBTS__FOR(BacktrackCoverageIndex, 0, BacktrackCount)
+                    QOR_PP_TS__FOR(BacktrackCoverageIndex, 0, BacktrackCount)
                     {
-                      kbts__coverage *SubCoverage = KBTS__POINTER_OFFSET(kbts__coverage, Subst, kbts__ReadU16Unaligned(&BacktrackCoverageOffsets[BacktrackCoverageIndex]));
-                      kbts__MarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, SubCoverage, 1);
+                      TScoverage *SubCoverage = QOR_PP_TS__POINTER_OFFSET(TScoverage, Subst, TSReadU16Unaligned(&BacktrackCoverageOffsets[BacktrackCoverageIndex]));
+                      TSMarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, SubCoverage, 1);
                     }
 
-                    KBTS__FOR(InputCoverageIndex, 1, InputCount)
+                    QOR_PP_TS__FOR(InputCoverageIndex, 1, InputCount)
                     {
-                      kbts__coverage *SubCoverage = KBTS__POINTER_OFFSET(kbts__coverage, Subst, kbts__ReadU16Unaligned(&InputCoverageOffsets[InputCoverageIndex]));
-                      kbts__MarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, SubCoverage, 1);
+                      TScoverage *SubCoverage = QOR_PP_TS__POINTER_OFFSET(TScoverage, Subst, TSReadU16Unaligned(&InputCoverageOffsets[InputCoverageIndex]));
+                      TSMarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, SubCoverage, 1);
                     }
 
-                    KBTS__FOR(LookaheadCoverageIndex, 0, LookaheadCount)
+                    QOR_PP_TS__FOR(LookaheadCoverageIndex, 0, LookaheadCount)
                     {
-                      kbts__coverage *SubCoverage = KBTS__POINTER_OFFSET(kbts__coverage, Subst, kbts__ReadU16Unaligned(&LookaheadCoverageOffsets[LookaheadCoverageIndex]));
-                      kbts__MarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, SubCoverage, 1);
+                      TScoverage *SubCoverage = QOR_PP_TS__POINTER_OFFSET(TScoverage, Subst, TSReadU16Unaligned(&LookaheadCoverageOffsets[LookaheadCoverageIndex]));
+                      TSMarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, SubCoverage, 1);
                     }
                   } break;
                   }
                 }
                 else if(!InGpos && (LookupType == 8))
                 {
-                  kbts__reverse_chain_substitution *Subst = (kbts__reverse_chain_substitution *)Base;
-                  if(!kbts__SpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
+                  TSreverse_chain_substitution *Subst = (TSreverse_chain_substitution *)Base;
+                  if(!TSSpanIsInBounds(&ByteSwapContext, Subst, Subst + 1))
                   {
                     goto InvalidTable;
                   }
 
-                  kbts_un BacktrackCount = kbts__ReadU16Unaligned(&Subst->BacktrackGlyphCount);
-                  kbts_u16 *BacktrackCoverageOffsets = KBTS__POINTER_AFTER(kbts_u16, Subst);
-                  if(!kbts__SpanIsInBounds(&ByteSwapContext, BacktrackCoverageOffsets, BacktrackCoverageOffsets + BacktrackCount + 1))
+                  size_t BacktrackCount = TSReadU16Unaligned(&Subst->BacktrackGlyphCount);
+                  uint16_t *BacktrackCoverageOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Subst);
+                  if(!TSSpanIsInBounds(&ByteSwapContext, BacktrackCoverageOffsets, BacktrackCoverageOffsets + BacktrackCount + 1))
                   {
                     goto InvalidTable;
                   }
 
-                  kbts_un LookaheadCount = kbts__ReadU16Unaligned(&BacktrackCoverageOffsets[BacktrackCount]);
-                  kbts_u16 *LookaheadCoverageOffsets = BacktrackCoverageOffsets + BacktrackCount + 1;
-                  if(!kbts__SpanIsInBounds(&ByteSwapContext, LookaheadCoverageOffsets, LookaheadCoverageOffsets + LookaheadCount + 1))
+                  size_t LookaheadCount = TSReadU16Unaligned(&BacktrackCoverageOffsets[BacktrackCount]);
+                  uint16_t *LookaheadCoverageOffsets = BacktrackCoverageOffsets + BacktrackCount + 1;
+                  if(!TSSpanIsInBounds(&ByteSwapContext, LookaheadCoverageOffsets, LookaheadCoverageOffsets + LookaheadCount + 1))
                   {
                     goto InvalidTable;
                   }
 
-                  kbts_un SubstituteGlyphCount = kbts__ReadU16Unaligned(&LookaheadCoverageOffsets[LookaheadCount]);
-                  kbts_u16 *SubstituteGlyphIds = LookaheadCoverageOffsets + LookaheadCount + 1;
-                  if(!kbts__SpanIsInBounds(&ByteSwapContext, SubstituteGlyphIds, SubstituteGlyphIds + SubstituteGlyphCount))
+                  size_t SubstituteGlyphCount = TSReadU16Unaligned(&LookaheadCoverageOffsets[LookaheadCount]);
+                  uint16_t *SubstituteGlyphIds = LookaheadCoverageOffsets + LookaheadCount + 1;
+                  if(!TSSpanIsInBounds(&ByteSwapContext, SubstituteGlyphIds, SubstituteGlyphIds + SubstituteGlyphCount))
                   {
                     goto InvalidTable;
                   }
 
-                  KBTS__FOR(BacktrackIndex, 0, BacktrackCount)
+                  QOR_PP_TS__FOR(BacktrackIndex, 0, BacktrackCount)
                   {
-                    kbts__coverage *SubCoverage = KBTS__POINTER_OFFSET(kbts__coverage, Subst, kbts__ReadU16Unaligned(&BacktrackCoverageOffsets[BacktrackIndex]));
-                    kbts__MarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, SubCoverage, 1);
+                    TScoverage *SubCoverage = QOR_PP_TS__POINTER_OFFSET(TScoverage, Subst, TSReadU16Unaligned(&BacktrackCoverageOffsets[BacktrackIndex]));
+                    TSMarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, SubCoverage, 1);
                   }
 
-                  KBTS__FOR(LookaheadIndex, 0, LookaheadCount)
+                  QOR_PP_TS__FOR(LookaheadIndex, 0, LookaheadCount)
                   {
-                    kbts__coverage *SubCoverage = KBTS__POINTER_OFFSET(kbts__coverage, Subst, kbts__ReadU16Unaligned(&LookaheadCoverageOffsets[LookaheadIndex]));
-                    kbts__MarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, SubCoverage, 1);
+                    TScoverage *SubCoverage = QOR_PP_TS__POINTER_OFFSET(TScoverage, Subst, TSReadU16Unaligned(&LookaheadCoverageOffsets[LookaheadIndex]));
+                    TSMarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, SubCoverage, 1);
                   }
                 }
 
-                kbts__MarkMatrixCoverage(GlyphLookupMatrix, RunningLookupIndex, LookupCount, GlyphCount, Coverage, 0);
-                kbts__MarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, Coverage, 1);
+                TSMarkMatrixCoverage(GlyphLookupMatrix, RunningLookupIndex, LookupCount, GlyphCount, Coverage, 0);
+                TSMarkMatrixCoverage(GlyphLookupSubtableMatrix, RunningSubtableIndex, SubtableCount, GlyphCount, Coverage, 1);
 
                 RunningSubtableIndex += 1;
               }
@@ -1522,7 +1522,7 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
               RunningLookupIndex += 1;
             }
 
-            kbts__EndBounds(&ByteSwapContext, &Bounds);
+            TSEndBounds(&ByteSwapContext, &Bounds);
           }
 
           if(0)
@@ -1540,20 +1540,20 @@ kbts_load_font_error kbts_PlaceBlob(kbts_font *Font, kbts_load_font_state *State
         }
       }
 
-      Header->GposLookupIndexOffset = (kbts_u32)GposLookupIndexOffset;
-      Header->GlyphLookupMatrixOffsetFromStartOfFile = KBTS__POINTER_DIFF32(GlyphLookupMatrix, Header);
-      Header->GlyphLookupSubtableMatrixOffsetFromStartOfFile = KBTS__POINTER_DIFF32(GlyphLookupSubtableMatrix, Header);
-      Header->LookupSubtableIndexOffsetsOffsetFromStartOfFile = KBTS__POINTER_DIFF32(LookupSubtableIndexOffsets, Header);
+      Header->GposLookupIndexOffset = (uint32_t)GposLookupIndexOffset;
+      Header->GlyphLookupMatrixOffsetFromStartOfFile = QOR_PP_TS__POINTER_DIFF32(GlyphLookupMatrix, Header);
+      Header->GlyphLookupSubtableMatrixOffsetFromStartOfFile = QOR_PP_TS__POINTER_DIFF32(GlyphLookupSubtableMatrix, Header);
+      Header->LookupSubtableIndexOffsetsOffsetFromStartOfFile = QOR_PP_TS__POINTER_DIFF32(LookupSubtableIndexOffsets, Header);
     }
   }
 
   if(0)
   {
     InvalidFont:;
-    Result = KBTS_LOAD_FONT_ERROR_INVALID_FONT;
+    Result = QOR_PP_TS_LOAD_FONT_ERROR_INVALID_FONT;
   }
 
-  if(Result != KBTS_LOAD_FONT_ERROR_NONE)
+  if(Result != QOR_PP_TS_LOAD_FONT_ERROR_NONE)
   {
     Font->Blob = 0;
   }

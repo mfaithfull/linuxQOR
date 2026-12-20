@@ -1,6 +1,6 @@
 qor_textshaping shaping-engine subsystem.
 
-The lookup-application layer extracted from qor_textshaping.h: the glyph and
+The lookup-application layer: the glyph and
 lookup filtering rules (skip flags following HarfBuzz's ZWNJ/ZWJ behaviour, the
 lookup filter and glyph validity checks) and the lookup matrix indexing that
 records which glyphs fall in which lookups and subtables. These decide which

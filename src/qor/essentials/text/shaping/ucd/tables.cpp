@@ -35,7 +35,7 @@
 
 namespace qor{ namespace textshaping{
 
-kbts_s32 kbts__UnicodeParentDeltas[671] = {
+int32_t TSUnicodeParentDeltas[671] = {
   132,133,134,135,244,246,248,250,252,254,315,351,416,418,7678,7680,7682,7792,7794,132,133,134,135,275,277,279,281,283,285,346,382,447,
   449,7709,7711,7713,7823,7825,131,132,133,134,174,176,178,180,182,416,418,452,7604,7606,7764,7766,7768,131,132,133,134,205,207,209,211,213,
   447,449,483,7635,7637,7795,7797,7799,131,132,133,134,135,222,224,226,306,355,380,414,416,448,7774,7776,127,128,129,130,131,132,160,162,
@@ -59,7 +59,7 @@ kbts_s32 kbts__UnicodeParentDeltas[671] = {
   59,60,63,66,67,78,81,100,118,169,200,278,282,294,309,340,7156,7190,7206,7243,7434,7440,7452,7458,7519,7609,7640,8739,8753,8754,62765,
 };
 
-kbts_u8 kbts__ScriptExtensions[486] = {
+uint8_t TSScriptExtensions[486] = {
   6,18,24,25,35,37,41,42,43,45,47,72,79,80,112,132,11,28,32,72,77,155,160,13,72,72,155,22,25,28,45,72,
   112,141,146,22,28,45,72,119,141,146,159,22,28,72,157,42,72,141,143,155,19,22,25,28,43,45,72,119,143,157,159,25,
   37,42,43,62,72,28,45,72,112,157,25,35,54,72,112,143,146,157,159,5,28,35,43,45,54,72,112,143,146,157,35,72,
@@ -78,7 +78,7 @@ kbts_u8 kbts__ScriptExtensions[486] = {
   75,76,4,25,139,177,
 };
 
-kbts_u8 kbts__UnicodeDecomposition_PageIndices[12194] = {
+uint8_t TSUnicodeDecomposition_PageIndices[12194] = {
   0,1,1,1,1,1,1,1,1,1,1,1,2,3,4,5,6,7,8,9,10,11,12,13,1,1,14,15,16,17,18,19,
   20,21,22,23,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,24,1,1,25,26,27,28,29,30,31,1,1,
   32,33,1,34,1,35,1,36,1,1,1,1,37,38,39,40,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -463,7 +463,7 @@ kbts_u8 kbts__UnicodeDecomposition_PageIndices[12194] = {
   215,216,
 };
 
-kbts_u64 kbts__UnicodeDecomposition_Data[3472] = {
+uint64_t TSUnicodeDecomposition_Data[3472] = {
   52776558133248ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,0ull,
   6442451206ull,6450839814ull,6459228422ull,6467617030ull,6509560070ull,6526337286ull,0ull,6769606926ull,6442451222ull,6450839830ull,6459228438ull,6509560086ull,6442451238ull,6450839846ull,6459228454ull,6509560102ull,0ull,6467617082ull,6442451262ull,6450839870ull,6459228478ull,6467617086ull,6509560126ull,0ull,0ull,6442451286ull,6450839894ull,6459228502ull,6509560150ull,6450839910ull,0ull,0ull,
   6442451334ull,6450839942ull,6459228550ull,6467617158ull,6509560198ull,6526337414ull,0ull,6769607054ull,6442451350ull,6450839958ull,6459228566ull,6509560214ull,6442451366ull,6450839974ull,6459228582ull,6509560230ull,0ull,6467617210ull,6442451390ull,6450839998ull,6459228606ull,6467617214ull,6509560254ull,0ull,0ull,6442451414ull,6450840022ull,6459228630ull,6509560278ull,6450840038ull,0ull,6509560294ull,
@@ -575,12 +575,12 @@ kbts_u64 kbts__UnicodeDecomposition_Data[3472] = {
   688953ull,78817ull,689173ull,690233ull,690757ull,162541ull,79193ull,162789ull,162809ull,162837ull,162877ull,162905ull,163053ull,694273ull,0ull,0ull,
 };
 
-kbts_u64 kbts__GetUnicodeDecomposition(kbts_u32 Codepoint)
+uint64_t TSGetUnicodeDecomposition(uint32_t Codepoint)
 {
-  return (Codepoint < 1114110) ? kbts__UnicodeDecomposition_Data[((Codepoint < 195104) ? ((kbts_un)kbts__UnicodeDecomposition_PageIndices[Codepoint / 16] * 16) : 16) | (Codepoint & 15)]  : 0;
+  return (Codepoint < 1114110) ? TSUnicodeDecomposition_Data[((Codepoint < 195104) ? ((size_t)TSUnicodeDecomposition_PageIndices[Codepoint / 16] * 16) : 16) | (Codepoint & 15)]  : 0;
 }
 
-kbts_u8 kbts__UnicodeWordBreakClass_PageIndices[7172] = {
+uint8_t TSUnicodeWordBreakClass_PageIndices[7172] = {
   0,1,2,2,2,3,4,5,2,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,
   29,30,2,2,31,32,33,34,35,2,2,2,36,37,38,39,40,41,42,43,44,45,46,47,48,49,2,50,2,2,51,52,
   53,54,55,56,57,57,58,59,57,60,57,61,62,63,64,65,57,57,66,57,57,57,67,57,2,68,69,70,71,57,57,57,
@@ -808,7 +808,7 @@ kbts_u8 kbts__UnicodeWordBreakClass_PageIndices[7172] = {
   224,57,225,226,
 };
 
-kbts_u8 kbts__UnicodeWordBreakClass_Data[29056] = {
+uint8_t TSUnicodeWordBreakClass_Data[29056] = {
   0,0,0,0,0,0,0,0,0,0,3,4,4,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,20,0,14,0,0,0,0,13,0,0,0,0,17,0,15,0,18,18,18,18,18,18,18,18,18,18,16,17,0,0,0,0,
   0,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,0,0,0,0,19,0,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,11,0,0,0,0,0,
   0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,11,0,0,8,1,0,0,0,0,0,0,11,0,16,11,0,11,0,0,0,0,0,
@@ -1265,12 +1265,12 @@ kbts_u8 kbts__UnicodeWordBreakClass_Data[29056] = {
   5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 };
 
-kbts_u8 kbts__GetUnicodeWordBreakClass(kbts_u32 Codepoint)
+uint8_t TSGetUnicodeWordBreakClass(uint32_t Codepoint)
 {
-  return (Codepoint < 1114110) ? kbts__UnicodeWordBreakClass_Data[((Codepoint < 918016) ? ((kbts_un)kbts__UnicodeWordBreakClass_PageIndices[Codepoint / 128] * 128) : 7296) | (Codepoint & 127)]  : 0;
+  return (Codepoint < 1114110) ? TSUnicodeWordBreakClass_Data[((Codepoint < 918016) ? ((size_t)TSUnicodeWordBreakClass_PageIndices[Codepoint / 128] * 128) : 7296) | (Codepoint & 127)]  : 0;
 }
 
-kbts_u8 kbts__UnicodeLineBreakClass_PageIndices[7172] = {
+uint8_t TSUnicodeLineBreakClass_PageIndices[7172] = {
   0,1,2,2,2,3,4,5,2,6,2,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,
   28,29,30,31,2,2,32,2,33,2,2,2,2,34,35,36,37,38,39,40,41,42,43,44,45,46,2,47,2,2,2,48,
   49,50,51,2,52,53,54,55,2,2,2,56,57,58,59,60,61,2,2,62,2,2,63,2,2,64,65,66,67,68,69,70,
@@ -1498,7 +1498,7 @@ kbts_u8 kbts__UnicodeLineBreakClass_PageIndices[7172] = {
   213,2,214,215,
 };
 
-kbts_u8 kbts__UnicodeLineBreakClass_Data[27648] = {
+uint8_t TSUnicodeLineBreakClass_Data[27648] = {
   64,64,64,64,64,64,64,64,64,19,5,3,3,4,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,7,16,23,37,40,48,37,23,21,14,37,40,26,31,26,18,39,39,39,39,39,39,39,39,39,39,26,26,37,37,37,16,
   37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,21,40,14,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,21,19,12,37,64,
   64,64,64,64,64,6,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,10,21,48,40,40,40,37,37,37,37,37,24,37,32,37,37,48,40,37,37,35,37,37,26,37,37,37,25,37,37,37,21,
@@ -1933,12 +1933,12 @@ kbts_u8 kbts__UnicodeLineBreakClass_Data[27648] = {
   64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,37,
 };
 
-kbts_u8 kbts__GetUnicodeLineBreakClass(kbts_u32 Codepoint)
+uint8_t TSGetUnicodeLineBreakClass(uint32_t Codepoint)
 {
-  return (Codepoint < 1114110) ? kbts__UnicodeLineBreakClass_Data[((Codepoint < 918016) ? ((kbts_un)kbts__UnicodeLineBreakClass_PageIndices[Codepoint / 128] * 128) : 256) | (Codepoint & 127)]  : 0;
+  return (Codepoint < 1114110) ? TSUnicodeLineBreakClass_Data[((Codepoint < 918016) ? ((size_t)TSUnicodeLineBreakClass_PageIndices[Codepoint / 128] * 128) : 256) | (Codepoint & 127)]  : 0;
 }
 
-kbts_u8 kbts__UnicodeGraphemeBreakClass_PageIndices[7200] = {
+uint8_t TSUnicodeGraphemeBreakClass_PageIndices[7200] = {
   0,1,2,2,2,2,3,2,2,4,2,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,
   26,27,28,29,2,2,30,2,2,2,2,2,2,2,31,32,33,34,35,2,36,37,38,39,40,41,2,42,2,2,2,2,
   43,44,45,46,2,2,47,48,2,49,2,50,51,52,53,54,2,2,55,2,2,2,56,2,2,57,58,59,2,2,2,2,
@@ -2166,7 +2166,7 @@ kbts_u8 kbts__UnicodeGraphemeBreakClass_PageIndices[7200] = {
   162,163,164,165,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,163,
 };
 
-kbts_u8 kbts__UnicodeGraphemeBreakClass_Data[21248] = {
+uint8_t TSUnicodeGraphemeBreakClass_Data[21248] = {
   3,3,3,3,3,3,3,3,3,3,2,0,3,1,0,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,
   3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,16,0,0,0,3,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -2501,12 +2501,12 @@ kbts_u8 kbts__UnicodeGraphemeBreakClass_Data[21248] = {
   14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
 };
 
-kbts_u8 kbts__GetUnicodeGraphemeBreakClass(kbts_u32 Codepoint)
+uint8_t TSGetUnicodeGraphemeBreakClass(uint32_t Codepoint)
 {
-  return (Codepoint < 1114110) ? kbts__UnicodeGraphemeBreakClass_Data[((Codepoint < 921600) ? ((kbts_un)kbts__UnicodeGraphemeBreakClass_PageIndices[Codepoint / 128] * 128) : 256) | (Codepoint & 127)]  : 0;
+  return (Codepoint < 1114110) ? TSUnicodeGraphemeBreakClass_Data[((Codepoint < 921600) ? ((size_t)TSUnicodeGraphemeBreakClass_PageIndices[Codepoint / 128] * 128) : 256) | (Codepoint & 127)]  : 0;
 }
 
-kbts_u8 kbts__UnicodeSyllabicInfo_PageIndices[3915] = {
+uint8_t TSUnicodeSyllabicInfo_PageIndices[3915] = {
   0,1,0,0,0,2,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,
   5,0,6,0,0,0,0,0,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,
@@ -2632,7 +2632,7 @@ kbts_u8 kbts__UnicodeSyllabicInfo_PageIndices[3915] = {
   0,0,0,0,0,0,0,0,74,74,242,
 };
 
-kbts_u16 kbts__UnicodeSyllabicInfo_Data[7776] = {
+uint16_t TSUnicodeSyllabicInfo_Data[7776] = {
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,1034,0,0,1034,1034,1034,1034,1034,1034,1034,1034,1034,1034,0,0,0,0,0,0,
   1034,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3592,3592,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -2878,12 +2878,12 @@ kbts_u16 kbts__UnicodeSyllabicInfo_Data[7776] = {
   1025,1025,1025,1025,3,3,3,3,3,3,3,1025,0,0,0,0,1034,1034,1034,1034,1034,1034,1034,1034,1034,1034,0,0,0,0,0,0,
 };
 
-kbts_u16 kbts__GetUnicodeSyllabicInfo(kbts_u32 Codepoint)
+uint16_t TSGetUnicodeSyllabicInfo(uint32_t Codepoint)
 {
-  return (Codepoint < 1114110) ? kbts__UnicodeSyllabicInfo_Data[((Codepoint < 125280) ? ((kbts_un)kbts__UnicodeSyllabicInfo_PageIndices[Codepoint / 32] * 32) : 0) | (Codepoint & 31)]  : 0;
+  return (Codepoint < 1114110) ? TSUnicodeSyllabicInfo_Data[((Codepoint < 125280) ? ((size_t)TSUnicodeSyllabicInfo_PageIndices[Codepoint / 32] * 32) : 0) | (Codepoint & 31)]  : 0;
 }
 
-kbts_u8 kbts__UnicodeFlags_PageIndices[8193] = {
+uint8_t TSUnicodeFlags_PageIndices[8193] = {
   0,1,2,3,2,4,5,6,2,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,
   30,31,32,33,34,35,36,37,38,33,33,33,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,2,2,2,55,
   56,57,58,59,60,61,62,33,63,33,33,33,33,33,64,65,33,33,33,66,67,68,69,70,71,72,73,74,75,76,33,77,
@@ -3143,7 +3143,7 @@ kbts_u8 kbts__UnicodeFlags_PageIndices[8193] = {
   83,
 };
 
-kbts_u8 kbts__UnicodeFlags_Data[32000] = {
+uint8_t TSUnicodeFlags_Data[32000] = {
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,0,0,0,4,8,0,16,0,0,0,0,48,48,48,48,48,48,48,48,48,48,0,0,28,16,28,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,8,16,0,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,16,8,16,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,16,16,16,16,0,16,16,16,12,16,2,16,16,16,16,16,16,16,0,0,0,16,16,16,12,16,16,16,0,
@@ -3646,12 +3646,12 @@ kbts_u8 kbts__UnicodeFlags_Data[32000] = {
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,0,0,
 };
 
-kbts_u8 kbts__GetUnicodeFlags(kbts_u32 Codepoint)
+uint8_t TSGetUnicodeFlags(uint32_t Codepoint)
 {
-  return (Codepoint < 1114110) ? kbts__UnicodeFlags_Data[((Codepoint < 1048704) ? ((kbts_un)kbts__UnicodeFlags_PageIndices[Codepoint / 128] * 128) : 256) | (Codepoint & 127)]  : 0;
+  return (Codepoint < 1114110) ? TSUnicodeFlags_Data[((Codepoint < 1048704) ? ((size_t)TSUnicodeFlags_PageIndices[Codepoint / 128] * 128) : 256) | (Codepoint & 127)]  : 0;
 }
 
-kbts_u8 kbts__UnicodeBidirectionalClass_PageIndices[8193] = {
+uint8_t TSUnicodeBidirectionalClass_PageIndices[8193] = {
   0,1,2,2,2,3,4,5,2,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,
   29,30,2,2,31,32,33,34,35,2,2,2,2,36,37,38,39,40,41,42,43,44,45,46,47,48,2,49,2,2,50,51,
   52,53,54,55,56,57,58,59,57,60,57,57,57,61,57,57,2,2,57,57,57,57,57,57,2,62,63,64,57,57,57,57,
@@ -3911,7 +3911,7 @@ kbts_u8 kbts__UnicodeBidirectionalClass_PageIndices[8193] = {
   73,
 };
 
-kbts_u8 kbts__UnicodeBidirectionalClass_Data[30336] = {
+uint8_t TSUnicodeBidirectionalClass_Data[30336] = {
   1,1,1,1,1,1,1,1,1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,9,9,9,0,0,0,0,0,8,10,8,10,10,7,7,7,7,7,7,7,7,7,7,10,0,0,0,0,0,
   0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,1,
   1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,10,0,9,9,9,9,0,0,0,0,2,0,0,1,0,0,9,9,7,7,0,2,0,0,0,7,2,0,0,0,0,0,
@@ -4388,12 +4388,12 @@ kbts_u8 kbts__UnicodeBidirectionalClass_Data[30336] = {
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,
 };
 
-kbts_u8 kbts__GetUnicodeBidirectionalClass(kbts_u32 Codepoint)
+uint8_t TSGetUnicodeBidirectionalClass(uint32_t Codepoint)
 {
-  return (Codepoint < 1114110) ? kbts__UnicodeBidirectionalClass_Data[((Codepoint < 1048704) ? ((kbts_un)kbts__UnicodeBidirectionalClass_PageIndices[Codepoint / 128] * 128) : 7296) | (Codepoint & 127)]  : 0;
+  return (Codepoint < 1114110) ? TSUnicodeBidirectionalClass_Data[((Codepoint < 1048704) ? ((size_t)TSUnicodeBidirectionalClass_PageIndices[Codepoint / 128] * 128) : 7296) | (Codepoint & 127)]  : 0;
 }
 
-kbts_u8 kbts__UnicodeJoiningType_PageIndices[7172] = {
+uint8_t TSUnicodeJoiningType_PageIndices[7172] = {
   0,1,0,0,0,0,2,0,0,3,0,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,
   25,26,0,0,0,0,27,0,0,0,0,0,0,0,28,29,30,31,32,0,33,34,35,36,37,38,0,39,0,0,0,0,
   40,41,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,42,43,44,0,0,0,0,
@@ -4621,7 +4621,7 @@ kbts_u8 kbts__UnicodeJoiningType_PageIndices[7172] = {
   116,0,117,2,
 };
 
-kbts_u8 kbts__UnicodeJoiningType_Data[15104] = {
+uint8_t TSUnicodeJoiningType_Data[15104] = {
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -4860,12 +4860,12 @@ kbts_u8 kbts__UnicodeJoiningType_Data[15104] = {
   5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,
 };
 
-kbts_u8 kbts__GetUnicodeJoiningType(kbts_u32 Codepoint)
+uint8_t TSGetUnicodeJoiningType(uint32_t Codepoint)
 {
-  return (Codepoint < 1114110) ? kbts__UnicodeJoiningType_Data[((Codepoint < 918016) ? ((kbts_un)kbts__UnicodeJoiningType_PageIndices[Codepoint / 128] * 128) : 0) | (Codepoint & 127)]  : 0;
+  return (Codepoint < 1114110) ? TSUnicodeJoiningType_Data[((Codepoint < 918016) ? ((size_t)TSUnicodeJoiningType_PageIndices[Codepoint / 128] * 128) : 0) | (Codepoint & 127)]  : 0;
 }
 
-kbts_u8 kbts__UnicodeCombiningClass_PageIndices[3915] = {
+uint8_t TSUnicodeCombiningClass_PageIndices[3915] = {
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,3,4,0,0,0,0,
   0,0,0,0,5,0,0,0,0,0,0,0,6,7,8,0,9,0,10,11,0,0,12,13,14,15,16,0,0,0,0,17,
   18,19,20,0,21,0,22,23,0,24,25,0,0,24,26,27,0,24,26,0,0,24,26,0,0,24,26,0,0,0,26,0,
@@ -4991,7 +4991,7 @@ kbts_u8 kbts__UnicodeCombiningClass_PageIndices[3915] = {
   0,0,0,0,0,0,139,0,0,0,140,
 };
 
-kbts_u8 kbts__UnicodeCombiningClass_Data[4512] = {
+uint8_t TSUnicodeCombiningClass_Data[4512] = {
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,230,230,230,230,230,230,230,230,230,230,230,230,230,230,230,230,230,230,230,230,230,232,220,220,220,220,232,216,220,220,220,220,
   220,202,202,220,220,220,220,202,202,220,220,220,220,220,220,220,220,220,220,220,1,1,1,1,1,220,220,220,220,230,230,230,230,230,230,230,230,240,230,220,220,220,230,230,230,220,220,0,230,230,230,220,220,220,220,230,232,220,220,230,233,234,234,233,
   234,234,233,230,230,230,230,230,230,230,230,230,230,230,230,230,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,230,230,230,230,230,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -5065,12 +5065,12 @@ kbts_u8 kbts__UnicodeCombiningClass_Data[4512] = {
   0,0,0,0,230,230,230,230,230,230,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 };
 
-kbts_u8 kbts__GetUnicodeCombiningClass(kbts_u32 Codepoint)
+uint8_t TSGetUnicodeCombiningClass(uint32_t Codepoint)
 {
-  return (Codepoint < 1114110) ? kbts__UnicodeCombiningClass_Data[((Codepoint < 125280) ? ((kbts_un)kbts__UnicodeCombiningClass_PageIndices[Codepoint / 32] * 32) : 0) | (Codepoint & 31)]  : 0;
+  return (Codepoint < 1114110) ? TSUnicodeCombiningClass_Data[((Codepoint < 125280) ? ((size_t)TSUnicodeCombiningClass_PageIndices[Codepoint / 32] * 32) : 0) | (Codepoint & 31)]  : 0;
 }
 
-kbts_u8 kbts__UnicodeParentInfo_PageIndices[7452] = {
+uint8_t TSUnicodeParentInfo_PageIndices[7452] = {
   0,0,0,1,2,3,4,5,0,0,6,0,7,8,9,10,11,12,0,0,13,14,15,16,0,0,17,18,0,0,19,0,
   0,0,20,0,0,0,0,0,0,21,0,0,0,0,0,0,22,0,0,0,0,0,0,0,0,23,24,25,26,27,0,0,
   28,29,30,31,32,28,0,33,0,0,0,0,0,34,34,0,0,0,0,0,0,0,0,0,0,0,0,0,0,35,36,37,
@@ -5306,7 +5306,7 @@ kbts_u8 kbts__UnicodeParentInfo_PageIndices[7452] = {
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,113,0,0,0,0,0,114,
 };
 
-kbts_u32 kbts__UnicodeParentInfo_Data[1840] = {
+uint32_t TSUnicodeParentInfo_Data[1840] = {
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,66205,66203,66204,0,
   0,1048680,197171,328076,393573,1114167,66202,459024,459045,983176,65816,328101,393561,197177,590008,1048696,131675,0,524538,459059,459066,1245203,131681,393585,131683,590017,393591,0,0,0,0,0,
   0,1048664,197168,328071,393567,1114150,66201,459010,524530,917655,131663,328081,393555,197174,589999,1048648,131495,0,524506,459031,524522,1245184,131677,459052,131679,655525,393579,0,0,0,0,0,
@@ -5367,12 +5367,12 @@ kbts_u32 kbts__UnicodeParentInfo_Data[1840] = {
   0,0,0,0,0,0,0,0,0,65923,65923,131503,131503,0,0,0,
 };
 
-kbts_u32 kbts__GetUnicodeParentInfo(kbts_u32 Codepoint)
+uint32_t TSGetUnicodeParentInfo(uint32_t Codepoint)
 {
-  return (Codepoint < 1114110) ? kbts__UnicodeParentInfo_Data[((Codepoint < 119232) ? ((kbts_un)kbts__UnicodeParentInfo_PageIndices[Codepoint / 16] * 16) : 0) | (Codepoint & 15)]  : 0;
+  return (Codepoint < 1114110) ? TSUnicodeParentInfo_Data[((Codepoint < 119232) ? ((size_t)TSUnicodeParentInfo_PageIndices[Codepoint / 16] * 16) : 0) | (Codepoint & 15)]  : 0;
 }
 
-kbts_u8 kbts__UnicodeUseClass_PageIndices[3915] = {
+uint8_t TSUnicodeUseClass_PageIndices[3915] = {
   0,1,2,2,0,3,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,6,7,8,8,9,10,11,12,13,8,0,0,14,15,
   16,0,17,18,19,20,21,0,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,
@@ -5498,7 +5498,7 @@ kbts_u8 kbts__UnicodeUseClass_PageIndices[3915] = {
   0,0,0,0,0,0,0,0,8,8,254,
 };
 
-kbts_u8 kbts__UnicodeUseClass_Data[8160] = {
+uint8_t TSUnicodeUseClass_Data[8160] = {
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,19,0,21,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,6,0,0,0,0,0,0,0,0,0,0,0,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
@@ -5629,12 +5629,12 @@ kbts_u8 kbts__UnicodeUseClass_Data[8160] = {
   1,1,1,1,8,8,8,8,8,8,8,1,0,0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,
 };
 
-kbts_u8 kbts__GetUnicodeUseClass(kbts_u32 Codepoint)
+uint8_t TSGetUnicodeUseClass(uint32_t Codepoint)
 {
-  return (Codepoint < 1114110) ? kbts__UnicodeUseClass_Data[((Codepoint < 125280) ? ((kbts_un)kbts__UnicodeUseClass_PageIndices[Codepoint / 32] * 32) : 0) | (Codepoint & 31)]  : 0;
+  return (Codepoint < 1114110) ? TSUnicodeUseClass_Data[((Codepoint < 125280) ? ((size_t)TSUnicodeUseClass_PageIndices[Codepoint / 32] * 32) : 0) | (Codepoint & 31)]  : 0;
 }
 
-kbts_u16 kbts__UnicodeScriptExtension_PageIndices[7172] = {
+uint16_t TSUnicodeScriptExtension_PageIndices[7172] = {
   0,1,2,2,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,
   30,31,32,32,33,34,35,36,37,37,37,37,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,2,2,53,54,
   55,56,57,58,59,59,59,59,60,59,59,59,59,59,59,59,61,61,59,59,59,59,62,59,63,64,65,66,67,68,69,70,
@@ -5862,7 +5862,7 @@ kbts_u16 kbts__UnicodeScriptExtension_PageIndices[7172] = {
   260,96,261,262,
 };
 
-kbts_u16 kbts__UnicodeScriptExtension_Data[33664] = {
+uint16_t TSUnicodeScriptExtension_Data[33664] = {
   929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,
   929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,929,
   929,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,2305,929,929,929,929,929,
@@ -6917,12 +6917,12 @@ kbts_u16 kbts__UnicodeScriptExtension_Data[33664] = {
   961,961,961,961,961,961,961,961,961,961,961,961,961,961,961,961,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 };
 
-kbts_u16 kbts__GetUnicodeScriptExtension(kbts_u32 Codepoint)
+uint16_t TSGetUnicodeScriptExtension(uint32_t Codepoint)
 {
-  return (Codepoint < 1114110) ? kbts__UnicodeScriptExtension_Data[((Codepoint < 918016) ? ((kbts_un)kbts__UnicodeScriptExtension_PageIndices[Codepoint / 128] * 128) : 12288) | (Codepoint & 127)]  : 0;
+  return (Codepoint < 1114110) ? TSUnicodeScriptExtension_Data[((Codepoint < 918016) ? ((size_t)TSUnicodeScriptExtension_PageIndices[Codepoint / 128] * 128) : 12288) | (Codepoint & 127)]  : 0;
 }
 
-kbts_u8 kbts__UnicodeMirrorCodepoint_PageIndices[1901] = {
+uint8_t TSUnicodeMirrorCodepoint_PageIndices[1901] = {
   0,1,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,
   3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,3,3,3,
   3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,5,3,3,3,3,3,
@@ -6985,7 +6985,7 @@ kbts_u8 kbts__UnicodeMirrorCodepoint_PageIndices[1901] = {
   3,3,3,3,3,3,3,3,3,3,3,3,29,
 };
 
-kbts_u32 kbts__UnicodeMirrorCodepoint_Data[1920] = {
+uint32_t TSUnicodeMirrorCodepoint_Data[1920] = {
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   0,0,0,0,0,0,0,0,41,40,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,62,0,60,0,
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,93,0,91,0,0,
@@ -7048,46 +7048,46 @@ kbts_u32 kbts__UnicodeMirrorCodepoint_Data[1920] = {
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 };
 
-kbts_u32 kbts__GetUnicodeMirrorCodepoint(kbts_u32 Codepoint)
+uint32_t TSGetUnicodeMirrorCodepoint(uint32_t Codepoint)
 {
-  return (Codepoint < 1114110) ? kbts__UnicodeMirrorCodepoint_Data[((Codepoint < 121664) ? ((kbts_un)kbts__UnicodeMirrorCodepoint_PageIndices[Codepoint / 64] * 64) : 192) | (Codepoint & 63)]  : 0;
+  return (Codepoint < 1114110) ? TSUnicodeMirrorCodepoint_Data[((Codepoint < 121664) ? ((size_t)TSUnicodeMirrorCodepoint_PageIndices[Codepoint / 64] * 64) : 192) | (Codepoint & 63)]  : 0;
 }
 
-kbts_u32 kbts__GetDecompositionSize(kbts_u64 Decomposition)
+uint32_t TSGetDecompositionSize(uint64_t Decomposition)
 {
   return Decomposition & 3;
 }
 
-kbts_u32 kbts__GetDecompositionCodepoint(kbts_u64 Decomposition, kbts_un Index){
+uint32_t TSGetDecompositionCodepoint(uint64_t Decomposition, size_t Index){
   return (Decomposition >> (Index ? 23 : 2)) & 0x1FFFFF;
 }
 
-kbts_u8 kbts__GetSyllabicClass(kbts_u16 SyllabicInfo)
+uint8_t TSGetSyllabicClass(uint16_t SyllabicInfo)
 {
-  return (kbts_u8)(SyllabicInfo & 0xFF);
+  return (uint8_t)(SyllabicInfo & 0xFF);
 }
 
-kbts_u8 kbts__GetSyllabicPosition(kbts_u16 SyllabicInfo)
+uint8_t TSGetSyllabicPosition(uint16_t SyllabicInfo)
 {
-  return (kbts_u8)(SyllabicInfo >> 8);
+  return (uint8_t)(SyllabicInfo >> 8);
 }
 
-kbts_s32 *kbts__GetParentInfoDeltas(kbts_u32 ParentInfo)
+int32_t *TSGetParentInfoDeltas(uint32_t ParentInfo)
 {
-  return kbts__UnicodeParentDeltas + (ParentInfo & 0xFFFF);
+  return TSUnicodeParentDeltas + (ParentInfo & 0xFFFF);
 }
 
-kbts_un kbts__GetParentInfoCount(kbts_u32 ParentInfo)
+size_t TSGetParentInfoCount(uint32_t ParentInfo)
 {
   return ParentInfo >> 16;
 }
 
-kbts_un kbts__ScriptExtensionCount(kbts_u16 ScriptExtension)
+size_t TSScriptExtensionCount(uint16_t ScriptExtension)
 {
   return (ScriptExtension & 0x1f);
 }
 
-kbts_un kbts__ScriptExtensionOffset(kbts_u16 ScriptExtension)
+size_t TSScriptExtensionOffset(uint16_t ScriptExtension)
 {
   return (ScriptExtension >> 5);
 }

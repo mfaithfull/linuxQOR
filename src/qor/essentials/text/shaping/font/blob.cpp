@@ -42,68 +42,68 @@
 
 namespace qor{ namespace textshaping{
 
-void *kbts__BlobTableData(kbts_blob_header *Header, kbts_blob_table_id TableId)
+void *TSBlobTableData(TS_blob_header *Header, TS_blob_table_id TableId)
 {
   void *Result = 0;
-  kbts_blob_table *Table = &Header->Tables[TableId];
+  TS_blob_table *Table = &Header->Tables[TableId];
 
   if(Table->Length)
   {
-    Result = KBTS__POINTER_OFFSET(void, Header, Table->OffsetFromStartOfFile);
+    Result = QOR_PP_TS__POINTER_OFFSET(void, Header, Table->OffsetFromStartOfFile);
   }
 
   return Result;
 }
 
-void *kbts__BlobTableHeaderCheckedManualSize(kbts_blob_header *Header, kbts_blob_table_id TableId, kbts_un HeaderSize, char **TableEnd, kbts_load_font_error *Error)
+void *TSBlobTableHeaderCheckedManualSize(TS_blob_header *Header, TS_blob_table_id TableId, size_t HeaderSize, char **TableEnd, TS_load_font_error *Error)
 {
   void *Result = 0;
-  kbts_blob_table *Table = &Header->Tables[TableId];
-  kbts_un TableLength = Table->Length;
+  TS_blob_table *Table = &Header->Tables[TableId];
+  size_t TableLength = Table->Length;
 
   if(TableLength)
   {
     if(TableLength >= HeaderSize)
     {
-      Result = KBTS__POINTER_OFFSET(void, Header, Table->OffsetFromStartOfFile);
-      *TableEnd = KBTS__POINTER_OFFSET(char, Result, TableLength);
+      Result = QOR_PP_TS__POINTER_OFFSET(void, Header, Table->OffsetFromStartOfFile);
+      *TableEnd = QOR_PP_TS__POINTER_OFFSET(char, Result, TableLength);
     }
     else if(Error)
     {
-      *Error = KBTS_LOAD_FONT_ERROR_INVALID_FONT;
+      *Error = QOR_PP_TS_LOAD_FONT_ERROR_INVALID_FONT;
     }
   }
 
   return Result;
 }
 
-kbts_glyph_classes kbts__GlyphClasses(kbts_font *Font, kbts_u32 Id)
+TS_glyph_classes TSGlyphClasses(TS_font *Font, uint32_t Id)
 {
-  kbts_glyph_classes Result = KBTS__ZERO;
+  TS_glyph_classes Result = QOR_PP_TS__ZERO;
 
   // Look up all glyph classes.
-  kbts__gdef *Gdef = kbts__BlobTableDataType(Font->Blob, KBTS_BLOB_TABLE_ID_GDEF, kbts__gdef);
+  TSgdef *Gdef = TSBlobTableDataType(Font->Blob, QOR_PP_TS_BLOB_TABLE_ID_GDEF, TSgdef);
   if(Gdef)
   {
-    kbts_un Gdef_ClassDefinitionOffset = kbts__ReadU16Unaligned(&Gdef->ClassDefinitionOffset);
-    kbts_un Gdef_MarkAttachmentClassDefinitionOffset = kbts__ReadU16Unaligned(&Gdef->MarkAttachmentClassDefinitionOffset);
+    size_t Gdef_ClassDefinitionOffset = TSReadU16Unaligned(&Gdef->ClassDefinitionOffset);
+    size_t Gdef_MarkAttachmentClassDefinitionOffset = TSReadU16Unaligned(&Gdef->MarkAttachmentClassDefinitionOffset);
 
     if(Gdef_ClassDefinitionOffset)
     {
-      kbts_u16 *ClassDefBase = KBTS__POINTER_OFFSET(kbts_u16, Gdef, Gdef_ClassDefinitionOffset);
-      Result.Class = kbts__GlyphClassFromTable(ClassDefBase, Id).Class;
+      uint16_t *ClassDefBase = QOR_PP_TS__POINTER_OFFSET(uint16_t, Gdef, Gdef_ClassDefinitionOffset);
+      Result.Class = TSGlyphClassFromTable(ClassDefBase, Id).Class;
 
-      if(Result.Class > KBTS__GLYPH_CLASS_COMPONENT)
+      if(Result.Class > QOR_PP_TS__GLYPH_CLASS_COMPONENT)
       {
         Result.Class = 0;
       }
     }
 
     if(Gdef_MarkAttachmentClassDefinitionOffset &&
-       (Result.Class == KBTS__GLYPH_CLASS_MARK))
+       (Result.Class == QOR_PP_TS__GLYPH_CLASS_MARK))
     {
-      kbts_u16 *MarkAttachmentClassDefBase = KBTS__POINTER_OFFSET(kbts_u16, Gdef, Gdef_MarkAttachmentClassDefinitionOffset);
-      Result.MarkAttachmentClass = kbts__GlyphClassFromTable(MarkAttachmentClassDefBase, Id).Class;
+      uint16_t *MarkAttachmentClassDefBase = QOR_PP_TS__POINTER_OFFSET(uint16_t, Gdef, Gdef_MarkAttachmentClassDefinitionOffset);
+      Result.MarkAttachmentClass = TSGlyphClassFromTable(MarkAttachmentClassDefBase, Id).Class;
     }
   }
 

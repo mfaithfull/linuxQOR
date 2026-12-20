@@ -31,55 +31,55 @@
 
 namespace qor{ namespace textshaping{
 
-typedef struct kbts__byteswap_context
+typedef struct TSbyteswap_context
 {
   char *FileBase;
   char *FileEnd;
 
-  kbts_u32 *MarkedBytesBitfield; // [IDIV_ROUND_UP(FileEnd - FileBase, 32) * sizeof(kbts_u32)]
+  uint32_t *MarkedBytesBitfield; // [IDIV_ROUND_UP(FileEnd - FileBase, 32) * sizeof(uint32_t)]
 
   char *BoundsStart;
   char *BoundsEnd;
 
-  kbts_b32 ErrorInCurrentBounds;
-  kbts_b32 ErrorInAnyBounds;
-} kbts__byteswap_context;
+  bool ErrorInCurrentBounds;
+  bool ErrorInAnyBounds;
+} TSbyteswap_context;
 
-typedef struct kbts__bounds
+typedef struct TSbounds
 {
   char *Start;
   char *End;
-} kbts__bounds;
+} TSbounds;
 
-kbts__bounds kbts__BeginBounds(kbts__byteswap_context *Context, void *Start, void *End);
+TSbounds TSBeginBounds(TSbyteswap_context *Context, void *Start, void *End);
 
-kbts_b32 kbts__EndBounds(kbts__byteswap_context *Context, kbts__bounds *Bounds);
+bool TSEndBounds(TSbyteswap_context *Context, TSbounds *Bounds);
 
-typedef kbts_u32 kbts__check_and_mark_region_result_flags;
-enum kbts__check_and_mark_region_result_flags_enum
+typedef uint32_t TScheck_and_mark_region_result_flags;
+enum TScheck_and_mark_region_result_flags_enum
 {
-  KBTS__CHECK_AND_MARK_REGION_RESULT_FLAG_NONE = 0,
-  KBTS__CHECK_AND_MARK_REGION_RESULT_FLAG_IN_BOUNDS = 1,
-  KBTS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP = 2,
+  QOR_PP_TS__CHECK_AND_MARK_REGION_RESULT_FLAG_NONE = 0,
+  QOR_PP_TS__CHECK_AND_MARK_REGION_RESULT_FLAG_IN_BOUNDS = 1,
+  QOR_PP_TS__CHECK_AND_MARK_REGION_RESULT_FLAG_NEEDS_BYTESWAP = 2,
 };
 
-kbts_b32 kbts__AddressIsMarked(kbts__byteswap_context *Context, void *Pointer);
+bool TSAddressIsMarked(TSbyteswap_context *Context, void *Pointer);
 
-kbts_b32 kbts__SpanIsInBounds(kbts__byteswap_context *Context, void *Start, void *End);
+bool TSSpanIsInBounds(TSbyteswap_context *Context, void *Start, void *End);
 
-kbts_b32 kbts__UnpackChainedSequenceRuleChecked(kbts__byteswap_context *Context, kbts__chained_sequence_rule *Rule, kbts__unpacked_chained_sequence_rule *Unpacked);
+bool TSUnpackChainedSequenceRuleChecked(TSbyteswap_context *Context, TSchained_sequence_rule *Rule, TSunpacked_chained_sequence_rule *Unpacked);
 
-kbts__check_and_mark_region_result_flags kbts__CheckAndMarkRegion(kbts__byteswap_context *Context, void *Start, void *End);
+TScheck_and_mark_region_result_flags TSCheckAndMarkRegion(TSbyteswap_context *Context, void *Start, void *End);
 
-kbts_b32 kbts__MarkOkToReadContext(kbts__byteswap_context *Context, void *Pointer, kbts_un Size);
+bool TSMarkOkToReadContext(TSbyteswap_context *Context, void *Pointer, size_t Size);
 
-kbts_b32 kbts__ByteSwapArray16Context(kbts__byteswap_context *Context, kbts_u16 *Array, kbts_un Count);
+bool TSByteSwapArray16Context(TSbyteswap_context *Context, uint16_t *Array, size_t Count);
 
-kbts_b32 kbts__ByteSwapArray32Context(kbts__byteswap_context *Context, kbts_u32 *Array, kbts_un Count);
+bool TSByteSwapArray32Context(TSbyteswap_context *Context, uint32_t *Array, size_t Count);
 
-kbts_b32 kbts__ByteSwap16InPlaceContext(kbts__byteswap_context *Context, kbts_u16 *Pointer, kbts_un *ByteSwappedValue);
+bool TSByteSwap16InPlaceContext(TSbyteswap_context *Context, uint16_t *Pointer, size_t *ByteSwappedValue);
 
-kbts_b32 kbts__ByteSwap32InPlaceContext(kbts__byteswap_context *Context, kbts_u32 *Pointer, kbts_un *ByteSwappedValue);
+bool TSByteSwap32InPlaceContext(TSbyteswap_context *Context, uint32_t *Pointer, size_t *ByteSwappedValue);
 
 }}//qor::textshaping
 

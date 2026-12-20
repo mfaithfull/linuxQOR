@@ -38,81 +38,81 @@
 
 namespace qor{ namespace textshaping{
 
-kbts__unpacked_value_record kbts__UnpackValueRecord(void *Parent, kbts_u16 Format, kbts_u16 *Record)
+TSunpacked_value_record TSUnpackValueRecord(void *Parent, uint16_t Format, uint16_t *Record)
 {
-  kbts__unpacked_value_record Result = KBTS__ZERO;
+  TSunpacked_value_record Result = QOR_PP_TS__ZERO;
 
-  kbts_u16 *At = Record;
+  uint16_t *At = Record;
 
-  if(Format & KBTS__VALUE_FORMAT_X_PLACEMENT)
+  if(Format & QOR_PP_TS__VALUE_FORMAT_X_PLACEMENT)
   {
-    Result.PlacementX = kbts__ReadS16Unaligned((kbts_s16 *)At);
+    Result.PlacementX = TSReadS16Unaligned((int16_t *)At);
     At += 1;
   }
-  if(Format & KBTS__VALUE_FORMAT_Y_PLACEMENT)
+  if(Format & QOR_PP_TS__VALUE_FORMAT_Y_PLACEMENT)
   {
-    Result.PlacementY = kbts__ReadS16Unaligned((kbts_s16 *)At);
+    Result.PlacementY = TSReadS16Unaligned((int16_t *)At);
     At += 1;
   }
-  if(Format & KBTS__VALUE_FORMAT_X_ADVANCE)
+  if(Format & QOR_PP_TS__VALUE_FORMAT_X_ADVANCE)
   {
-    Result.AdvanceX = kbts__ReadS16Unaligned((kbts_s16 *)At);
+    Result.AdvanceX = TSReadS16Unaligned((int16_t *)At);
     At += 1;
   }
-  if(Format & KBTS__VALUE_FORMAT_Y_ADVANCE)
+  if(Format & QOR_PP_TS__VALUE_FORMAT_Y_ADVANCE)
   {
-    Result.AdvanceY = kbts__ReadS16Unaligned((kbts_s16 *)At);
+    Result.AdvanceY = TSReadS16Unaligned((int16_t *)At);
     At += 1;
   }
-  if(Format & KBTS__VALUE_FORMAT_X_PLACEMENT_DEVICE)
+  if(Format & QOR_PP_TS__VALUE_FORMAT_X_PLACEMENT_DEVICE)
   {
-    kbts_u16 Offset = kbts__ReadU16Unaligned(At);
-    At += 1;
-
-    if(Offset)
-    {
-      Result.PlacementXDevice = KBTS__POINTER_OFFSET(kbts__device, Parent, Offset);
-    }
-  }
-  if(Format & KBTS__VALUE_FORMAT_Y_PLACEMENT_DEVICE)
-  {
-    kbts_u16 Offset = kbts__ReadU16Unaligned(At);
+    uint16_t Offset = TSReadU16Unaligned(At);
     At += 1;
 
     if(Offset)
     {
-      Result.PlacementYDevice = KBTS__POINTER_OFFSET(kbts__device, Parent, Offset);
+      Result.PlacementXDevice = QOR_PP_TS__POINTER_OFFSET(TSdevice, Parent, Offset);
     }
   }
-  if(Format & KBTS__VALUE_FORMAT_X_ADVANCE_DEVICE)
+  if(Format & QOR_PP_TS__VALUE_FORMAT_Y_PLACEMENT_DEVICE)
   {
-    kbts_u16 Offset = kbts__ReadU16Unaligned(At);
+    uint16_t Offset = TSReadU16Unaligned(At);
     At += 1;
 
     if(Offset)
     {
-      Result.AdvanceXDevice = KBTS__POINTER_OFFSET(kbts__device, Parent, Offset);
+      Result.PlacementYDevice = QOR_PP_TS__POINTER_OFFSET(TSdevice, Parent, Offset);
     }
   }
-  if(Format & KBTS__VALUE_FORMAT_Y_ADVANCE_DEVICE)
+  if(Format & QOR_PP_TS__VALUE_FORMAT_X_ADVANCE_DEVICE)
   {
-    kbts_u16 Offset = kbts__ReadU16Unaligned(At);
+    uint16_t Offset = TSReadU16Unaligned(At);
     At += 1;
 
     if(Offset)
     {
-      Result.AdvanceYDevice = KBTS__POINTER_OFFSET(kbts__device, Parent, Offset);
+      Result.AdvanceXDevice = QOR_PP_TS__POINTER_OFFSET(TSdevice, Parent, Offset);
+    }
+  }
+  if(Format & QOR_PP_TS__VALUE_FORMAT_Y_ADVANCE_DEVICE)
+  {
+    uint16_t Offset = TSReadU16Unaligned(At);
+    At += 1;
+
+    if(Offset)
+    {
+      Result.AdvanceYDevice = QOR_PP_TS__POINTER_OFFSET(TSdevice, Parent, Offset);
     }
   }
 
-  Result.Size = (kbts_u16)(At - Record);
+  Result.Size = (uint16_t)(At - Record);
 
   return Result;
 }
 
-kbts_s16 kbts__FloatToFixed2_14(float X)
+int16_t TSFloatToFixed2_14(float X)
 {
-  kbts_s32 Result;
+  int32_t Result;
 
   if(X <= -1.0f)
   {
@@ -124,61 +124,61 @@ kbts_s16 kbts__FloatToFixed2_14(float X)
   }
   else
   {
-    Result = kbts__Round32(X * (1 << 14));
+    Result = TSRound32(X * (1 << 14));
   }
 
-  return (kbts_s16)Result;
+  return (int16_t)Result;
 }
 
-float kbts__Fixed2_14ToFloat(kbts_s16 X)
+float TSFixed2_14ToFloat(int16_t X)
 {
   float Result = (float)X * (1.0f / (float)(1 << 14));
   return Result;
 }
 
-float kbts__ItemVariationStoreDelta(kbts__item_variation_store *Store, kbts_un DeltaSetOuterIndex, kbts_un DeltaSetInnerIndex, kbts_s16 *VariationVectorNormalized)
+float TSItemVariationStoreDelta(TSitem_variation_store *Store, size_t DeltaSetOuterIndex, size_t DeltaSetInnerIndex, int16_t *VariationVectorNormalized)
 {
   float Result = 0;
 
   if(VariationVectorNormalized &&
      Store)
   {
-    kbts_u32 *Store_VariationRegionListOffset = kbts__item_variation_store_VariationRegionListOffset(Store);
-    kbts_u16 *Store_ItemVariationDataCount = kbts__item_variation_store_ItemVariationDataCount(Store);
-    kbts_u32 *Store_ItemVariationDataOffsets = kbts__item_variation_store_ItemVariationDataOffsets(Store);
+    uint32_t *Store_VariationRegionListOffset = TSitem_variation_store_VariationRegionListOffset(Store);
+    uint16_t *Store_ItemVariationDataCount = TSitem_variation_store_ItemVariationDataCount(Store);
+    uint32_t *Store_ItemVariationDataOffsets = TSitem_variation_store_ItemVariationDataOffsets(Store);
 
-    kbts_un VariationDataCount = kbts__ReadU16Unaligned(Store_ItemVariationDataCount);
+    size_t VariationDataCount = TSReadU16Unaligned(Store_ItemVariationDataCount);
 
     if(DeltaSetOuterIndex < VariationDataCount)
     {
-      kbts_un ItemVariationDataOffset = kbts__ReadU32Unaligned(&Store_ItemVariationDataOffsets[DeltaSetOuterIndex]);
+      size_t ItemVariationDataOffset = TSReadU32Unaligned(&Store_ItemVariationDataOffsets[DeltaSetOuterIndex]);
 
       if(ItemVariationDataOffset)
       {
-        kbts_un VariationRegionListOffset = kbts__ReadU32Unaligned(Store_VariationRegionListOffset);
+        size_t VariationRegionListOffset = TSReadU32Unaligned(Store_VariationRegionListOffset);
 
-        kbts__variation_region_list *VariationRegionList = KBTS__POINTER_OFFSET(kbts__variation_region_list, Store, VariationRegionListOffset);
-        kbts__region_axis_coordinates *RegionAxisCoordinates = KBTS__POINTER_AFTER(kbts__region_axis_coordinates, VariationRegionList);
-        kbts__item_variation_data *ItemVariationData = KBTS__POINTER_OFFSET(kbts__item_variation_data, Store, ItemVariationDataOffset);
-        kbts_u16 *RegionIndices = KBTS__POINTER_AFTER(kbts_u16, ItemVariationData);
+        TSvariation_region_list *VariationRegionList = QOR_PP_TS__POINTER_OFFSET(TSvariation_region_list, Store, VariationRegionListOffset);
+        TSregion_axis_coordinates *RegionAxisCoordinates = QOR_PP_TS__POINTER_AFTER(TSregion_axis_coordinates, VariationRegionList);
+        TSitem_variation_data *ItemVariationData = QOR_PP_TS__POINTER_OFFSET(TSitem_variation_data, Store, ItemVariationDataOffset);
+        uint16_t *RegionIndices = QOR_PP_TS__POINTER_AFTER(uint16_t, ItemVariationData);
 
-        kbts_un AxisCount = kbts__ReadU16Unaligned(&VariationRegionList->AxisCount);
-        kbts_un RegionIndexCount = kbts__ReadU16Unaligned(&ItemVariationData->RegionIndexCount);
-        kbts_un WordDeltaCount = kbts__ReadU16Unaligned(&ItemVariationData->WordDeltaCount);
+        size_t AxisCount = TSReadU16Unaligned(&VariationRegionList->AxisCount);
+        size_t RegionIndexCount = TSReadU16Unaligned(&ItemVariationData->RegionIndexCount);
+        size_t WordDeltaCount = TSReadU16Unaligned(&ItemVariationData->WordDeltaCount);
 
         char *Deltas = (char *)(RegionIndices + RegionIndexCount);
-        kbts_s16 *WordDeltas = (kbts_s16 *)(Deltas + DeltaSetInnerIndex * (WordDeltaCount + RegionIndexCount));
-        kbts_s8 *HalfWordDeltas = (kbts_s8 *)(WordDeltas + WordDeltaCount);
+        int16_t *WordDeltas = (int16_t *)(Deltas + DeltaSetInnerIndex * (WordDeltaCount + RegionIndexCount));
+        int8_t *HalfWordDeltas = (int8_t *)(WordDeltas + WordDeltaCount);
 
-        KBTS__FOR(RegionIndexIndex, 0, RegionIndexCount)
+        QOR_PP_TS__FOR(RegionIndexIndex, 0, RegionIndexCount)
         {
-          kbts_un RegionIndex = kbts__ReadU16Unaligned(&RegionIndices[RegionIndexIndex]);
-          kbts__region_axis_coordinates *RegionCoords = &RegionAxisCoordinates[RegionIndex * AxisCount];
+          size_t RegionIndex = TSReadU16Unaligned(&RegionIndices[RegionIndexIndex]);
+          TSregion_axis_coordinates *RegionCoords = &RegionAxisCoordinates[RegionIndex * AxisCount];
 
           float RegionDelta = 0;
           if(RegionIndexIndex < WordDeltaCount)
           {
-            RegionDelta = (float)kbts__ReadS16Unaligned(&WordDeltas[RegionIndexIndex]);
+            RegionDelta = (float)TSReadS16Unaligned(&WordDeltas[RegionIndexIndex]);
           }
           else
           {
@@ -187,14 +187,14 @@ float kbts__ItemVariationStoreDelta(kbts__item_variation_store *Store, kbts_un D
 
           float RegionFactor = 1;
 
-          KBTS__FOR(AxisIndex, 0, AxisCount)
+          QOR_PP_TS__FOR(AxisIndex, 0, AxisCount)
           {
-            kbts_s16 InputFixed = VariationVectorNormalized[AxisIndex];
+            int16_t InputFixed = VariationVectorNormalized[AxisIndex];
 
-            kbts__region_axis_coordinates *RegionAxis = &RegionCoords[AxisIndex];
-            kbts_s16 LowFixed = kbts__ReadS16Unaligned(&RegionAxis->StartCoord);
-            kbts_s16 PeakFixed = kbts__ReadS16Unaligned(&RegionAxis->PeakCoord);
-            kbts_s16 HighFixed = kbts__ReadS16Unaligned(&RegionAxis->EndCoord);
+            TSregion_axis_coordinates *RegionAxis = &RegionCoords[AxisIndex];
+            int16_t LowFixed = TSReadS16Unaligned(&RegionAxis->StartCoord);
+            int16_t PeakFixed = TSReadS16Unaligned(&RegionAxis->PeakCoord);
+            int16_t HighFixed = TSReadS16Unaligned(&RegionAxis->EndCoord);
 
             if(PeakFixed &&
                (LowFixed <= PeakFixed) &&
@@ -208,18 +208,18 @@ float kbts__ItemVariationStoreDelta(kbts__item_variation_store *Store, kbts_un D
                  (InputFixed <= HighFixed))
               {
                 // @Cleanup: Why don't we just compute the factor, and then check for bounds and NaN afterwards?
-                float InputFloat = kbts__Fixed2_14ToFloat(InputFixed);
-                float PeakFloat = kbts__Fixed2_14ToFloat(PeakFixed);
+                float InputFloat = TSFixed2_14ToFloat(InputFixed);
+                float PeakFloat = TSFixed2_14ToFloat(PeakFixed);
 
                 if(InputFixed < PeakFixed)
                 {
-                  float LowFloat = kbts__Fixed2_14ToFloat(LowFixed);
+                  float LowFloat = TSFixed2_14ToFloat(LowFixed);
 
                   AxisFactor = (InputFloat - LowFloat) / (PeakFloat - LowFloat);
                 }
                 else
                 {
-                  float HighFloat = kbts__Fixed2_14ToFloat(HighFixed);
+                  float HighFloat = TSFixed2_14ToFloat(HighFixed);
 
                   AxisFactor = (HighFloat - InputFloat) / (HighFloat - PeakFloat);
                 }
@@ -243,99 +243,99 @@ float kbts__ItemVariationStoreDelta(kbts__item_variation_store *Store, kbts_un D
   return Result;
 }
 
-float kbts__ResolveDevice(kbts__item_variation_store *Store, kbts_s16 *VariationVectorNormalized, kbts__device *Device)
+float TSResolveDevice(TSitem_variation_store *Store, int16_t *VariationVectorNormalized, TSdevice *Device)
 {
   float Result = 0;
 
   if(VariationVectorNormalized &&
-     (kbts__ReadU16Unaligned(&Device->DeltaFormat) == 0x8000))
+     (TSReadU16Unaligned(&Device->DeltaFormat) == 0x8000))
   {
-    Result = kbts__ItemVariationStoreDelta(Store, kbts__ReadU16Unaligned(&Device->U.VariationIndex.DeltaSetOuterIndex), kbts__ReadU16Unaligned(&Device->U.VariationIndex.DeltaSetInnerIndex), VariationVectorNormalized);
+    Result = TSItemVariationStoreDelta(Store, TSReadU16Unaligned(&Device->U.VariationIndex.DeltaSetOuterIndex), TSReadU16Unaligned(&Device->U.VariationIndex.DeltaSetInnerIndex), VariationVectorNormalized);
   }
 
   return Result;
 }
 
-kbts__resolved_value_record kbts__ResolveValueRecord(kbts_shape_scratchpad *Scratchpad, void *Parent, kbts_u16 Format, kbts_u16 *Record)
+TSresolved_value_record TSResolveValueRecord(TS_shape_scratchpad *Scratchpad, void *Parent, uint16_t Format, uint16_t *Record)
 {
-  kbts__resolved_value_record Result = KBTS__ZERO;
+  TSresolved_value_record Result = QOR_PP_TS__ZERO;
 
-  kbts_u16 *At = Record;
+  uint16_t *At = Record;
 
-  if(Format & KBTS__VALUE_FORMAT_X_PLACEMENT)
+  if(Format & QOR_PP_TS__VALUE_FORMAT_X_PLACEMENT)
   {
-    Result.PlacementX = kbts__ReadS16Unaligned((kbts_s16 *)At);
+    Result.PlacementX = TSReadS16Unaligned((int16_t *)At);
     At += 1;
   }
-  if(Format & KBTS__VALUE_FORMAT_Y_PLACEMENT)
+  if(Format & QOR_PP_TS__VALUE_FORMAT_Y_PLACEMENT)
   {
-    Result.PlacementY = kbts__ReadS16Unaligned((kbts_s16 *)At);
+    Result.PlacementY = TSReadS16Unaligned((int16_t *)At);
     At += 1;
   }
-  if(Format & KBTS__VALUE_FORMAT_X_ADVANCE)
+  if(Format & QOR_PP_TS__VALUE_FORMAT_X_ADVANCE)
   {
-    Result.AdvanceX = kbts__ReadS16Unaligned((kbts_s16 *)At);
+    Result.AdvanceX = TSReadS16Unaligned((int16_t *)At);
     At += 1;
   }
-  if(Format & KBTS__VALUE_FORMAT_Y_ADVANCE)
+  if(Format & QOR_PP_TS__VALUE_FORMAT_Y_ADVANCE)
   {
-    Result.AdvanceY = kbts__ReadS16Unaligned((kbts_s16 *)At);
+    Result.AdvanceY = TSReadS16Unaligned((int16_t *)At);
     At += 1;
   }
-  if(Format & (KBTS__VALUE_FORMAT_X_PLACEMENT_DEVICE |
-               KBTS__VALUE_FORMAT_Y_PLACEMENT_DEVICE |
-               KBTS__VALUE_FORMAT_X_ADVANCE_DEVICE |
-               KBTS__VALUE_FORMAT_Y_ADVANCE_DEVICE))
+  if(Format & (QOR_PP_TS__VALUE_FORMAT_X_PLACEMENT_DEVICE |
+               QOR_PP_TS__VALUE_FORMAT_Y_PLACEMENT_DEVICE |
+               QOR_PP_TS__VALUE_FORMAT_X_ADVANCE_DEVICE |
+               QOR_PP_TS__VALUE_FORMAT_Y_ADVANCE_DEVICE))
   {
-    kbts__item_variation_store *Store = Scratchpad->GdefItemVariationStore;
-    kbts_s16 *VariationVectorNormalized = Scratchpad->VariationVectorNormalized;
+    TSitem_variation_store *Store = Scratchpad->GdefItemVariationStore;
+    int16_t *VariationVectorNormalized = Scratchpad->VariationVectorNormalized;
 
-    if(Format & KBTS__VALUE_FORMAT_X_PLACEMENT_DEVICE)
+    if(Format & QOR_PP_TS__VALUE_FORMAT_X_PLACEMENT_DEVICE)
     {
-      kbts_u16 Offset = kbts__ReadU16Unaligned(At);
+      uint16_t Offset = TSReadU16Unaligned(At);
       At += 1;
 
       if(Offset)
       {
-        kbts__device *PlacementXDevice = KBTS__POINTER_OFFSET(kbts__device, Parent, Offset);
-        float DeviceDelta = kbts__ResolveDevice(Store, VariationVectorNormalized, PlacementXDevice);
-        Result.PlacementX += (kbts_s16)kbts__Round32(DeviceDelta);
+        TSdevice *PlacementXDevice = QOR_PP_TS__POINTER_OFFSET(TSdevice, Parent, Offset);
+        float DeviceDelta = TSResolveDevice(Store, VariationVectorNormalized, PlacementXDevice);
+        Result.PlacementX += (int16_t)TSRound32(DeviceDelta);
       }
     }
-    if(Format & KBTS__VALUE_FORMAT_Y_PLACEMENT_DEVICE)
+    if(Format & QOR_PP_TS__VALUE_FORMAT_Y_PLACEMENT_DEVICE)
     {
-      kbts_u16 Offset = kbts__ReadU16Unaligned(At);
+      uint16_t Offset = TSReadU16Unaligned(At);
       At += 1;
 
       if(Offset)
       {
-        kbts__device *PlacementYDevice = KBTS__POINTER_OFFSET(kbts__device, Parent, Offset);
-        float DeviceDelta = kbts__ResolveDevice(Store, VariationVectorNormalized, PlacementYDevice);
-        Result.PlacementY += (kbts_s16)kbts__Round32(DeviceDelta);
+        TSdevice *PlacementYDevice = QOR_PP_TS__POINTER_OFFSET(TSdevice, Parent, Offset);
+        float DeviceDelta = TSResolveDevice(Store, VariationVectorNormalized, PlacementYDevice);
+        Result.PlacementY += (int16_t)TSRound32(DeviceDelta);
       }
     }
-    if(Format & KBTS__VALUE_FORMAT_X_ADVANCE_DEVICE)
+    if(Format & QOR_PP_TS__VALUE_FORMAT_X_ADVANCE_DEVICE)
     {
-      kbts_u16 Offset = kbts__ReadU16Unaligned(At);
+      uint16_t Offset = TSReadU16Unaligned(At);
       At += 1;
 
       if(Offset)
       {
-        kbts__device *AdvanceXDevice = KBTS__POINTER_OFFSET(kbts__device, Parent, Offset);
-        float DeviceDelta = kbts__ResolveDevice(Store, VariationVectorNormalized, AdvanceXDevice);
-        Result.AdvanceX += (kbts_s16)kbts__Round32(DeviceDelta);
+        TSdevice *AdvanceXDevice = QOR_PP_TS__POINTER_OFFSET(TSdevice, Parent, Offset);
+        float DeviceDelta = TSResolveDevice(Store, VariationVectorNormalized, AdvanceXDevice);
+        Result.AdvanceX += (int16_t)TSRound32(DeviceDelta);
       }
     }
-    if(Format & KBTS__VALUE_FORMAT_Y_ADVANCE_DEVICE)
+    if(Format & QOR_PP_TS__VALUE_FORMAT_Y_ADVANCE_DEVICE)
     {
-      kbts_u16 Offset = kbts__ReadU16Unaligned(At);
+      uint16_t Offset = TSReadU16Unaligned(At);
       At += 1;
 
       if(Offset)
       {
-        kbts__device *AdvanceYDevice = KBTS__POINTER_OFFSET(kbts__device, Parent, Offset);
-        float DeviceDelta = kbts__ResolveDevice(Store, VariationVectorNormalized, AdvanceYDevice);
-        Result.AdvanceY += (kbts_s16)kbts__Round32(DeviceDelta);
+        TSdevice *AdvanceYDevice = QOR_PP_TS__POINTER_OFFSET(TSdevice, Parent, Offset);
+        float DeviceDelta = TSResolveDevice(Store, VariationVectorNormalized, AdvanceYDevice);
+        Result.AdvanceY += (int16_t)TSRound32(DeviceDelta);
       }
     }
   }
@@ -343,125 +343,125 @@ kbts__resolved_value_record kbts__ResolveValueRecord(kbts_shape_scratchpad *Scra
   return Result;
 }
 
-kbts__unpacked_reverse_chain_substitution kbts__UnpackReverseChainSubstitution(kbts__reverse_chain_substitution *Subst, int ByteSwap)
+TSunpacked_reverse_chain_substitution TSUnpackReverseChainSubstitution(TSreverse_chain_substitution *Subst, int ByteSwap)
 {
-  kbts__unpacked_reverse_chain_substitution Result;
+  TSunpacked_reverse_chain_substitution Result;
 
-  Result.BacktrackCoverageOffsets = KBTS__POINTER_AFTER(kbts_u16, Subst);
-  Result.BacktrackCount = kbts__ReadU16Unaligned(&Subst->BacktrackGlyphCount);
+  Result.BacktrackCoverageOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Subst);
+  Result.BacktrackCount = TSReadU16Unaligned(&Subst->BacktrackGlyphCount);
   if(ByteSwap)
   {
-    Result.BacktrackCount = kbts__ByteSwap16(Result.BacktrackCount);
+    Result.BacktrackCount = TSByteSwap16(Result.BacktrackCount);
   }
 
   Result.LookaheadCoverageOffsets = Result.BacktrackCoverageOffsets + Result.BacktrackCount + 1;
-  Result.LookaheadCount = kbts__ReadU16Unaligned(&Result.BacktrackCoverageOffsets[Result.BacktrackCount]);
+  Result.LookaheadCount = TSReadU16Unaligned(&Result.BacktrackCoverageOffsets[Result.BacktrackCount]);
   if(ByteSwap)
   {
-    Result.LookaheadCount = kbts__ByteSwap16(Result.LookaheadCount);
+    Result.LookaheadCount = TSByteSwap16(Result.LookaheadCount);
   }
 
   Result.SubstituteGlyphIds = Result.LookaheadCoverageOffsets + Result.LookaheadCount + 1;
-  Result.GlyphCount = kbts__ReadU16Unaligned(&Result.LookaheadCoverageOffsets[Result.LookaheadCount]);
+  Result.GlyphCount = TSReadU16Unaligned(&Result.LookaheadCoverageOffsets[Result.LookaheadCount]);
   if(ByteSwap)
   {
-    Result.GlyphCount = kbts__ByteSwap16(Result.GlyphCount);
+    Result.GlyphCount = TSByteSwap16(Result.GlyphCount);
   }
 
   return Result;
 }
 
-kbts__unpacked_chained_sequence_rule kbts__UnpackChainedSequenceRule(kbts__chained_sequence_rule *Rule, int ByteSwap)
+TSunpacked_chained_sequence_rule TSUnpackChainedSequenceRule(TSchained_sequence_rule *Rule, int ByteSwap)
 {
-  kbts__unpacked_chained_sequence_rule Result;
+  TSunpacked_chained_sequence_rule Result;
 
-  Result.Backtrack = KBTS__POINTER_AFTER(kbts_u16, Rule);
-  Result.BacktrackCount = kbts__ReadU16Unaligned(&Rule->BacktrackGlyphCount);
+  Result.Backtrack = QOR_PP_TS__POINTER_AFTER(uint16_t, Rule);
+  Result.BacktrackCount = TSReadU16Unaligned(&Rule->BacktrackGlyphCount);
   if(ByteSwap)
   {
-    Result.BacktrackCount = kbts__ByteSwap16(Result.BacktrackCount);
+    Result.BacktrackCount = TSByteSwap16(Result.BacktrackCount);
   }
 
   Result.Input = Result.Backtrack + Result.BacktrackCount + 1;
-  Result.InputCount = kbts__ReadU16Unaligned(&Result.Backtrack[Result.BacktrackCount]);
+  Result.InputCount = TSReadU16Unaligned(&Result.Backtrack[Result.BacktrackCount]);
   if(ByteSwap)
   {
-    Result.InputCount = kbts__ByteSwap16(Result.InputCount);
+    Result.InputCount = TSByteSwap16(Result.InputCount);
   }
 
   Result.Lookahead = Result.Input + Result.InputCount;
-  Result.LookaheadCount = kbts__ReadU16Unaligned(&Result.Input[Result.InputCount - 1]);
+  Result.LookaheadCount = TSReadU16Unaligned(&Result.Input[Result.InputCount - 1]);
   if(ByteSwap)
   {
-    Result.LookaheadCount = kbts__ByteSwap16(Result.LookaheadCount);
+    Result.LookaheadCount = TSByteSwap16(Result.LookaheadCount);
   }
 
-  Result.Records = (kbts__sequence_lookup_record *)(Result.Lookahead + Result.LookaheadCount + 1);
-  Result.RecordCount = kbts__ReadU16Unaligned(&Result.Lookahead[Result.LookaheadCount]);
+  Result.Records = (TSsequence_lookup_record *)(Result.Lookahead + Result.LookaheadCount + 1);
+  Result.RecordCount = TSReadU16Unaligned(&Result.Lookahead[Result.LookaheadCount]);
   if(ByteSwap)
   {
-    Result.RecordCount = kbts__ByteSwap16(Result.RecordCount);
+    Result.RecordCount = TSByteSwap16(Result.RecordCount);
   }
 
   return Result;
 }
 
-kbts__unpacked_chained_sequence_context_3 kbts__UnpackChainedSequenceContext3(kbts__chained_sequence_context_3 *Subst, int ByteSwap)
+TSunpacked_chained_sequence_context_3 TSUnpackChainedSequenceContext3(TSchained_sequence_context_3 *Subst, int ByteSwap)
 {
-  kbts__unpacked_chained_sequence_context_3 Result;
+  TSunpacked_chained_sequence_context_3 Result;
 
-  Result.BacktrackCoverageOffsets = KBTS__POINTER_AFTER(kbts_u16, Subst);
-  Result.BacktrackCount = kbts__ReadU16Unaligned(&Subst->BacktrackGlyphCount);
+  Result.BacktrackCoverageOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Subst);
+  Result.BacktrackCount = TSReadU16Unaligned(&Subst->BacktrackGlyphCount);
   if(ByteSwap)
   {
-    Result.BacktrackCount = kbts__ByteSwap16(Result.BacktrackCount);
+    Result.BacktrackCount = TSByteSwap16(Result.BacktrackCount);
   }
 
   Result.InputCoverageOffsets = Result.BacktrackCoverageOffsets + Result.BacktrackCount + 1;
-  Result.InputCount = kbts__ReadU16Unaligned(&Result.BacktrackCoverageOffsets[Result.BacktrackCount]);
+  Result.InputCount = TSReadU16Unaligned(&Result.BacktrackCoverageOffsets[Result.BacktrackCount]);
   if(ByteSwap)
   {
-    Result.InputCount = kbts__ByteSwap16(Result.InputCount);
+    Result.InputCount = TSByteSwap16(Result.InputCount);
   }
 
   Result.LookaheadCoverageOffsets = Result.InputCoverageOffsets + Result.InputCount + 1;
-  Result.LookaheadCount = kbts__ReadU16Unaligned(&Result.InputCoverageOffsets[Result.InputCount]);
+  Result.LookaheadCount = TSReadU16Unaligned(&Result.InputCoverageOffsets[Result.InputCount]);
   if(ByteSwap)
   {
-    Result.LookaheadCount = kbts__ByteSwap16(Result.LookaheadCount);
+    Result.LookaheadCount = TSByteSwap16(Result.LookaheadCount);
   }
 
-  Result.Records = (kbts__sequence_lookup_record *)(Result.LookaheadCoverageOffsets + Result.LookaheadCount + 1);
-  Result.RecordCount = kbts__ReadU16Unaligned(&Result.LookaheadCoverageOffsets[Result.LookaheadCount]);
+  Result.Records = (TSsequence_lookup_record *)(Result.LookaheadCoverageOffsets + Result.LookaheadCount + 1);
+  Result.RecordCount = TSReadU16Unaligned(&Result.LookaheadCoverageOffsets[Result.LookaheadCount]);
   if(ByteSwap)
   {
-    Result.RecordCount = kbts__ByteSwap16(Result.RecordCount);
+    Result.RecordCount = TSByteSwap16(Result.RecordCount);
   }
 
   return Result;
 }
 
-kbts__unpacked_lookup kbts__UnpackLookup(kbts__gdef *Gdef, kbts__lookup *Lookup)
+TSunpacked_lookup TSUnpackLookup(TSgdef *Gdef, TSlookup *Lookup)
 {
-  kbts__unpacked_lookup Result = KBTS__ZERO;
+  TSunpacked_lookup Result = QOR_PP_TS__ZERO;
 
-  Result.Type = kbts__ReadU16Unaligned(&Lookup->Type);
-  Result.Flags = kbts__ReadU16Unaligned(&Lookup->Flag);
-  Result.SubtableCount = kbts__ReadU16Unaligned(&Lookup->SubtableCount);
-  Result.SubtableOffsets = KBTS__POINTER_AFTER(kbts_u16, Lookup);
-  if(Result.Flags & KBTS__LOOKUP_FLAG_USE_MARK_FILTERING_SET)
+  Result.Type = TSReadU16Unaligned(&Lookup->Type);
+  Result.Flags = TSReadU16Unaligned(&Lookup->Flag);
+  Result.SubtableCount = TSReadU16Unaligned(&Lookup->SubtableCount);
+  Result.SubtableOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Lookup);
+  if(Result.Flags & QOR_PP_TS__LOOKUP_FLAG_USE_MARK_FILTERING_SET)
   {
-    kbts_u16 MarkFilteringSetIndex = kbts__ReadU16Unaligned(&Result.SubtableOffsets[Result.SubtableCount]);
+    uint16_t MarkFilteringSetIndex = TSReadU16Unaligned(&Result.SubtableOffsets[Result.SubtableCount]);
 
-    if(Gdef && kbts__ReadU16Unaligned(&Gdef->MarkGlyphSetsDefinitionOffset))
+    if(Gdef && TSReadU16Unaligned(&Gdef->MarkGlyphSetsDefinitionOffset))
     {
-      kbts__mark_glyph_sets *MarkGlyphSets = KBTS__POINTER_OFFSET(kbts__mark_glyph_sets, Gdef, kbts__ReadU16Unaligned(&Gdef->MarkGlyphSetsDefinitionOffset));
+      TSmark_glyph_sets *MarkGlyphSets = QOR_PP_TS__POINTER_OFFSET(TSmark_glyph_sets, Gdef, TSReadU16Unaligned(&Gdef->MarkGlyphSetsDefinitionOffset));
 
-      if(kbts__ReadU16Unaligned(&MarkGlyphSets->MarkGlyphSetCount) > MarkFilteringSetIndex)
+      if(TSReadU16Unaligned(&MarkGlyphSets->MarkGlyphSetCount) > MarkFilteringSetIndex)
       {
-        kbts_u32 *CoverageOffsets = KBTS__POINTER_AFTER(kbts_u32, MarkGlyphSets);
-        kbts_un CoverageOffset = kbts__ReadU32Unaligned(&CoverageOffsets[MarkFilteringSetIndex]);
-        Result.MarkFilteringSet = KBTS__POINTER_OFFSET(kbts__coverage, MarkGlyphSets, CoverageOffset);
+        uint32_t *CoverageOffsets = QOR_PP_TS__POINTER_AFTER(uint32_t, MarkGlyphSets);
+        size_t CoverageOffset = TSReadU32Unaligned(&CoverageOffsets[MarkFilteringSetIndex]);
+        Result.MarkFilteringSet = QOR_PP_TS__POINTER_OFFSET(TScoverage, MarkGlyphSets, CoverageOffset);
       }
     }
   }

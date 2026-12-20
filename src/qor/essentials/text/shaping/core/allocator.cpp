@@ -2,26 +2,26 @@
 // SPDX-License-Identifier: BSL-1.0
 
 /*
-    LICENSE
-      zlib License
+		LICENSE
+			zlib License
 
-      (C) Copyright 2024-2025 Jimmy Lefevre
+			(C) Copyright 2024-2025 Jimmy Lefevre
 
-      This software is provided 'as-is', without any express or implied
-      warranty.  In no event will the authors be held liable for any damages
-      arising from the use of this software.
+			This software is provided 'as-is', without any express or implied
+			warranty.  In no event will the authors be held liable for any damages
+			arising from the use of this software.
 
-      Permission is granted to anyone to use this software for any purpose,
-      including commercial applications, and to alter it and redistribute it
-      freely, subject to the following restrictions:
+			Permission is granted to anyone to use this software for any purpose,
+			including commercial applications, and to alter it and redistribute it
+			freely, subject to the following restrictions:
 
-      1. The origin of this software must not be misrepresented; you must not
-         claim that you wrote the original software. If you use this software
-         in a product, an acknowledgment in the product documentation would be
-         appreciated but is not required.
-      2. Altered source versions must be plainly marked as such, and must not be
-         misrepresented as being the original software.
-      3. This notice may not be removed or altered from any source distribution.
+			1. The origin of this software must not be misrepresented; you must not
+				 claim that you wrote the original software. If you use this software
+				 in a product, an acknowledgment in the product documentation would be
+				 appreciated but is not required.
+			2. Altered source versions must be plainly marked as such, and must not be
+				 misrepresented as being the original software.
+			3. This notice may not be removed or altered from any source distribution.
 */
 
 // doc: docs/src/qor/essentials/text/shaping/core/allocator.md
@@ -41,328 +41,328 @@
 
 namespace qor{ namespace textshaping{
 
-void kbts__NullAllocator(void *Data, kbts_allocator_op *Op)
-{
-  KBTS__UNUSED(Data);
-  KBTS__UNUSED(Op);
-}
+	void TSNullAllocator(void *Data, TS_allocator_op *Op)
+	{
+		QOR_PP_TS__UNUSED(Data);
+		QOR_PP_TS__UNUSED(Op);
+	}
 
-// D4: non-QOR allocation. Default allocator path; see shaping/status.md.
-void kbts__DefaultAllocator(void *Data, kbts_allocator_op *Op)
-{
-  KBTS__UNUSED(Data);
+	// D4: non-QOR allocation. Default allocator path; see shaping/status.md.
+	void TSDefaultAllocator(void *Data, TS_allocator_op *Op)
+	{
+		QOR_PP_TS__UNUSED(Data);
 
-  switch(Op->Kind)
-  {
-  case KBTS_ALLOCATOR_OP_KIND_ALLOCATE:
-  {
-    Op->Allocate.Pointer = KBTS_MALLOC(Data, Op->Allocate.Size);
-  } break;
+		switch(Op->Kind)
+		{
+		case QOR_PP_TS_ALLOCATOR_OP_KIND_ALLOCATE:
+		{
+			Op->Allocate.Pointer = QOR_PP_TS_MALLOC(Data, Op->Allocate.Size);
+		} break;
 
-  case KBTS_ALLOCATOR_OP_KIND_FREE:
-  {
-    KBTS_FREE(Data, Op->Free.Pointer);
-  } break;
-  }
-}
+		case QOR_PP_TS_ALLOCATOR_OP_KIND_FREE:
+		{
+			QOR_PP_TS_FREE(Data, Op->Free.Pointer);
+		} break;
+		}
+	}
 
-void *kbts__AllocatorAllocate(kbts_allocator_function *Allocator, void *AllocatorData, kbts_un Size)
-{
-  kbts_allocator_op AllocatorOp = KBTS__ZERO;
-  AllocatorOp.Kind = KBTS_ALLOCATOR_OP_KIND_ALLOCATE;
-  AllocatorOp.Allocate.Size = (kbts_u32)Size;
+	void *TSAllocatorAllocate(TS_allocator_function *Allocator, void *AllocatorData, size_t Size)
+	{
+		TS_allocator_op AllocatorOp = QOR_PP_TS__ZERO;
+		AllocatorOp.Kind = QOR_PP_TS_ALLOCATOR_OP_KIND_ALLOCATE;
+		AllocatorOp.Allocate.Size = (uint32_t)Size;
 
-  if(!Allocator)
-  {
-    Allocator = kbts__DefaultAllocator;
-  }
+		if(!Allocator)
+		{
+			Allocator = TSDefaultAllocator;
+		}
 
-  Allocator(AllocatorData, &AllocatorOp);
+		Allocator(AllocatorData, &AllocatorOp);
 
-  void *Result = AllocatorOp.Allocate.Pointer;
-  return Result;
-}
+		void *Result = AllocatorOp.Allocate.Pointer;
+		return Result;
+	}
 
-void kbts__AllocatorFree(kbts_allocator_function *Allocator, void *AllocatorData, void *Pointer)
-{
-  if(Pointer)
-  {
-    kbts_allocator_op AllocatorOp = KBTS__ZERO;
-    AllocatorOp.Kind = KBTS_ALLOCATOR_OP_KIND_FREE;
-    AllocatorOp.Free.Pointer = Pointer;
+	void TSAllocatorFree(TS_allocator_function *Allocator, void *AllocatorData, void *Pointer)
+	{
+		if(Pointer)
+		{
+			TS_allocator_op AllocatorOp = QOR_PP_TS__ZERO;
+			AllocatorOp.Kind = QOR_PP_TS_ALLOCATOR_OP_KIND_FREE;
+			AllocatorOp.Free.Pointer = Pointer;
 
-    if(!Allocator)
-    {
-      Allocator = kbts__DefaultAllocator;
-    }
+			if(!Allocator)
+			{
+				Allocator = TSDefaultAllocator;
+			}
 
-    Allocator(AllocatorData, &AllocatorOp);
-  }
-}
+			Allocator(AllocatorData, &AllocatorOp);
+		}
+	}
 
-void kbts__EnsureArenaInitialized(kbts_arena *Arena)
-{
-  if(!Arena->BlockSentinel.Next)
-  {
-    KBTS__DLLIST_SENTINEL_INIT(&Arena->BlockSentinel);
-    KBTS__DLLIST_SENTINEL_INIT(&Arena->FreeBlockSentinel);
+	void TSEnsureArenaInitialized(TS_arena *Arena)
+	{
+		if(!Arena->BlockSentinel.Next)
+		{
+			QOR_PP_TS__DLLIST_SENTINEL_INIT(&Arena->BlockSentinel);
+			QOR_PP_TS__DLLIST_SENTINEL_INIT(&Arena->FreeBlockSentinel);
 
-    if(!Arena->Allocator)
-    {
-      Arena->Allocator = kbts__DefaultAllocator;
-    }
-  }
-}
+			if(!Arena->Allocator)
+			{
+				Arena->Allocator = TSDefaultAllocator;
+			}
+		}
+	}
 
-kbts__arena_block *kbts__ArenaPushBlock(kbts_arena *Arena, kbts_un Size, kbts_un Align)
-{
-  kbts__arena_block *Result = (kbts__arena_block *)&Arena->BlockSentinel;
+	TSarena_block *TSArenaPushBlock(TS_arena *Arena, size_t Size, size_t Align)
+	{
+		TSarena_block *Result = (TSarena_block *)&Arena->BlockSentinel;
 
-  if(!Arena->Error)
-  {
-    kbts_un BlockSize = sizeof(kbts__arena_block) + Size + std::alignment_of<kbts__arena_block>::value + Align - 1;
-    if(BlockSize < KBTS_ARENA_MIN_BLOCK_SIZE)
-    {
-      BlockSize = KBTS_ARENA_MIN_BLOCK_SIZE;
-    }
+		if(!Arena->Error)
+		{
+			size_t BlockSize = sizeof(TSarena_block) + Size + std::alignment_of<TSarena_block>::value + Align - 1;
+			if(BlockSize < QOR_PP_TS_ARENA_MIN_BLOCK_SIZE)
+			{
+				BlockSize = QOR_PP_TS_ARENA_MIN_BLOCK_SIZE;
+			}
 
-    Result = (kbts__arena_block *)Arena->FreeBlockSentinel.Prev;
-    if((Result == (kbts__arena_block *)&Arena->FreeBlockSentinel) ||
-       ((Result->Size + sizeof(kbts__arena_block)) < BlockSize))
-    {
-      void *Base = kbts__AllocatorAllocate(Arena->Allocator, Arena->AllocatorData, BlockSize);
+			Result = (TSarena_block *)Arena->FreeBlockSentinel.Prev;
+			if((Result == (TSarena_block *)&Arena->FreeBlockSentinel) ||
+				((Result->Size + sizeof(TSarena_block)) < BlockSize))
+			{
+				void *Base = TSAllocatorAllocate(Arena->Allocator, Arena->AllocatorData, BlockSize);
 
-      if(Base)
-      {
-        Result = KBTS__ALIGN_POINTER(kbts__arena_block, Base, std::alignment_of<kbts__arena_block>::value);
-        std::memset(Result, 0, sizeof(*Result));
-        Result->BaseAllocation = Base;
-        Result->Size = (kbts_un)(KBTS__POINTER_OFFSET(char, Base, BlockSize) - KBTS__POINTER_AFTER(char, Result));
-      }
-      else
-      {
-        Result = (kbts__arena_block *)&Arena->BlockSentinel;
-        Arena->Error = 1;
-      }
-    }
-    else
-    {
-      KBTS__DLLIST_REMOVE(&Result->Header);
-    }
+				if(Base)
+				{
+					Result = QOR_PP_TS__ALIGN_POINTER(TSarena_block, Base, std::alignment_of<TSarena_block>::value);
+					std::memset(Result, 0, sizeof(*Result));
+					Result->BaseAllocation = Base;
+					Result->Size = (size_t)(QOR_PP_TS__POINTER_OFFSET(char, Base, BlockSize) - QOR_PP_TS__POINTER_AFTER(char, Result));
+				}
+				else
+				{
+					Result = (TSarena_block *)&Arena->BlockSentinel;
+					Arena->Error = 1;
+				}
+			}
+			else
+			{
+				QOR_PP_TS__DLLIST_REMOVE(&Result->Header);
+			}
 
-    KBTS__DLLIST_INSERT_BEFORE(&Result->Header, &Arena->BlockSentinel);
+			QOR_PP_TS__DLLIST_INSERT_BEFORE(&Result->Header, &Arena->BlockSentinel);
 
-    Result->Used = 0;
-  }
+			Result->Used = 0;
+		}
 
-  return Result;
-}
+		return Result;
+	}
 
-int kbts__ArenaBlockIsValid(kbts_arena *Arena, kbts__arena_block *Block)
-{
-  int Result = Block && (&Block->Header != &Arena->BlockSentinel);
-  return Result;
-}
+	int TSArenaBlockIsValid(TS_arena *Arena, TSarena_block *Block)
+	{
+		int Result = Block && (&Block->Header != &Arena->BlockSentinel);
+		return Result;
+	}
 
-void kbts__ClearArena(kbts_arena *Arena)
-{
-  kbts__EnsureArenaInitialized(Arena);
+	void TSClearArena(TS_arena *Arena)
+	{
+		TSEnsureArenaInitialized(Arena);
 
-  kbts_arena_block_header *First = Arena->BlockSentinel.Next;
-  kbts_arena_block_header *Last = Arena->BlockSentinel.Prev;
+		TS_arena_block_header *First = Arena->BlockSentinel.Next;
+		TS_arena_block_header *Last = Arena->BlockSentinel.Prev;
 
-  if(kbts__ArenaBlockIsValid(Arena, (kbts__arena_block *)First))
-  {
-    First->Prev = Arena->FreeBlockSentinel.Prev;
-    Last->Next = &Arena->FreeBlockSentinel;
+		if(TSArenaBlockIsValid(Arena, (TSarena_block *)First))
+		{
+			First->Prev = Arena->FreeBlockSentinel.Prev;
+			Last->Next = &Arena->FreeBlockSentinel;
 
-    First->Prev->Next = First;
-    Last->Next->Prev = Last;
+			First->Prev->Next = First;
+			Last->Next->Prev = Last;
 
-    KBTS__DLLIST_SENTINEL_INIT(&Arena->BlockSentinel);
-  }
-}
+			QOR_PP_TS__DLLIST_SENTINEL_INIT(&Arena->BlockSentinel);
+		}
+	}
 
-void *kbts__PushSize(kbts_arena *Arena, kbts_un Size, kbts_un Align)
-{
-  kbts__EnsureArenaInitialized(Arena);
-  void *Result = 0;
+	void *TSPushSize(TS_arena *Arena, size_t Size, size_t Align)
+	{
+		TSEnsureArenaInitialized(Arena);
+		void *Result = 0;
 
-  if(!Arena->Error)
-  {
-    kbts__arena_block *Block = (kbts__arena_block *)Arena->BlockSentinel.Prev;
-    char *BlockMemory = KBTS__POINTER_AFTER(char, Block);
+		if(!Arena->Error)
+		{
+			TSarena_block *Block = (TSarena_block *)Arena->BlockSentinel.Prev;
+			char *BlockMemory = QOR_PP_TS__POINTER_AFTER(char, Block);
 
-    if(kbts__ArenaBlockIsValid(Arena, Block))
-    {
-      char *Top = BlockMemory + Block->Used;
-      char *TopAligned = KBTS__ALIGN_POINTER(char, Top, Align);
+			if(TSArenaBlockIsValid(Arena, Block))
+			{
+				char *Top = BlockMemory + Block->Used;
+				char *TopAligned = QOR_PP_TS__ALIGN_POINTER(char, Top, Align);
 
-      if((kbts_un)((TopAligned + Size) - BlockMemory) <= Block->Size)
-      {
-        Result = TopAligned;
-      }
-    }
+				if((size_t)((TopAligned + Size) - BlockMemory) <= Block->Size)
+				{
+					Result = TopAligned;
+				}
+			}
 
-    if(!Result)
-    {
-      Block = kbts__ArenaPushBlock(Arena, Size, Align);
+			if(!Result)
+			{
+				Block = TSArenaPushBlock(Arena, Size, Align);
 
-      if(kbts__ArenaBlockIsValid(Arena, Block))
-      {
-        BlockMemory = KBTS__POINTER_AFTER(char, Block);
-        char *Top = BlockMemory + Block->Used;
-        char *TopAligned = KBTS__ALIGN_POINTER(char, Top, Align);
+				if(TSArenaBlockIsValid(Arena, Block))
+				{
+					BlockMemory = QOR_PP_TS__POINTER_AFTER(char, Block);
+					char *Top = BlockMemory + Block->Used;
+					char *TopAligned = QOR_PP_TS__ALIGN_POINTER(char, Top, Align);
 
-        Result = TopAligned;
-      }
-    }
+					Result = TopAligned;
+				}
+			}
 
-    if(Result)
-    {
-      Block->Used = (kbts_un)((char *)Result + Size - BlockMemory);
-      KBTS_ASSERT(Block->Used <= Block->Size);
-    }
-  }
+			if(Result)
+			{
+				Block->Used = (size_t)((char *)Result + Size - BlockMemory);
+				QOR_PP_TS_ASSERT(Block->Used <= Block->Size);
+			}
+		}
 
-  return Result;
-}
+		return Result;
+	}
 
-kbts__arena_lifetime kbts__BeginLifetime(kbts_arena *Arena)
-{
-  kbts__arena_block *Block = (kbts__arena_block *)Arena->BlockSentinel.Prev;
-  kbts_un Used = 0;
+	TSarena_lifetime TSBeginLifetime(TS_arena *Arena)
+	{
+		TSarena_block *Block = (TSarena_block *)Arena->BlockSentinel.Prev;
+		size_t Used = 0;
 
-  if(!Block)
-  {
-    Block = (kbts__arena_block *)&Arena->BlockSentinel;
-  }
+		if(!Block)
+		{
+			Block = (TSarena_block *)&Arena->BlockSentinel;
+		}
 
-  if(kbts__ArenaBlockIsValid(Arena, Block))
-  {
-    Used = Block->Used;
-  }
+		if(TSArenaBlockIsValid(Arena, Block))
+		{
+			Used = Block->Used;
+		}
 
-  kbts__arena_lifetime Result = KBTS__ZERO;
-  Result.Arena = Arena;
-  Result.BlockHeader = &Block->Header;
-  Result.Used = Used;
-  return Result;
-}
+		TSarena_lifetime Result = QOR_PP_TS__ZERO;
+		Result.Arena = Arena;
+		Result.BlockHeader = &Block->Header;
+		Result.Used = Used;
+		return Result;
+	}
 
-void kbts__EndLifetime(kbts__arena_lifetime *Lifetime)
-{
-  kbts_arena *Arena = Lifetime->Arena;
-  if(Arena && !Arena->Error)
-  {
-    kbts__arena_block *Block = (kbts__arena_block *)Lifetime->BlockHeader;
+	void TSEndLifetime(TSarena_lifetime *Lifetime)
+	{
+		TS_arena *Arena = Lifetime->Arena;
+		if(Arena && !Arena->Error)
+		{
+			TSarena_block *Block = (TSarena_block *)Lifetime->BlockHeader;
 
-    if(kbts__ArenaBlockIsValid(Lifetime->Arena, Block))
-    {
-      Block->Used = Lifetime->Used;
-    }
+			if(TSArenaBlockIsValid(Lifetime->Arena, Block))
+			{
+				Block->Used = Lifetime->Used;
+			}
 
-    // This works even if Block is the sentinel.
-    for(kbts_arena_block_header *Header = Block->Header.Next;
-        kbts__ArenaBlockIsValid(Arena, (kbts__arena_block *)Header);
-        )
-    {
-      kbts_arena_block_header *Next = Header->Next;
+			// This works even if Block is the sentinel.
+			for(TS_arena_block_header *Header = Block->Header.Next;
+					TSArenaBlockIsValid(Arena, (TSarena_block *)Header);
+					)
+			{
+				TS_arena_block_header *Next = Header->Next;
 
-      KBTS__DLLIST_REMOVE(Header);
-      KBTS__DLLIST_INSERT_BEFORE(Header, &Arena->FreeBlockSentinel);
+				QOR_PP_TS__DLLIST_REMOVE(Header);
+				QOR_PP_TS__DLLIST_INSERT_BEFORE(Header, &Arena->FreeBlockSentinel);
 
-      Header = Next;
-    }
-  }
-}
+				Header = Next;
+			}
+		}
+	}
 
-void kbts__MoveArena(kbts_arena *To, kbts_arena *From)
-{
-  *To = *From;
+	void TSMoveArena(TS_arena *To, TS_arena *From)
+	{
+		*To = *From;
 
-  if(To->BlockSentinel.Next != &From->BlockSentinel)
-  {
-    To->BlockSentinel.Next->Prev = To->BlockSentinel.Prev->Next = &To->BlockSentinel;
-  }
-  else
-  {
-    KBTS__DLLIST_SENTINEL_INIT(&To->BlockSentinel);
-  }
+		if(To->BlockSentinel.Next != &From->BlockSentinel)
+		{
+			To->BlockSentinel.Next->Prev = To->BlockSentinel.Prev->Next = &To->BlockSentinel;
+		}
+		else
+		{
+			QOR_PP_TS__DLLIST_SENTINEL_INIT(&To->BlockSentinel);
+		}
 
-  if(To->FreeBlockSentinel.Next != &From->FreeBlockSentinel)
-  {
-    To->FreeBlockSentinel.Next->Prev = To->FreeBlockSentinel.Prev->Next = &To->FreeBlockSentinel;
-  }
-  else
-  {
-    KBTS__DLLIST_SENTINEL_INIT(&To->FreeBlockSentinel);
-  }
-}
+		if(To->FreeBlockSentinel.Next != &From->FreeBlockSentinel)
+		{
+			To->FreeBlockSentinel.Next->Prev = To->FreeBlockSentinel.Prev->Next = &To->FreeBlockSentinel;
+		}
+		else
+		{
+			QOR_PP_TS__DLLIST_SENTINEL_INIT(&To->FreeBlockSentinel);
+		}
+	}
 
-void kbts__FreeArena(kbts_arena *Arena)
-{
-  kbts__EnsureArenaInitialized(Arena);
+	void TSFreeArena(TS_arena *Arena)
+	{
+		TSEnsureArenaInitialized(Arena);
 
-  kbts_arena StackArena;
-  kbts__MoveArena(&StackArena, Arena);
+		TS_arena StackArena;
+		TSMoveArena(&StackArena, Arena);
 
-  kbts_arena_block_header *Sentinels[2] = {&StackArena.BlockSentinel, &StackArena.FreeBlockSentinel};
+		TS_arena_block_header *Sentinels[2] = {&StackArena.BlockSentinel, &StackArena.FreeBlockSentinel};
 
-  KBTS__FOR(SentinelIndex, 0, KBTS__ARRAY_LENGTH(Sentinels))
-  {
-    kbts_arena_block_header *Sentinel = Sentinels[SentinelIndex];
+		QOR_PP_TS__FOR(SentinelIndex, 0, QOR_PP_TS__ARRAY_LENGTH(Sentinels))
+		{
+			TS_arena_block_header *Sentinel = Sentinels[SentinelIndex];
 
-    for(kbts_arena_block_header *Header = Sentinel->Next;
-        Header != Sentinel;
-        )
-    {
-      kbts_arena_block_header *Next = Header->Next;
-      kbts__arena_block *Block = (kbts__arena_block *)Header;
+			for(TS_arena_block_header *Header = Sentinel->Next;
+					Header != Sentinel;
+					)
+			{
+				TS_arena_block_header *Next = Header->Next;
+				TSarena_block *Block = (TSarena_block *)Header;
 
-      kbts__AllocatorFree(StackArena.Allocator, StackArena.AllocatorData, Block->BaseAllocation);
+				TSAllocatorFree(StackArena.Allocator, StackArena.AllocatorData, Block->BaseAllocation);
 
-      Header = Next;
-    }
-  }
-}
+				Header = Next;
+			}
+		}
+	}
 
-void kbts__ArenaAllocator(void *Data, kbts_allocator_op *Op)
-{
-  kbts_arena *Arena = (kbts_arena *)Data;
+	void TSArenaAllocator(void *Data, TS_allocator_op *Op)
+	{
+		TS_arena *Arena = (TS_arena *)Data;
 
-  if(Op->Kind == KBTS_ALLOCATOR_OP_KIND_ALLOCATE)
-  {
-    Op->Allocate.Pointer = kbts__PushSize(Arena, Op->Allocate.Size, 8);
-  }
-  // No free!
-}
+		if(Op->Kind == QOR_PP_TS_ALLOCATOR_OP_KIND_ALLOCATE)
+		{
+			Op->Allocate.Pointer = TSPushSize(Arena, Op->Allocate.Size, 8);
+		}
+		// No free!
+	}
 
-int kbts__InitializeFixedMemoryArena(kbts_arena *Arena, void *Memory, kbts_un MemorySize)
-{
-  int Result = 0;
-  std::memset(Arena, 0, sizeof(*Arena));
-  Arena->Allocator = kbts__NullAllocator;
-  kbts__EnsureArenaInitialized(Arena);
+	int TSInitializeFixedMemoryArena(TS_arena *Arena, void *Memory, size_t MemorySize)
+	{
+		int Result = 0;
+		std::memset(Arena, 0, sizeof(*Arena));
+		Arena->Allocator = TSNullAllocator;
+		TSEnsureArenaInitialized(Arena);
 
-  char *BaseAligned = KBTS__ALIGN_POINTER(char, Memory, std::alignment_of<kbts__arena_block>::value);
-  char *End = (char *)Memory + MemorySize;
-  kbts_un TotalBlockSize = (kbts_un)(End - BaseAligned);
+		char *BaseAligned = QOR_PP_TS__ALIGN_POINTER(char, Memory, std::alignment_of<TSarena_block>::value);
+		char *End = (char *)Memory + MemorySize;
+		size_t TotalBlockSize = (size_t)(End - BaseAligned);
 
-  if(TotalBlockSize >= sizeof(kbts__arena_block))
-  {
-    kbts__arena_block *Block = (kbts__arena_block *)BaseAligned;
+		if(TotalBlockSize >= sizeof(TSarena_block))
+		{
+			TSarena_block *Block = (TSarena_block *)BaseAligned;
 
-    Block->Header.Prev = Block->Header.Next = &Arena->BlockSentinel;
-    Block->Header.Prev->Next = Block->Header.Next->Prev = &Block->Header;
-    Block->BaseAllocation = 0;
-    Block->Size = TotalBlockSize - sizeof(kbts__arena_block);
-    Block->Used = 0;
+			Block->Header.Prev = Block->Header.Next = &Arena->BlockSentinel;
+			Block->Header.Prev->Next = Block->Header.Next->Prev = &Block->Header;
+			Block->BaseAllocation = 0;
+			Block->Size = TotalBlockSize - sizeof(TSarena_block);
+			Block->Used = 0;
 
-    Result = 1;
-  }
+			Result = 1;
+		}
 
-  return Result;
-}
+		return Result;
+	}
 
 }}//qor::textshaping

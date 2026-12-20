@@ -34,130 +34,130 @@ namespace qor{ namespace textshaping{
 // Unpack functions for TTF structs.
 //
 
-typedef struct kbts__script_pointer
+typedef struct TSscript_pointer
 {
-  kbts_u32 Tag;
-  kbts__ot_script *Script;
-} kbts__script_pointer;
+  uint32_t Tag;
+  TSot_script *Script;
+} TSscript_pointer;
 
-typedef struct kbts__langsys_pointer
+typedef struct TSlangsys_pointer
 {
-  kbts_u32 Tag;
-  kbts__langsys *Langsys;
-} kbts__langsys_pointer;
+  uint32_t Tag;
+  TSlangsys *Langsys;
+} TSlangsys_pointer;
 
-typedef struct kbts__feature_pointer
+typedef struct TSfeature_pointer
 {
-  kbts_u32 Tag;
-  kbts__feature *Feature;
-} kbts__feature_pointer;
+  uint32_t Tag;
+  TSfeature *Feature;
+} TSfeature_pointer;
 
-typedef struct kbts__feature_variation_pointer
+typedef struct TSfeature_variation_pointer
 {
-  kbts__condition_set *ConditionSet;
-  kbts__feature_table_substitution *FeatureTableSubstitution;
-} kbts__feature_variation_pointer;
+  TScondition_set *ConditionSet;
+  TSfeature_table_substitution *FeatureTableSubstitution;
+} TSfeature_variation_pointer;
 
-typedef struct kbts__feature_substitution_pointer
+typedef struct TSfeature_substitution_pointer
 {
-  kbts_u16 SubstitutedFeatureIndex;
-  kbts__feature *AlternateFeature;
-} kbts__feature_substitution_pointer;
+  uint16_t SubstitutedFeatureIndex;
+  TSfeature *AlternateFeature;
+} TSfeature_substitution_pointer;
 
-typedef struct kbts__cmap_subtable_pointer
+typedef struct TScmap_subtable_pointer
 {
-  kbts_u16 PlatformId;
-  kbts_u16 EncodingId;
-  kbts_u16 *Subtable;
-} kbts__cmap_subtable_pointer;
+  uint16_t PlatformId;
+  uint16_t EncodingId;
+  uint16_t *Subtable;
+} TScmap_subtable_pointer;
 
-typedef struct kbts__unpacked_chained_sequence_rule
+typedef struct TSunpacked_chained_sequence_rule
 {
-  kbts_u16 *Input;
-  kbts_u16 *Backtrack;
-  kbts_u16 *Lookahead;
-  kbts__sequence_lookup_record *Records;
+  uint16_t *Input;
+  uint16_t *Backtrack;
+  uint16_t *Lookahead;
+  TSsequence_lookup_record *Records;
 
-  kbts_u16 BacktrackCount;
-  kbts_u16 InputCount;
-  kbts_u16 LookaheadCount;
-  kbts_u16 RecordCount;
-} kbts__unpacked_chained_sequence_rule;
+  uint16_t BacktrackCount;
+  uint16_t InputCount;
+  uint16_t LookaheadCount;
+  uint16_t RecordCount;
+} TSunpacked_chained_sequence_rule;
 
-typedef struct kbts__unpacked_chained_sequence_context_3
+typedef struct TSunpacked_chained_sequence_context_3
 {
-  kbts_u16 *BacktrackCoverageOffsets;
-  kbts_u16 *InputCoverageOffsets;
-  kbts_u16 *LookaheadCoverageOffsets;
-  kbts__sequence_lookup_record *Records;
+  uint16_t *BacktrackCoverageOffsets;
+  uint16_t *InputCoverageOffsets;
+  uint16_t *LookaheadCoverageOffsets;
+  TSsequence_lookup_record *Records;
 
-  kbts_u16 BacktrackCount;
-  kbts_u16 InputCount;
-  kbts_u16 LookaheadCount;
-  kbts_u16 RecordCount;
-} kbts__unpacked_chained_sequence_context_3;
+  uint16_t BacktrackCount;
+  uint16_t InputCount;
+  uint16_t LookaheadCount;
+  uint16_t RecordCount;
+} TSunpacked_chained_sequence_context_3;
 
-typedef struct kbts__unpacked_reverse_chain_substitution
+typedef struct TSunpacked_reverse_chain_substitution
 {
-  kbts_u16 *BacktrackCoverageOffsets;
-  kbts_u16 *LookaheadCoverageOffsets;
-  kbts_u16 *SubstituteGlyphIds;
+  uint16_t *BacktrackCoverageOffsets;
+  uint16_t *LookaheadCoverageOffsets;
+  uint16_t *SubstituteGlyphIds;
 
-  kbts_u16 BacktrackCount;
-  kbts_u16 LookaheadCount;
-  kbts_u16 GlyphCount;
-} kbts__unpacked_reverse_chain_substitution;
+  uint16_t BacktrackCount;
+  uint16_t LookaheadCount;
+  uint16_t GlyphCount;
+} TSunpacked_reverse_chain_substitution;
 
-typedef struct kbts__unpacked_value_record
+typedef struct TSunpacked_value_record
 {
-  kbts_u16 Size;
+  uint16_t Size;
 
-  kbts_s16 PlacementX;
-  kbts_s16 PlacementY;
-  kbts_s16 AdvanceX;
-  kbts_s16 AdvanceY;
-  kbts__device *PlacementXDevice;
-  kbts__device *PlacementYDevice;
-  kbts__device *AdvanceXDevice;
-  kbts__device *AdvanceYDevice;
-} kbts__unpacked_value_record;
+  int16_t PlacementX;
+  int16_t PlacementY;
+  int16_t AdvanceX;
+  int16_t AdvanceY;
+  TSdevice *PlacementXDevice;
+  TSdevice *PlacementYDevice;
+  TSdevice *AdvanceXDevice;
+  TSdevice *AdvanceYDevice;
+} TSunpacked_value_record;
 
-typedef struct kbts__resolved_value_record
+typedef struct TSresolved_value_record
 {
-  kbts_s16 PlacementX;
-  kbts_s16 PlacementY;
-  kbts_s16 AdvanceX;
-  kbts_s16 AdvanceY;
-} kbts__resolved_value_record;
+  int16_t PlacementX;
+  int16_t PlacementY;
+  int16_t AdvanceX;
+  int16_t AdvanceY;
+} TSresolved_value_record;
 
-kbts__unpacked_value_record kbts__UnpackValueRecord(void *Parent, kbts_u16 Format, kbts_u16 *Record);
+TSunpacked_value_record TSUnpackValueRecord(void *Parent, uint16_t Format, uint16_t *Record);
 
-kbts_s16 kbts__FloatToFixed2_14(float X);
+int16_t TSFloatToFixed2_14(float X);
 
-float kbts__Fixed2_14ToFloat(kbts_s16 X);
+float TSFixed2_14ToFloat(int16_t X);
 
-float kbts__ItemVariationStoreDelta(kbts__item_variation_store *Store, kbts_un DeltaSetOuterIndex, kbts_un DeltaSetInnerIndex, kbts_s16 *VariationVectorNormalized);
+float TSItemVariationStoreDelta(TSitem_variation_store *Store, size_t DeltaSetOuterIndex, size_t DeltaSetInnerIndex, int16_t *VariationVectorNormalized);
 
-float kbts__ResolveDevice(kbts__item_variation_store *Store, kbts_s16 *VariationVectorNormalized, kbts__device *Device);
+float TSResolveDevice(TSitem_variation_store *Store, int16_t *VariationVectorNormalized, TSdevice *Device);
 
-kbts__resolved_value_record kbts__ResolveValueRecord(kbts_shape_scratchpad *Scratchpad, void *Parent, kbts_u16 Format, kbts_u16 *Record);
+TSresolved_value_record TSResolveValueRecord(TS_shape_scratchpad *Scratchpad, void *Parent, uint16_t Format, uint16_t *Record);
 
-kbts__unpacked_reverse_chain_substitution kbts__UnpackReverseChainSubstitution(kbts__reverse_chain_substitution *Subst, int ByteSwap);
+TSunpacked_reverse_chain_substitution TSUnpackReverseChainSubstitution(TSreverse_chain_substitution *Subst, int ByteSwap);
 
-kbts__unpacked_chained_sequence_rule kbts__UnpackChainedSequenceRule(kbts__chained_sequence_rule *Rule, int ByteSwap);
+TSunpacked_chained_sequence_rule TSUnpackChainedSequenceRule(TSchained_sequence_rule *Rule, int ByteSwap);
 
-kbts__unpacked_chained_sequence_context_3 kbts__UnpackChainedSequenceContext3(kbts__chained_sequence_context_3 *Subst, int ByteSwap);
+TSunpacked_chained_sequence_context_3 TSUnpackChainedSequenceContext3(TSchained_sequence_context_3 *Subst, int ByteSwap);
 
-typedef struct kbts__unpacked_lookup
+typedef struct TSunpacked_lookup
 {
-  kbts_u16 *SubtableOffsets;
-  kbts__coverage *MarkFilteringSet;
-  kbts_u16 Type;
-  kbts_u16 Flags;
-  kbts_u16 SubtableCount;
-} kbts__unpacked_lookup;
+  uint16_t *SubtableOffsets;
+  TScoverage *MarkFilteringSet;
+  uint16_t Type;
+  uint16_t Flags;
+  uint16_t SubtableCount;
+} TSunpacked_lookup;
 
-kbts__unpacked_lookup kbts__UnpackLookup(kbts__gdef *Gdef, kbts__lookup *Lookup);
+TSunpacked_lookup TSUnpackLookup(TSgdef *Gdef, TSlookup *Lookup);
 
 }}//qor::textshaping
 

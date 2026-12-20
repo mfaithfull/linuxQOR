@@ -31,107 +31,107 @@
 
 namespace qor{ namespace textshaping{
 
-extern kbts_s32 kbts__UnicodeParentDeltas[671];
+extern int32_t TSUnicodeParentDeltas[671];
 
-extern kbts_u8 kbts__ScriptExtensions[486];
+extern uint8_t TSScriptExtensions[486];
 
-extern kbts_u8 kbts__UnicodeDecomposition_PageIndices[12194];
+extern uint8_t TSUnicodeDecomposition_PageIndices[12194];
 
-extern kbts_u64 kbts__UnicodeDecomposition_Data[3472];
+extern uint64_t TSUnicodeDecomposition_Data[3472];
 
-kbts_u64 kbts__GetUnicodeDecomposition(kbts_u32 Codepoint);
+uint64_t TSGetUnicodeDecomposition(uint32_t Codepoint);
 
-extern kbts_u8 kbts__UnicodeWordBreakClass_PageIndices[7172];
+extern uint8_t TSUnicodeWordBreakClass_PageIndices[7172];
 
-extern kbts_u8 kbts__UnicodeWordBreakClass_Data[29056];
+extern uint8_t TSUnicodeWordBreakClass_Data[29056];
 
-kbts_u8 kbts__GetUnicodeWordBreakClass(kbts_u32 Codepoint);
+uint8_t TSGetUnicodeWordBreakClass(uint32_t Codepoint);
 
-extern kbts_u8 kbts__UnicodeLineBreakClass_PageIndices[7172];
+extern uint8_t TSUnicodeLineBreakClass_PageIndices[7172];
 
-extern kbts_u8 kbts__UnicodeLineBreakClass_Data[27648];
+extern uint8_t TSUnicodeLineBreakClass_Data[27648];
 
-kbts_u8 kbts__GetUnicodeLineBreakClass(kbts_u32 Codepoint);
+uint8_t TSGetUnicodeLineBreakClass(uint32_t Codepoint);
 
-extern kbts_u8 kbts__UnicodeGraphemeBreakClass_PageIndices[7200];
+extern uint8_t TSUnicodeGraphemeBreakClass_PageIndices[7200];
 
-extern kbts_u8 kbts__UnicodeGraphemeBreakClass_Data[21248];
+extern uint8_t TSUnicodeGraphemeBreakClass_Data[21248];
 
-kbts_u8 kbts__GetUnicodeGraphemeBreakClass(kbts_u32 Codepoint);
+uint8_t TSGetUnicodeGraphemeBreakClass(uint32_t Codepoint);
 
-extern kbts_u8 kbts__UnicodeSyllabicInfo_PageIndices[3915];
+extern uint8_t TSUnicodeSyllabicInfo_PageIndices[3915];
 
-extern kbts_u16 kbts__UnicodeSyllabicInfo_Data[7776];
+extern uint16_t TSUnicodeSyllabicInfo_Data[7776];
 
-kbts_u16 kbts__GetUnicodeSyllabicInfo(kbts_u32 Codepoint);
+uint16_t TSGetUnicodeSyllabicInfo(uint32_t Codepoint);
 
-extern kbts_u8 kbts__UnicodeFlags_PageIndices[8193];
+extern uint8_t TSUnicodeFlags_PageIndices[8193];
 
-extern kbts_u8 kbts__UnicodeFlags_Data[32000];
+extern uint8_t TSUnicodeFlags_Data[32000];
 
-kbts_u8 kbts__GetUnicodeFlags(kbts_u32 Codepoint);
+uint8_t TSGetUnicodeFlags(uint32_t Codepoint);
 
-extern kbts_u8 kbts__UnicodeBidirectionalClass_PageIndices[8193];
+extern uint8_t TSUnicodeBidirectionalClass_PageIndices[8193];
 
-extern kbts_u8 kbts__UnicodeBidirectionalClass_Data[30336];
+extern uint8_t TSUnicodeBidirectionalClass_Data[30336];
 
-kbts_u8 kbts__GetUnicodeBidirectionalClass(kbts_u32 Codepoint);
+uint8_t TSGetUnicodeBidirectionalClass(uint32_t Codepoint);
 
-extern kbts_u8 kbts__UnicodeJoiningType_PageIndices[7172];
+extern uint8_t TSUnicodeJoiningType_PageIndices[7172];
 
-extern kbts_u8 kbts__UnicodeJoiningType_Data[15104];
+extern uint8_t TSUnicodeJoiningType_Data[15104];
 
-kbts_u8 kbts__GetUnicodeJoiningType(kbts_u32 Codepoint);
+uint8_t TSGetUnicodeJoiningType(uint32_t Codepoint);
 
-extern kbts_u8 kbts__UnicodeCombiningClass_PageIndices[3915];
+extern uint8_t TSUnicodeCombiningClass_PageIndices[3915];
 
-extern kbts_u8 kbts__UnicodeCombiningClass_Data[4512];
+extern uint8_t TSUnicodeCombiningClass_Data[4512];
 
-kbts_u8 kbts__GetUnicodeCombiningClass(kbts_u32 Codepoint);
+uint8_t TSGetUnicodeCombiningClass(uint32_t Codepoint);
 
-extern kbts_u8 kbts__UnicodeParentInfo_PageIndices[7452];
+extern uint8_t TSUnicodeParentInfo_PageIndices[7452];
 
-extern kbts_u32 kbts__UnicodeParentInfo_Data[1840];
+extern uint32_t TSUnicodeParentInfo_Data[1840];
 
-kbts_u32 kbts__GetUnicodeParentInfo(kbts_u32 Codepoint);
+uint32_t TSGetUnicodeParentInfo(uint32_t Codepoint);
 
-extern kbts_u8 kbts__UnicodeUseClass_PageIndices[3915];
+extern uint8_t TSUnicodeUseClass_PageIndices[3915];
 
-extern kbts_u8 kbts__UnicodeUseClass_Data[8160];
+extern uint8_t TSUnicodeUseClass_Data[8160];
 
-kbts_u8 kbts__GetUnicodeUseClass(kbts_u32 Codepoint);
+uint8_t TSGetUnicodeUseClass(uint32_t Codepoint);
 
-extern kbts_u16 kbts__UnicodeScriptExtension_PageIndices[7172];
+extern uint16_t TSUnicodeScriptExtension_PageIndices[7172];
 
-extern kbts_u16 kbts__UnicodeScriptExtension_Data[33664];
+extern uint16_t TSUnicodeScriptExtension_Data[33664];
 
-kbts_u16 kbts__GetUnicodeScriptExtension(kbts_u32 Codepoint);
+uint16_t TSGetUnicodeScriptExtension(uint32_t Codepoint);
 
-extern kbts_u8 kbts__UnicodeMirrorCodepoint_PageIndices[1901];
+extern uint8_t TSUnicodeMirrorCodepoint_PageIndices[1901];
 
-extern kbts_u32 kbts__UnicodeMirrorCodepoint_Data[1920];
+extern uint32_t TSUnicodeMirrorCodepoint_Data[1920];
 
-kbts_u32 kbts__GetUnicodeMirrorCodepoint(kbts_u32 Codepoint);
+uint32_t TSGetUnicodeMirrorCodepoint(uint32_t Codepoint);
 
-kbts_u32 kbts__GetDecompositionSize(kbts_u64 Decomposition);
+uint32_t TSGetDecompositionSize(uint64_t Decomposition);
 
-kbts_u32 kbts__GetDecompositionCodepoint(kbts_u64 Decomposition, kbts_un Index);
+uint32_t TSGetDecompositionCodepoint(uint64_t Decomposition, size_t Index);
 
-#define KBTS_UNICODE_DECOMPOSITION_DO_NOT_RECURSE0 (1ull << 44)
+#define QOR_PP_TS_UNICODE_DECOMPOSITION_DO_NOT_RECURSE0 (1ull << 44)
 
-#define KBTS_UNICODE_DECOMPOSITION_DO_NOT_RECURSE1 (1ull << 45)
+#define QOR_PP_TS_UNICODE_DECOMPOSITION_DO_NOT_RECURSE1 (1ull << 45)
 
-kbts_u8 kbts__GetSyllabicClass(kbts_u16 SyllabicInfo);
+uint8_t TSGetSyllabicClass(uint16_t SyllabicInfo);
 
-kbts_u8 kbts__GetSyllabicPosition(kbts_u16 SyllabicInfo);
+uint8_t TSGetSyllabicPosition(uint16_t SyllabicInfo);
 
-kbts_s32 *kbts__GetParentInfoDeltas(kbts_u32 ParentInfo);
+int32_t *TSGetParentInfoDeltas(uint32_t ParentInfo);
 
-kbts_un kbts__GetParentInfoCount(kbts_u32 ParentInfo);
+size_t TSGetParentInfoCount(uint32_t ParentInfo);
 
-kbts_un kbts__ScriptExtensionCount(kbts_u16 ScriptExtension);
+size_t TSScriptExtensionCount(uint16_t ScriptExtension);
 
-kbts_un kbts__ScriptExtensionOffset(kbts_u16 ScriptExtension);
+size_t TSScriptExtensionOffset(uint16_t ScriptExtension);
 
 }}//qor::textshaping
 

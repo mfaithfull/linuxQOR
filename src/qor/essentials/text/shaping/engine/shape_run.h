@@ -31,7 +31,7 @@
 
 namespace qor{ namespace textshaping{
 
-void kbts__BeginParagraph(kbts_shape_context *Context);
+   void TSBeginParagraph(TS_shape_context *Context);
 
 }}//qor::textshaping
 

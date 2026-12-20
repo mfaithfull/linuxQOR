@@ -31,23 +31,23 @@
 
 namespace qor{ namespace textshaping{
 
-#ifdef KBTS_DUMP
-void kbts__DumpClassDefinition(kbts_u16 *Base);
+#ifdef QOR_PP_TS_DUMP
+void TSDumpClassDefinition(uint16_t *Base);
 #endif
 
-void kbts__ByteSwapClassDefinition(kbts__byteswap_context *Context, kbts_u16 *Base);
+void TSByteSwapClassDefinition(TSbyteswap_context *Context, uint16_t *Base);
 
-typedef struct kbts__glyph_class_from_table_result
+typedef struct TSglyph_class_from_table_result
 {
   int Found;
-  kbts_u16 Class;
-} kbts__glyph_class_from_table_result;
+  uint16_t Class;
+} TSglyph_class_from_table_result;
 
-kbts__glyph_class_from_table_result kbts__GlyphClassFromTable(kbts_u16 *ClassDefinitionBase, kbts_un Id);
+TSglyph_class_from_table_result TSGlyphClassFromTable(uint16_t *ClassDefinitionBase, size_t Id);
 
-kbts__cover_glyph_result kbts__CoverGlyph(kbts__coverage *Coverage, kbts_u16 GlyphId);
+TScover_glyph_result TSCoverGlyph(TScoverage *Coverage, uint16_t GlyphId);
 
-void kbts__ByteSwapSequenceContextSubtable(kbts__byteswap_context *Context, kbts_u16 *Base);
+void TSByteSwapSequenceContextSubtable(TSbyteswap_context *Context, uint16_t *Base);
 
 }}//qor::textshaping
 

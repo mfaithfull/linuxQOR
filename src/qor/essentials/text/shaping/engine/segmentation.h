@@ -31,7 +31,7 @@
 
 namespace qor{ namespace textshaping{
 
-void kbts__UpdateBreaks(kbts_shape_context *Context);
+   void TSUpdateBreaks(TS_shape_context *Context);
 
 }}//qor::textshaping
 

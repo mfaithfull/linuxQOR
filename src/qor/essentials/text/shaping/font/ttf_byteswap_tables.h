@@ -31,50 +31,50 @@
 
 namespace qor{ namespace textshaping{
 
-typedef struct kbts__cover_glyph_result
+typedef struct TScover_glyph_result
 {
   int Valid;
-  kbts_u32 Index;
-} kbts__cover_glyph_result;
+  uint32_t Index;
+} TScover_glyph_result;
 
-int kbts__LookupBeginsWithCoverage(kbts_shaping_table ShapingTable, kbts_u16 LookupType, kbts_u16 Format);
+int TSLookupBeginsWithCoverage(TS_shaping_table ShapingTable, uint16_t LookupType, uint16_t Format);
 
-int kbts__GsubLookupBeginsWithCoverage(kbts_u16 LookupType, kbts_u16 Format);
+int TSGsubLookupBeginsWithCoverage(uint16_t LookupType, uint16_t Format);
 
-int kbts__GposLookupBeginsWithCoverage(kbts_u16 LookupType, kbts_u16 Format);
+int TSGposLookupBeginsWithCoverage(uint16_t LookupType, uint16_t Format);
 
-void kbts__ByteSwapFeature(kbts__byteswap_context *Context, kbts_un OnePastLastLookupIndex, kbts__feature *Feature);
+void TSByteSwapFeature(TSbyteswap_context *Context, size_t OnePastLastLookupIndex, TSfeature *Feature);
 
-void kbts__ByteSwapGsubGposCommon(kbts__byteswap_context *Context, kbts__gsub_gpos *Header);
+void TSByteSwapGsubGposCommon(TSbyteswap_context *Context, TSgsub_gpos *Header);
 
-kbts_b32 kbts__ByteSwapLookup(kbts__byteswap_context *Context, kbts__lookup *Lookup);
+bool TSByteSwapLookup(TSbyteswap_context *Context, TSlookup *Lookup);
 
-#define KBTS__DLLIST_REMOVE(Node) do {(Node)->Prev->Next = (Node)->Next; (Node)->Next->Prev = (Node)->Prev;} while(0)
-#define KBTS__DLLIST_INSERT_BEFORE(A, B) do{(A)->Next = (B); (A)->Prev = (B)->Prev; (A)->Prev->Next = (A)->Next->Prev = (A);} while(0)
-#define KBTS__DLLIST_INSERT_AFTER(A, B) do{(A)->Prev = (B); (A)->Next = (B)->Next; (A)->Prev->Next = (A)->Next->Prev = (A);} while(0)
-#define KBTS__DLLIST_SENTINEL_INIT(Sentinel) do{(Sentinel)->Prev = (Sentinel)->Next = (Sentinel);} while(0)
+#define QOR_PP_TS__DLLIST_REMOVE(Node) do {(Node)->Prev->Next = (Node)->Next; (Node)->Next->Prev = (Node)->Prev;} while(0)
+#define QOR_PP_TS__DLLIST_INSERT_BEFORE(A, B) do{(A)->Next = (B); (A)->Prev = (B)->Prev; (A)->Prev->Next = (A)->Next->Prev = (A);} while(0)
+#define QOR_PP_TS__DLLIST_INSERT_AFTER(A, B) do{(A)->Prev = (B); (A)->Next = (B)->Next; (A)->Prev->Next = (A)->Next->Prev = (A);} while(0)
+#define QOR_PP_TS__DLLIST_SENTINEL_INIT(Sentinel) do{(Sentinel)->Prev = (Sentinel)->Next = (Sentinel);} while(0)
 
-void kbts__ByteSwapCoverage(kbts__byteswap_context *Context, kbts__coverage *Coverage);
+void TSByteSwapCoverage(TSbyteswap_context *Context, TScoverage *Coverage);
 
-void kbts__ByteSwapDevice(kbts__byteswap_context *Context, kbts__device *Device);
+void TSByteSwapDevice(TSbyteswap_context *Context, TSdevice *Device);
 
-void kbts__ByteSwapAnchor(kbts__byteswap_context *Context, kbts__anchor *Anchor);
+void TSByteSwapAnchor(TSbyteswap_context *Context, TSanchor *Anchor);
 
-void kbts__ByteSwapBaseArray(kbts__byteswap_context *Context, kbts_u16 MarkClassCount, kbts__base_array *Array);
+void TSByteSwapBaseArray(TSbyteswap_context *Context, uint16_t MarkClassCount, TSbase_array *Array);
 
-kbts__unpacked_value_record kbts__ByteSwapValueRecord(kbts__byteswap_context *Context, void *Parent, kbts_u16 ValueFormat, kbts_u16 *Record);
+TSunpacked_value_record TSByteSwapValueRecord(TSbyteswap_context *Context, void *Parent, uint16_t ValueFormat, uint16_t *Record);
 
-kbts_un kbts__DeltaSetIndexMapBytesPerEntry(kbts__delta_set_index_map *Map);
+size_t TSDeltaSetIndexMapBytesPerEntry(TSdelta_set_index_map *Map);
 
-kbts_un kbts__DeltaSetIndexMapBitsPerInnerIndex(kbts__delta_set_index_map *Map);
+size_t TSDeltaSetIndexMapBitsPerInnerIndex(TSdelta_set_index_map *Map);
 
-void kbts__ByteSwapDeltaSetIndexMap(kbts__byteswap_context *Context, kbts__delta_set_index_map *Map);
+void TSByteSwapDeltaSetIndexMap(TSbyteswap_context *Context, TSdelta_set_index_map *Map);
 
-void kbts__ByteSwapItemVariationStore(kbts__byteswap_context *Context, kbts__item_variation_store *Store);
+void TSByteSwapItemVariationStore(TSbyteswap_context *Context, TSitem_variation_store *Store);
 
-void kbts__ByteSwapMarkArray(kbts__byteswap_context *Context, kbts__mark_array *MarkArray);
+void TSByteSwapMarkArray(TSbyteswap_context *Context, TSmark_array *MarkArray);
 
-void kbts__ByteSwapChainedSequenceRuleSet(kbts__byteswap_context *Context, kbts__chained_sequence_rule_set *Set);
+void TSByteSwapChainedSequenceRuleSet(TSbyteswap_context *Context, TSchained_sequence_rule_set *Set);
 
 }}//qor::textshaping
 

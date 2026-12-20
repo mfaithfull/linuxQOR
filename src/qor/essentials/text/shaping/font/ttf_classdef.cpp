@@ -42,67 +42,67 @@
 
 namespace qor{ namespace textshaping{
 
-#ifdef KBTS_DUMP
-void kbts__DumpClassDefinition(kbts_u16 *Base)
+#ifdef QOR_PP_TS_DUMP
+void TSDumpClassDefinition(uint16_t *Base)
 {
-  kbts_u16 Format = kbts__ReadU16Unaligned(Base);
+  uint16_t Format = TSReadU16Unaligned(Base);
   if(Format == 1)
   {
-    kbts__class_definition_1 *ClassDef = (kbts__class_definition_1 *)Base;
-    kbts_u16 *ClassValues = KBTS__POINTER_AFTER(kbts_u16, ClassDef);
-    kbts_un ClassDef_GlyphCount = kbts__ReadU16Unaligned(&ClassDef->GlyphCount);
+    TSclass_definition_1 *ClassDef = (TSclass_definition_1 *)Base;
+    uint16_t *ClassValues = QOR_PP_TS__POINTER_AFTER(uint16_t, ClassDef);
+    size_t ClassDef_GlyphCount = TSReadU16Unaligned(&ClassDef->GlyphCount);
 
-    KBTS__FOR(GlyphIndex, 0, ClassDef_GlyphCount)
+    QOR_PP_TS__FOR(GlyphIndex, 0, ClassDef_GlyphCount)
     {
-      KBTS_DUMPF("%llx -> %u\n", kbts__ReadU16Unaligned(&ClassDef->StartGlyphId) + GlyphIndex, kbts__ReadU16Unaligned(&ClassValues[GlyphIndex]));
+      QOR_PP_TS_DUMPF("%llx -> %u\n", TSReadU16Unaligned(&ClassDef->StartGlyphId) + GlyphIndex, TSReadU16Unaligned(&ClassValues[GlyphIndex]));
     }
   }
   else if(Format == 2)
   {
-    kbts__class_definition_2 *ClassDef = (kbts__class_definition_2 *)Base;
-    kbts__class_range_record *Ranges = KBTS__POINTER_AFTER(kbts__class_range_record, ClassDef);
-    kbts_un ClassDef_Count = kbts__ReadU16Unaligned(&ClassDef->Count);
-    KBTS__FOR(RangeIndex, 0, ClassDef_Count)
+    TSclass_definition_2 *ClassDef = (TSclass_definition_2 *)Base;
+    TSclass_range_record *Ranges = QOR_PP_TS__POINTER_AFTER(TSclass_range_record, ClassDef);
+    size_t ClassDef_Count = TSReadU16Unaligned(&ClassDef->Count);
+    QOR_PP_TS__FOR(RangeIndex, 0, ClassDef_Count)
     {
-      kbts__class_range_record *Range = &Ranges[RangeIndex];
+      TSclass_range_record *Range = &Ranges[RangeIndex];
 
-      KBTS_DUMPF("[%x..%x] -> %u\n", kbts__ReadU16Unaligned(&Range->StartGlyphId), kbts__ReadU16Unaligned(&Range->EndGlyphId), kbts__ReadU16Unaligned(&Range->Class));
+      QOR_PP_TS_DUMPF("[%x..%x] -> %u\n", TSReadU16Unaligned(&Range->StartGlyphId), TSReadU16Unaligned(&Range->EndGlyphId), TSReadU16Unaligned(&Range->Class));
     }
   }
 }
 #endif
 
-void kbts__ByteSwapClassDefinition(kbts__byteswap_context *Context, kbts_u16 *Base)
+void TSByteSwapClassDefinition(TSbyteswap_context *Context, uint16_t *Base)
 {
-  if(!kbts__AddressIsMarked(Context, Base))
+  if(!TSAddressIsMarked(Context, Base))
   {
-    kbts_un Format;
-    if(kbts__ByteSwap16InPlaceContext(Context, Base, &Format))
+    size_t Format;
+    if(TSByteSwap16InPlaceContext(Context, Base, &Format))
     {
       if(Format == 1)
       {
-        kbts__class_definition_1 *ClassDef = (kbts__class_definition_1 *)Base;
-        if(kbts__ByteSwapArray16Context(Context, &ClassDef->StartGlyphId, 2))
+        TSclass_definition_1 *ClassDef = (TSclass_definition_1 *)Base;
+        if(TSByteSwapArray16Context(Context, &ClassDef->StartGlyphId, 2))
         {
-          kbts__ByteSwapArray16Context(Context, KBTS__POINTER_AFTER(kbts_u16, ClassDef), kbts__ReadU16Unaligned(&ClassDef->GlyphCount));
+          TSByteSwapArray16Context(Context, QOR_PP_TS__POINTER_AFTER(uint16_t, ClassDef), TSReadU16Unaligned(&ClassDef->GlyphCount));
         }
       }
       else if(Format == 2)
       {
-        kbts__class_definition_2 *ClassDef = (kbts__class_definition_2 *)Base;
-        kbts_un ClassDef_Count;
-        if(kbts__ByteSwap16InPlaceContext(Context, &ClassDef->Count, &ClassDef_Count))
+        TSclass_definition_2 *ClassDef = (TSclass_definition_2 *)Base;
+        size_t ClassDef_Count;
+        if(TSByteSwap16InPlaceContext(Context, &ClassDef->Count, &ClassDef_Count))
         {
-          kbts__ByteSwapArray16Context(Context, KBTS__POINTER_AFTER(kbts_u16, ClassDef), ClassDef_Count * 3);
+          TSByteSwapArray16Context(Context, QOR_PP_TS__POINTER_AFTER(uint16_t, ClassDef), ClassDef_Count * 3);
         }
       }
     }
   }
 }
 
-kbts__glyph_class_from_table_result kbts__GlyphClassFromTable(kbts_u16 *ClassDefinitionBase, kbts_un Id)
+TSglyph_class_from_table_result TSGlyphClassFromTable(uint16_t *ClassDefinitionBase, size_t Id)
 {
-  kbts__glyph_class_from_table_result Result = KBTS__ZERO;
+  TSglyph_class_from_table_result Result = QOR_PP_TS__ZERO;
 
   // From the Microsoft docs:
   //   There is one offset to a ChainedClassSequenceRuleSet subtable for each class defined in the input sequence
@@ -113,40 +113,40 @@ kbts__glyph_class_from_table_result kbts__GlyphClassFromTable(kbts_u16 *ClassDef
   //   A class definition table (ClassDef) assigns glyphs into classes, beginning with Class 1, then Class 2, and so
   //   on. All glyphs not assigned to a class fall into Class 0.
   // So, we should be able to pretty reliably just subtract 1 from the class to get.
-  kbts_u16 Format = kbts__ReadU16Unaligned(ClassDefinitionBase);
+  uint16_t Format = TSReadU16Unaligned(ClassDefinitionBase);
   if(Format == 1)
   {
-    KBTS_INSTRUMENT_BLOCK_BEGIN(GlyphClassFromTable1);
-    kbts__class_definition_1 *ClassDef = (kbts__class_definition_1 *)ClassDefinitionBase;
-    kbts_u16 *GlyphClasses = KBTS__POINTER_AFTER(kbts_u16, ClassDef);
+    QOR_PP_TS_INSTRUMENT_BLOCK_BEGIN(GlyphClassFromTable1);
+    TSclass_definition_1 *ClassDef = (TSclass_definition_1 *)ClassDefinitionBase;
+    uint16_t *GlyphClasses = QOR_PP_TS__POINTER_AFTER(uint16_t, ClassDef);
 
-    kbts_un Offset = Id - kbts__ReadU16Unaligned(&ClassDef->StartGlyphId);
-    if(Offset < kbts__ReadU16Unaligned(&ClassDef->GlyphCount))
+    size_t Offset = Id - TSReadU16Unaligned(&ClassDef->StartGlyphId);
+    if(Offset < TSReadU16Unaligned(&ClassDef->GlyphCount))
     {
-      Result.Class = kbts__ReadU16Unaligned(&GlyphClasses[Offset]);
+      Result.Class = TSReadU16Unaligned(&GlyphClasses[Offset]);
       Result.Found = 1;
     }
-    KBTS_INSTRUMENT_BLOCK_END(GlyphClassFromTable1);
+    QOR_PP_TS_INSTRUMENT_BLOCK_END(GlyphClassFromTable1);
   }
   else if(Format == 2)
   {
-    kbts__class_definition_2 *ClassDef = (kbts__class_definition_2 *)ClassDefinitionBase;
-    kbts__class_range_record *Ranges = KBTS__POINTER_AFTER(kbts__class_range_record, ClassDef);
+    TSclass_definition_2 *ClassDef = (TSclass_definition_2 *)ClassDefinitionBase;
+    TSclass_range_record *Ranges = QOR_PP_TS__POINTER_AFTER(TSclass_range_record, ClassDef);
 
-    kbts_un RangeCount = kbts__ReadU16Unaligned(&ClassDef->Count);
+    size_t RangeCount = TSReadU16Unaligned(&ClassDef->Count);
     if(RangeCount)
     {
       while(RangeCount > 1)
       {
-        kbts_un HalfCount = RangeCount / 2;
-        Ranges = (kbts__ReadU16Unaligned(&Ranges[HalfCount - 1].EndGlyphId) < Id) ? (Ranges + HalfCount) : Ranges;
+        size_t HalfCount = RangeCount / 2;
+        Ranges = (TSReadU16Unaligned(&Ranges[HalfCount - 1].EndGlyphId) < Id) ? (Ranges + HalfCount) : Ranges;
         RangeCount -= HalfCount;
       }
 
-      if((Id >= kbts__ReadU16Unaligned(&Ranges->StartGlyphId)) &&
-         (Id <= kbts__ReadU16Unaligned(&Ranges->EndGlyphId)))
+      if((Id >= TSReadU16Unaligned(&Ranges->StartGlyphId)) &&
+         (Id <= TSReadU16Unaligned(&Ranges->EndGlyphId)))
       {
-        Result.Class = kbts__ReadU16Unaligned(&Ranges->Class);
+        Result.Class = TSReadU16Unaligned(&Ranges->Class);
         Result.Found = 1;
       }
     }
@@ -155,88 +155,88 @@ kbts__glyph_class_from_table_result kbts__GlyphClassFromTable(kbts_u16 *ClassDef
   return Result;
 }
 
-kbts__cover_glyph_result kbts__CoverGlyph(kbts__coverage *Coverage, kbts_u16 GlyphId)
+TScover_glyph_result TSCoverGlyph(TScoverage *Coverage, uint16_t GlyphId)
 {
-  KBTS_INSTRUMENT_FUNCTION_BEGIN;
-  kbts__cover_glyph_result Result = KBTS__ZERO;
+  QOR_PP_TS_INSTRUMENT_FUNCTION_BEGIN;
+  TScover_glyph_result Result = QOR_PP_TS__ZERO;
 
-  kbts_un Count = kbts__ReadU16Unaligned(&Coverage->Count);
+  size_t Count = TSReadU16Unaligned(&Coverage->Count);
 
   if(Count)
   {
-    kbts_u16 Format = kbts__ReadU16Unaligned(&Coverage->Format);
+    uint16_t Format = TSReadU16Unaligned(&Coverage->Format);
 
     if(Format == 1)
     {
-      kbts_u16 *GlyphIds = KBTS__POINTER_AFTER(kbts_u16, Coverage);
+      uint16_t *GlyphIds = QOR_PP_TS__POINTER_AFTER(uint16_t, Coverage);
 
       while(Count > 1)
       {
-        kbts_un HalfCount = Count / 2;
-        GlyphIds = (kbts__ReadU16Unaligned(&GlyphIds[HalfCount - 1]) < GlyphId) ? (GlyphIds + HalfCount) : GlyphIds;
+        size_t HalfCount = Count / 2;
+        GlyphIds = (TSReadU16Unaligned(&GlyphIds[HalfCount - 1]) < GlyphId) ? (GlyphIds + HalfCount) : GlyphIds;
         Count -= HalfCount;
       }
 
-      if(GlyphId == kbts__ReadU16Unaligned(GlyphIds))
+      if(GlyphId == TSReadU16Unaligned(GlyphIds))
       {
         Result.Valid = 1;
-        Result.Index = (kbts_u32)(GlyphIds - KBTS__POINTER_AFTER(kbts_u16, Coverage));
+        Result.Index = (uint32_t)(GlyphIds - QOR_PP_TS__POINTER_AFTER(uint16_t, Coverage));
       }
     }
     else if(Format == 2)
     {
-      kbts__range_record *Ranges = KBTS__POINTER_AFTER(kbts__range_record, Coverage);
+      TSrange_record *Ranges = QOR_PP_TS__POINTER_AFTER(TSrange_record, Coverage);
 
       while(Count > 1)
       {
-        kbts_un HalfCount = Count / 2;
-        Ranges = (kbts__ReadU16Unaligned(&Ranges[HalfCount - 1].EndGlyphId) < GlyphId) ? (Ranges + HalfCount) : Ranges;
+        size_t HalfCount = Count / 2;
+        Ranges = (TSReadU16Unaligned(&Ranges[HalfCount - 1].EndGlyphId) < GlyphId) ? (Ranges + HalfCount) : Ranges;
         Count -= HalfCount;
       }
 
-      if((GlyphId >= kbts__ReadU16Unaligned(&Ranges->StartGlyphId)) &&
-         (GlyphId <= kbts__ReadU16Unaligned(&Ranges->EndGlyphId)))
+      if((GlyphId >= TSReadU16Unaligned(&Ranges->StartGlyphId)) &&
+         (GlyphId <= TSReadU16Unaligned(&Ranges->EndGlyphId)))
       {
         Result.Valid = 1;
-        Result.Index = kbts__ReadU16Unaligned(&Ranges->StartCoverageIndex) + GlyphId - kbts__ReadU16Unaligned(&Ranges->StartGlyphId);
+        Result.Index = TSReadU16Unaligned(&Ranges->StartCoverageIndex) + GlyphId - TSReadU16Unaligned(&Ranges->StartGlyphId);
       }
     }
   }
 
-  KBTS_INSTRUMENT_FUNCTION_END;
+  QOR_PP_TS_INSTRUMENT_FUNCTION_END;
   return Result;
 }
 
-void kbts__ByteSwapSequenceContextSubtable(kbts__byteswap_context *Context, kbts_u16 *Base)
+void TSByteSwapSequenceContextSubtable(TSbyteswap_context *Context, uint16_t *Base)
 {
-  kbts_u16 Format = kbts__ReadU16Unaligned(Base);
+  uint16_t Format = TSReadU16Unaligned(Base);
 
   if(Format == 1)
   {
-    kbts__sequence_context_1 *Subst = (kbts__sequence_context_1 *)Base;
-    kbts_un Subst_SeqRuleSetCount;
-    if(kbts__ByteSwap16InPlaceContext(Context, &Subst->SeqRuleSetCount, &Subst_SeqRuleSetCount) &&
-       kbts__ByteSwapArray16Context(Context, KBTS__POINTER_AFTER(kbts_u16, Subst), Subst_SeqRuleSetCount))
+    TSsequence_context_1 *Subst = (TSsequence_context_1 *)Base;
+    size_t Subst_SeqRuleSetCount;
+    if(TSByteSwap16InPlaceContext(Context, &Subst->SeqRuleSetCount, &Subst_SeqRuleSetCount) &&
+       TSByteSwapArray16Context(Context, QOR_PP_TS__POINTER_AFTER(uint16_t, Subst), Subst_SeqRuleSetCount))
     {
-      KBTS__FOR(SetIndex, 0, Subst_SeqRuleSetCount)
+      QOR_PP_TS__FOR(SetIndex, 0, Subst_SeqRuleSetCount)
       {
-        kbts__sequence_rule_set *Set = kbts__GetSequenceRuleSet(Subst, SetIndex);
+        TSsequence_rule_set *Set = TSGetSequenceRuleSet(Subst, SetIndex);
 
         if(Set)
         {
-          kbts_un SetRuleCount;
-          if(kbts__ByteSwap16InPlaceContext(Context, &Set->Count, &SetRuleCount) &&
-             kbts__ByteSwapArray16Context(Context, KBTS__POINTER_AFTER(kbts_u16, Set), SetRuleCount))
+          size_t SetRuleCount;
+          if(TSByteSwap16InPlaceContext(Context, &Set->Count, &SetRuleCount) &&
+             TSByteSwapArray16Context(Context, QOR_PP_TS__POINTER_AFTER(uint16_t, Set), SetRuleCount))
           {
-            KBTS__FOR(RuleIndex, 0, SetRuleCount)
+            QOR_PP_TS__FOR(RuleIndex, 0, SetRuleCount)
             {
-              kbts__sequence_rule *Rule = kbts__GetSequenceRule(Set, RuleIndex);
+              TSsequence_rule *Rule = TSGetSequenceRule(Set, RuleIndex);
 
-              if(kbts__ByteSwapArray16Context(Context, &Rule->GlyphCount, 2))
+              if(TSByteSwapArray16Context(Context, &Rule->GlyphCount, 2))
               {
-                kbts_un Rule_GlyphCount = kbts__ReadU16Unaligned(&Rule->GlyphCount);
-                kbts_un Rule_SequenceLookupCount = kbts__ReadU16Unaligned(&Rule->SequenceLookupCount);
-                kbts__ByteSwapArray16Context(Context, KBTS__POINTER_AFTER(kbts_u16, Rule), Rule_GlyphCount - 1 + Rule_SequenceLookupCount * 2);
+                size_t Rule_GlyphCount = TSReadU16Unaligned(&Rule->GlyphCount);
+                size_t Rule_SequenceLookupCount = TSReadU16Unaligned(&Rule->SequenceLookupCount);
+                TSByteSwapArray16Context(Context, QOR_PP_TS__POINTER_AFTER(uint16_t, Rule), Rule_GlyphCount - 1 + Rule_SequenceLookupCount * 2);
               }
             }
           }
@@ -246,76 +246,76 @@ void kbts__ByteSwapSequenceContextSubtable(kbts__byteswap_context *Context, kbts
   }
   else if(Format == 2)
   {
-    kbts__sequence_context_2 *Subst = (kbts__sequence_context_2 *)Base;
-    if(kbts__ByteSwapArray16Context(Context, &Subst->ClassDefOffset, 2))
+    TSsequence_context_2 *Subst = (TSsequence_context_2 *)Base;
+    if(TSByteSwapArray16Context(Context, &Subst->ClassDefOffset, 2))
     {
-      kbts_un Subst_ClassSequenceRuleSetCount = kbts__ReadU16Unaligned(&Subst->ClassSequenceRuleSetCount);
-      if(kbts__ByteSwapArray16Context(Context, KBTS__POINTER_AFTER(kbts_u16, Subst), Subst_ClassSequenceRuleSetCount))
+      size_t Subst_ClassSequenceRuleSetCount = TSReadU16Unaligned(&Subst->ClassSequenceRuleSetCount);
+      if(TSByteSwapArray16Context(Context, QOR_PP_TS__POINTER_AFTER(uint16_t, Subst), Subst_ClassSequenceRuleSetCount))
       {
-        kbts_un Subst_ClassDefOffset = kbts__ReadU16Unaligned(&Subst->ClassDefOffset);
-        kbts_u16 *ClassDefBase = KBTS__POINTER_OFFSET(kbts_u16, Subst, Subst_ClassDefOffset);
-        kbts__ByteSwapClassDefinition(Context, ClassDefBase);
+        size_t Subst_ClassDefOffset = TSReadU16Unaligned(&Subst->ClassDefOffset);
+        uint16_t *ClassDefBase = QOR_PP_TS__POINTER_OFFSET(uint16_t, Subst, Subst_ClassDefOffset);
+        TSByteSwapClassDefinition(Context, ClassDefBase);
 
         if(!Context->ErrorInCurrentBounds)
         {
-          KBTS__FOR(SetIndex, 0, Subst_ClassSequenceRuleSetCount)
+          QOR_PP_TS__FOR(SetIndex, 0, Subst_ClassSequenceRuleSetCount)
           {
-            kbts__class_sequence_rule_set *Set = kbts__GetClassSequenceRuleSet(Subst, SetIndex);
+            TSclass_sequence_rule_set *Set = TSGetClassSequenceRuleSet(Subst, SetIndex);
 
             if(Set)
             {
-              kbts_un Set_Count;
-              if(kbts__ByteSwap16InPlaceContext(Context, &Set->Count, &Set_Count) &&
-                 kbts__ByteSwapArray16Context(Context, KBTS__POINTER_AFTER(kbts_u16, Set), Set_Count))
+              size_t Set_Count;
+              if(TSByteSwap16InPlaceContext(Context, &Set->Count, &Set_Count) &&
+                 TSByteSwapArray16Context(Context, QOR_PP_TS__POINTER_AFTER(uint16_t, Set), Set_Count))
               {
-                KBTS__FOR(RuleIndex, 0, Set_Count)
+                QOR_PP_TS__FOR(RuleIndex, 0, Set_Count)
                 {
-                  kbts__class_sequence_rule *Rule = kbts__GetClassSequenceRule(Set, RuleIndex);
+                  TSclass_sequence_rule *Rule = TSGetClassSequenceRule(Set, RuleIndex);
 
-                  if(kbts__ByteSwapArray16Context(Context, &Rule->GlyphCount, 2))
+                  if(TSByteSwapArray16Context(Context, &Rule->GlyphCount, 2))
                   {
-                    kbts_un Rule_GlyphCount = kbts__ReadU16Unaligned(&Rule->GlyphCount);
-                    kbts_un Rule_SequenceLookupCount = kbts__ReadU16Unaligned(&Rule->SequenceLookupCount);
+                    size_t Rule_GlyphCount = TSReadU16Unaligned(&Rule->GlyphCount);
+                    size_t Rule_SequenceLookupCount = TSReadU16Unaligned(&Rule->SequenceLookupCount);
 
-                    kbts__ByteSwapArray16Context(Context, KBTS__POINTER_AFTER(kbts_u16, Rule), Rule_GlyphCount - 1 + 2 * Rule_SequenceLookupCount);
+                    TSByteSwapArray16Context(Context, QOR_PP_TS__POINTER_AFTER(uint16_t, Rule), Rule_GlyphCount - 1 + 2 * Rule_SequenceLookupCount);
                   }
                 }
               }
             }
           }
 
-          #ifdef KBTS_DUMP
+          #ifdef QOR_PP_TS_DUMP
           if(!Context->ErrorInCurrentBounds)
           {
-            kbts__DumpClassDefinition(ClassDefBase);
-            KBTS__FOR(SetIndex, 0, Subst_ClassSequenceRuleSetCount)
+            TSDumpClassDefinition(ClassDefBase);
+            QOR_PP_TS__FOR(SetIndex, 0, Subst_ClassSequenceRuleSetCount)
             {
-              kbts__class_sequence_rule_set *Set = kbts__GetClassSequenceRuleSet(Subst, SetIndex);
+              TSclass_sequence_rule_set *Set = TSGetClassSequenceRuleSet(Subst, SetIndex);
 
               if(Set)
               {
-                kbts_un Set_Count = kbts__ReadU16Unaligned(&Set->Count);
+                size_t Set_Count = TSReadU16Unaligned(&Set->Count);
 
-                KBTS__FOR(RuleIndex, 0, Set_Count)
+                QOR_PP_TS__FOR(RuleIndex, 0, Set_Count)
                 {
-                  kbts__class_sequence_rule *Rule = kbts__GetClassSequenceRule(Set, RuleIndex);
-                  kbts_u16 *InputSequence = KBTS__POINTER_AFTER(kbts_u16, Rule);
-                  kbts_un Rule_GlyphCount = kbts__ReadU16Unaligned(&Rule->GlyphCount);
-                  kbts__sequence_lookup_record *Records = (kbts__sequence_lookup_record *)(InputSequence + Rule_GlyphCount - 1);
-                  KBTS_DUMPF("Input: [");
-                  KBTS__FOR(GlyphIndex, 1, Rule_GlyphCount)
+                  TSclass_sequence_rule *Rule = TSGetClassSequenceRule(Set, RuleIndex);
+                  uint16_t *InputSequence = QOR_PP_TS__POINTER_AFTER(uint16_t, Rule);
+                  size_t Rule_GlyphCount = TSReadU16Unaligned(&Rule->GlyphCount);
+                  TSsequence_lookup_record *Records = (TSsequence_lookup_record *)(InputSequence + Rule_GlyphCount - 1);
+                  QOR_PP_TS_DUMPF("Input: [");
+                  QOR_PP_TS__FOR(GlyphIndex, 1, Rule_GlyphCount)
                   {
-                    KBTS_DUMPF(", %x", kbts__ReadU16Unaligned(&InputSequence[GlyphIndex - 1]));
+                    QOR_PP_TS_DUMPF(", %x", TSReadU16Unaligned(&InputSequence[GlyphIndex - 1]));
                   }
-                  KBTS_DUMPF("]\nRecords: [");
-                  kbts_un Rule_SequenceLookupCount = kbts__ReadU16Unaligned(&Rule->SequenceLookupCount);
-                  KBTS__FOR(RecordIndex, 0, Rule_SequenceLookupCount)
+                  QOR_PP_TS_DUMPF("]\nRecords: [");
+                  size_t Rule_SequenceLookupCount = TSReadU16Unaligned(&Rule->SequenceLookupCount);
+                  QOR_PP_TS__FOR(RecordIndex, 0, Rule_SequenceLookupCount)
                   {
-                    kbts__sequence_lookup_record *Record = &Records[RecordIndex];
-                    if(RecordIndex) KBTS_DUMPF(", ");
-                    KBTS_DUMPF("%u@%u", kbts__ReadU16Unaligned(&Record->LookupListIndex), kbts__ReadU16Unaligned(&Record->SequenceIndex));
+                    TSsequence_lookup_record *Record = &Records[RecordIndex];
+                    if(RecordIndex) QOR_PP_TS_DUMPF(", ");
+                    QOR_PP_TS_DUMPF("%u@%u", TSReadU16Unaligned(&Record->LookupListIndex), TSReadU16Unaligned(&Record->SequenceIndex));
                   }
-                  KBTS_DUMPF("]\n");
+                  QOR_PP_TS_DUMPF("]\n");
                 }
               }
             }
@@ -327,20 +327,20 @@ void kbts__ByteSwapSequenceContextSubtable(kbts__byteswap_context *Context, kbts
   }
   else if(Format == 3)
   {
-    kbts__sequence_context_3 *Subst = (kbts__sequence_context_3 *)Base;
-    if(kbts__ByteSwapArray16Context(Context, &Subst->GlyphCount, 2))
+    TSsequence_context_3 *Subst = (TSsequence_context_3 *)Base;
+    if(TSByteSwapArray16Context(Context, &Subst->GlyphCount, 2))
     {
-      kbts_un Subst_GlyphCount = kbts__ReadU16Unaligned(&Subst->GlyphCount);
-      kbts_un Subst_SequenceLookupCount = kbts__ReadU16Unaligned(&Subst->SequenceLookupCount);
+      size_t Subst_GlyphCount = TSReadU16Unaligned(&Subst->GlyphCount);
+      size_t Subst_SequenceLookupCount = TSReadU16Unaligned(&Subst->SequenceLookupCount);
 
-      kbts_u16 *CoverageOffsets = KBTS__POINTER_AFTER(kbts_u16, Subst);
-      if(kbts__ByteSwapArray16Context(Context, CoverageOffsets, Subst_GlyphCount + 2 * Subst_SequenceLookupCount))
+      uint16_t *CoverageOffsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Subst);
+      if(TSByteSwapArray16Context(Context, CoverageOffsets, Subst_GlyphCount + 2 * Subst_SequenceLookupCount))
       {
-        KBTS__FOR(CoverageIndex, 0, Subst_GlyphCount)
+        QOR_PP_TS__FOR(CoverageIndex, 0, Subst_GlyphCount)
         {
-          kbts__coverage *Coverage = KBTS__POINTER_OFFSET(kbts__coverage, Subst, kbts__ReadU16Unaligned(&CoverageOffsets[CoverageIndex]));
+          TScoverage *Coverage = QOR_PP_TS__POINTER_OFFSET(TScoverage, Subst, TSReadU16Unaligned(&CoverageOffsets[CoverageIndex]));
 
-          kbts__ByteSwapCoverage(Context, Coverage);
+          TSByteSwapCoverage(Context, Coverage);
         }
       }
     }

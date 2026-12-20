@@ -39,233 +39,233 @@
 
 namespace qor{ namespace textshaping{
 
-kbts__script_pointer kbts__GetScript(kbts__script_list *List, kbts_un Index)
+TSscript_pointer TSGetScript(TSscript_list *List, size_t Index)
 {
-  kbts__script_record *Records = (kbts__script_record *)(List + 1);
-  kbts__script_record *Record = &Records[Index];
+  TSscript_record *Records = (TSscript_record *)(List + 1);
+  TSscript_record *Record = &Records[Index];
 
-  kbts__script_pointer Result;
-  Result.Tag = kbts__ReadU32Unaligned(&Record->Tag);
-  Result.Script = (kbts__ot_script *)((char *)List + kbts__ReadU16Unaligned(&Record->Offset));
+  TSscript_pointer Result;
+  Result.Tag = TSReadU32Unaligned(&Record->Tag);
+  Result.Script = (TSot_script *)((char *)List + TSReadU16Unaligned(&Record->Offset));
 
   return Result;
 }
 
-kbts__langsys *kbts__GetDefaultLangsys(kbts__ot_script *Script)
+TSlangsys *TSGetDefaultLangsys(TSot_script *Script)
 {
-  kbts__langsys *Result = kbts__ReadU16Unaligned(&Script->DefaultLangsysOffset) ? KBTS__POINTER_OFFSET(kbts__langsys, Script, kbts__ReadU16Unaligned(&Script->DefaultLangsysOffset)) : 0;
+  TSlangsys *Result = TSReadU16Unaligned(&Script->DefaultLangsysOffset) ? QOR_PP_TS__POINTER_OFFSET(TSlangsys, Script, TSReadU16Unaligned(&Script->DefaultLangsysOffset)) : 0;
   return Result;
 }
 
-kbts__langsys_pointer kbts__GetLangsys(kbts__ot_script *Script, kbts_un Index)
+TSlangsys_pointer TSGetLangsys(TSot_script *Script, size_t Index)
 {
-  kbts__langsys_record *Records = (kbts__langsys_record *)(Script + 1);
-  kbts__langsys_record *Record = &Records[Index];
+  TSlangsys_record *Records = (TSlangsys_record *)(Script + 1);
+  TSlangsys_record *Record = &Records[Index];
 
-  kbts__langsys_pointer Result;
-  Result.Tag = kbts__ReadU32Unaligned(&Record->Tag);
-  Result.Langsys = KBTS__POINTER_OFFSET(kbts__langsys, Script, kbts__ReadU16Unaligned(&Record->Offset));
+  TSlangsys_pointer Result;
+  Result.Tag = TSReadU32Unaligned(&Record->Tag);
+  Result.Langsys = QOR_PP_TS__POINTER_OFFSET(TSlangsys, Script, TSReadU16Unaligned(&Record->Offset));
   return Result;
 }
 
-kbts__feature_pointer kbts__GetFeature(kbts__feature_list *List, kbts_un Index)
+TSfeature_pointer TSGetFeature(TSfeature_list *List, size_t Index)
 {
-  kbts__feature_record *Records = (kbts__feature_record *)(List + 1);
-  kbts__feature_record *Record = &Records[Index];
+  TSfeature_record *Records = (TSfeature_record *)(List + 1);
+  TSfeature_record *Record = &Records[Index];
 
-  kbts__feature_pointer Result;
-  Result.Tag = kbts__ReadU32Unaligned(&Record->Tag);
-  Result.Feature = KBTS__POINTER_OFFSET(kbts__feature, List, kbts__ReadU16Unaligned(&Record->Offset));
+  TSfeature_pointer Result;
+  Result.Tag = TSReadU32Unaligned(&Record->Tag);
+  Result.Feature = QOR_PP_TS__POINTER_OFFSET(TSfeature, List, TSReadU16Unaligned(&Record->Offset));
   return Result;
 }
 
-kbts__lookup_list *kbts__GetLookupList(kbts__gsub_gpos *GsubGpos)
+TSlookup_list *TSGetLookupList(TSgsub_gpos *GsubGpos)
 {
-  kbts__lookup_list *Result = 0;
+  TSlookup_list *Result = 0;
 
   if(GsubGpos)
   {
-    Result = KBTS__POINTER_OFFSET(kbts__lookup_list, GsubGpos, kbts__ReadU16Unaligned(&GsubGpos->LookupListOffset));
+    Result = QOR_PP_TS__POINTER_OFFSET(TSlookup_list, GsubGpos, TSReadU16Unaligned(&GsubGpos->LookupListOffset));
   }
 
   return Result;
 }
 
-kbts__lookup *kbts__GetLookup(kbts__lookup_list *List, kbts_un Index)
+TSlookup *TSGetLookup(TSlookup_list *List, size_t Index)
 {
-  kbts__lookup *Result = 0;
+  TSlookup *Result = 0;
 
-  if(Index < kbts__ReadU16Unaligned(&List->Count))
+  if(Index < TSReadU16Unaligned(&List->Count))
   {
-    kbts_u16 *Offsets = KBTS__POINTER_AFTER(kbts_u16, List);
-    Result = KBTS__POINTER_OFFSET(kbts__lookup, List, kbts__ReadU16Unaligned(&Offsets[Index]));
+    uint16_t *Offsets = QOR_PP_TS__POINTER_AFTER(uint16_t, List);
+    Result = QOR_PP_TS__POINTER_OFFSET(TSlookup, List, TSReadU16Unaligned(&Offsets[Index]));
   }
 
   return Result;
 }
 
-kbts__sequence_rule_set *kbts__GetSequenceRuleSet(kbts__sequence_context_1 *Context, kbts_un Index)
+TSsequence_rule_set *TSGetSequenceRuleSet(TSsequence_context_1 *Context, size_t Index)
 {
-  kbts_u16 *Offsets = (kbts_u16 *)(Context + 1);
-  kbts_u16 Offset = kbts__ReadU16Unaligned(&Offsets[Index]);
+  uint16_t *Offsets = (uint16_t *)(Context + 1);
+  uint16_t Offset = TSReadU16Unaligned(&Offsets[Index]);
 
-  kbts__sequence_rule_set *Result = Offset ? KBTS__POINTER_OFFSET(kbts__sequence_rule_set, Context, Offset) : 0;
+  TSsequence_rule_set *Result = Offset ? QOR_PP_TS__POINTER_OFFSET(TSsequence_rule_set, Context, Offset) : 0;
   return Result;
 }
 
-kbts__sequence_rule *kbts__GetSequenceRule(kbts__sequence_rule_set *Set, kbts_un Index)
+TSsequence_rule *TSGetSequenceRule(TSsequence_rule_set *Set, size_t Index)
 {
-  KBTS_ASSERT(Index < kbts__ReadU16Unaligned(&Set->Count));
-  kbts_u16 *Offsets = (kbts_u16 *)(Set + 1);
-  kbts__sequence_rule *Result = KBTS__POINTER_OFFSET(kbts__sequence_rule, Set, kbts__ReadU16Unaligned(&Offsets[Index]));
+  QOR_PP_TS_ASSERT(Index < TSReadU16Unaligned(&Set->Count));
+  uint16_t *Offsets = (uint16_t *)(Set + 1);
+  TSsequence_rule *Result = QOR_PP_TS__POINTER_OFFSET(TSsequence_rule, Set, TSReadU16Unaligned(&Offsets[Index]));
   return Result;
 }
 
 // A single class definition table can be used by multiple lookups, so it is possible
 // (and valid) to get an out-of-bounds glyph class.
-kbts__class_sequence_rule_set *kbts__GetClassSequenceRuleSet(kbts__sequence_context_2 *Context, kbts_un Index)
+TSclass_sequence_rule_set *TSGetClassSequenceRuleSet(TSsequence_context_2 *Context, size_t Index)
 {
-  kbts__class_sequence_rule_set *Result = 0;
-  if(Index < kbts__ReadU16Unaligned(&Context->ClassSequenceRuleSetCount))
+  TSclass_sequence_rule_set *Result = 0;
+  if(Index < TSReadU16Unaligned(&Context->ClassSequenceRuleSetCount))
   {
-    kbts_u16 *Offsets = (kbts_u16 *)(Context + 1);
-    kbts_u16 Offset = kbts__ReadU16Unaligned(&Offsets[Index]);
-    Result = Offset ? KBTS__POINTER_OFFSET(kbts__class_sequence_rule_set, Context, Offset) : 0;
+    uint16_t *Offsets = (uint16_t *)(Context + 1);
+    uint16_t Offset = TSReadU16Unaligned(&Offsets[Index]);
+    Result = Offset ? QOR_PP_TS__POINTER_OFFSET(TSclass_sequence_rule_set, Context, Offset) : 0;
   }
   return Result;
 }
 
-kbts__class_sequence_rule *kbts__GetClassSequenceRule(kbts__class_sequence_rule_set *Set, kbts_un Index)
+TSclass_sequence_rule *TSGetClassSequenceRule(TSclass_sequence_rule_set *Set, size_t Index)
 {
-  KBTS_ASSERT(Index < kbts__ReadU16Unaligned(&Set->Count));
-  kbts_u16 *Offsets = (kbts_u16 *)(Set + 1);
-  kbts__class_sequence_rule *Result = KBTS__POINTER_OFFSET(kbts__class_sequence_rule, Set, kbts__ReadU16Unaligned(&Offsets[Index]));
+  QOR_PP_TS_ASSERT(Index < TSReadU16Unaligned(&Set->Count));
+  uint16_t *Offsets = (uint16_t *)(Set + 1);
+  TSclass_sequence_rule *Result = QOR_PP_TS__POINTER_OFFSET(TSclass_sequence_rule, Set, TSReadU16Unaligned(&Offsets[Index]));
   return Result;
 }
 
-kbts__chained_sequence_rule_set *kbts__GetChainedSequenceRuleSet(kbts__chained_sequence_context_1 *Context, kbts_un Index)
+TSchained_sequence_rule_set *TSGetChainedSequenceRuleSet(TSchained_sequence_context_1 *Context, size_t Index)
 {
-  kbts_u16 *Offsets = (kbts_u16 *)(Context + 1);
-  kbts_u16 Offset = kbts__ReadU16Unaligned(&Offsets[Index]);
-  kbts__chained_sequence_rule_set *Result = Offset ? KBTS__POINTER_OFFSET(kbts__chained_sequence_rule_set, Context, Offset) : 0;
+  uint16_t *Offsets = (uint16_t *)(Context + 1);
+  uint16_t Offset = TSReadU16Unaligned(&Offsets[Index]);
+  TSchained_sequence_rule_set *Result = Offset ? QOR_PP_TS__POINTER_OFFSET(TSchained_sequence_rule_set, Context, Offset) : 0;
   return Result;
 }
 
-kbts__chained_sequence_rule *kbts__GetChainedSequenceRule(kbts__chained_sequence_rule_set *Set, kbts_un Index)
+TSchained_sequence_rule *TSGetChainedSequenceRule(TSchained_sequence_rule_set *Set, size_t Index)
 {
-  kbts_u16 *Offsets = (kbts_u16 *)(Set + 1);
-  kbts__chained_sequence_rule *Result = KBTS__POINTER_OFFSET(kbts__chained_sequence_rule, Set, kbts__ReadU16Unaligned(&Offsets[Index]));
+  uint16_t *Offsets = (uint16_t *)(Set + 1);
+  TSchained_sequence_rule *Result = QOR_PP_TS__POINTER_OFFSET(TSchained_sequence_rule, Set, TSReadU16Unaligned(&Offsets[Index]));
   return Result;
 }
 
-kbts__chained_sequence_rule_set *kbts__GetChainedClassSequenceRuleSet(kbts__chained_sequence_context_2 *Context, kbts_un Index)
+TSchained_sequence_rule_set *TSGetChainedClassSequenceRuleSet(TSchained_sequence_context_2 *Context, size_t Index)
 {
-  kbts_u16 *Offsets = (kbts_u16 *)(Context + 1);
-  kbts_u16 Offset = kbts__ReadU16Unaligned(&Offsets[Index]);
-  kbts__chained_sequence_rule_set *Result = Offset ? KBTS__POINTER_OFFSET(kbts__chained_sequence_rule_set, Context, Offset) : 0;
+  uint16_t *Offsets = (uint16_t *)(Context + 1);
+  uint16_t Offset = TSReadU16Unaligned(&Offsets[Index]);
+  TSchained_sequence_rule_set *Result = Offset ? QOR_PP_TS__POINTER_OFFSET(TSchained_sequence_rule_set, Context, Offset) : 0;
   return Result;
 }
 
-kbts__chained_sequence_rule *kbts__GetChainedClassSequenceRule(kbts__chained_sequence_rule_set *Set, kbts_un Index)
+TSchained_sequence_rule *TSGetChainedClassSequenceRule(TSchained_sequence_rule_set *Set, size_t Index)
 {
-  kbts_u16 *Offsets = (kbts_u16 *)(Set + 1);
-  kbts__chained_sequence_rule *Result = KBTS__POINTER_OFFSET(kbts__chained_sequence_rule, Set, kbts__ReadU16Unaligned(&Offsets[Index]));
+  uint16_t *Offsets = (uint16_t *)(Set + 1);
+  TSchained_sequence_rule *Result = QOR_PP_TS__POINTER_OFFSET(TSchained_sequence_rule, Set, TSReadU16Unaligned(&Offsets[Index]));
   return Result;
 }
 
-kbts__cmap_subtable_pointer kbts__GetCmapSubtable(kbts__cmap *Cmap, kbts_un Index)
+TScmap_subtable_pointer TSGetCmapSubtable(TScmap *Cmap, size_t Index)
 {
-  kbts__encoding_record *Records = (kbts__encoding_record *)(Cmap + 1);
-  kbts__encoding_record *Record = &Records[Index];
+  TSencoding_record *Records = (TSencoding_record *)(Cmap + 1);
+  TSencoding_record *Record = &Records[Index];
 
-  kbts__cmap_subtable_pointer Result;
-  Result.PlatformId = kbts__ReadU16Unaligned(&Record->PlatformId);
-  Result.EncodingId = kbts__ReadU16Unaligned(&Record->EncodingId);
-  Result.Subtable = KBTS__POINTER_OFFSET(kbts_u16, Cmap, kbts__ReadU32Unaligned(&Record->SubtableOffset));
+  TScmap_subtable_pointer Result;
+  Result.PlatformId = TSReadU16Unaligned(&Record->PlatformId);
+  Result.EncodingId = TSReadU16Unaligned(&Record->EncodingId);
+  Result.Subtable = QOR_PP_TS__POINTER_OFFSET(uint16_t, Cmap, TSReadU32Unaligned(&Record->SubtableOffset));
 
   return Result;
 }
 
-kbts__sequence *kbts__GetSequence(kbts__multiple_substitution *Subst, kbts_un Index)
+TSsequence *TSGetSequence(TSmultiple_substitution *Subst, size_t Index)
 {
-  kbts_u16 *Offsets = (kbts_u16 *)(Subst + 1);
-  kbts__sequence *Result = KBTS__POINTER_OFFSET(kbts__sequence, Subst, kbts__ReadU16Unaligned(&Offsets[Index]));
+  uint16_t *Offsets = (uint16_t *)(Subst + 1);
+  TSsequence *Result = QOR_PP_TS__POINTER_OFFSET(TSsequence, Subst, TSReadU16Unaligned(&Offsets[Index]));
   return Result;
 }
 
-kbts__alternate_set *kbts__GetAlternateSet(kbts__alternate_substitution *Subst, kbts_un Index)
+TSalternate_set *TSGetAlternateSet(TSalternate_substitution *Subst, size_t Index)
 {
-  kbts_u16 *Offsets = (kbts_u16 *)(Subst + 1);
-  kbts__alternate_set *Result = KBTS__POINTER_OFFSET(kbts__alternate_set, Subst, kbts__ReadU16Unaligned(&Offsets[Index]));
+  uint16_t *Offsets = (uint16_t *)(Subst + 1);
+  TSalternate_set *Result = QOR_PP_TS__POINTER_OFFSET(TSalternate_set, Subst, TSReadU16Unaligned(&Offsets[Index]));
   return Result;
 }
 
-kbts__ligature_set *kbts__GetLigatureSet(kbts__ligature_substitution *Subst, kbts_un Index)
+TSligature_set *TSGetLigatureSet(TSligature_substitution *Subst, size_t Index)
 {
-  kbts_u16 *Offsets = (kbts_u16 *)(Subst + 1);
-  kbts__ligature_set *Result = KBTS__POINTER_OFFSET(kbts__ligature_set, Subst, kbts__ReadU16Unaligned(&Offsets[Index]));
+  uint16_t *Offsets = (uint16_t *)(Subst + 1);
+  TSligature_set *Result = QOR_PP_TS__POINTER_OFFSET(TSligature_set, Subst, TSReadU16Unaligned(&Offsets[Index]));
   return Result;
 }
 
-kbts__ligature *kbts__GetLigature(kbts__ligature_set *Set, kbts_un Index)
+TSligature *TSGetLigature(TSligature_set *Set, size_t Index)
 {
-  kbts_u16 *Offsets = (kbts_u16 *)(Set + 1);
-  kbts_un Offset = kbts__ReadU16Unaligned(&Offsets[Index]);
-  kbts__ligature *Result = KBTS__POINTER_OFFSET(kbts__ligature, Set, Offset);
+  uint16_t *Offsets = (uint16_t *)(Set + 1);
+  size_t Offset = TSReadU16Unaligned(&Offsets[Index]);
+  TSligature *Result = QOR_PP_TS__POINTER_OFFSET(TSligature, Set, Offset);
   return Result;
 }
 
-kbts__mark_record *kbts__GetMarkRecord(kbts__mark_array *Array, kbts_un Index)
+TSmark_record *TSGetMarkRecord(TSmark_array *Array, size_t Index)
 {
-  kbts__mark_record *Records = KBTS__POINTER_AFTER(kbts__mark_record, Array);
-  kbts__mark_record *Result = &Records[Index];
+  TSmark_record *Records = QOR_PP_TS__POINTER_AFTER(TSmark_record, Array);
+  TSmark_record *Result = &Records[Index];
   return Result;
 }
 
-kbts__ligature_attach *kbts__GetLigatureAttach(kbts__ligature_array *Array, kbts_un Index)
+TSligature_attach *TSGetLigatureAttach(TSligature_array *Array, size_t Index)
 {
-  kbts_u16 *Offsets = KBTS__POINTER_AFTER(kbts_u16, Array);
-  kbts__ligature_attach *Result = KBTS__POINTER_OFFSET(kbts__ligature_attach, Array, kbts__ReadU16Unaligned(&Offsets[Index]));
+  uint16_t *Offsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Array);
+  TSligature_attach *Result = QOR_PP_TS__POINTER_OFFSET(TSligature_attach, Array, TSReadU16Unaligned(&Offsets[Index]));
   return Result;
 }
 
-kbts__anchor *kbts__GetLigatureAttachAnchor(kbts__mark_to_ligature_attachment *Adjust, kbts__ligature_attach *Attach, kbts_u16 MarkClass, kbts_un ComponentIndex)
+TSanchor *TSGetLigatureAttachAnchor(TSmark_to_ligature_attachment *Adjust, TSligature_attach *Attach, uint16_t MarkClass, size_t ComponentIndex)
 {
-  kbts_u16 *Offsets = KBTS__POINTER_AFTER(kbts_u16, Attach);
-  kbts_un Adjust_MarkClassCount = kbts__ReadU16Unaligned(&Adjust->MarkClassCount);
-  kbts_u16 Offset = kbts__ReadU16Unaligned(&Offsets[ComponentIndex * Adjust_MarkClassCount + MarkClass]);
+  uint16_t *Offsets = QOR_PP_TS__POINTER_AFTER(uint16_t, Attach);
+  size_t Adjust_MarkClassCount = TSReadU16Unaligned(&Adjust->MarkClassCount);
+  uint16_t Offset = TSReadU16Unaligned(&Offsets[ComponentIndex * Adjust_MarkClassCount + MarkClass]);
 
-  kbts__anchor *Result = 0;
+  TSanchor *Result = 0;
   if(Offset)
   {
-    Result = KBTS__POINTER_OFFSET(kbts__anchor, Attach, Offset);
+    Result = QOR_PP_TS__POINTER_OFFSET(TSanchor, Attach, Offset);
   }
 
   return Result;
 }
 
-void kbts__ResolveAnchorXy(kbts_shape_scratchpad *Scratchpad, kbts__anchor *Anchor, kbts_s32 *X_, kbts_s32 *Y_)
+void TSResolveAnchorXy(TS_shape_scratchpad *Scratchpad, TSanchor *Anchor, int32_t *X_, int32_t *Y_)
 {
-  kbts_s32 X = kbts__ReadS16Unaligned(&Anchor->X);
-  kbts_s32 Y = kbts__ReadS16Unaligned(&Anchor->Y);
+  int32_t X = TSReadS16Unaligned(&Anchor->X);
+  int32_t Y = TSReadS16Unaligned(&Anchor->Y);
 
-  if(kbts__ReadU16Unaligned(&Anchor->Format) == 3)
+  if(TSReadU16Unaligned(&Anchor->Format) == 3)
   {
-    kbts__item_variation_store *GdefItemVariationStore = Scratchpad->GdefItemVariationStore;
-    kbts_s16 *VariationVectorNormalized = Scratchpad->VariationVectorNormalized;
+    TSitem_variation_store *GdefItemVariationStore = Scratchpad->GdefItemVariationStore;
+    int16_t *VariationVectorNormalized = Scratchpad->VariationVectorNormalized;
 
-    if(kbts__ReadU16Unaligned(&Anchor->U.XDeviceOffset))
+    if(TSReadU16Unaligned(&Anchor->U.XDeviceOffset))
     {
-      kbts__device *Device = KBTS__POINTER_OFFSET(kbts__device, Anchor, kbts__ReadU16Unaligned(&Anchor->U.XDeviceOffset));
-      float DeviceDelta = kbts__ResolveDevice(GdefItemVariationStore, VariationVectorNormalized, Device);
-      X += kbts__Round32(DeviceDelta);
+      TSdevice *Device = QOR_PP_TS__POINTER_OFFSET(TSdevice, Anchor, TSReadU16Unaligned(&Anchor->U.XDeviceOffset));
+      float DeviceDelta = TSResolveDevice(GdefItemVariationStore, VariationVectorNormalized, Device);
+      X += TSRound32(DeviceDelta);
     }
 
-    if(kbts__ReadU16Unaligned(&Anchor->YDeviceOffset))
+    if(TSReadU16Unaligned(&Anchor->YDeviceOffset))
     {
-      kbts__device *Device = KBTS__POINTER_OFFSET(kbts__device, Anchor, kbts__ReadU16Unaligned(&Anchor->YDeviceOffset));
-      float DeviceDelta = kbts__ResolveDevice(GdefItemVariationStore, VariationVectorNormalized, Device);
-      Y += kbts__Round32(DeviceDelta);
+      TSdevice *Device = QOR_PP_TS__POINTER_OFFSET(TSdevice, Anchor, TSReadU16Unaligned(&Anchor->YDeviceOffset));
+      float DeviceDelta = TSResolveDevice(GdefItemVariationStore, VariationVectorNormalized, Device);
+      Y += TSRound32(DeviceDelta);
     }
   }
 
@@ -273,13 +273,13 @@ void kbts__ResolveAnchorXy(kbts_shape_scratchpad *Scratchpad, kbts__anchor *Anch
   *Y_ = Y;
 }
 
-kbts__mark_info kbts__GetMarkInfo(void *Subtable, kbts_un SubtableOffsetToMarkArray, kbts_un CoverageIndex)
+TSmark_info TSGetMarkInfo(void *Subtable, size_t SubtableOffsetToMarkArray, size_t CoverageIndex)
 {
-  kbts__mark_info Result = KBTS__ZERO;
+  TSmark_info Result = QOR_PP_TS__ZERO;
 
-  Result.Array = KBTS__POINTER_OFFSET(kbts__mark_array, Subtable, SubtableOffsetToMarkArray);
-  Result.Record = kbts__GetMarkRecord(Result.Array, CoverageIndex);
-  Result.Anchor = KBTS__POINTER_OFFSET(kbts__anchor, Result.Array, kbts__ReadU16Unaligned(&Result.Record->AnchorOffset));
+  Result.Array = QOR_PP_TS__POINTER_OFFSET(TSmark_array, Subtable, SubtableOffsetToMarkArray);
+  Result.Record = TSGetMarkRecord(Result.Array, CoverageIndex);
+  Result.Anchor = QOR_PP_TS__POINTER_OFFSET(TSanchor, Result.Array, TSReadU16Unaligned(&Result.Record->AnchorOffset));
 
   return Result;
 }

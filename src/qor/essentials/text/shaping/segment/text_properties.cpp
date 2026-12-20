@@ -33,38 +33,38 @@
 
 namespace qor{ namespace textshaping{
 
-void kbts_GuessTextProperties(void *Text, int TextSizeInBytes, kbts_text_format Format, kbts_direction *Direction_, kbts_script *Script_)
+void TS_GuessTextProperties(void *Text, int TextSizeInBytes, TS_text_format Format, TS_direction *Direction_, TS_script *Script_)
 {
-	kbts_script Script = KBTS_SCRIPT_DONT_KNOW;
-	kbts_direction Direction = KBTS_DIRECTION_DONT_KNOW;
+	TS_script Script = QOR_PP_TS_SCRIPT_DONT_KNOW;
+	TS_direction Direction = QOR_PP_TS_DIRECTION_DONT_KNOW;
 
 	if(Text && (TextSizeInBytes > 0) && Format)
 	{
 		const char *At = (const char *)Text;
 		const char *End = (const char *)Text + TextSizeInBytes;
 
-		kbts_break_state BreakState;
-		kbts_BreakBegin(&BreakState, KBTS_DIRECTION_DONT_KNOW, KBTS_JAPANESE_LINE_BREAK_STYLE_NORMAL, 0);
+		TS_break_state BreakState;
+		TS_BreakBegin(&BreakState, QOR_PP_TS_DIRECTION_DONT_KNOW, QOR_PP_TS_JAPANESE_LINE_BREAK_STYLE_NORMAL, 0);
 
-		while(((Script == KBTS_SCRIPT_DONT_KNOW) ||
-					 (Direction == KBTS_DIRECTION_DONT_KNOW)) &&
+		while(((Script == QOR_PP_TS_SCRIPT_DONT_KNOW) ||
+					 (Direction == QOR_PP_TS_DIRECTION_DONT_KNOW)) &&
 					(At < End))
 		{
-			kbts_u32 Codepoint = 0;
-			kbts_u32 PositionIncrement = 1;
+			uint32_t Codepoint = 0;
+			uint32_t PositionIncrement = 1;
 
 			switch(Format)
 			{
-			case KBTS_TEXT_FORMAT_UTF32:
+			case QOR_PP_TS_TEXT_FORMAT_UTF32:
 			{
-				Codepoint = *(kbts_u32 *)At;
+				Codepoint = *(uint32_t *)At;
 				PositionIncrement = 4;
 
 			} break;
 
-			case KBTS_TEXT_FORMAT_UTF8:
+			case QOR_PP_TS_TEXT_FORMAT_UTF8:
 			{
-				kbts_decode Decode = kbts_DecodeUtf8(At, End - At);
+				TS_decode Decode = TS_DecodeUtf8(At, End - At);
 
 				PositionIncrement = Decode.SourceCharactersConsumed;
 
@@ -75,16 +75,16 @@ void kbts_GuessTextProperties(void *Text, int TextSizeInBytes, kbts_text_format 
 			} break;
 			}
 
-			kbts_BreakAddCodepoint(&BreakState, Codepoint, PositionIncrement, (At + PositionIncrement) == End);
-			kbts_break Break;
-			while(kbts_Break(&BreakState, &Break))
+			TS_BreakAddCodepoint(&BreakState, Codepoint, PositionIncrement, (At + PositionIncrement) == End);
+			TS_break Break;
+			while(TS_Break(&BreakState, &Break))
 			{
-				if((Script == KBTS_SCRIPT_DONT_KNOW) && (Break.Flags & KBTS_BREAK_FLAG_SCRIPT))
+				if((Script == QOR_PP_TS_SCRIPT_DONT_KNOW) && (Break.Flags & QOR_PP_TS_BREAK_FLAG_SCRIPT))
 				{
 					Script = Break.Script;
 				}
 
-				if((Direction == KBTS_DIRECTION_DONT_KNOW) && (Break.Flags & KBTS_BREAK_FLAG_DIRECTION))
+				if((Direction == QOR_PP_TS_DIRECTION_DONT_KNOW) && (Break.Flags & QOR_PP_TS_BREAK_FLAG_DIRECTION))
 				{
 					Direction = Break.Direction;
 				}
@@ -105,14 +105,14 @@ void kbts_GuessTextProperties(void *Text, int TextSizeInBytes, kbts_text_format 
 	}
 }
 
-void kbts_GuessTextPropertiesUtf32(const int *Utf32, int Utf32Count, kbts_direction *Direction, kbts_script *Script)
+void TS_GuessTextPropertiesUtf32(const int *Utf32, int Utf32Count, TS_direction *Direction, TS_script *Script)
 {
-	kbts_GuessTextProperties((void *)Utf32, sizeof(int) * Utf32Count, KBTS_TEXT_FORMAT_UTF32, Direction, Script);
+	TS_GuessTextProperties((void *)Utf32, sizeof(int) * Utf32Count, QOR_PP_TS_TEXT_FORMAT_UTF32, Direction, Script);
 }
 
-void kbts_GuessTextPropertiesUtf8(const char *Utf8, int Utf8Length, kbts_direction *Direction, kbts_script *Script)
+void TS_GuessTextPropertiesUtf8(const char *Utf8, int Utf8Length, TS_direction *Direction, TS_script *Script)
 {
-	kbts_GuessTextProperties((void *)Utf8, Utf8Length, KBTS_TEXT_FORMAT_UTF8, Direction, Script);
+	TS_GuessTextProperties((void *)Utf8, Utf8Length, QOR_PP_TS_TEXT_FORMAT_UTF8, Direction, Script);
 }
 
 }}//qor::textshaping

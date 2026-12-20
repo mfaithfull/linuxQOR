@@ -37,398 +37,398 @@ namespace qor{ namespace textshaping{
 
 enum
 {
-  KBTS__GLYPH_CLASS_BASE = 1,
-  KBTS__GLYPH_CLASS_LIGATURE = 2,
-  KBTS__GLYPH_CLASS_MARK = 3,
-  KBTS__GLYPH_CLASS_COMPONENT = 4,
+  QOR_PP_TS__GLYPH_CLASS_BASE = 1,
+  QOR_PP_TS__GLYPH_CLASS_LIGATURE = 2,
+  QOR_PP_TS__GLYPH_CLASS_MARK = 3,
+  QOR_PP_TS__GLYPH_CLASS_COMPONENT = 4,
 };
 
 enum
 {
-  KBTS__LOOKUP_FLAG_RIGHT_TO_LEFT = 1 << 0,
-  KBTS__LOOKUP_FLAG_IGNORE_BASE_GLYPHS = 1 << 1,
-  KBTS__LOOKUP_FLAG_IGNORE_LIGATURES = 1 << 2,
-  KBTS__LOOKUP_FLAG_IGNORE_MARKS = 1 << 3,
-  KBTS__LOOKUP_FLAG_USE_MARK_FILTERING_SET = 1 << 4,
+  QOR_PP_TS__LOOKUP_FLAG_RIGHT_TO_LEFT = 1 << 0,
+  QOR_PP_TS__LOOKUP_FLAG_IGNORE_BASE_GLYPHS = 1 << 1,
+  QOR_PP_TS__LOOKUP_FLAG_IGNORE_LIGATURES = 1 << 2,
+  QOR_PP_TS__LOOKUP_FLAG_IGNORE_MARKS = 1 << 3,
+  QOR_PP_TS__LOOKUP_FLAG_USE_MARK_FILTERING_SET = 1 << 4,
 
-  KBTS__LOOKUP_FLAG_MARK_ATTACHMENT_CLASS_FILTER = 0xFF00,
+  QOR_PP_TS__LOOKUP_FLAG_MARK_ATTACHMENT_CLASS_FILTER = 0xFF00,
 };
 
 enum
 {
-  KBTS__OS2_WIDTH_ULTRA_CONDENSED = 1,
-  KBTS__OS2_WIDTH_EXTRA_CONDENSED = 2,
-  KBTS__OS2_WIDTH_CONDENSED = 3,
-  KBTS__OS2_WIDTH_SEMI_CONDENSED = 4,
-  KBTS__OS2_WIDTH_MEDIUM = 5,
-  KBTS__OS2_WIDTH_SEMI_EXPANDED = 6,
-  KBTS__OS2_WIDTH_EXPANDED = 7,
-  KBTS__OS2_WIDTH_EXTRA_EXPANDED = 8,
-  KBTS__OS2_WIDTH_ULTRA_EXPANDED = 9,
+  QOR_PP_TS__OS2_WIDTH_ULTRA_CONDENSED = 1,
+  QOR_PP_TS__OS2_WIDTH_EXTRA_CONDENSED = 2,
+  QOR_PP_TS__OS2_WIDTH_CONDENSED = 3,
+  QOR_PP_TS__OS2_WIDTH_SEMI_CONDENSED = 4,
+  QOR_PP_TS__OS2_WIDTH_MEDIUM = 5,
+  QOR_PP_TS__OS2_WIDTH_SEMI_EXPANDED = 6,
+  QOR_PP_TS__OS2_WIDTH_EXPANDED = 7,
+  QOR_PP_TS__OS2_WIDTH_EXTRA_EXPANDED = 8,
+  QOR_PP_TS__OS2_WIDTH_ULTRA_EXPANDED = 9,
 };
 
 enum
 {
-  KBTS__VALUE_FORMAT_X_PLACEMENT = 1 << 0,
-  KBTS__VALUE_FORMAT_Y_PLACEMENT = 1 << 1,
-  KBTS__VALUE_FORMAT_X_ADVANCE = 1 << 2,
-  KBTS__VALUE_FORMAT_Y_ADVANCE = 1 << 3,
-  KBTS__VALUE_FORMAT_X_PLACEMENT_DEVICE = 1 << 4,
-  KBTS__VALUE_FORMAT_Y_PLACEMENT_DEVICE = 1 << 5,
-  KBTS__VALUE_FORMAT_X_ADVANCE_DEVICE = 1 << 6,
-  KBTS__VALUE_FORMAT_Y_ADVANCE_DEVICE = 1 << 7,
+  QOR_PP_TS__VALUE_FORMAT_X_PLACEMENT = 1 << 0,
+  QOR_PP_TS__VALUE_FORMAT_Y_PLACEMENT = 1 << 1,
+  QOR_PP_TS__VALUE_FORMAT_X_ADVANCE = 1 << 2,
+  QOR_PP_TS__VALUE_FORMAT_Y_ADVANCE = 1 << 3,
+  QOR_PP_TS__VALUE_FORMAT_X_PLACEMENT_DEVICE = 1 << 4,
+  QOR_PP_TS__VALUE_FORMAT_Y_PLACEMENT_DEVICE = 1 << 5,
+  QOR_PP_TS__VALUE_FORMAT_X_ADVANCE_DEVICE = 1 << 6,
+  QOR_PP_TS__VALUE_FORMAT_Y_ADVANCE_DEVICE = 1 << 7,
 };
 
 enum
 {
-  KBTS__OS2_SELECTION_FLAG_NONE,
+  QOR_PP_TS__OS2_SELECTION_FLAG_NONE,
 
-  KBTS__OS2_SELECTION_FLAG_ITALIC = (1 << 0),
-  KBTS__OS2_SELECTION_FLAG_UNDERSCORE = (1 << 1),
-  KBTS__OS2_SELECTION_FLAG_NEGATIVE = (1 << 2),
-  KBTS__OS2_SELECTION_FLAG_OUTLINED = (1 << 3),
-  KBTS__OS2_SELECTION_FLAG_STRIKEOUT = (1 << 4),
-  KBTS__OS2_SELECTION_FLAG_BOLD = (1 << 5),
-  KBTS__OS2_SELECTION_FLAG_REGULAR = (1 << 6),
-  KBTS__OS2_SELECTION_FLAG_USE_TYPO_METRICS = (1 << 7),
-  KBTS__OS2_SELECTION_FLAG_WWS = (1 << 8),
-  KBTS__OS2_SELECTION_FLAG_OBLIQUE = (1 << 9),
+  QOR_PP_TS__OS2_SELECTION_FLAG_ITALIC = (1 << 0),
+  QOR_PP_TS__OS2_SELECTION_FLAG_UNDERSCORE = (1 << 1),
+  QOR_PP_TS__OS2_SELECTION_FLAG_NEGATIVE = (1 << 2),
+  QOR_PP_TS__OS2_SELECTION_FLAG_OUTLINED = (1 << 3),
+  QOR_PP_TS__OS2_SELECTION_FLAG_STRIKEOUT = (1 << 4),
+  QOR_PP_TS__OS2_SELECTION_FLAG_BOLD = (1 << 5),
+  QOR_PP_TS__OS2_SELECTION_FLAG_REGULAR = (1 << 6),
+  QOR_PP_TS__OS2_SELECTION_FLAG_USE_TYPO_METRICS = (1 << 7),
+  QOR_PP_TS__OS2_SELECTION_FLAG_WWS = (1 << 8),
+  QOR_PP_TS__OS2_SELECTION_FLAG_OBLIQUE = (1 << 9),
 };
 
 #pragma pack(push, 1)
 
-typedef struct kbts__script_record
+typedef struct TSscript_record
 {
-  kbts_u32 Tag;
-  kbts_u16 Offset;
-} kbts__script_record;
+  uint32_t Tag;
+  uint16_t Offset;
+} TSscript_record;
 
-typedef struct kbts__script_list
+typedef struct TSscript_list
 {
-  kbts_u16 Count;
-  // kbts__script_record Records[Count];
-} kbts__script_list;
+  uint16_t Count;
+  // TSscript_record Records[Count];
+} TSscript_list;
 
-typedef struct kbts__ot_script
+typedef struct TSot_script
 {
-  kbts_u16 DefaultLangsysOffset;
-  kbts_u16 Count;
-  // kbts__langsys_record Records[Count];
-} kbts__ot_script;
+  uint16_t DefaultLangsysOffset;
+  uint16_t Count;
+  // TSlangsys_record Records[Count];
+} TSot_script;
 
-typedef struct kbts__langsys_record
+typedef struct TSlangsys_record
 {
-  kbts_u32 Tag;
-  kbts_u16 Offset;
-} kbts__langsys_record;
+  uint32_t Tag;
+  uint16_t Offset;
+} TSlangsys_record;
 
-struct kbts__langsys
+struct TSlangsys
 {
-  kbts_u16 LookupOrderOffset; // reserved
-  kbts_u16 RequiredFeatureIndex;
-  kbts_u16 FeatureIndexCount;
-  // kbts_u16 FeatureIndices[FeatureIndexCount];
+  uint16_t LookupOrderOffset; // reserved
+  uint16_t RequiredFeatureIndex;
+  uint16_t FeatureIndexCount;
+  // uint16_t FeatureIndices[FeatureIndexCount];
 };
 
-typedef struct kbts__feature_list
+typedef struct TSfeature_list
 {
-  kbts_u16 Count;
-  // kbts__feature_record Records[Count];
-} kbts__feature_list;
+  uint16_t Count;
+  // TSfeature_record Records[Count];
+} TSfeature_list;
 
-typedef struct kbts__feature_record
+typedef struct TSfeature_record
 {
-  kbts_u32 Tag;
-  kbts_u16 Offset;
-} kbts__feature_record;
+  uint32_t Tag;
+  uint16_t Offset;
+} TSfeature_record;
 
-struct kbts__feature
+struct TSfeature
 {
-  kbts_u16 FeatureParamsOffset;
-  kbts_u16 LookupIndexCount;
-  // kbts_u16 LookupIndices[LookupIndexCount];
+  uint16_t FeatureParamsOffset;
+  uint16_t LookupIndexCount;
+  // uint16_t LookupIndices[LookupIndexCount];
 };
 
-typedef struct kbts__lookup_list
+typedef struct TSlookup_list
 {
-  kbts_u16 Count;
-  // kbts_u16 Offsets[Count];
-} kbts__lookup_list;
+  uint16_t Count;
+  // uint16_t Offsets[Count];
+} TSlookup_list;
 
 // Lookups are used both in GSUB and GPOS.
 // Type means either GSUB Lookup Type, or GPOS Lookup Type, depending on the table we are parsing.
-typedef struct kbts__lookup
+typedef struct TSlookup
 {
-  kbts_u16 Type;
-  kbts_u16 Flag;
-  kbts_u16 SubtableCount;
-  // kbts_u16 SubtableOffsets[SubtableCount];
+  uint16_t Type;
+  uint16_t Flag;
+  uint16_t SubtableCount;
+  // uint16_t SubtableOffsets[SubtableCount];
   // If USE_MARK_FILTERING_SET:
-  // kbts_u16 MarkFilteringSet;
-} kbts__lookup;
+  // uint16_t MarkFilteringSet;
+} TSlookup;
 
-typedef struct kbts__coverage
+typedef struct TScoverage
 {
-  kbts_u16 Format;
-  kbts_u16 Count;
+  uint16_t Format;
+  uint16_t Count;
   // If Format == 1:
-  //   kbts_u16 GlyphArray[Count];
+  //   uint16_t GlyphArray[Count];
   // If Format == 2:
-  //   kbts__range_record Ranges[Count];
-} kbts__coverage;
+  //   TSrange_record Ranges[Count];
+} TScoverage;
 
-typedef struct kbts__range_record
+typedef struct TSrange_record
 {
-  kbts_u16 StartGlyphId;
-  kbts_u16 EndGlyphId;
-  kbts_u16 StartCoverageIndex;
-} kbts__range_record;
+  uint16_t StartGlyphId;
+  uint16_t EndGlyphId;
+  uint16_t StartCoverageIndex;
+} TSrange_record;
 
-typedef struct kbts__class_definition_1
+typedef struct TSclass_definition_1
 {
-  kbts_u16 Format;
-  kbts_u16 StartGlyphId;
-  kbts_u16 GlyphCount;
-  // kbts_u16 ClassValues[GlyphCount];
-} kbts__class_definition_1;
+  uint16_t Format;
+  uint16_t StartGlyphId;
+  uint16_t GlyphCount;
+  // uint16_t ClassValues[GlyphCount];
+} TSclass_definition_1;
 
-typedef struct kbts__class_definition_2
+typedef struct TSclass_definition_2
 {
-  kbts_u16 Format;
-  kbts_u16 Count;
-  // kbts__class_range_record Ranges[Count];
-} kbts__class_definition_2;
+  uint16_t Format;
+  uint16_t Count;
+  // TSclass_range_record Ranges[Count];
+} TSclass_definition_2;
 
-typedef struct kbts__class_range_record
+typedef struct TSclass_range_record
 {
-  kbts_u16 StartGlyphId;
-  kbts_u16 EndGlyphId;
-  kbts_u16 Class;
-} kbts__class_range_record;
+  uint16_t StartGlyphId;
+  uint16_t EndGlyphId;
+  uint16_t Class;
+} TSclass_range_record;
 
-typedef struct kbts__sequence_lookup_record
+typedef struct TSsequence_lookup_record
 {
-  kbts_u16 SequenceIndex;
-  kbts_u16 LookupListIndex;
-} kbts__sequence_lookup_record;
+  uint16_t SequenceIndex;
+  uint16_t LookupListIndex;
+} TSsequence_lookup_record;
 
-typedef struct kbts__sequence_rule
+typedef struct TSsequence_rule
 {
-  kbts_u16 GlyphCount;
-  kbts_u16 SequenceLookupCount;
-  // kbts_u16 InputSequence[GlyphCount - 1];
-  // kbts__sequence_lookup_record SequenceLookupRecords[SequenceLookupCount];
-} kbts__sequence_rule;
+  uint16_t GlyphCount;
+  uint16_t SequenceLookupCount;
+  // uint16_t InputSequence[GlyphCount - 1];
+  // TSsequence_lookup_record SequenceLookupRecords[SequenceLookupCount];
+} TSsequence_rule;
 
-typedef struct kbts__sequence_rule_set
+typedef struct TSsequence_rule_set
 {
-  kbts_u16 Count;
-  // kbts_u16 Offsets[Count];
-} kbts__sequence_rule_set;
+  uint16_t Count;
+  // uint16_t Offsets[Count];
+} TSsequence_rule_set;
 
-typedef struct kbts__sequence_context_1
+typedef struct TSsequence_context_1
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
-  kbts_u16 SeqRuleSetCount;
-  // kbts_u16 SeqRuleSetOffsets[];
-} kbts__sequence_context_1;
+  uint16_t Format;
+  uint16_t CoverageOffset;
+  uint16_t SeqRuleSetCount;
+  // uint16_t SeqRuleSetOffsets[];
+} TSsequence_context_1;
 
-typedef struct kbts__sequence_context_2
+typedef struct TSsequence_context_2
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
-  kbts_u16 ClassDefOffset;
-  kbts_u16 ClassSequenceRuleSetCount;
-  // kbts_u16 ClassSequenceRuleSetOffsets[ClassSequenceRuleSetCount]; May be NULL!
-} kbts__sequence_context_2;
+  uint16_t Format;
+  uint16_t CoverageOffset;
+  uint16_t ClassDefOffset;
+  uint16_t ClassSequenceRuleSetCount;
+  // uint16_t ClassSequenceRuleSetOffsets[ClassSequenceRuleSetCount]; May be NULL!
+} TSsequence_context_2;
 
-typedef struct kbts__class_sequence_rule_set
+typedef struct TSclass_sequence_rule_set
 {
-  kbts_u16 Count;
-  // kbts_u16 ClassSequenceRuleOffsets[Count];
-} kbts__class_sequence_rule_set;
+  uint16_t Count;
+  // uint16_t ClassSequenceRuleOffsets[Count];
+} TSclass_sequence_rule_set;
 
-typedef struct kbts__class_sequence_rule
+typedef struct TSclass_sequence_rule
 {
-  kbts_u16 GlyphCount;
-  kbts_u16 SequenceLookupCount;
-  // kbts_u16 InputSequence[GlyphCount-1];
-  // kbts__sequence_lookup_record SequenceLookupRecords[SequenceLookupCount];
-} kbts__class_sequence_rule;
+  uint16_t GlyphCount;
+  uint16_t SequenceLookupCount;
+  // uint16_t InputSequence[GlyphCount-1];
+  // TSsequence_lookup_record SequenceLookupRecords[SequenceLookupCount];
+} TSclass_sequence_rule;
 
-typedef struct kbts__sequence_context_3
+typedef struct TSsequence_context_3
 {
-  kbts_u16 Format;
-  kbts_u16 GlyphCount;
-  kbts_u16 SequenceLookupCount;
-  // kbts_u16 CoverageOffsets[GlyphCount];
-  // kbts__sequence_lookup_record SequenceLookupRecords[SequenceLookupCount];
-} kbts__sequence_context_3;
+  uint16_t Format;
+  uint16_t GlyphCount;
+  uint16_t SequenceLookupCount;
+  // uint16_t CoverageOffsets[GlyphCount];
+  // TSsequence_lookup_record SequenceLookupRecords[SequenceLookupCount];
+} TSsequence_context_3;
 
-typedef struct kbts__chained_sequence_context_1
+typedef struct TSchained_sequence_context_1
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
-  kbts_u16 ChainedSequenceRuleSetCount;
-  // kbts_u16 ChainedSequenceRuleSetOffsets[ChainedSequenceRuleSetCount];
-} kbts__chained_sequence_context_1;
+  uint16_t Format;
+  uint16_t CoverageOffset;
+  uint16_t ChainedSequenceRuleSetCount;
+  // uint16_t ChainedSequenceRuleSetOffsets[ChainedSequenceRuleSetCount];
+} TSchained_sequence_context_1;
 
-typedef struct kbts__chained_sequence_rule_set
+typedef struct TSchained_sequence_rule_set
 {
-  kbts_u16 Count;
-  // kbts_u16 Offsets[Count];
-} kbts__chained_sequence_rule_set;
+  uint16_t Count;
+  // uint16_t Offsets[Count];
+} TSchained_sequence_rule_set;
 
-typedef struct kbts__chained_sequence_rule
+typedef struct TSchained_sequence_rule
 {
-  kbts_u16 BacktrackGlyphCount;
-  // kbts_u16 BacktrackSequence[BacktrackCount];
-  // kbts_u16 InputGlyphCount;
-  // kbts_u16 InputSequence[InputGlyphCount - 1];
-  // kbts_u16 LookaheadGlyphCount;
-  // kbts_u16 LookaheadSequence[LookaheadGlyphCount];
-  // kbts_u16 SequenceLookupCount;
-  // kbts__sequence_lookup_record SequenceLookupRecords[SequenceLookupCount];
-} kbts__chained_sequence_rule;
+  uint16_t BacktrackGlyphCount;
+  // uint16_t BacktrackSequence[BacktrackCount];
+  // uint16_t InputGlyphCount;
+  // uint16_t InputSequence[InputGlyphCount - 1];
+  // uint16_t LookaheadGlyphCount;
+  // uint16_t LookaheadSequence[LookaheadGlyphCount];
+  // uint16_t SequenceLookupCount;
+  // TSsequence_lookup_record SequenceLookupRecords[SequenceLookupCount];
+} TSchained_sequence_rule;
 
-typedef struct kbts__chained_sequence_context_2
+typedef struct TSchained_sequence_context_2
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
-  kbts_u16 BacktrackClassDefOffset;
-  kbts_u16 InputClassDefOffset;
-  kbts_u16 LookaheadClassDefOffset;
-  kbts_u16 ChainedClassSequenceRuleSetCount;
-  // kbts_u16 ChainedClassSequenceRuleSetOffsets[ChainedClassSequenceRuleSetCount];
-} kbts__chained_sequence_context_2;
+  uint16_t Format;
+  uint16_t CoverageOffset;
+  uint16_t BacktrackClassDefOffset;
+  uint16_t InputClassDefOffset;
+  uint16_t LookaheadClassDefOffset;
+  uint16_t ChainedClassSequenceRuleSetCount;
+  // uint16_t ChainedClassSequenceRuleSetOffsets[ChainedClassSequenceRuleSetCount];
+} TSchained_sequence_context_2;
 
-typedef struct kbts__chained_sequence_context_3
+typedef struct TSchained_sequence_context_3
 {
-  kbts_u16 Format;
-  kbts_u16 BacktrackGlyphCount;
-  // kbts_u16 BacktrackCoverageOffsets[BacktrackGlyphCount];
-  // kbts_u16 InputGlyphCount;
-  // kbts_u16 InputCoverageOffsets[InputGlyphCount];
-  // kbts_u16 LookaheadGlyphCount;
-  // kbts_u16 LookaheadCoverageOffsets[LookaheadGlyphCount];
-  // kbts_u16 SequenceLookupCount;
-  // kbts__sequence_lookup_record SequenceLookupRecords[SequenceLookupCount];
-} kbts__chained_sequence_context_3;
+  uint16_t Format;
+  uint16_t BacktrackGlyphCount;
+  // uint16_t BacktrackCoverageOffsets[BacktrackGlyphCount];
+  // uint16_t InputGlyphCount;
+  // uint16_t InputCoverageOffsets[InputGlyphCount];
+  // uint16_t LookaheadGlyphCount;
+  // uint16_t LookaheadCoverageOffsets[LookaheadGlyphCount];
+  // uint16_t SequenceLookupCount;
+  // TSsequence_lookup_record SequenceLookupRecords[SequenceLookupCount];
+} TSchained_sequence_context_3;
 
-typedef struct kbts__device
+typedef struct TSdevice
 {
   union
   {
     struct
     {
-      kbts_u16 StartSize;
-      kbts_u16 EndSize;
+      uint16_t StartSize;
+      uint16_t EndSize;
     } Device; // If DeltaFormat <= 3
 
     struct
     {
-      kbts_u16 DeltaSetOuterIndex;
-      kbts_u16 DeltaSetInnerIndex;
+      uint16_t DeltaSetOuterIndex;
+      uint16_t DeltaSetInnerIndex;
     } VariationIndex; // If DeltaFormat == 0x8000
   } U;
 
-  kbts_u16 DeltaFormat;
-  // kbts_u16 DeltaValue[];
-} kbts__device;
+  uint16_t DeltaFormat;
+  // uint16_t DeltaValue[];
+} TSdevice;
 
-typedef struct kbts__feature_variations
+typedef struct TSfeature_variations
 {
-  kbts_u16 Major;
-  kbts_u16 Minor;
-  kbts_u32 RecordCount;
-  // kbts__feature_variation_record Records[RecordCount];
-} kbts__feature_variations;
+  uint16_t Major;
+  uint16_t Minor;
+  uint32_t RecordCount;
+  // TSfeature_variation_record Records[RecordCount];
+} TSfeature_variations;
 
-typedef struct kbts__feature_variation_record
+typedef struct TSfeature_variation_record
 {
-  kbts_u32 ConditionSetOffset;
-  kbts_u32 FeatureTableSubstitutionOffset;
-} kbts__feature_variation_record;
+  uint32_t ConditionSetOffset;
+  uint32_t FeatureTableSubstitutionOffset;
+} TSfeature_variation_record;
 
-typedef struct kbts__condition_set
+typedef struct TScondition_set
 {
-  kbts_u16 Count;
-  // kbts_u32 Offsets[Count];
-} kbts__condition_set;
+  uint16_t Count;
+  // uint32_t Offsets[Count];
+} TScondition_set;
 
-typedef struct kbts__fixed16_16
+typedef struct TSfixed16_16
 {
-  kbts_s32 Value;
-} kbts__fixed16_16;
+  int32_t Value;
+} TSfixed16_16;
 
-typedef struct kbts__condition_1
+typedef struct TScondition_1
 {
-  kbts_u16 Format;
-  kbts_u16 AxisIndex;
-  kbts_s16 FilterRangeMinValue;
-  kbts_s16 FilterRangeMaxValue;
-} kbts__condition_1;
+  uint16_t Format;
+  uint16_t AxisIndex;
+  int16_t FilterRangeMinValue;
+  int16_t FilterRangeMaxValue;
+} TScondition_1;
 
-typedef struct kbts__feature_table_substitution
+typedef struct TSfeature_table_substitution
 {
-  kbts_u16 Major;
-  kbts_u16 Minor;
-  kbts_u16 Count;
-  // kbts__feature_table_substitution_record Records[Count];
-} kbts__feature_table_substitution;
+  uint16_t Major;
+  uint16_t Minor;
+  uint16_t Count;
+  // TSfeature_table_substitution_record Records[Count];
+} TSfeature_table_substitution;
 
-typedef struct kbts__feature_table_substitution_record
+typedef struct TSfeature_table_substitution_record
 {
-  kbts_u16 FeatureIndex;
-  kbts_u32 AlternateFeatureOffset;
-} kbts__feature_table_substitution_record;
+  uint16_t FeatureIndex;
+  uint32_t AlternateFeatureOffset;
+} TSfeature_table_substitution_record;
 
-typedef struct kbts__ttc_header
+typedef struct TSttc_header
 {
-  kbts_u32 Magic; // ttcf
-  kbts_u16 Major;
-  kbts_u16 Minor;
-  kbts_u32 FontCount;
-  // kbts_u32 TableDirectoryOffsets[FontCount];
+  uint32_t Magic; // ttcf
+  uint16_t Major;
+  uint16_t Minor;
+  uint32_t FontCount;
+  // uint32_t TableDirectoryOffsets[FontCount];
 
   // If Major == 2:
-  // kbts_u32 DsigTag;
-  // kbts_u32 DsigLength;
-  // kbts_u32 DsigOffset;
-} kbts__ttc_header;
+  // uint32_t DsigTag;
+  // uint32_t DsigLength;
+  // uint32_t DsigOffset;
+} TSttc_header;
 
-typedef struct kbts__table_directory
+typedef struct TStable_directory
 {
-  kbts_u32 Version;
-  kbts_u16 TableCount;
-  kbts_u16 SearchRange;
-  kbts_u16 EntrySelector;
-  kbts_u16 RangeShift;
-  // kbts__table_record Records[TableCount];
-} kbts__table_directory;
+  uint32_t Version;
+  uint16_t TableCount;
+  uint16_t SearchRange;
+  uint16_t EntrySelector;
+  uint16_t RangeShift;
+  // TStable_record Records[TableCount];
+} TStable_directory;
 
-typedef struct kbts__table_record
+typedef struct TStable_record
 {
-  kbts_u32 Tag;
-  kbts_u32 Checksum;
-  kbts_u32 Offset;
-  kbts_u32 Length;
-} kbts__table_record;
+  uint32_t Tag;
+  uint32_t Checksum;
+  uint32_t Offset;
+  uint32_t Length;
+} TStable_record;
 
-typedef struct kbts__cmap
+typedef struct TScmap
 {
-  kbts_u16 Version;
-  kbts_u16 TableCount;
-  // kbts__encoding_record Records[TableCount];
-} kbts__cmap;
+  uint16_t Version;
+  uint16_t TableCount;
+  // TSencoding_record Records[TableCount];
+} TScmap;
 
-typedef struct kbts__encoding_record
+typedef struct TSencoding_record
 {
-  kbts_u16 PlatformId;
-  kbts_u16 EncodingId;
-  kbts_u32 SubtableOffset;
-} kbts__encoding_record;
+  uint16_t PlatformId;
+  uint16_t EncodingId;
+  uint32_t SubtableOffset;
+} TSencoding_record;
 
 /* Precedence rules for cmap tables:
    - Tables are mutually exclusive, except for format 14 which completes the others.
@@ -440,664 +440,664 @@ typedef struct kbts__encoding_record
    - There can be Unicode and Windows tables with the same formats. In that case, we prefer the Windows tables.
 */
 
-typedef struct kbts__cmap_0
+typedef struct TScmap_0
 {
-  kbts_u16 Format;
-  kbts_u16 Length;
-  kbts_u16 Language;
-  kbts_u8 GlyphIdArray[256];
-} kbts__cmap_0;
+  uint16_t Format;
+  uint16_t Length;
+  uint16_t Language;
+  uint8_t GlyphIdArray[256];
+} TScmap_0;
 
-typedef struct kbts__cmap_2
+typedef struct TScmap_2
 {
-  kbts_u16 Format;
-  kbts_u16 Length;
-  kbts_u16 Language;
-  kbts_u16 SubHeaderKeys[256];
-  // kbts__sub_header SubHeaders[];
-  // kbts_u16 GlyphIdArray[];
-} kbts__cmap_2;
+  uint16_t Format;
+  uint16_t Length;
+  uint16_t Language;
+  uint16_t SubHeaderKeys[256];
+  // TSsub_header SubHeaders[];
+  // uint16_t GlyphIdArray[];
+} TScmap_2;
 
-typedef struct kbts__sub_header
+typedef struct TSsub_header
 {
-  kbts_u16 FirstCode;
-  kbts_u16 EntryCount;
-  kbts_s16 IdDelta;
-  kbts_u16 IdRangeOffset;
-} kbts__sub_header;
+  uint16_t FirstCode;
+  uint16_t EntryCount;
+  int16_t IdDelta;
+  uint16_t IdRangeOffset;
+} TSsub_header;
 
-typedef struct kbts__cmap_4
+typedef struct TScmap_4
 {
-  kbts_u16 Format;
-  kbts_u16 Length;
-  kbts_u16 Language;
-  kbts_u16 SegmentCountTimesTwo;
-  kbts_u16 SearchRange;
-  kbts_u16 EntrySelector;
-  kbts_u16 RangeShift;
-  // kbts_u16 EndCode[SegmentCount];
-  // kbts_u16 Reserved;
-  // kbts_u16 StartCode[SegmentCount];
-  // kbts_s16 IdDelta[SegmentCount];
-  // kbts_u16 IdRangeOffsets[SegmentCount];
-  // kbts_u16 GlyphIdArray[];
-} kbts__cmap_4;
+  uint16_t Format;
+  uint16_t Length;
+  uint16_t Language;
+  uint16_t SegmentCountTimesTwo;
+  uint16_t SearchRange;
+  uint16_t EntrySelector;
+  uint16_t RangeShift;
+  // uint16_t EndCode[SegmentCount];
+  // uint16_t Reserved;
+  // uint16_t StartCode[SegmentCount];
+  // int16_t IdDelta[SegmentCount];
+  // uint16_t IdRangeOffsets[SegmentCount];
+  // uint16_t GlyphIdArray[];
+} TScmap_4;
 
-typedef struct kbts__cmap_6
+typedef struct TScmap_6
 {
-  kbts_u16 Format;
-  kbts_u16 Length;
-  kbts_u16 Language;
-  kbts_u16 FirstCode;
-  kbts_u16 EntryCount;
-  // kbts_u16 GlyphIdArray[EntryCount];
-} kbts__cmap_6;
+  uint16_t Format;
+  uint16_t Length;
+  uint16_t Language;
+  uint16_t FirstCode;
+  uint16_t EntryCount;
+  // uint16_t GlyphIdArray[EntryCount];
+} TScmap_6;
 
-typedef struct kbts__cmap_12_13
+typedef struct TScmap_12_13
 {
-  kbts_u16 Format;
-  kbts_u16 Reserved;
-  kbts_u32 Length;
-  kbts_u32 Language;
-  kbts_u32 GroupCount;
-  // kbts__sequential_map_group Groups[GroupCount];
-} kbts__cmap_12_13;
+  uint16_t Format;
+  uint16_t Reserved;
+  uint32_t Length;
+  uint32_t Language;
+  uint32_t GroupCount;
+  // TSsequential_map_group Groups[GroupCount];
+} TScmap_12_13;
 
-typedef struct kbts__sequential_map_group
+typedef struct TSsequential_map_group
 {
-  kbts_u32 StartCharacterCode;
-  kbts_u32 EndCharacterCode;
-  kbts_u32 StartGlyphId;
-} kbts__sequential_map_group;
+  uint32_t StartCharacterCode;
+  uint32_t EndCharacterCode;
+  uint32_t StartGlyphId;
+} TSsequential_map_group;
 
-struct kbts__cmap_14
+struct TScmap_14
 {
-  kbts_u16 Format;
-  kbts_u32 Length;
-  kbts_u32 SelectorCount;
-  // kbts__variation_selector Selectors[SelectorCount];
+  uint16_t Format;
+  uint32_t Length;
+  uint32_t SelectorCount;
+  // TSvariation_selector Selectors[SelectorCount];
 };
 
-typedef struct kbts__variation_selector
+typedef struct TSvariation_selector
 {
-  kbts_u8 Selector[3];
-  kbts_u32 DefaultUvsOffset;
-  kbts_u32 NonDefaultUvsOffset;
-} kbts__variation_selector;
+  uint8_t Selector[3];
+  uint32_t DefaultUvsOffset;
+  uint32_t NonDefaultUvsOffset;
+} TSvariation_selector;
 
-typedef struct kbts__default_uvs
+typedef struct TSdefault_uvs
 {
-  kbts_u32 RangeCount;
-  // kbts__unicode_range Ranges[RangeCount];
-} kbts__default_uvs;
+  uint32_t RangeCount;
+  // TSunicode_range Ranges[RangeCount];
+} TSdefault_uvs;
 
-typedef struct kbts__unicode_range
+typedef struct TSunicode_range
 {
-  kbts_u8 Start[3];
-  kbts_u8 Count;
-} kbts__unicode_range;
+  uint8_t Start[3];
+  uint8_t Count;
+} TSunicode_range;
 
-typedef struct kbts__non_default_uvs
+typedef struct TSnon_default_uvs
 {
-  kbts_u32 MappingCount;
-  // kbts__uvs_mapping Mappings[MappingCount];
-} kbts__non_default_uvs;
+  uint32_t MappingCount;
+  // TSuvs_mapping Mappings[MappingCount];
+} TSnon_default_uvs;
 
-typedef struct kbts__uvs_mapping
+typedef struct TSuvs_mapping
 {
-  kbts_u8 UnicodeValue[3];
-  kbts_u16 GlyphId;
-} kbts__uvs_mapping;
+  uint8_t UnicodeValue[3];
+  uint16_t GlyphId;
+} TSuvs_mapping;
 
-struct kbts__gsub_gpos
+struct TSgsub_gpos
 {
-  kbts_u16 Major;
-  kbts_u16 Minor;
-  kbts_u16 ScriptListOffset;
-  kbts_u16 FeatureListOffset;
-  kbts_u16 LookupListOffset;
-  kbts_u32 FeatureVariationsOffset; // Only present in v1.1. May be 0.
+  uint16_t Major;
+  uint16_t Minor;
+  uint16_t ScriptListOffset;
+  uint16_t FeatureListOffset;
+  uint16_t LookupListOffset;
+  uint32_t FeatureVariationsOffset; // Only present in v1.1. May be 0.
 };
 
-typedef struct kbts__single_substitution
+typedef struct TSsingle_substitution
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
+  uint16_t Format;
+  uint16_t CoverageOffset;
   union
   {
-    kbts_s16 DeltaGlyphId; // Format == 1
-    kbts_u16 GlyphCount;   // Format == 2
+    int16_t DeltaGlyphId; // Format == 1
+    uint16_t GlyphCount;   // Format == 2
   } DeltaOrCount;
   // If Format == 2:
-  // kbts_u16 SubstituteGlyphIds[GlyphCount];
-} kbts__single_substitution;
+  // uint16_t SubstituteGlyphIds[GlyphCount];
+} TSsingle_substitution;
 
-typedef struct kbts__multiple_substitution
+typedef struct TSmultiple_substitution
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
-  kbts_u16 SequenceCount;
-  // kbts_u16 SequenceOffsets[SequenceCount];
-} kbts__multiple_substitution;
+  uint16_t Format;
+  uint16_t CoverageOffset;
+  uint16_t SequenceCount;
+  // uint16_t SequenceOffsets[SequenceCount];
+} TSmultiple_substitution;
 
-typedef struct kbts__sequence
+typedef struct TSsequence
 {
-  kbts_u16 GlyphCount;
-  // kbts_u16 SubstituteGlyphIds[GlyphCount];
-} kbts__sequence;
+  uint16_t GlyphCount;
+  // uint16_t SubstituteGlyphIds[GlyphCount];
+} TSsequence;
 
-typedef struct kbts__alternate_substitution
+typedef struct TSalternate_substitution
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
-  kbts_u16 AlternateSetCount;
-  // kbts_u16 AlternateSetOffsets[AlternateSetCount];
-} kbts__alternate_substitution;
+  uint16_t Format;
+  uint16_t CoverageOffset;
+  uint16_t AlternateSetCount;
+  // uint16_t AlternateSetOffsets[AlternateSetCount];
+} TSalternate_substitution;
 
-typedef struct kbts__alternate_set
+typedef struct TSalternate_set
 {
-  kbts_u16 GlyphCount;
-  // kbts_u16 AlternateGlyphIds[GlyphCount];
-} kbts__alternate_set;
+  uint16_t GlyphCount;
+  // uint16_t AlternateGlyphIds[GlyphCount];
+} TSalternate_set;
 
-typedef struct kbts__ligature_substitution
+typedef struct TSligature_substitution
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
-  kbts_u16 LigatureSetCount;
-  // kbts_u16 LigatureSetOffsets[LigatureSetCount];
-} kbts__ligature_substitution;
+  uint16_t Format;
+  uint16_t CoverageOffset;
+  uint16_t LigatureSetCount;
+  // uint16_t LigatureSetOffsets[LigatureSetCount];
+} TSligature_substitution;
 
-typedef struct kbts__ligature_set
+typedef struct TSligature_set
 {
-  kbts_u16 Count;
-  // kbts_u16 Offsets[Count];
-} kbts__ligature_set;
+  uint16_t Count;
+  // uint16_t Offsets[Count];
+} TSligature_set;
 
-typedef struct kbts__ligature
+typedef struct TSligature
 {
-  kbts_u16 Glyph;
-  kbts_u16 ComponentCount;
-  // kbts_u16 ComponentGlyphIds[ComponentCount - 1];
-} kbts__ligature;
+  uint16_t Glyph;
+  uint16_t ComponentCount;
+  // uint16_t ComponentGlyphIds[ComponentCount - 1];
+} TSligature;
 
-typedef struct kbts__extension
+typedef struct TSextension
 {
-  kbts_u16 Format;
-  kbts_u16 LookupType;
-  kbts_u32 Offset;
-} kbts__extension;
+  uint16_t Format;
+  uint16_t LookupType;
+  uint32_t Offset;
+} TSextension;
 
-typedef struct kbts__reverse_chain_substitution
+typedef struct TSreverse_chain_substitution
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
-  kbts_u16 BacktrackGlyphCount;
-  // kbts_u16 BacktrackCoverageOffsets[BacktrackGlyphCount];
-  // kbts_u16 LookaheadGlyphCount;
-  // kbts_u16 LookaheadCoverageOffsets[LookaheadGlyphCount];
-  // kbts_u16 GlyphCount;
-  // kbts_u16 SubstituteGlyphIds[GlyphCount];
-} kbts__reverse_chain_substitution;
+  uint16_t Format;
+  uint16_t CoverageOffset;
+  uint16_t BacktrackGlyphCount;
+  // uint16_t BacktrackCoverageOffsets[BacktrackGlyphCount];
+  // uint16_t LookaheadGlyphCount;
+  // uint16_t LookaheadCoverageOffsets[LookaheadGlyphCount];
+  // uint16_t GlyphCount;
+  // uint16_t SubstituteGlyphIds[GlyphCount];
+} TSreverse_chain_substitution;
 
-typedef struct kbts__mark_glyph_sets
+typedef struct TSmark_glyph_sets
 {
-  kbts_u16 Format;
-  kbts_u16 MarkGlyphSetCount;
-  // kbts_u32 CoverageOffsets[MarkGlyphSetCount];
-} kbts__mark_glyph_sets;
+  uint16_t Format;
+  uint16_t MarkGlyphSetCount;
+  // uint32_t CoverageOffsets[MarkGlyphSetCount];
+} TSmark_glyph_sets;
 
-struct kbts__gdef
+struct TSgdef
 {
-  kbts_u16 Major;
-  kbts_u16 Minor;
-  kbts_u16 ClassDefinitionOffset;               // May be 0
-  kbts_u16 AttachListOffset;                    // May be 0
-  kbts_u16 LigatureCaretListOffset;             // May be 0
-  kbts_u16 MarkAttachmentClassDefinitionOffset; // May be 0
-  kbts_u16 MarkGlyphSetsDefinitionOffset;       // v1.2 and up; may be 0
-  kbts_u32 ItemVariationStoreOffset;            // v1.3 and up; may be 0
+  uint16_t Major;
+  uint16_t Minor;
+  uint16_t ClassDefinitionOffset;               // May be 0
+  uint16_t AttachListOffset;                    // May be 0
+  uint16_t LigatureCaretListOffset;             // May be 0
+  uint16_t MarkAttachmentClassDefinitionOffset; // May be 0
+  uint16_t MarkGlyphSetsDefinitionOffset;       // v1.2 and up; may be 0
+  uint32_t ItemVariationStoreOffset;            // v1.3 and up; may be 0
 };
 
-typedef struct kbts__anchor
+typedef struct TSanchor
 {
-  kbts_u16 Format;
-  kbts_s16 X;
-  kbts_s16 Y;
+  uint16_t Format;
+  int16_t X;
+  int16_t Y;
   union
   {
-    kbts_u16 AnchorPoint;   // If Format == 2
-    kbts_u16 XDeviceOffset; // If Format == 3
+    uint16_t AnchorPoint;   // If Format == 2
+    uint16_t XDeviceOffset; // If Format == 3
   } U;
-  kbts_u16 YDeviceOffset; // If Format == 3
-} kbts__anchor;
+  uint16_t YDeviceOffset; // If Format == 3
+} TSanchor;
 
-typedef struct kbts__mark_record
+typedef struct TSmark_record
 {
-  kbts_u16 Class;
-  kbts_u16 AnchorOffset;
-} kbts__mark_record;
+  uint16_t Class;
+  uint16_t AnchorOffset;
+} TSmark_record;
 
-typedef struct kbts__mark_array
+typedef struct TSmark_array
 {
-  kbts_u16 Count;
-  // kbts__mark_record Records[Count];
-} kbts__mark_array;
+  uint16_t Count;
+  // TSmark_record Records[Count];
+} TSmark_array;
 
-typedef struct kbts__single_adjustment_1
+typedef struct TSsingle_adjustment_1
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
-  kbts_u16 ValueFormat;
+  uint16_t Format;
+  uint16_t CoverageOffset;
+  uint16_t ValueFormat;
   // ValueRecord;
-} kbts__single_adjustment_1;
+} TSsingle_adjustment_1;
 
-typedef struct kbts__single_adjustment_2
+typedef struct TSsingle_adjustment_2
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
-  kbts_u16 ValueFormat;
-  kbts_u16 RecordCount;
+  uint16_t Format;
+  uint16_t CoverageOffset;
+  uint16_t ValueFormat;
+  uint16_t RecordCount;
   // ValueRecord Records[RecordCount];
-} kbts__single_adjustment_2;
+} TSsingle_adjustment_2;
 
-typedef struct kbts__pair_value_record
+typedef struct TSpair_value_record
 {
-  kbts_u16 SecondGlyph;
+  uint16_t SecondGlyph;
   // ValueRecord Record1;
   // ValueRecord Record2;
-} kbts__pair_value_record;
+} TSpair_value_record;
 
-typedef struct kbts__pair_set
+typedef struct TSpair_set
 {
-  kbts_u16 Count;
-  // kbts__pair_value_record PairValueRecords[Count];
-} kbts__pair_set;
+  uint16_t Count;
+  // TSpair_value_record PairValueRecords[Count];
+} TSpair_set;
 
-typedef struct kbts__pair_adjustment_1
+typedef struct TSpair_adjustment_1
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
-  kbts_u16 ValueFormat1; // May be 0
-  kbts_u16 ValueFormat2; // May be 0
-  kbts_u16 SetCount;
-  // kbts_u16 SetOffsets[PairSetCount];
-} kbts__pair_adjustment_1;
+  uint16_t Format;
+  uint16_t CoverageOffset;
+  uint16_t ValueFormat1; // May be 0
+  uint16_t ValueFormat2; // May be 0
+  uint16_t SetCount;
+  // uint16_t SetOffsets[PairSetCount];
+} TSpair_adjustment_1;
 
-typedef struct kbts__pair_adjustment_2
+typedef struct TSpair_adjustment_2
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
-  kbts_u16 ValueFormat1; // May be 0
-  kbts_u16 ValueFormat2; // May be 0
-  kbts_u16 ClassDefinition1Offset;
-  kbts_u16 ClassDefinition2Offset;
-  kbts_u16 Class1Count;
-  kbts_u16 Class2Count;
+  uint16_t Format;
+  uint16_t CoverageOffset;
+  uint16_t ValueFormat1; // May be 0
+  uint16_t ValueFormat2; // May be 0
+  uint16_t ClassDefinition1Offset;
+  uint16_t ClassDefinition2Offset;
+  uint16_t Class1Count;
+  uint16_t Class2Count;
   // ValueRecord ValueRecords[Class1Count][Class2Count][2];
-} kbts__pair_adjustment_2;
+} TSpair_adjustment_2;
 
-typedef struct kbts__entry_exit
+typedef struct TSentry_exit
 {
-  kbts_u16 EntryAnchorOffset;
-  kbts_u16 ExitAnchorOffset;
-} kbts__entry_exit;
+  uint16_t EntryAnchorOffset;
+  uint16_t ExitAnchorOffset;
+} TSentry_exit;
 
-typedef struct kbts__cursive_attachment
+typedef struct TScursive_attachment
 {
-  kbts_u16 Format;
-  kbts_u16 CoverageOffset;
-  kbts_u16 EntryExitCount;
-  // kbts__entry_exit Records[EntryExitCount];
-} kbts__cursive_attachment;
+  uint16_t Format;
+  uint16_t CoverageOffset;
+  uint16_t EntryExitCount;
+  // TSentry_exit Records[EntryExitCount];
+} TScursive_attachment;
 
-typedef struct kbts__base_array
+typedef struct TSbase_array
 {
-  kbts_u16 BaseCount;
-  // kbts_u16 BaseAnchorOffsets[BaseCount][MarkClassCount]; // May be NULL
-} kbts__base_array;
+  uint16_t BaseCount;
+  // uint16_t BaseAnchorOffsets[BaseCount][MarkClassCount]; // May be NULL
+} TSbase_array;
 
-typedef struct kbts__mark_to_base_attachment
+typedef struct TSmark_to_base_attachment
 {
-  kbts_u16 Format;
-  kbts_u16 MarkCoverageOffset;
-  kbts_u16 BaseCoverageOffset;
-  kbts_u16 MarkClassCount;
-  kbts_u16 MarkArrayOffset;
-  kbts_u16 BaseArrayOffset;
-} kbts__mark_to_base_attachment;
+  uint16_t Format;
+  uint16_t MarkCoverageOffset;
+  uint16_t BaseCoverageOffset;
+  uint16_t MarkClassCount;
+  uint16_t MarkArrayOffset;
+  uint16_t BaseArrayOffset;
+} TSmark_to_base_attachment;
 
-typedef struct kbts__ligature_attach
+typedef struct TSligature_attach
 {
-  kbts_u16 Count;
-  // kbts_u16 LigatureAnchorOffsets[Count][MarkClassCount]; // May be NULL
-} kbts__ligature_attach;
+  uint16_t Count;
+  // uint16_t LigatureAnchorOffsets[Count][MarkClassCount]; // May be NULL
+} TSligature_attach;
 
-typedef struct kbts__ligature_array
+typedef struct TSligature_array
 {
-  kbts_u16 Count;
-  // kbts_u16 LigatureAttachOffsets[Count];
-} kbts__ligature_array;
+  uint16_t Count;
+  // uint16_t LigatureAttachOffsets[Count];
+} TSligature_array;
 
-typedef struct kbts__mark_to_ligature_attachment
+typedef struct TSmark_to_ligature_attachment
 {
-  kbts_u16 Format;
-  kbts_u16 MarkCoverageOffset;
-  kbts_u16 LigatureCoverageOffset;
-  kbts_u16 MarkClassCount;
-  kbts_u16 MarkArrayOffset;
-  kbts_u16 LigatureArrayOffset;
-} kbts__mark_to_ligature_attachment;
+  uint16_t Format;
+  uint16_t MarkCoverageOffset;
+  uint16_t LigatureCoverageOffset;
+  uint16_t MarkClassCount;
+  uint16_t MarkArrayOffset;
+  uint16_t LigatureArrayOffset;
+} TSmark_to_ligature_attachment;
 
-typedef struct kbts__long_mtx
+typedef struct TSlong_mtx
 {
-  kbts_u16 Advance;
-  kbts_s16 PreviousSideBearing;
-} kbts__long_mtx;
+  uint16_t Advance;
+  int16_t PreviousSideBearing;
+} TSlong_mtx;
 
-struct kbts__head
+struct TShead
 {
-  kbts_u16 Major;
-  kbts_u16 Minor;
-  kbts_u32 Revision;
-  kbts_u32 ChecksumAdjustment;
-  kbts_u32 MagicNumber;
-  kbts_u16 Flags;
-  kbts_u16 UnitsPerEm;
-  kbts_s64 CreatedTime;
-  kbts_s64 LastModifiedTime;
-  kbts_s16 XMin;
-  kbts_s16 YMin;
-  kbts_s16 XMax;
-  kbts_s16 YMax;
-  kbts_u16 MacStyle; // OS/2 style takes priority on Windows.
-  kbts_u16 LowestRecommendedPpem;
-  kbts_s16 DirectionHint; // Deprecated. Should ~always be 2.
-  kbts_s16 IndexToLocFormat;
-  kbts_s16 GlyphDataFormat; // Only 0 is defined.
+  uint16_t Major;
+  uint16_t Minor;
+  uint32_t Revision;
+  uint32_t ChecksumAdjustment;
+  uint32_t MagicNumber;
+  uint16_t Flags;
+  uint16_t UnitsPerEm;
+  int64_t CreatedTime;
+  int64_t LastModifiedTime;
+  int16_t XMin;
+  int16_t YMin;
+  int16_t XMax;
+  int16_t YMax;
+  uint16_t MacStyle; // OS/2 style takes priority on Windows.
+  uint16_t LowestRecommendedPpem;
+  int16_t DirectionHint; // Deprecated. Should ~always be 2.
+  int16_t IndexToLocFormat;
+  int16_t GlyphDataFormat; // Only 0 is defined.
 };
 
-struct kbts__hea
+struct TShea
 {
-  kbts_u16 Major;
-  kbts_u16 Minor;
+  uint16_t Major;
+  uint16_t Minor;
 
   // According to Microsoft, these metrics are deprecated.
   // The OS/2 table is the preferred way to get these, now.
-  kbts_s16 Ascent;
-  kbts_s16 Descent;
-  kbts_s16 LineGap;
+  int16_t Ascent;
+  int16_t Descent;
+  int16_t LineGap;
 
-  kbts_u16 MaxAdvance;
-  kbts_s16 MinPreviousSideBearing;
-  kbts_s16 MinNextSideBearing;
-  kbts_s16 MaxExtent;
+  uint16_t MaxAdvance;
+  int16_t MinPreviousSideBearing;
+  int16_t MinNextSideBearing;
+  int16_t MaxExtent;
 
-  kbts_s16 CaretSlopeRise;
-  kbts_s16 CaretSlopeRun;
-  kbts_s16 CaretOffset;
+  int16_t CaretSlopeRise;
+  int16_t CaretSlopeRun;
+  int16_t CaretOffset;
 
-  kbts_u16 Reserved[4];
+  uint16_t Reserved[4];
 
-  kbts_s16 MetricDataFormat;
-  kbts_u16 MetricCount;
+  int16_t MetricDataFormat;
+  uint16_t MetricCount;
 };
 
-typedef struct kbts__os2
+typedef struct TSos2
 {
-  kbts_u16 Version;
-  kbts_s16 AverageCharacterWidth;
-  kbts_u16 WeightClass;
-  kbts_u16 WidthClass;
-  kbts_u16 Type;
-  kbts_s16 SubscriptXSize;
-  kbts_s16 SubscriptYSize;
-  kbts_s16 SubscriptXOffset;
-  kbts_s16 SubscriptYOffset;
-  kbts_s16 SuperscriptXSize;
-  kbts_s16 SuperscriptYSize;
-  kbts_s16 SuperscriptXOffset;
-  kbts_s16 SuperscriptYOffset;
-  kbts_s16 StrikeoutSize;
-  kbts_s16 StrikeoutPosition;
-  kbts_s16 FamilyClass;
-  kbts_u8 Panose[10]; // 32
-  kbts_u32 UnicodeRange[4]; // 42
-  kbts_u32 VendorId; // 58
-  kbts_u16 Selection; // 62
-  kbts_u16 FirstCharacterIndex; // 64
-  kbts_u16 LastCharacterIndex; // 66
+  uint16_t Version;
+  int16_t AverageCharacterWidth;
+  uint16_t WeightClass;
+  uint16_t WidthClass;
+  uint16_t Type;
+  int16_t SubscriptXSize;
+  int16_t SubscriptYSize;
+  int16_t SubscriptXOffset;
+  int16_t SubscriptYOffset;
+  int16_t SuperscriptXSize;
+  int16_t SuperscriptYSize;
+  int16_t SuperscriptXOffset;
+  int16_t SuperscriptYOffset;
+  int16_t StrikeoutSize;
+  int16_t StrikeoutPosition;
+  int16_t FamilyClass;
+  uint8_t Panose[10]; // 32
+  uint32_t UnicodeRange[4]; // 42
+  uint32_t VendorId; // 58
+  uint16_t Selection; // 62
+  uint16_t FirstCharacterIndex; // 64
+  uint16_t LastCharacterIndex; // 66
 
   // Some version 0 fonts support this, others do not.
-  kbts_s16 TypoAscender; // 68
-  kbts_s16 TypoDescender; // 70
-  kbts_s16 TypoLineGap; // 72
-  kbts_u16 WinAscent;
-  kbts_u16 WinDescent;
+  int16_t TypoAscender; // 68
+  int16_t TypoDescender; // 70
+  int16_t TypoLineGap; // 72
+  uint16_t WinAscent;
+  uint16_t WinDescent;
 
   // If Version >= 1:
-  kbts_u32 CodePageRange[2];
+  uint32_t CodePageRange[2];
 
   // If Version >= 2:
-  kbts_s16 Height;
-  kbts_s16 CapHeight;
-  kbts_u16 DefaultChar;
-  kbts_u16 BreakChar;
-  kbts_u16 MaxContext;
+  int16_t Height;
+  int16_t CapHeight;
+  uint16_t DefaultChar;
+  uint16_t BreakChar;
+  uint16_t MaxContext;
 
   // If Version >= 5:
-  kbts_u16 LowerOpticalPointSize;
-  kbts_u16 UpperOpticalPointSize;
-} kbts__os2;
+  uint16_t LowerOpticalPointSize;
+  uint16_t UpperOpticalPointSize;
+} TSos2;
 
-typedef struct kbts__lang_tag_record
+typedef struct TSlang_tag_record
 {
-  kbts_u16 Length;
-  kbts_u16 LangTagOffset;
-} kbts__lang_tag_record;
+  uint16_t Length;
+  uint16_t LangTagOffset;
+} TSlang_tag_record;
 
-typedef struct kbts__name_record
+typedef struct TSname_record
 {
-  kbts_u16 PlatformId;
-  kbts_u16 EncodingId;
-  kbts_u16 LanguageId;
-  kbts_u16 NameId;
-  kbts_u16 Length;
-  kbts_u16 StringOffset;
-} kbts__name_record;
+  uint16_t PlatformId;
+  uint16_t EncodingId;
+  uint16_t LanguageId;
+  uint16_t NameId;
+  uint16_t Length;
+  uint16_t StringOffset;
+} TSname_record;
 
-typedef struct kbts__name
+typedef struct TSname
 {
-  kbts_u16 Version;
-  kbts_u16 Count;
-  kbts_u16 StringStorageOffset;
-  // kbts__name_record Records[Count];
+  uint16_t Version;
+  uint16_t Count;
+  uint16_t StringStorageOffset;
+  // TSname_record Records[Count];
 
   // If Version == 1:
-  // kbts_u16 LangTagCount;
-  // kbts__lang_tag_record LangTags[LangTagCount];
-} kbts__name;
+  // uint16_t LangTagCount;
+  // TSlang_tag_record LangTags[LangTagCount];
+} TSname;
 
-enum kbts__variation_axis_flags_enum
+enum TSvariation_axis_flags_enum
 {
-  KBTS__VARIATION_AXIS_FLAG_NONE = 0,
-  KBTS__VARIATION_AXIS_FLAG_HIDDEN = (1 << 0), // Hide from UI
+  QOR_PP_TS__VARIATION_AXIS_FLAG_NONE = 0,
+  QOR_PP_TS__VARIATION_AXIS_FLAG_HIDDEN = (1 << 0), // Hide from UI
 };
 
-typedef struct kbts__variation_axis_record
+typedef struct TSvariation_axis_record
 {
-  kbts_u32 Tag;
-  kbts__fixed16_16 MinValue;
-  kbts__fixed16_16 DefaultValue;
-  kbts__fixed16_16 MaxValue;
-  kbts_u16 Flags;
-  kbts_u16 AxisNameId; // See 'name' table for display names.
-} kbts__variation_axis_record;
+  uint32_t Tag;
+  TSfixed16_16 MinValue;
+  TSfixed16_16 DefaultValue;
+  TSfixed16_16 MaxValue;
+  uint16_t Flags;
+  uint16_t AxisNameId; // See 'name' table for display names.
+} TSvariation_axis_record;
 
-typedef struct kbts__instance_record
+typedef struct TSinstance_record
 {
-  kbts_u16 SubfamilyNameId; // The full string can be looked up in the 'name' table.
-  kbts_u16 Flags; // Always 0.
-  // kbts__fixed16_16 Coordinates[AxisCount];
-  // kbts_u16 PostscriptNameId; // Optional (check InstanceSize). Full string is in 'name'.
-} kbts__instance_record;
+  uint16_t SubfamilyNameId; // The full string can be looked up in the 'name' table.
+  uint16_t Flags; // Always 0.
+  // TSfixed16_16 Coordinates[AxisCount];
+  // uint16_t PostscriptNameId; // Optional (check InstanceSize). Full string is in 'name'.
+} TSinstance_record;
 
-typedef struct kbts__avar
+typedef struct TSavar
 {
-  kbts_u16 Major; // 1
-  kbts_u16 Minor; // 0
-  kbts_u16 Reserved; // 0
-  kbts_u16 AxisCount; // Same as the one in fvar
-  // kbts__segment_maps AxisSegmentMaps[AxisCount];
-} kbts__avar;
+  uint16_t Major; // 1
+  uint16_t Minor; // 0
+  uint16_t Reserved; // 0
+  uint16_t AxisCount; // Same as the one in fvar
+  // TSsegment_maps AxisSegmentMaps[AxisCount];
+} TSavar;
 
-typedef struct kbts__segment_maps
+typedef struct TSsegment_maps
 {
-  kbts_u16 PositionMapCount;
-  // kbts__axis_value_map AxisValueMaps[PositionMapCount];
-} kbts__segment_maps;
+  uint16_t PositionMapCount;
+  // TSaxis_value_map AxisValueMaps[PositionMapCount];
+} TSsegment_maps;
 
-typedef struct kbts__axis_value_map
+typedef struct TSaxis_value_map
 {
-  kbts_s16 FromCoordinate;
-  kbts_s16 ToCoordinate;
-} kbts__axis_value_map;
+  int16_t FromCoordinate;
+  int16_t ToCoordinate;
+} TSaxis_value_map;
 
-typedef struct kbts__fvar
+typedef struct TSfvar
 {
-  kbts_u16 Major;
-  kbts_u16 Minor;
-  kbts_u16 AxesArrayOffset;
-  kbts_u16 Reserved; // Always 2.
-  kbts_u16 AxisCount;
-  kbts_u16 AxisSize; // Must be 20 "for this version" of OpenType.
-  kbts_u16 InstanceCount;
-  kbts_u16 InstanceSize; // Must be (AxisCount * sizeof(fixed16_16) + 4) or (AxisCount * sizeof(fixed16_16) + 6).
-} kbts__fvar;
+  uint16_t Major;
+  uint16_t Minor;
+  uint16_t AxesArrayOffset;
+  uint16_t Reserved; // Always 2.
+  uint16_t AxisCount;
+  uint16_t AxisSize; // Must be 20 "for this version" of OpenType.
+  uint16_t InstanceCount;
+  uint16_t InstanceSize; // Must be (AxisCount * sizeof(fixed16_16) + 4) or (AxisCount * sizeof(fixed16_16) + 6).
+} TSfvar;
 
-typedef struct kbts__hvar_vvar_common
+typedef struct TShvar_vvar_common
 {
-  kbts_u16 Major; // 1
-  kbts_u16 Minor; // 0
-  kbts_u32 ItemVariationStoreOffset;
-  kbts_u32 AdvanceWidthMappingOffset; // May be 0.
-  kbts_u32 LsbMappingOffset; // May be 0.
-  kbts_u32 RsbMappingOffset; // May be 0.
-} kbts__hvar_vvar_common;
+  uint16_t Major; // 1
+  uint16_t Minor; // 0
+  uint32_t ItemVariationStoreOffset;
+  uint32_t AdvanceWidthMappingOffset; // May be 0.
+  uint32_t LsbMappingOffset; // May be 0.
+  uint32_t RsbMappingOffset; // May be 0.
+} TShvar_vvar_common;
 
-typedef struct kbts__vvar
+typedef struct TSvvar
 {
-  kbts__hvar_vvar_common Common;
-  kbts_u32 OriginMappingOffset; // May be 0.
-} kbts__vvar;
+  TShvar_vvar_common Common;
+  uint32_t OriginMappingOffset; // May be 0.
+} TSvvar;
 
-typedef struct kbts__mvar
+typedef struct TSmvar
 {
-  kbts_u16 Major; // 1
-  kbts_u16 Minor; // 0
-  kbts_u16 Reserved; // 0
-  kbts_u16 ValueRecordSize;
-  kbts_u16 ValueRecordCount;
-  kbts_u16 ItemVariationStoreOffset;
-  // kbts__mvar_value_record ValueRecords[ValueRecordCount]
-} kbts__mvar;
+  uint16_t Major; // 1
+  uint16_t Minor; // 0
+  uint16_t Reserved; // 0
+  uint16_t ValueRecordSize;
+  uint16_t ValueRecordCount;
+  uint16_t ItemVariationStoreOffset;
+  // TSmvar_value_record ValueRecords[ValueRecordCount]
+} TSmvar;
 
-typedef struct kbts__mvar_value_record
+typedef struct TSmvar_value_record
 {
-  kbts_u32 Tag;
-  kbts_u16 DeltaSetOuterIndex;
-  kbts_u16 DeltaSetInnerIndex;
-} kbts__mvar_value_record;
+  uint32_t Tag;
+  uint16_t DeltaSetOuterIndex;
+  uint16_t DeltaSetInnerIndex;
+} TSmvar_value_record;
 
-typedef struct kbts__delta_set_index_map
+typedef struct TSdelta_set_index_map
 {
-  kbts_u8 Format;
-  kbts_u8 EntryFormat;
+  uint8_t Format;
+  uint8_t EntryFormat;
 
   // If Format == 0:
-  // kbts_u16 MapCount;
-  // kbts_u8 MapData[];
+  // uint16_t MapCount;
+  // uint8_t MapData[];
 
   // If Format == 1:
-  // kbts_u32 MapCount;
-  // kbts_u8 MapData[];
-} kbts__delta_set_index_map;
+  // uint32_t MapCount;
+  // uint8_t MapData[];
+} TSdelta_set_index_map;
 
-typedef struct kbts__variation_region_list
+typedef struct TSvariation_region_list
 {
-  kbts_u16 AxisCount;
-  kbts_u16 RegionCount;
+  uint16_t AxisCount;
+  uint16_t RegionCount;
 
   // variation_region VariationRegions[RegionCount];
-  // aka. kbts__region_axis_coordinates RegionAxes[RegionCount][AxisCount];
-} kbts__variation_region_list;
+  // aka. TSregion_axis_coordinates RegionAxes[RegionCount][AxisCount];
+} TSvariation_region_list;
 
-typedef struct kbts__region_axis_coordinates
+typedef struct TSregion_axis_coordinates
 {
-  kbts_s16 StartCoord;
-  kbts_s16 PeakCoord;
-  kbts_s16 EndCoord;
-} kbts__region_axis_coordinates;
+  int16_t StartCoord;
+  int16_t PeakCoord;
+  int16_t EndCoord;
+} TSregion_axis_coordinates;
 
-struct kbts__item_variation_store
+struct TSitem_variation_store
 {
-  kbts_u16 Format;
+  uint16_t Format;
 
   // !!! Compiler bug !!!
   // For some reason, #pragma pack does not work on this struct.
   // Use macros to access these members.
-  // kbts_u32 VariationRegionListOffset;
-  // kbts_u16 ItemVariationDataCount;
-  // kbts_u32 ItemVariationDataOffsets[ItemVariationDataCount]; // Each offset can be 0.
+  // uint32_t VariationRegionListOffset;
+  // uint16_t ItemVariationDataCount;
+  // uint32_t ItemVariationDataOffsets[ItemVariationDataCount]; // Each offset can be 0.
 };
-#define kbts__item_variation_store_VariationRegionListOffset(Store) KBTS__POINTER_OFFSET(kbts_u32, (Store), 2)
-#define kbts__item_variation_store_ItemVariationDataCount(Store) KBTS__POINTER_OFFSET(kbts_u16, (Store), 6)
-#define kbts__item_variation_store_ItemVariationDataOffsets(Store) KBTS__POINTER_OFFSET(kbts_u32, (Store), 8)
+#define TSitem_variation_store_VariationRegionListOffset(Store) QOR_PP_TS__POINTER_OFFSET(uint32_t, (Store), 2)
+#define TSitem_variation_store_ItemVariationDataCount(Store) QOR_PP_TS__POINTER_OFFSET(uint16_t, (Store), 6)
+#define TSitem_variation_store_ItemVariationDataOffsets(Store) QOR_PP_TS__POINTER_OFFSET(uint32_t, (Store), 8)
 
-typedef struct kbts__item_variation_data
+typedef struct TSitem_variation_data
 {
-  kbts_u16 ItemCount;
-  kbts_u16 WordDeltaCount;
-  kbts_u16 RegionIndexCount;
-  // kbts_u16 RegionIndexes[RegionIndexCount];
+  uint16_t ItemCount;
+  uint16_t WordDeltaCount;
+  uint16_t RegionIndexCount;
+  // uint16_t RegionIndexes[RegionIndexCount];
 
   // If WordDeltaCount & 0x8000:
   // struct
   // {
-  //   kbts_s32 Words[WordDeltaCount & 0x7FFF];
-  //   kbts_s16 HalfWords[RegionIndexCount - (WordDeltaCount & 0x7FFF)];
+  //   int32_t Words[WordDeltaCount & 0x7FFF];
+  //   int16_t HalfWords[RegionIndexCount - (WordDeltaCount & 0x7FFF)];
   // } DeltaSets[ItemCount];
   //
   // If !(WordDeltaCount & 0x8000):
   // struct
   // {
-  //   kbts_s16 Words[WordDeltaCount & 0x7FFF];
-  //   kbts_s8 HalfWords[RegionIndexCount - (WordDeltaCount & 0x7FFF)];
+  //   int16_t Words[WordDeltaCount & 0x7FFF];
+  //   int8_t HalfWords[RegionIndexCount - (WordDeltaCount & 0x7FFF)];
   // } DeltaSets[ItemCount];
-} kbts__item_variation_data;
+} TSitem_variation_data;
 
-struct kbts__maxp
+struct TSmaxp
 {
-  kbts_u16 Major;
-  kbts_u16 Minor;
+  uint16_t Major;
+  uint16_t Minor;
 
   // If "version 0.5" (Major == 0, Minor == 0x5000):
-  kbts_u16 GlyphCount;
+  uint16_t GlyphCount;
 
   // If Major == 1:
-  kbts_u16 MaxPointCount;
-  kbts_u16 MaxContourCount;
-  kbts_u16 MaxCompositePointCount;
-  kbts_u16 MaxCompositeContourCount;
-  kbts_u16 MaxZoneCount;
-  kbts_u16 MaxTwilightPointCount;
-  kbts_u16 StorageAreaCount;
-  kbts_u16 FunctionDefinitionCount;
-  kbts_u16 InstructionDefinitionCount;
-  kbts_u16 MaximumStackDepth;
-  kbts_u16 MaximumInstructionSize;
-  kbts_u16 MaximumTopLevelComponentCount;
-  kbts_u16 MaximumComponentDepth;
+  uint16_t MaxPointCount;
+  uint16_t MaxContourCount;
+  uint16_t MaxCompositePointCount;
+  uint16_t MaxCompositeContourCount;
+  uint16_t MaxZoneCount;
+  uint16_t MaxTwilightPointCount;
+  uint16_t StorageAreaCount;
+  uint16_t FunctionDefinitionCount;
+  uint16_t InstructionDefinitionCount;
+  uint16_t MaximumStackDepth;
+  uint16_t MaximumInstructionSize;
+  uint16_t MaximumTopLevelComponentCount;
+  uint16_t MaximumComponentDepth;
 };
 
 #pragma pack(pop)

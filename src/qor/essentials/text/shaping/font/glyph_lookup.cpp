@@ -40,26 +40,26 @@
 
 namespace qor{ namespace textshaping{
 
-int kbts_CodepointToGlyphId(kbts_font *Font, int ICodepoint)
+int TS_CodepointToGlyphId(TS_font *Font, int ICodepoint)
 {
   int Result = ICodepoint;
 
-  if(kbts_FontIsValid(Font))
+  if(TS_FontIsValid(Font))
   {
     Result = 0;
-    kbts_u32 Codepoint = (kbts_u32)ICodepoint;
-    kbts_u16 *CmapBase = Font->Cmap;
+    uint32_t Codepoint = (uint32_t)ICodepoint;
+    uint16_t *CmapBase = Font->Cmap;
 
     if(CmapBase)
     {
-      kbts_u16 CmapFormat = kbts__ReadU16Unaligned(CmapBase);
+      uint16_t CmapFormat = TSReadU16Unaligned(CmapBase);
       switch(CmapFormat)
       {
       case 0:
       {
-        kbts__cmap_0 *Cmap0 = (kbts__cmap_0 *)CmapBase;
+        TScmap_0 *Cmap0 = (TScmap_0 *)CmapBase;
 
-        if((kbts_un)Codepoint < KBTS__ARRAY_LENGTH(Cmap0->GlyphIdArray))
+        if((size_t)Codepoint < QOR_PP_TS__ARRAY_LENGTH(Cmap0->GlyphIdArray))
         {
           Result = Cmap0->GlyphIdArray[Codepoint];
         }
@@ -67,10 +67,10 @@ int kbts_CodepointToGlyphId(kbts_font *Font, int ICodepoint)
 
       case 2:
       {
-        kbts__cmap_2 *Cmap2 = (kbts__cmap_2 *)CmapBase;
-        kbts__sub_header *SubHeaders = KBTS__POINTER_AFTER(kbts__sub_header, Cmap2);
+        TScmap_2 *Cmap2 = (TScmap_2 *)CmapBase;
+        TSsub_header *SubHeaders = QOR_PP_TS__POINTER_AFTER(TSsub_header, Cmap2);
 
-        kbts_u32 High = (Codepoint >> 8) & 0xFF;
+        uint32_t High = (Codepoint >> 8) & 0xFF;
 
         if(!(Codepoint & 0xFF00))
         {
@@ -79,8 +79,8 @@ int kbts_CodepointToGlyphId(kbts_font *Font, int ICodepoint)
 
         // The Microsoft documentation doesn't mention that the SubHeaderKeys are indices multiplied by 8, for some
         // reason..! The Apple documentation does.
-        kbts_u16 SubHeaderIndex = kbts__ReadU16Unaligned(&Cmap2->SubHeaderKeys[High]) / 8;
-        kbts__sub_header *SubHeader = &SubHeaders[SubHeaderIndex];
+        uint16_t SubHeaderIndex = TSReadU16Unaligned(&Cmap2->SubHeaderKeys[High]) / 8;
+        TSsub_header *SubHeader = &SubHeaders[SubHeaderIndex];
 
         if(!SubHeaderIndex)
         {
@@ -92,55 +92,55 @@ int kbts_CodepointToGlyphId(kbts_font *Font, int ICodepoint)
           Codepoint = Codepoint & 0xFF;
         }
 
-        kbts_u32 Offset = Codepoint - kbts__ReadU16Unaligned(&SubHeader->FirstCode);
-        if(Offset < kbts__ReadU16Unaligned(&SubHeader->EntryCount))
+        uint32_t Offset = Codepoint - TSReadU16Unaligned(&SubHeader->FirstCode);
+        if(Offset < TSReadU16Unaligned(&SubHeader->EntryCount))
         {
-          kbts_u16 *GlyphIds = KBTS__POINTER_OFFSET(kbts_u16, &SubHeader->IdRangeOffset, kbts__ReadU16Unaligned(&SubHeader->IdRangeOffset));
-          kbts_un GlyphId = kbts__ReadU16Unaligned(&GlyphIds[Offset]);
+          uint16_t *GlyphIds = QOR_PP_TS__POINTER_OFFSET(uint16_t, &SubHeader->IdRangeOffset, TSReadU16Unaligned(&SubHeader->IdRangeOffset));
+          size_t GlyphId = TSReadU16Unaligned(&GlyphIds[Offset]);
 
           if(GlyphId)
           {
-            GlyphId += kbts__ReadS16Unaligned(&SubHeader->IdDelta);
+            GlyphId += TSReadS16Unaligned(&SubHeader->IdDelta);
           }
 
-          Result = (kbts_u16)GlyphId;
+          Result = (uint16_t)GlyphId;
         }
       } break;
 
       case 4:
       {
-        kbts__cmap_4 *Cmap4 = (kbts__cmap_4 *)CmapBase;
-        kbts_un SegmentCount = kbts__ReadU16Unaligned(&Cmap4->SegmentCountTimesTwo) / 2;
+        TScmap_4 *Cmap4 = (TScmap_4 *)CmapBase;
+        size_t SegmentCount = TSReadU16Unaligned(&Cmap4->SegmentCountTimesTwo) / 2;
 
         if(SegmentCount)
         {
-          kbts_u16 *EndCodes = KBTS__POINTER_AFTER(kbts_u16, Cmap4);
-          kbts_u16 *StartCodes = EndCodes + SegmentCount + 1;
-          kbts_s16 *IdDeltas = (kbts_s16 *)(StartCodes + SegmentCount);
-          kbts_u16 *IdRangeOffsets = (kbts_u16 *)(IdDeltas + SegmentCount);
-          kbts_un SegmentIndexOffset = 0;
+          uint16_t *EndCodes = QOR_PP_TS__POINTER_AFTER(uint16_t, Cmap4);
+          uint16_t *StartCodes = EndCodes + SegmentCount + 1;
+          int16_t *IdDeltas = (int16_t *)(StartCodes + SegmentCount);
+          uint16_t *IdRangeOffsets = (uint16_t *)(IdDeltas + SegmentCount);
+          size_t SegmentIndexOffset = 0;
 
           while(SegmentCount > 1)
           {
-            kbts_un HalfCount = SegmentCount / 2;
-            SegmentIndexOffset = (kbts__ReadU16Unaligned(&EndCodes[SegmentIndexOffset + HalfCount - 1]) < Codepoint) ? (SegmentIndexOffset + HalfCount) : SegmentIndexOffset;
+            size_t HalfCount = SegmentCount / 2;
+            SegmentIndexOffset = (TSReadU16Unaligned(&EndCodes[SegmentIndexOffset + HalfCount - 1]) < Codepoint) ? (SegmentIndexOffset + HalfCount) : SegmentIndexOffset;
             SegmentCount -= HalfCount;
           }
 
-          kbts_u16 Start = kbts__ReadU16Unaligned(&StartCodes[SegmentIndexOffset]);
-          if((Codepoint >= Start) && (Codepoint <= kbts__ReadU16Unaligned(&EndCodes[SegmentIndexOffset])))
+          uint16_t Start = TSReadU16Unaligned(&StartCodes[SegmentIndexOffset]);
+          if((Codepoint >= Start) && (Codepoint <= TSReadU16Unaligned(&EndCodes[SegmentIndexOffset])))
           {
-            kbts_s16 Delta = kbts__ReadS16Unaligned(&IdDeltas[SegmentIndexOffset]);
-            kbts_u16 RangeOffset = kbts__ReadU16Unaligned(&IdRangeOffsets[SegmentIndexOffset]);
+            int16_t Delta = TSReadS16Unaligned(&IdDeltas[SegmentIndexOffset]);
+            uint16_t RangeOffset = TSReadU16Unaligned(&IdRangeOffsets[SegmentIndexOffset]);
 
-            kbts_u16 GlyphId = (kbts_u16)Delta;
+            uint16_t GlyphId = (uint16_t)Delta;
             if(RangeOffset)
             {
               GlyphId += *(&IdRangeOffsets[SegmentIndexOffset] + (Codepoint - Start) + RangeOffset / 2);
             }
             else
             {
-              GlyphId += (kbts_u16)(Codepoint);
+              GlyphId += (uint16_t)(Codepoint);
             }
             Result = GlyphId;
           }
@@ -149,38 +149,38 @@ int kbts_CodepointToGlyphId(kbts_font *Font, int ICodepoint)
 
       case 6:
       {
-        kbts__cmap_6 *Cmap6 = (kbts__cmap_6 *)CmapBase;
-        kbts_u16 *GlyphIds = KBTS__POINTER_AFTER(kbts_u16, Cmap6);
+        TScmap_6 *Cmap6 = (TScmap_6 *)CmapBase;
+        uint16_t *GlyphIds = QOR_PP_TS__POINTER_AFTER(uint16_t, Cmap6);
 
-        kbts_un Offset = Codepoint - kbts__ReadU16Unaligned(&Cmap6->FirstCode);
-        if(Offset < kbts__ReadU16Unaligned(&Cmap6->EntryCount))
+        size_t Offset = Codepoint - TSReadU16Unaligned(&Cmap6->FirstCode);
+        if(Offset < TSReadU16Unaligned(&Cmap6->EntryCount))
         {
-          Result = kbts__ReadU16Unaligned(&GlyphIds[Offset]);
+          Result = TSReadU16Unaligned(&GlyphIds[Offset]);
         }
       } break;
 
       case 12:
       {
-        kbts__cmap_12_13 *Cmap12 = (kbts__cmap_12_13 *)CmapBase;
-        kbts__sequential_map_group *Groups = KBTS__POINTER_AFTER(kbts__sequential_map_group, Cmap12);
+        TScmap_12_13 *Cmap12 = (TScmap_12_13 *)CmapBase;
+        TSsequential_map_group *Groups = QOR_PP_TS__POINTER_AFTER(TSsequential_map_group, Cmap12);
 
-        kbts_un GlyphId = 0;
-        kbts_un GroupCount = kbts__ReadU32Unaligned(&Cmap12->GroupCount);
+        size_t GlyphId = 0;
+        size_t GroupCount = TSReadU32Unaligned(&Cmap12->GroupCount);
         if(GroupCount)
         {
           while(GroupCount > 1)
           {
-            kbts_un HalfCount = GroupCount / 2;
-            Groups = (kbts__ReadU32Unaligned(&Groups[HalfCount - 1].EndCharacterCode) < Codepoint) ? (Groups + HalfCount) : Groups;
+            size_t HalfCount = GroupCount / 2;
+            Groups = (TSReadU32Unaligned(&Groups[HalfCount - 1].EndCharacterCode) < Codepoint) ? (Groups + HalfCount) : Groups;
             GroupCount -= HalfCount;
           }
         }
 
-        if((Codepoint >= kbts__ReadU32Unaligned(&Groups->StartCharacterCode)) &&
-           (Codepoint <= kbts__ReadU32Unaligned(&Groups->EndCharacterCode)))
+        if((Codepoint >= TSReadU32Unaligned(&Groups->StartCharacterCode)) &&
+           (Codepoint <= TSReadU32Unaligned(&Groups->EndCharacterCode)))
         {
-          kbts_un Offset = Codepoint - kbts__ReadU32Unaligned(&Groups->StartCharacterCode);
-          GlyphId = kbts__ReadU32Unaligned(&Groups->StartGlyphId) + Offset;
+          size_t Offset = Codepoint - TSReadU32Unaligned(&Groups->StartCharacterCode);
+          GlyphId = TSReadU32Unaligned(&Groups->StartGlyphId) + Offset;
         }
 
         Result = (int)GlyphId;
@@ -192,41 +192,41 @@ int kbts_CodepointToGlyphId(kbts_font *Font, int ICodepoint)
   return Result;
 }
 
-kbts_glyph kbts_CodepointToGlyph(kbts_font *Font, int ICodepoint, kbts_glyph_config *Config, int UserId)
+TS_glyph TS_CodepointToGlyph(TS_font *Font, int ICodepoint, TS_glyph_config *Config, int UserId)
 {
-  kbts_u32 Codepoint = (kbts_u32)ICodepoint;
+  uint32_t Codepoint = (uint32_t)ICodepoint;
 
-  kbts_glyph Result = KBTS__ZERO;
+  TS_glyph Result = QOR_PP_TS__ZERO;
   Result.Codepoint = Codepoint;
   Result.Config = Config;
   Result.UserIdOrCodepointIndex = UserId;
 
   // Look up Unicode properties.
-  Result.JoiningType = kbts__GetUnicodeJoiningType(Codepoint);
-  Result.UnicodeFlags = kbts__GetUnicodeFlags(Codepoint);
-  kbts_u16 SyllabicInfo = kbts__GetUnicodeSyllabicInfo(Codepoint);
-  Result.SyllabicClass = kbts__GetSyllabicClass(SyllabicInfo);
-  Result.SyllabicPosition = kbts__GetSyllabicPosition(SyllabicInfo);
-  Result.CombiningClass = kbts__GetUnicodeCombiningClass(Codepoint);
-  Result.UseClass = kbts__GetUnicodeUseClass(Codepoint);
-  Result.ParentInfo = kbts__GetUnicodeParentInfo(Codepoint);
+  Result.JoiningType = TSGetUnicodeJoiningType(Codepoint);
+  Result.UnicodeFlags = TSGetUnicodeFlags(Codepoint);
+  uint16_t SyllabicInfo = TSGetUnicodeSyllabicInfo(Codepoint);
+  Result.SyllabicClass = TSGetSyllabicClass(SyllabicInfo);
+  Result.SyllabicPosition = TSGetSyllabicPosition(SyllabicInfo);
+  Result.CombiningClass = TSGetUnicodeCombiningClass(Codepoint);
+  Result.UseClass = TSGetUnicodeUseClass(Codepoint);
+  Result.ParentInfo = TSGetUnicodeParentInfo(Codepoint);
 
-  Result.Id = (kbts_u16)kbts_CodepointToGlyphId(Font, ICodepoint);
+  Result.Id = (uint16_t)TS_CodepointToGlyphId(Font, ICodepoint);
 
-  if(kbts_FontIsValid(Font) && Font->Blob->Tables[KBTS_BLOB_TABLE_ID_GDEF].Length)
+  if(TS_FontIsValid(Font) && Font->Blob->Tables[QOR_PP_TS_BLOB_TABLE_ID_GDEF].Length)
   {
-    Result.Classes = kbts__GlyphClasses(Font, Result.Id);
+    Result.Classes = TSGlyphClasses(Font, Result.Id);
   }
   else
   {
     // @Cleanup: This is garbage compatibility-with-broken-fonts code. I would very much like to get rid of it.
-    if((Result.UnicodeFlags & KBTS_UNICODE_FLAG_DEFAULT_IGNORABLE) || !(Result.UnicodeFlags & KBTS_UNICODE_FLAG_NON_SPACING_MARK))
+    if((Result.UnicodeFlags & QOR_PP_TS_UNICODE_FLAG_DEFAULT_IGNORABLE) || !(Result.UnicodeFlags & QOR_PP_TS_UNICODE_FLAG_NON_SPACING_MARK))
     {
-      Result.Classes.Class = KBTS__GLYPH_CLASS_BASE;
+      Result.Classes.Class = QOR_PP_TS__GLYPH_CLASS_BASE;
     }
     else
     {
-      Result.Classes.Class = KBTS__GLYPH_CLASS_MARK;
+      Result.Classes.Class = QOR_PP_TS__GLYPH_CLASS_MARK;
     }
   }
 

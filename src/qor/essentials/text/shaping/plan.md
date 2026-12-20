@@ -138,9 +138,12 @@ public ones through `api.h`, internal ones through the matching header. `api.h` 
 - `engine/pipeline.h` declares `kbts__script_properties kbts__ScriptProperties[];` as a
   sizeless definition. MSVC accepts it as an extension; clang rejects it, then reports
   it against the definition in `pipeline.cpp`. It becomes `extern`.
-- `codec/utf.cpp` includes `engine/pipeline.h`, `ucd/tables.h` and
-  `segment/classification.h`, none of which it uses, and mixes a `src/qor/...` include
-  path with the relative `"../..."` form used beside it.
+- `codec/utf.cpp` carried `engine/pipeline.h`, `ucd/tables.h` and
+  `segment/classification.h`, and mixed a `src/qor/...` include path with the relative
+  `"../..."` form used beside it. The UCD and classification includes are dropped and the
+  path normalised; `engine/pipeline.h` must stay, because `core/types.h` — a prerequisite
+  of `utf.h` — references its feature-set symbols, so `utf.cpp` cannot shrink to utf's own
+  dependencies. That transitive pull is the case the aggregate-order rule below exists for.
 - `qor_textshaping_impl.cpp` carries an empty namespace block, a stale "until Step D"
   comment and no trailing newline.
 - `qor_textshaping.h` carries a dead `#undef KBTS_X_FEATURES` and the original
@@ -160,12 +163,21 @@ the goldens cannot be checked against it. This is what makes the oracle strategy
 - Step D is green only when the drift output matches the committed goldens. Step G turns
   the comparison into a QORTest case.
 
-**Sequence and end state.** Convert subsystem by subsystem, rule of 7, engine last. After
+**Sequence and end state.** Transform the extracted headers in the order they are
+`#include`d in `qor_textshaping.h` (the aggregate's dependency-order block, ~Ln 1871
+onward), not subsystem by subsystem. Following the aggregate order is what keeps each new
+`.cpp` free of extra includes: when `X` is converted, every header before `X.h` in the
+aggregate is already declarations-only, so the prerequisite includes `X.cpp` takes "in
+aggregate order up to and including X.h" satisfy all of `X`'s dependencies with nothing
+left over. Converting out of order forces `X.cpp` to reach past that list for the
+transitive dependencies of headers that are not yet declarations-only — the
+`codec/utf.cpp` case, where `core/types.h` pulled `engine/pipeline.h` symbols back in.
+After
 each header: the new TU compiles, `qor_textshaping.h` still compiles, and the goldens
 still match. `qor_textshaping.h` remains the module's include-everything aggregate, now
 declarations-only, and is exercised by the drift driver, which includes it, rather than
 by an implementation TU. `qor_textshaping_impl.cpp` is deleted once the last header is
-converted, having nothing left to compile. `status.md` is updated per subsystem, and
+converted, having nothing left to compile. `status.md` is updated as each header converts, and
 every non-QOR allocation site (`KBTS_MALLOC`/`KBTS_FREE`, `kbts__DefaultAllocator`) is
 marked as it moves and added to the consolidated D4 list.
 

@@ -2,26 +2,26 @@
 // SPDX-License-Identifier: BSL-1.0
 
 /*
-    LICENSE
-      zlib License
+		LICENSE
+			zlib License
 
-      (C) Copyright 2024-2025 Jimmy Lefevre
+			(C) Copyright 2024-2025 Jimmy Lefevre
 
-      This software is provided 'as-is', without any express or implied
-      warranty.  In no event will the authors be held liable for any damages
-      arising from the use of this software.
+			This software is provided 'as-is', without any express or implied
+			warranty.  In no event will the authors be held liable for any damages
+			arising from the use of this software.
 
-      Permission is granted to anyone to use this software for any purpose,
-      including commercial applications, and to alter it and redistribute it
-      freely, subject to the following restrictions:
+			Permission is granted to anyone to use this software for any purpose,
+			including commercial applications, and to alter it and redistribute it
+			freely, subject to the following restrictions:
 
-      1. The origin of this software must not be misrepresented; you must not
-         claim that you wrote the original software. If you use this software
-         in a product, an acknowledgment in the product documentation would be
-         appreciated but is not required.
-      2. Altered source versions must be plainly marked as such, and must not be
-         misrepresented as being the original software.
-      3. This notice may not be removed or altered from any source distribution.
+			1. The origin of this software must not be misrepresented; you must not
+				 claim that you wrote the original software. If you use this software
+				 in a product, an acknowledgment in the product documentation would be
+				 appreciated but is not required.
+			2. Altered source versions must be plainly marked as such, and must not be
+				 misrepresented as being the original software.
+			3. This notice may not be removed or altered from any source distribution.
 */
 
 // doc: docs/src/qor/essentials/text/shaping/engine/shape_scratchpad.md
@@ -40,125 +40,124 @@
 #include "../font/blob.h"
 #include "../engine/glyph_storage.h"
 #include "../core/allocator.h"
-#include "../engine/shape_scratchpad.h"
 
 namespace qor{ namespace textshaping{
 
-kbts_un kbts_SizeOfShapeScratchpad(kbts_shape_config *Config)
-{
-  kbts_un DecompositionSize = sizeof(kbts_glyph) * KBTS__MAXIMUM_DECOMPOSITION_CODEPOINTS;
-  kbts_un GsubSize = sizeof(kbts__gsub_frame) * KBTS_LOOKUP_STACK_SIZE;
-  kbts_un ScratchSize = KBTS__MAX(DecompositionSize, GsubSize);
+	size_t TS_SizeOfShapeScratchpad(TS_shape_config *Config)
+	{
+		size_t DecompositionSize = sizeof(TS_glyph) * QOR_PP_TS__MAXIMUM_DECOMPOSITION_CODEPOINTS;
+		size_t GsubSize = sizeof(TSgsub_frame) * QOR_PP_TS_LOOKUP_STACK_SIZE;
+		size_t ScratchSize = QOR_PP_TS__MAX(DecompositionSize, GsubSize);
 
-  kbts_un Result = sizeof(kbts_shape_scratchpad) + ScratchSize;
+		size_t Result = sizeof(TS_shape_scratchpad) + ScratchSize;
 
-  if(Config)
-  {
-    kbts_un BucketHeadersSize = sizeof(kbts__bucketed_glyph_block_header) * kbts__SequentialLookupCount(Config);
+		if(Config)
+		{
+			size_t BucketHeadersSize = sizeof(TSbucketed_glyph_block_header) * TSSequentialLookupCount(Config);
 
-    Result += BucketHeadersSize;
-  }
+			Result += BucketHeadersSize;
+		}
 
-  return Result;
-}
+		return Result;
+	}
 
-kbts_shape_scratchpad *kbts_PlaceShapeScratchpad(kbts_shape_config *Config, void *Memory, kbts_allocator_function *Allocator, void *AllocatorData)
-{
-  kbts__pointer_bump_allocator Bump = kbts__PointerBumpAllocator(Memory);
-  kbts_shape_scratchpad *Result = kbts__PointerPushType(&Bump, kbts_shape_scratchpad);
-  std::memset(Result, 0, sizeof(*Result));
+	TS_shape_scratchpad *TS_PlaceShapeScratchpad(TS_shape_config *Config, void *Memory, TS_allocator_function *Allocator, void *AllocatorData)
+	{
+		TSpointer_bump_allocator Bump = TSPointerBumpAllocator(Memory);
+		TS_shape_scratchpad *Result = TSPointerPushType(&Bump, TS_shape_scratchpad);
+		std::memset(Result, 0, sizeof(*Result));
 
-  if(!Allocator)
-  {
-    // D4: non-QOR allocation. Default allocator fallback; see shaping/status.md.
-    Allocator = kbts__DefaultAllocator;
-  }
+		if(!Allocator)
+		{
+			// D4: non-QOR allocation. Default allocator fallback; see shaping/status.md.
+			Allocator = TSDefaultAllocator;
+		}
 
-  Result->Allocator = Allocator;
-  Result->AllocatorData = AllocatorData;
-  Result->Config = Config;
+		Result->Allocator = Allocator;
+		Result->AllocatorData = AllocatorData;
+		Result->Config = Config;
 
-  // @Duplication with SizeOfShapeScratchpad().
-  kbts_un DecompositionSize = sizeof(kbts_glyph) * KBTS__MAXIMUM_DECOMPOSITION_CODEPOINTS;
-  kbts_un GsubSize = sizeof(kbts__gsub_frame) * KBTS_LOOKUP_STACK_SIZE;
-  kbts_un ScratchSize = KBTS__MAX(DecompositionSize, GsubSize);
+		// @Duplication with SizeOfShapeScratchpad().
+		size_t DecompositionSize = sizeof(TS_glyph) * QOR_PP_TS__MAXIMUM_DECOMPOSITION_CODEPOINTS;
+		size_t GsubSize = sizeof(TSgsub_frame) * QOR_PP_TS_LOOKUP_STACK_SIZE;
+		size_t ScratchSize = QOR_PP_TS__MAX(DecompositionSize, GsubSize);
 
-  Result->ScratchMemory = kbts__PointerPush(&Bump, ScratchSize, 1);
+		Result->ScratchMemory = TSPointerPush(&Bump, ScratchSize, 1);
 
-  if(Config)
-  {
-    kbts_un SequentialLookupCount = kbts__SequentialLookupCount(Config);
-    Result->LookupGlyphBuckets = kbts__PointerPushArray(&Bump, kbts__bucketed_glyph_block_header, SequentialLookupCount);
+		if(Config)
+		{
+			size_t SequentialLookupCount = TSSequentialLookupCount(Config);
+			Result->LookupGlyphBuckets = TSPointerPushArray(&Bump, TSbucketed_glyph_block_header, SequentialLookupCount);
 
-    {
-      kbts_blob_header *Blob = Config->Font->Blob;
+			{
+				TS_blob_header *Blob = Config->Font->Blob;
 
-      Result->GlyphIdCount = Blob->GlyphCount;
-      Result->LookupSubtableCount = Blob->LookupSubtableCount;
-      Result->GposLookupIndexOffset = Blob->GposLookupIndexOffset;
+				Result->GlyphIdCount = Blob->GlyphCount;
+				Result->LookupSubtableCount = Blob->LookupSubtableCount;
+				Result->GposLookupIndexOffset = Blob->GposLookupIndexOffset;
 
-      if(Blob->GlyphLookupSubtableMatrixOffsetFromStartOfFile)
-      {
-        Result->GlyphLookupSubtableMatrix = KBTS__POINTER_OFFSET(kbts_u32, Blob, Blob->GlyphLookupSubtableMatrixOffsetFromStartOfFile);
-      }
+				if(Blob->GlyphLookupSubtableMatrixOffsetFromStartOfFile)
+				{
+					Result->GlyphLookupSubtableMatrix = QOR_PP_TS__POINTER_OFFSET(uint32_t, Blob, Blob->GlyphLookupSubtableMatrixOffsetFromStartOfFile);
+				}
 
-      if(Blob->LookupSubtableIndexOffsetsOffsetFromStartOfFile)
-      {
-        Result->LookupSubtableIndexOffsets = KBTS__POINTER_OFFSET(kbts_u32, Blob, Blob->LookupSubtableIndexOffsetsOffsetFromStartOfFile);
-      }
+				if(Blob->LookupSubtableIndexOffsetsOffsetFromStartOfFile)
+				{
+					Result->LookupSubtableIndexOffsets = QOR_PP_TS__POINTER_OFFSET(uint32_t, Blob, Blob->LookupSubtableIndexOffsetsOffsetFromStartOfFile);
+				}
 
-      kbts__gdef *Gdef = kbts__BlobTableDataType(Blob, KBTS_BLOB_TABLE_ID_GDEF, kbts__gdef);
-      if(Gdef &&
-         (kbts__ReadU16Unaligned(&Gdef->Major) == 1) &&
-         (kbts__ReadU16Unaligned(&Gdef->Minor) >= 3) &&
-         kbts__ReadU32Unaligned(&Gdef->ItemVariationStoreOffset))
-      {
-        Result->GdefItemVariationStore = KBTS__POINTER_OFFSET(kbts__item_variation_store, Gdef, kbts__ReadU32Unaligned(&Gdef->ItemVariationStoreOffset));
-      }
-    }
+				TSgdef *Gdef = TSBlobTableDataType(Blob, QOR_PP_TS_BLOB_TABLE_ID_GDEF, TSgdef);
+				if(Gdef &&
+					(TSReadU16Unaligned(&Gdef->Major) == 1) &&
+					(TSReadU16Unaligned(&Gdef->Minor) >= 3) &&
+					TSReadU32Unaligned(&Gdef->ItemVariationStoreOffset))
+				{
+					Result->GdefItemVariationStore = QOR_PP_TS__POINTER_OFFSET(TSitem_variation_store, Gdef, TSReadU32Unaligned(&Gdef->ItemVariationStoreOffset));
+				}
+			}
 
-    KBTS__FOR(LookupIndex, 0, SequentialLookupCount)
-    {
-      kbts__bucketed_glyph_block_header *Sentinel = &Result->LookupGlyphBuckets[LookupIndex];
+			QOR_PP_TS__FOR(LookupIndex, 0, SequentialLookupCount)
+			{
+				TSbucketed_glyph_block_header *Sentinel = &Result->LookupGlyphBuckets[LookupIndex];
 
-      KBTS__DLLIST_SENTINEL_INIT(Sentinel);
-    }
+				QOR_PP_TS__DLLIST_SENTINEL_INIT(Sentinel);
+			}
 
-    Result->SequentialLookupCount = (kbts_u32)SequentialLookupCount;
-  }
+			Result->SequentialLookupCount = (uint32_t)SequentialLookupCount;
+		}
 
-  KBTS__DLLIST_SENTINEL_INIT(&Result->FreeBucketedBlockSentinel);
+		QOR_PP_TS__DLLIST_SENTINEL_INIT(&Result->FreeBucketedBlockSentinel);
 
-  return Result;
-}
+		return Result;
+	}
 
-kbts_shape_scratchpad *kbts_PlaceShapeScratchpadFixedMemory(kbts_shape_config *Config, void *Memory, int Size)
-{
-  kbts_shape_scratchpad *Result = 0;
-  kbts_un ScratchpadSize = kbts_SizeOfShapeScratchpad(Config);
-  kbts_un InitialSize = sizeof(kbts_arena) + ScratchpadSize;
+	TS_shape_scratchpad *TS_PlaceShapeScratchpadFixedMemory(TS_shape_config *Config, void *Memory, int Size)
+	{
+		TS_shape_scratchpad *Result = 0;
+		size_t ScratchpadSize = TS_SizeOfShapeScratchpad(Config);
+		size_t InitialSize = sizeof(TS_arena) + ScratchpadSize;
 
-  if((Size >= 0) &&
-     ((kbts_un)Size >= InitialSize))
-  {
-    kbts_arena *Arena = (kbts_arena *)KBTS__POINTER_OFFSET(kbts_arena, Memory, ScratchpadSize);
-    kbts__InitializeFixedMemoryArena(Arena, KBTS__POINTER_AFTER(void, Arena), (kbts_un)Size - InitialSize);
+		if((Size >= 0) &&
+			((size_t)Size >= InitialSize))
+		{
+			TS_arena *Arena = (TS_arena *)QOR_PP_TS__POINTER_OFFSET(TS_arena, Memory, ScratchpadSize);
+			TSInitializeFixedMemoryArena(Arena, QOR_PP_TS__POINTER_AFTER(void, Arena), (size_t)Size - InitialSize);
 
-    Result = kbts_PlaceShapeScratchpad(Config, Memory, kbts__ArenaAllocator, Arena);
-  }
+			Result = TS_PlaceShapeScratchpad(Config, Memory, TSArenaAllocator, Arena);
+		}
 
-  return Result;
-}
+		return Result;
+	}
 
-kbts_shape_scratchpad *kbts_CreateShapeScratchpad(kbts_shape_config *Config, kbts_allocator_function *Allocator, void *AllocatorData)
-{
-  kbts_un Size = kbts_SizeOfShapeScratchpad(Config);
-  kbts_shape_scratchpad *Result = kbts_PlaceShapeScratchpad(Config, kbts__AllocatorAllocate(Allocator, AllocatorData, Size), Allocator, AllocatorData);
-  if(Result)
-  {
-    Result->SelfAllocated = 1;
-  }
-  return Result;
-}
+	TS_shape_scratchpad *TS_CreateShapeScratchpad(TS_shape_config *Config, TS_allocator_function *Allocator, void *AllocatorData)
+	{
+		size_t Size = TS_SizeOfShapeScratchpad(Config);
+		TS_shape_scratchpad *Result = TS_PlaceShapeScratchpad(Config, TSAllocatorAllocate(Allocator, AllocatorData, Size), Allocator, AllocatorData);
+		if(Result)
+		{
+			Result->SelfAllocated = 1;
+		}
+		return Result;
+	}
 
 }}//qor::textshaping
