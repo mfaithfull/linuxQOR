@@ -35,6 +35,13 @@ No round-trip test that property_value_name covers every enumerated property's f
 
 ## Missing functionality
 
+> **Superseded 21 Dec 2026.** This list predates the completion of shaping Steps E,
+> F and G. Several entries below are now provided by `qor_textshaping` segmentation
+> (grapheme, word, line) or by `qor_unicode` string-level case/collation, and the
+> titlecase entry's stated blocker no longer exists. The current, reconciled map of
+> every gap and what blocks it is `docs/qor_text_opportunities.md`. Kept below as the
+> historical record.
+
 Note (20 Dec 2026): per the segmentation-ownership decision
 (`src/qor/essentials/text/Shaping_StepE_design.md` section 5.5), qor_textshaping
 owns segmentation entirely. The UAX #29/#9 segmenter entries below (grapheme

@@ -90,9 +90,10 @@ OPEN/CLOSE_BRACKET, PART_OF_WORD, RECOMPOSITION_RHS need rule recovery), the
 syllabic info pack (INDIC_SYLLABIC_CATEGORY + INDIC_POSITIONAL_CATEGORY), the
 grapheme-break Indic sub-classes (GCB + syllabic class + script), the canonical
 decomposition pack (qor_unicode `decompose`; DO_NOT_RECURSE and Hangul paths
-need checking — note `decompose_compatibility` is a stub in qor_unicode, but
-KBTS's table is UnicodeData.txt field 5, canonical only, so the stub does not
-block this). Treatment: replace data with derivation functions in shaping; the
+need checking — `decompose_compatibility` is implemented in qor_unicode
+(ucdfunctions.cpp:188), and KBTS's table is UnicodeData.txt field 5, canonical
+only, so compatibility decomposition is not a factor here). Treatment: replace
+data with derivation functions in shaping; the
 derivation rules become documented code, recorded in the mirrored doc.
 
 **B2 — KBTS-specific classifications with no qor_unicode counterpart or no
@@ -228,10 +229,11 @@ values vs UCD's 5 + Join_Cause), the reduced bidi enum (what KBTS maps the 9
 direction-control classes to, consistent with its "no explicit direction control
 characters" limitation), grapheme Indic sub-classes, the flags byte's
 OPEN/CLOSE_BRACKET / PART_OF_WORD / RECOMPOSITION_RHS components, DO_NOT_RECURSE
-and Hangul decomposition paths. Note also `docs/qor_unicode_review.md`: qor_unicode's
-`is_default_ignorable` helper hardcodes the Unicode 14.0 list — the flags
-derivation must use the generated DEFAULT_IGNORABLE_CODE_POINT property, not
-that helper. Mitigation: the equivalence sweep (section 7) decides per table
+and Hangul decomposition paths. Note also `docs/qor_unicode_review.md`: qor_unicode
+no longer carries an `is_default_ignorable` helper (the hardcoded Unicode 14.0
+list is gone); the generated DEFAULT_IGNORABLE_CODE_POINT property
+(unicodeproperty.h:47) is the way to test this, and the flags derivation uses
+it. Mitigation: the equivalence sweep (section 7) decides per table
 *before* any substitution; a table whose rule cannot be recovered stays (it
 becomes B2, honestly documented).
 
@@ -381,8 +383,10 @@ exported API, since D2 makes the two interdependent.
   a separate seam question — note that shaping currently links nothing from
   qor_text, and qor_text's codepage layer is itself a candidate for rework.
 - `docs/qor_unicode_review.md` items that interact with this seam: the
-  `decompose_compatibility` stub (does not block Step E — KBTS needs canonical
-  only), `is_default_ignorable`'s hardcoded 14.0 list (avoid in B1 derivation),
+  `decompose_compatibility` (implemented in qor_unicode — ucdfunctions.cpp:188 —
+  so KBTS's canonical-only need is unaffected), `is_default_ignorable` (its
+  hardcoded 14.0 list is gone; the generated DEFAULT_IGNORABLE_CODE_POINT
+  property is the way),
   and the deferred segmenters (permanently out of scope for qor_unicode —
   section 5.5; the review doc should be annotated accordingly).
 - The review's "no virtual destructor" note is stale: `IUnicodeFunctions`

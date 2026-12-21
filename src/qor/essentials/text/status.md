@@ -1,10 +1,11 @@
-Status: Mixed
-Ready for overall 0.5 interim release
+Status: Good overall; the codepage layer is the incomplete part
 
 buffers - good
-codepage - good but incomplete. Needs ~250 more code pages implementing, lol.
+codepage - good but incomplete: 9 of the ~120 declared pages are implemented (qor_text.cpp,
+  the Mib enum in codepagebase.h); ~110 remain, and there is no MBCS/DBCS codec logic yet
 iterators - good
-shaping - not even a prototype, nothing but experimental ports from HarfBuzz thrown at a wall to see what sticks
-strings - good but will need additions as new code pages go in.
-unicode - a prototype with no tests. Dies appear to work but probably doesn't
-
+strings - good; will need additions as new code pages go in
+shaping - port complete through Step G (see shaping/status.md): OpenType shaping, font
+  loading and all segmentation; 34-case golden oracle, 50 QORTest cases
+unicode - complete for its scope: UCD 18.0.0 data, codepoint property accessors, full case
+  mapping, case folding, UCA collation and decimal parsing; tested

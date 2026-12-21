@@ -20,8 +20,10 @@ set.
   East Asian width — one packed accessor per property.
 - Canonical decomposition mapping: the encode3/decode3 packing helpers and
   the dm1/dm2 decomposition maps behind `compose` / `decompose`.
-  Compatibility decompositions are deliberately skipped by the generator;
-  they belong to the deferred compatibility-decomposition work.
+  Compatibility decompositions are generated as well: a sparse sorted-key
+  table over a deduplicated flat sequence array (UnicodeData.txt field 5,
+  for entries whose field 5 starts with '<'), backing `decompose_compatibility`;
+  Hangul syllables are excluded (handled algorithmically).
 - Enumerated properties (bidi class, block, line break, graphene cluster
   break, sentence break, word break, joining type and group, Indic
   syllabic and positional categories, vertical orientation, age, numeric
