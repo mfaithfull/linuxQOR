@@ -6,7 +6,8 @@
  - qor_injection       : qor_module, qor_host
  - qor_reporting       : qor_module, qor_host
  - qor_sync            : qor_module, qor_host
- - qor_text            : qor_module, qor_host, qor_reporting
+  - qor_text            : qor_module, qor_host, qor_reporting, qor_unicode, qor_codec
+  - qor_codec           : qor_module, qor_host, qor_reporting
  - qor_current         : qor_module, qor_host, qor_injection
  - qor_interception    : qor_module, qor_host, qor_current
  - qor_issue           : qor_module, qor_host, qor_current

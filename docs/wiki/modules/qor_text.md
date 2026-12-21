@@ -29,22 +29,22 @@ String classes for UTF-8, UTF-16 and UCS4 plus the code-page encodings, with the
 implemented once on AbstractString via iterators; `qor::String` is UTF8String
 (`docs/agent/purposes.md`).
 
-- Its QOR dependencies are `qor_module`, `qor_host`, `qor_reporting` and `qor_unicode`
+- Its QOR dependencies are `qor_module`, `qor_host`, `qor_reporting`, `qor_unicode` and `qor_codec`
   (`src/qor/essentials/text/CMakeLists.txt`).
-- Each code page is its own translation unit under `codepage/codepages` - c, ascii, utf8, utf16, utf32,
-  isolatin1, isolatin2, iso8859-3, iso8859-4 - registered through `codepageregistry.cpp`
-  (`src/qor/essentials/text/CMakeLists.txt`).
-- The UTF-8 lead-byte length table is shared, not local: `codepage/codepages/utf8table.h` carries
+- Each code page is its own translation unit under `codec/codepages` - c, ascii, utf8, utf16, utf32,
+  isolatin1, isolatin2, iso8859-3, iso8859-4 - registered through `codepageregistry.cpp` in the
+  `qor_codec` module (`src/qor/essentials/text/codec/CMakeLists.txt`).
+- The UTF-8 lead-byte length table is shared, not local: `codec/codepages/utf8table.h` carries
   `constexpr uint8_t codepoint_decoded_length[256]` (`:12`), and `utf8.cpp` (`:8`),
   `iterators/utf8iterator.h`, and downstream UTF-8 decoders such as `qor_unicodetextfilter`
   (`textfilter.cpp:9`, read at `:347`) all include the one table.
-- The target is the parent of two subdirectories, `shaping` and `unicode`, both configured
+- The target is the parent of three subdirectories, `shaping`, `unicode` and `codec`, all configured
   (`src/qor/essentials/text/CMakeLists.txt`).
 
 ## Failure modes
 
 - `add_subdirectory(shaping)` is active, so `qor_textshaping` is configured by this tree; the
-  `qor_text` library itself links only `qor_module qor_host qor_reporting qor_unicode`, so shaping
+  `qor_text` library itself links `qor_module qor_host qor_reporting qor_unicode qor_codec`, so shaping
   is a configured sibling, not a dependency (`src/qor/essentials/text/CMakeLists.txt`).
 - The buildnumber rule, shared by every target that includes `cmake/updatebuildnumber.cmake`.
 

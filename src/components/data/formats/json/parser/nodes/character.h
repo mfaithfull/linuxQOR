@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/components/data/formats/json/parser/nodes/character.md
 
 #ifndef QOR_PP_H_DATA_JSON_PARSER_NODES_CHARACTER
 #define QOR_PP_H_DATA_JSON_PARSER_NODES_CHARACTER
@@ -8,7 +9,7 @@
 #include "../tokens.h"
 #include "../../model/character.h"
 #include "src/qor/essentials/text/strings/strings.h"
-#include "src/qor/essentials/text/codepage/codepages/utf8.h"
+#include "src/qor/essentials/text/codec/codepages/utf8.h"
 
 namespace qor { namespace data{ namespace parser{ namespace json {
 
@@ -20,10 +21,10 @@ namespace qor { namespace data{ namespace parser{ namespace json {
         {
             GetObject()->SetValue(c);
         }
-        
+
         virtual ~CharacterNode() noexcept = default;
-        virtual std::string ToString() const override 
-        { 
+        virtual std::string ToString() const override
+        {
             char32_t c = static_cast<char32_t>(GetObject()->GetValue());
             UTF8CodePage codePage;
             char8_t space[6];
@@ -34,7 +35,7 @@ namespace qor { namespace data{ namespace parser{ namespace json {
                 return std::string((const char*)space, (p - &space[0]));
             }
 
-            return ""; 
+            return "";
         };
     };
 

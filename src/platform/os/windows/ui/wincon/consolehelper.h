@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/windows/ui/wincon/consolehelper.md
 
 #ifndef QOR_PP_H_OS_WINDOWS_UI_CONSOLEHELPER
 #define QOR_PP_H_OS_WINDOWS_UI_CONSOLEHELPER
@@ -7,7 +8,6 @@
 #include <string>
 
 #include "src/qor/memory/reference/newref.h"
-#include "src/qor/essentials/text/codepage/codepages.h"
 #include "src/platform/os/windows/common/constants.h"
 #include "src/platform/os/windows/common/structures.h"
 #include "src/platform/os/windows/common/handles/handle.h"

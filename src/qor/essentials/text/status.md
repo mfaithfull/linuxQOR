@@ -1,7 +1,7 @@
-Status: Good overall; the codepage layer is the incomplete part
+Status: Good overall; the codec layer is the incomplete part
 
 buffers - good
-codepage - good but incomplete: 9 of the ~120 declared pages are implemented (qor_text.cpp,
+codec - the qor_codec module; good but incomplete: 9 of the ~120 declared pages are implemented (qor_codec.cpp,
   the Mib enum in codepagebase.h); ~110 remain, and there is no MBCS/DBCS codec logic yet
 iterators - good
 strings - good; will need additions as new code pages go in
