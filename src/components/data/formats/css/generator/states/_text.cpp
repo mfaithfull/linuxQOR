@@ -10,7 +10,7 @@
 #include "src/components/io/generator/generator.h"
 #include "src/components/io/generator/state.h"
 #include "src/components/io/generator/result.h"
-#include "src/qor/essentials/text/codepage/codepages/utf8.h"
+#include "src/qor/essentials/text/codec/codepages/utf8.h"
 #include "_text.h"
 
 namespace qor { namespace data { namespace generator { namespace css {

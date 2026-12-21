@@ -7,8 +7,8 @@
 
 #include <charconv>
 #include <system_error>
-#include "src/qor/essentials/text/codepage/codepoint.h"
-#include "src/qor/essentials/text/codepage/codepagebase.h"
+#include "src/qor/essentials/text/codec/codepoint.h"
+#include "src/qor/essentials/text/codec/codepagebase.h"
 
 namespace qor{
 

@@ -14,7 +14,7 @@
 #include "src/qor/essentials/text/abstractstring.h"
 #include "src/qor/essentials/text/buffers/encodedbuffer.h"
 #include "src/qor/essentials/iterators/iterators.h"
-#include "src/qor/essentials/text/codepage/codepageregistry.h"
+#include "src/qor/essentials/text/codec/codepageregistry.h"
 
 namespace qor{
 

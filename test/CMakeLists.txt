@@ -77,10 +77,15 @@ text/test_ucs4string.cpp
 text/test_ucs2string.cpp
 text/test_utf8string.cpp
 text/test_utf16string.cpp
-text/test_utf16codepage.cpp
-text/test_utf8codepage.cpp
-text/test_codecvalues.cpp
-text/test_codepageregistry.cpp
+text/codec/test_utf16codepage.cpp
+text/codec/test_utf8codepage.cpp
+text/codec/test_codecvalues.cpp
+text/codec/test_codepageregistry.cpp
+text/codec/test_utf8codec.cpp
+text/codec/test_utf16codec.cpp
+text/codec/test_iso_roundtrip.cpp
+text/codec/test_codepoint.cpp
+text/codec/test_charsetof.cpp
 text/test_unicode_functions.cpp text/test_fullcase.cpp text/test_collation.cpp
 text/test_shape_context.cpp text/test_shape_config.cpp text/test_shape_font.cpp
 text/test_shape_glyphs.cpp text/test_shape_direct.cpp text/test_shape_breaking.cpp
@@ -98,7 +103,7 @@ QOR_TEST_SHAPING_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 if(CMAKE_SYSTEM_NAME MATCHES Linux)
 target_link_libraries(QORTest qor_compiler qor_host
-qor_thread qor_interception qor_injection qor_sync qor_text qor_unicode qor_issue qor_error qor_locale qor_reporting qor_signals
+qor_thread qor_interception qor_injection qor_sync qor_text qor_codec qor_unicode qor_issue qor_error qor_locale qor_reporting qor_signals
 qor_pipeline qor_workflow qor_role qor_application qor_filesystem
 qor_task qor_threadmemory qor_platform qor_stdinsource qor_stdoutsink
 qor_console linqor_filesystem linqor_thread linqor_process uring linqor_console qor_stdfstreamconnector
@@ -109,7 +114,7 @@ endif()
 
 if(CMAKE_SYSTEM_NAME MATCHES Windows)
 target_link_libraries(QORTest qor_compiler qor_host
-qor_thread qor_interception qor_injection qor_sync qor_reporting qor_text qor_unicode qor_issue qor_error qor_locale qor_signals
+qor_thread qor_interception qor_injection qor_sync qor_reporting qor_text qor_codec qor_unicode qor_issue qor_error qor_locale qor_signals
 qor_pipeline qor_workflow qor_role qor_application qor_filesystem
 qor_task qor_threadmemory qor_platform qor_stdinsource qor_stdoutsink
 qor_console winqor_api_kernel winqor_api_winsock2 winqor_filesystem winqor_thread winqor_process winqor_console winqor_common qor_stdfstreamconnector

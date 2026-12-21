@@ -6,7 +6,7 @@
 #define QOR_PP_H_TEXT_UTF8ITERATOR
 
 #include "src/qor/essentials/iterators/iterators.h"
-#include "src/qor/essentials/text/codepage/codepages/utf8table.h"
+#include "src/qor/essentials/text/codec/codepages/utf8table.h"
 
 namespace qor
 {

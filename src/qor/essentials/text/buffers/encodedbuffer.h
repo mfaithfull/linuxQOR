@@ -6,7 +6,7 @@
 #define QOR_PP_H_TEXT_ENCODEDBUFFER
 
 #include "src/qor/essentials/text/buffers/mutablebuffer.h"
-#include "src/qor/essentials/text/codepage/codepages.h"
+#include "src/qor/essentials/text/codec/codepages.h"
 #include "../abstractstring.h"
 
 //A mutable text buffer with intrinsic encoding

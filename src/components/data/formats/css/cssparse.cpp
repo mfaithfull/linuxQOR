@@ -19,7 +19,7 @@
 #include "src/components/data/pipeline/sinks/stringsink/stringsink.h"
 #include "src/components/data/pipeline/filters/unicodetextfilter/textfilter.h"
 #include "src/qor/flyers/error/error.h"
-#include "src/qor/essentials/text/codepage/codepages/utf8.h"
+#include "src/qor/essentials/text/codec/codepages/utf8.h"
 #include "src/components/data/formats/css/parser/tokenizerfilter.h"
 #include "src/components/data/formats/css/parser/tokens.h"
 #include "src/components/data/formats/css/parser/tokensink.h"

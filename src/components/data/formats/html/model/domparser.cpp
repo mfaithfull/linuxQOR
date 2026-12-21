@@ -8,7 +8,7 @@
 #include <string>
 
 #include "src/qor/flyers/error/error.h"
-#include "src/qor/essentials/text/codepage/codepages/utf8.h"
+#include "src/qor/essentials/text/codec/codepages/utf8.h"
 
 #include "src/components/data/formats/html/model/domparser.h"
 

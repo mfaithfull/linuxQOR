@@ -10,7 +10,7 @@
 #include "src/qor/essentials/text/abstractstring.h"
 #include "src/qor/essentials/text/buffers/mutablebuffer.h"
 #include "src/qor/essentials/text/iterators/utf8iterator.h"
-#include "src/qor/essentials/text/codepage/codepages/utf8.h"
+#include "src/qor/essentials/text/codec/codepages/utf8.h"
 
 namespace qor{
 

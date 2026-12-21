@@ -11,9 +11,9 @@
 #include <string_view>
 #include <type_traits>
 #include <vector>
-#include "src/qor/essentials/text/codepage/codepages.h"
+#include "src/qor/essentials/text/codec/codepages.h"
 #include "src/qor/essentials/iterators/iterators.h"
-#include "src/qor/essentials/text/codepage/codepageregistry.h"
+#include "src/qor/essentials/text/codec/codepageregistry.h"
 #include "src/qor/essentials/text/unicode/fullcase.h"
 
 namespace qor{
