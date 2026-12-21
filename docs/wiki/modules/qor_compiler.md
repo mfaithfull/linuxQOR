@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_compiler"
 Target: qor_compiler
 Status: current
-LastVerified: 2026-11-16
+LastVerified: 2026-12-21
 Claims: 5
 Summary: "Source compiler traits (quirks/specifics per compiler/version; demangling, vtable layout)."
 Anchors:
@@ -12,6 +12,9 @@ Anchors:
   - { kind: in-tree, path: src/platform/compiler/CMakeLists.txt, symbol: qor_compiler, verified: 2026-11-16 }
   - { kind: in-tree, path: src/platform/compiler/compiler.h, symbol: TheCompiler, verified: 2026-11-16 }
   - { kind: in-tree, path: src/platform/compiler/detectcompiler.h, symbol: qor_pp_compiler_root_folder, verified: 2026-11-16 }
+  - { kind: in-tree, path: src/platform/compiler/CMakeLists.txt, anchor: commit:9f7fe4db808a99a744620f7fd354cecd84ef7ce0, verified: 2026-12-17 }
+Sources:
+  - hook-9f7fe4db80-qor_compiler
 Judges:
   - cmake --build cmakebuild --target qor_compiler --parallel 8
 ---
