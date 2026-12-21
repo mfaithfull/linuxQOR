@@ -1535,6 +1535,10 @@
             A TS_script_tag can be obtained either through the QOR_PP_TS_SCRIPT_TAG_*
             constants, or through the QOR_PP_TS_FOURCC() macro, which creates a tag from
             four characters.
+            (Moved to qor_unicode 21 Dec 2026: this function and the TS_script /
+            TS_script_tag vocabulary now live in qor_unicode's unicode/scripts_ts.h;
+            qor_textshaping re-exports them from definitions.h, so this signature still
+            resolves. Full contract: docs/src/qor/essentials/text/unicode/scripts_ts.md.)
 
    LANGUAGE SUPPORT
      Shaping is NOT supported for the following scripts:

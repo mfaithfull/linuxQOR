@@ -31,6 +31,7 @@
 #include "src/qor/essentials/text/unicode/ucdfunctions.h"
 #include "src/qor/essentials/text/unicode/decimal.h"
 #include "src/qor/essentials/text/unicode/ucdtables_gen.hh"
+#include "src/qor/essentials/text/unicode/scripts_ts.h"
 
 using namespace qor;
 using namespace qor::test;
@@ -56,6 +57,17 @@ qor_pp_test_case(canQueryScript)
     qor_pp_assert_that(funcs.script(0x4E00u) == script::HAN).isTrue();
     qor_pp_assert_that(funcs.script(0x3042u) == script::HIRAGANA).isTrue();
     qor_pp_assert_that(funcs.script(0x0620u) == script::ARABIC).isTrue();
+}
+
+qor_pp_test_case(scriptTagToScriptMapsOpenTypeTagsToOrdinals)
+{
+    qor_pp_assert_that(TS_ScriptTagToScript(QOR_PP_TS_SCRIPT_TAG_LATIN) == QOR_PP_TS_SCRIPT_LATIN).isTrue();
+    qor_pp_assert_that(TS_ScriptTagToScript(QOR_PP_TS_SCRIPT_TAG_ARABIC) == QOR_PP_TS_SCRIPT_ARABIC).isTrue();
+    qor_pp_assert_that(TS_ScriptTagToScript(QOR_PP_TS_SCRIPT_TAG_GREEK) == QOR_PP_TS_SCRIPT_GREEK).isTrue();
+    qor_pp_assert_that(TS_ScriptTagToScript(QOR_PP_TS_SCRIPT_TAG_CYRILLIC) == QOR_PP_TS_SCRIPT_CYRILLIC).isTrue();
+    qor_pp_assert_that(TS_ScriptTagToScript(QOR_PP_TS_SCRIPT_TAG_DONT_KNOW) == QOR_PP_TS_SCRIPT_DONT_KNOW).isTrue();
+    // Tags outside the OpenType script-tag space fall through the switch default to DONT_KNOW.
+    qor_pp_assert_that(TS_ScriptTagToScript((TS_script_tag)0x80808080u) == QOR_PP_TS_SCRIPT_DONT_KNOW).isTrue();
 }
 
 qor_pp_test_case(canQueryCombiningClassEastAsianWidthAndMirroring)

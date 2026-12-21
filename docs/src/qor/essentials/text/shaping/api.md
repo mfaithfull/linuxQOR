@@ -50,7 +50,10 @@ The public surface is grouped by responsibility:
   UTF-32 / UTF-8 variants).
 - **Utilities** — the font-coverage test (`FontCoverageTestBegin` / `Codepoint` / `End`),
   the text codecs (`DecodeUtf8`, `DecodeUtf16`, `EncodeUtf8`), and the script helpers
-  (`ScriptDirection`, `ScriptIsComplex`, `ScriptTagToScript`).
+  (`ScriptDirection`, `ScriptIsComplex`). `ScriptTagToScript` is no longer declared here:
+  it moved to `qor_unicode` as `TS_ScriptTagToScript` (`unicode/scripts_ts.h`); shaping
+  re-exports it from `definitions.h`, so the `ShapeOther::ScriptTagToScript` wrapper still
+  resolves to it unqualified.
 
 Dependencies: api.h relies on the type vocabulary declared in definitions.h (the `kbts_*`
 typedefs, enums and struct declarations) and on the internal helpers declared by the

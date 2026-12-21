@@ -5,7 +5,8 @@ qor_unicode.cpp
 ucdfunctions.cpp
 fullcase.cpp
 decimal.cpp
-collation.cpp)
+collation.cpp
+scripts_ts.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")

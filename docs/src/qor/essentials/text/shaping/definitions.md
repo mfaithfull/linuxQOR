@@ -35,8 +35,18 @@ Contents:
   and glyph parent, the font-coverage test, run and run2, uid, and the variation
   axis/instance info.
 
-Dependencies: definitions.h relies only on the standard includes the aggregate pulls in
-first (`<stdint.h>`, `<cstddef>`, `<cstring>`, `<type_traits>`) and defines its own scalar
-typedefs. api.h, the subsystem headers and every `.cpp` depend on it. It records the type
-contract, not behaviour: no function bodies live here, and nothing in it may acquire a
-body without becoming a `.cpp`-backed construct.
+Script-vocabulary move (21 Dec 2026): the script tag/script enums (`TS_script_tag` /
+`TS_script_tag_enum`, `TS_script` / `TS_script_enum`), the `QOR_PP_TS_FOURCC` macro and the
+`TS_ScriptTagToScript` lookup no longer live here — they moved verbatim to `qor_unicode`
+(`unicode/scripts_ts.h`). definitions.h now includes that header and re-exports the
+typedefs, enum types and enumerators (`using` / C++20 `using enum`) plus the function, so
+every shaping call site still sees them unqualified and unchanged. The ordinal `TS_script`
+and qor_unicode's UCD-faithful `script` coexist by design; consolidation is deferred
+(opportunities doc §8).
+
+Dependencies: definitions.h includes `unicode/scripts_ts.h` (its first include, which pulls
+in `configuration.h` and `<stdint.h>`); it otherwise relies on the standard includes the
+aggregate pulls in first and defines its own scalar typedefs. api.h, the subsystem headers
+and every `.cpp` depend on it. It records the type contract, not behaviour: no function
+bodies live here, and nothing in it may acquire a body without becoming a `.cpp`-backed
+construct.

@@ -178,7 +178,6 @@ namespace qor{ namespace textshaping{
 
 	TS_direction TS_ScriptDirection(TS_script Script);
 	int TS_ScriptIsComplex(TS_script Script);
-	TS_script TS_ScriptTagToScript(TS_script_tag Tag);
 
 }}//qor::textshaping
 

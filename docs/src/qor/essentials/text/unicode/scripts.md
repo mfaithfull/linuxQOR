@@ -26,3 +26,10 @@ four-character script tags packed by `make_tag`.
   codepoints in Scripts.txt.
 - `untag` splits a tag back into its four characters; it is part of
   the tag vocabulary and is currently unused by the tree.
+
+Note: a second, ordinal script vocabulary now coexists in this module — the ported
+`TS_script` / `TS_script_tag` (with `TS_script_enum` / `TS_script_tag_enum`, the
+`QOR_PP_TS_FOURCC` macro and the `TS_ScriptTagToScript` lookup) in `scripts_ts.h`. It is
+the KBTS shaping vocabulary re-homed unmodified from `qor_textshaping`; consolidating it
+with the UCD-faithful `script` above is a deferred value-space change (opportunities doc
+§8), so the two enums live side by side and `TS_ScriptTagToScript` stays a real lookup.
