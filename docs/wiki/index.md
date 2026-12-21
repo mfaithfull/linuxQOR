@@ -84,7 +84,7 @@
 - [[lint]] - lint | id: lint - clang-tidy over the build tree is the lint rule - and it is unjudgeable on this tree: no compilation database exists in either configured directory, so the page carries its red judge openly.
 - [[test]] - test | id: test - Tests run as standalone binaries, not ctest - the green ladder now covers 20 configured QORTest binaries, not the three of mid-November, but most libs still have no falsifiable behavior claim, and nothing enforces the no-ctest half.
 
-## module (99)
+## module (100)
 
 - [[qor_aggregatesource]] - qor_aggregatesource | id: qor_aggregatesource - An Experimental island of a source: an exported class template whose reflection walk extracts every field of a stored struct and drops it - the buffer write is commented out, EOD fires on every pull, and nothing in the tree links or instantiates it.
 - [[qor_application]] - qor_application | id: qor_application - Application object built from Roles, Features, Options and Workflows; the widest dependant in the app layer.
@@ -94,6 +94,7 @@
 - [[qor_base64encodefilter]] - qor_base64encodefilter | id: qor_base64encodefilter - The encode twin of the decode filter is a different animal: an InlineFilter buffer, not a pipeline Element, with a bit-stuffing encoder that pads per call; it is the only one of the two with a live executable test - the MIME chain case - whose RED phase was a 18-of-24 truncation.
 - [[qor_bthdeviceservice]] - qor_bthdeviceservice | id: qor_bthdeviceservice - The portable Bluetooth device service feature: a header-only IBluetoothDeviceService contract of fifteen virtuals that platform implementations register against without linking, a DeviceService feature whose alarm-driven background loop diffs device/radio/service snapshots and tracks local-service registration, a nine-signal SlotBase receiver, and two in-tree consumers - the QORTestBthDeviceService app and the obexserver example.
 - [[qor_canvas]] - qor_canvas | id: qor_canvas - A thin GL canvas wrapper: hand a renderer canvas some Paint objects, ask it to draw. The window that would show it was commented out, so Show() and Refresh() dereference a null window, the only consumer is commented out of its band and includes a header path that no longer exists, and 48 of the 60 exports of the built dll belong to other libraries.
+- [[qor_codec]] - qor_codec | id: qor_codec - Character codecs and the code-page registry within the text subsystem; nine implemented pages behind the Mib enum, consumed by qor_text.
 - [[qor_compiler]] - qor_compiler | id: qor_compiler - Source compiler traits (quirks/specifics per compiler/version; demangling, vtable layout).
 - [[qor_console]] - qor_console | id: qor_console - A component console UI that composes per-widget token buffers into WriteLine output; the component Console defaults to the interface no-op unless a platform console is linked, the visible ConsoleUI holder has no usable surface, and TokenBuffer frees its array storage with scalar delete on every reset.
 - [[qor_css]] - qor_css | id: qor_css - CSS stylesheet parser and generator over a CSS object model: a tokenizer filter, grammar states, generator states, exported parse/serialize entries, and a mutation-capable Stylesheet model.
