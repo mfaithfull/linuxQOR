@@ -1,10 +1,11 @@
 # qor_textshaping status
 
-Status: Step E complete — E1 (equivalence sweep), E2 (dependency wiring),
-E3 (bucket-A substitution), E4 (bucket-B1 recoverability), E5 (script-identity
-mapping) and E6 (retired-table deletion + doc refresh) all done (plan:
-src/qor/essentials/text/shaping/plan.md; design:
-src/qor/essentials/text/Shaping_StepE_design.md).
+Status: Step F complete — F1 (interface folder), F2 (ShapeContext),
+F3 (ShapeConfig + ShapeFont), F4 (ShapeGlyphs + ShapeDirect), F5
+(ShapeBreaking + ShapeOther) and F6 (wiring and docs) all done. Step E
+complete — E1 (equivalence sweep), E2 (dependency wiring), E3 (bucket-A
+substitution), E4 (bucket-B1 recoverability), E5 (script-identity mapping) and
+E6 (retired-table deletion + doc refresh) all done.
 
 The ported copy qor_textshaping.h has been transformed to QOR conventions: the
 KBTS_* platform macros are replaced by qor_pp_* equivalents and standard C++
@@ -15,6 +16,90 @@ lives in one .cpp per extracted header, and the aggregate qor_textshaping.h is
 declarations-only. The reference
 target (unmodified kb_text_shape.h/.c) still builds and the golden tool still
 runs against it.
+
+## Step F (complete): exporting the qor_textshaping API
+
+Design and accepted decisions: src/qor/essentials/text/Shaping_StepF_design.md
+(Q1-Q7 accepted 21 Dec 2026). The seven category classes wrap the unchanged
+api.h entry points under shaping/interface/, each marked
+qor_pp_module_interface(QOR_TEXTSHAPING); the wrapper TUs compile into
+qor_textshaping only (QOR_TEXTSHAPING_INTERFACE_SOURCES, library-only), never
+into the drift driver (R1).
+
+**F1 — interface folder (complete).** shaping/interface/ + purpose.md; no
+classes yet. Green build.
+
+**F2 — ShapeContext (complete).** pimpl over TS_shape_context*; the six
+creation functions map to constructors (Create variants) and static Place
+factories (Q4); PushFont returns the context-font handle (uint32_t), not the
+raw TS_font*; TS_DestroyShapeContext is the destructor. Build green;
+goldensweep green (34/34).
+
+**F3 — ShapeConfig + ShapeFont (complete).** ShapeConfig is a pimpl over
+TS_shape_config*: four constructors mirror TS_CreateShapeConfig/2 and
+TS_PlaceShapeConfig/2 (distinct arities, so no overload ambiguity; Uid is an
+out parameter on the variation variants), the SizeOf pair are statics, Uid and
+the compress pair are methods (Compress returns the caller-memory compressed
+config, 0 on failure), Config() is the interop accessor; TS_DestroyShapeConfig
+is a no-op on Place configs (Allocator == 0, engine/shape_config.cpp), so the
+destructor is safe for both flavours. ShapeFont holds TS_font by value (not
+pimpl): the static FromFile/FromMemory factories pass FileData = 0, so the file
+image is freed internally and the caller's bytes are never retained (verified
+in font/lifecycle.cpp: TS_PlaceBlob copies into OutputMemory and sets
+Font->Error = Result; TS_FreeFont frees only Blob and is a no-op without
+blob/allocator); IsValid plus the info/variation/metric/name-string queries are
+methods, TS_FontCount and TS_WindowsIdsForLanguage are statics; the move
+operations zero the source's Blob so a moved-from font's destructor is a
+no-op. The factories do not throw — load failure is reported by IsValid(),
+mirroring TS_FontIsValid. The font-mutation site behind the thread-safety
+stance was verified at engine/context_font.cpp (TS_ShapePushFont2 binds the
+caller's font into the context); the per-class contract docs land in F6. Build
+green; goldensweep green (34/34); the DLL export table carries the
+ShapeConfig/ShapeFont/ShapeContext members.
+
+**F4 — ShapeGlyphs + ShapeDirect (complete).** ShapeGlyphs holds
+TS_glyph_storage by value (zero-init via TS_InitializeGlyphStorage) plus the
+TS_glyph_config* created from a ShapeConfig& + feature overrides (Q2 bundle).
+It is non-copyable and non-movable: the storage's list sentinels
+self-reference once initialized (QOR_PP_TS__DLLIST_SENTINEL_INIT), so moving
+the struct would leave the sentinels — and the heap glyph records pointing at
+them — dangling. Methods: PushGlyph (internal config, returns TS_glyph*),
+ClearActiveGlyphs, ActiveGlyphs (TS_glyph_iterator), Storage() interop
+accessor; statics CodepointToGlyphId and the GlyphIterator helpers (Q3).
+FreeAllGlyphs frees the arena and then re-initializes the storage: TSFreeArena
+leaves the arena's sentinels stale (core/allocator.cpp), so a second bare
+TS_FreeAllGlyphs or a push after free would touch freed blocks — the
+re-initialization keeps the method idempotent and the storage reusable, and
+makes the destructor's TS_FreeAllGlyphs safe whether or not the caller already
+freed. ShapeDirect owns the scratchpad (Q1 fold): constructed from a
+ShapeConfig& via TS_CreateShapeScratchpad, destroyed via
+TS_DestroyShapeScratchpad; Shape/Shape2 pass the internal scratchpad and
+Glyphs.Storage() to TS_ShapeDirect/2 (the TS output iterator is written to a
+local — the shaped glyphs are read via Glyphs.ActiveGlyphs());
+SizeOfShapeScratchpad is a static. Build green; goldensweep green (34/34); the
+export table carries both classes.
+
+**F5 — ShapeBreaking + ShapeOther (complete).** ShapeBreaking holds
+TS_break_state by value (zero-init on construction; TS_BreakBegin initialises
+it). No pimpl: TS_break_state is a plain ~600-byte struct
+(definitions.h:2527-2582); a heap indirection would buy nothing. Methods:
+Begin, AddCodepoint, End, Break. One-shot statics: BreakEntireString/Utf32/Utf8
+and GuessTextProperties/Utf32/Utf8. ShapeOther is all statics: the codecs
+(DecodeUtf8, DecodeUtf16, EncodeUtf8), script helpers (ScriptDirection,
+ScriptIsComplex, ScriptTagToScript), and the font-coverage test
+(CoverageTestBegin/Codepoint/End) per decision Q3's recommendation of static
+helpers over the TS structs. Build green; goldensweep green (34/34); the export
+table carries both classes.
+
+**F6 — wiring and docs (complete).** QOR_TEXTSHAPING_INTERFACE_SOURCES in CMake
+(library-only) now carries all seven wrapper TUs. Updated
+docs/src/qor/essentials/text/shaping/api.md to record the boundary decision
+(the seven category classes are exported; api.h itself remains the module-internal
+entry-point surface). Added the interface contract docs under
+docs/src/qor/essentials/text/shaping/interface/ for all seven classes
+(shape_context.md, shape_config.md, shape_font.md, shape_glyphs.md,
+shape_direct.md, shape_breaking.md, shape_other.md). Refreshed
+shaping/status.md and marked plan Step F complete.
 
 ## Step E (complete): deduplicate against qor_unicode
 

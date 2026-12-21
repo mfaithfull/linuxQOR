@@ -4,8 +4,12 @@ api.h is the module's single source for public declarations (plan Step D). Subsy
 headers declare only internal helpers; a public declaration that was duplicated into a
 subsystem header is dropped there and kept here. Every function defined in a `.cpp` must
 see its declaration — public ones through this header. It carries declarations only, with
-no bodies, so it needs no `.cpp`. Nothing here is exported yet: the module boundary
-(`qor_pp_module_interface(QOR_TEXTSHAPING)`) is decided at Step F.
+no bodies, so it needs no `.cpp`. The module boundary is decided at Step F: the seven
+category classes under `shaping/interface/` (ShapeContext, ShapeDirect, ShapeFont,
+ShapeConfig, ShapeGlyphs, ShapeBreaking, ShapeOther) are exported with
+`qor_pp_module_interface(QOR_TEXTSHAPING)`; api.h itself remains the module-internal
+entry-point surface used by the wrappers, the drift driver and the golden tools, and is
+not directly exported.
 
 The public surface is grouped by responsibility:
 

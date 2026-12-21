@@ -69,10 +69,25 @@ set(QOR_TEXTSHAPING_CONVERTED_SOURCES
     segment/break_entry.cpp
     ucd/tables.cpp)
 
-# The shared library compiles the module-registration TU plus the converted
-# per-header TUs. The aggregate qor_textshaping.h is declarations-only and is
-# not compiled here; the drift driver (golden_ported.cpp) includes it.
-add_library(${target} SHARED qor_textshaping.cpp ${QOR_TEXTSHAPING_CONVERTED_SOURCES})
+# Step F2: the interface wrapper TUs (Shaping_StepF_design.md section 7). One
+# .cpp per exported category class under interface/. Compiled into the shared
+# library only — never into the drift driver, which compiles without
+# QOR_TEXTSHAPING defined, so an export-marked wrapper class there would resolve
+# to dllimport and defining its members would error.
+set(QOR_TEXTSHAPING_INTERFACE_SOURCES
+    interface/shape_context.cpp
+    interface/shape_config.cpp
+    interface/shape_font.cpp
+    interface/shape_glyphs.cpp
+    interface/shape_direct.cpp
+    interface/shape_breaking.cpp
+    interface/shape_other.cpp)
+
+# The shared library compiles the module-registration TU, the converted
+# per-header TUs and the interface wrapper TUs (library-only, Step F). The
+# aggregate qor_textshaping.h is declarations-only and is not compiled here; the
+# drift driver (golden_ported.cpp) includes it.
+add_library(${target} SHARED qor_textshaping.cpp ${QOR_TEXTSHAPING_CONVERTED_SOURCES} ${QOR_TEXTSHAPING_INTERFACE_SOURCES})
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
@@ -108,6 +123,18 @@ add_executable(qor_textshaping_golden_ported golden_ported.cpp ${QOR_TEXTSHAPING
 # Step E2: the drift driver carries the same qor_unicode dependency as the library
 # so the two cannot drift apart on the seam.
 target_link_libraries(qor_textshaping_golden_ported qor_module qor_host qor_reporting qor_current qor_unicode)
+
+# Step F2: copy the drift driver's runtime DLLs beside the executable so the sweep
+# runs without PATH setup — the driver imports qor_unicode.dll, which imports
+# qor_host.dll (mirrors the examples' POST_BUILD copy).
+if (WIN32)
+add_custom_command(
+	TARGET qor_textshaping_golden_ported POST_BUILD
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			$<TARGET_RUNTIME_DLLS:qor_textshaping_golden_ported> $<TARGET_FILE_DIR:qor_textshaping_golden_ported>
+	COMMAND_EXPAND_LISTS
+)
+endif ()
 
 # Step E1 equivalence sweep: reference-only tool that compares the ported
 # ucd/tables.cpp against qor_unicode across the full codepoint range and reports

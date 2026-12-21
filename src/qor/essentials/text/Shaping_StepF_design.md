@@ -68,7 +68,10 @@ category just gets the wrapper shape its carrier dictates.
 All seven live in a new seventh subsystem folder, `shaping/interface/` (the
 six existing folders are core/, codec/, ucd/, segment/, font/, engine/ — the
 rule of 7 lands exactly), one `.h`/`.cpp` pair per class per the Step D TU
-convention, plus `purpose.md`. Namespace stays `qor::textshaping`. Each class
+convention, plus `purpose.md`. The interface files carry the QOR license and the
+`// doc:` link but not the reproduced zlib notice — they are new wrapper code,
+not ported from kb_text_shape.h (maintainer, 21 Dec 2026). Namespace stays
+`qor::textshaping`. Each class
 is marked `qor_pp_module_interface(QOR_TEXTSHAPING)` — the non-`_gcc` form
 (plan Ln 265-266; `systemPatterns.md` Ln 63; the `_gcc` variant expands to
 nothing on MSVC, `codingConventions.md` Ln 64). The class-level marker is
