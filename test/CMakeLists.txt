@@ -82,6 +82,9 @@ text/test_utf8codepage.cpp
 text/test_codecvalues.cpp
 text/test_codepageregistry.cpp
 text/test_unicode_functions.cpp text/test_fullcase.cpp text/test_collation.cpp
+text/test_shape_context.cpp text/test_shape_config.cpp text/test_shape_font.cpp
+text/test_shape_glyphs.cpp text/test_shape_direct.cpp text/test_shape_breaking.cpp
+text/test_shape_other.cpp text/test_shape_goldens.cpp
 locale/test_locale.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
@@ -90,7 +93,8 @@ target_compile_definitions(QORTest PRIVATE CONSOLE
 qor_pp_ver_major=${PROJECT_VERSION_MAJOR}
 qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
 qor_pp_ver_patch=${PROJECT_VERSION_PATCH}
-QOR_TEST_TLS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/tls")
+QOR_TEST_TLS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/tls"
+QOR_TEST_SHAPING_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 if(CMAKE_SYSTEM_NAME MATCHES Linux)
 target_link_libraries(QORTest qor_compiler qor_host
@@ -99,7 +103,8 @@ qor_pipeline qor_workflow qor_role qor_application qor_filesystem
 qor_task qor_threadmemory qor_platform qor_stdinsource qor_stdoutsink
 qor_console linqor_filesystem linqor_thread linqor_process uring linqor_console qor_stdfstreamconnector
 qor_stdifstreamsource qor_stdofstreamsink qor_sockets linqor_sockets qor_log qor_loghandler qor_logaggregator
-qor_stringsource qor_base64encodefilter qor_stringsink qor_base64decodefilter)
+qor_stringsource qor_base64encodefilter qor_stringsink qor_base64decodefilter
+qor_textshaping)
 endif()
 
 if(CMAKE_SYSTEM_NAME MATCHES Windows)
@@ -109,7 +114,8 @@ qor_pipeline qor_workflow qor_role qor_application qor_filesystem
 qor_task qor_threadmemory qor_platform qor_stdinsource qor_stdoutsink
 qor_console winqor_api_kernel winqor_api_winsock2 winqor_filesystem winqor_thread winqor_process winqor_console winqor_common qor_stdfstreamconnector
 qor_stdifstreamsource qor_stdofstreamsink qor_sockets qor_log qor_loghandler qor_logaggregator
-qor_stringsource qor_base64encodefilter qor_stringsink qor_base64decodefilter winqor_sockets)
+qor_stringsource qor_base64encodefilter qor_stringsink qor_base64decodefilter winqor_sockets
+qor_textshaping)
 endif()
 
 if (WIN32)

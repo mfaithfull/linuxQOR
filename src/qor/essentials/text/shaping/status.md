@@ -1,6 +1,8 @@
 # qor_textshaping status
 
-Status: Step F complete — F1 (interface folder), F2 (ShapeContext),
+Status: Step G complete — QORTest interface coverage (eight test files under
+test/text/, drift suite over the 34-case corpus; full QORTest 955/955 green).
+Step F complete — F1 (interface folder), F2 (ShapeContext),
 F3 (ShapeConfig + ShapeFont), F4 (ShapeGlyphs + ShapeDirect), F5
 (ShapeBreaking + ShapeOther) and F6 (wiring and docs) all done. Step E
 complete — E1 (equivalence sweep), E2 (dependency wiring), E3 (bucket-A
@@ -16,6 +18,36 @@ lives in one .cpp per extracted header, and the aggregate qor_textshaping.h is
 declarations-only. The reference
 target (unmodified kb_text_shape.h/.c) still builds and the golden tool still
 runs against it.
+
+## Step G (complete): QORTest interface coverage
+
+Eight test files were added under `test/text/`, mirroring `src/`, each named
+`test_<thing>.cpp` and registered in `test/CMakeLists.txt`:
+`test_shape_context.cpp`, `test_shape_config.cpp`, `test_shape_font.cpp`,
+`test_shape_glyphs.cpp`, `test_shape_direct.cpp`, `test_shape_breaking.cpp`,
+`test_shape_other.cpp` and `test_shape_goldens.cpp`. They exercise the seven
+exported interface classes (ShapeContext, ShapeConfig, ShapeFont, ShapeGlyphs,
+ShapeDirect, ShapeBreaking, ShapeOther) through their public surface only — no
+direct `api.h` linkage — covering construction and move semantics, the font
+stack, the context shaping API, the feature stack, codepoint access, glyph
+storage and the active-glyph iterator, direct shaping, text-property guessing
+and breaking, the UTF codecs, script direction/complexity/tag mapping and the
+font-coverage test.
+
+`test/CMakeLists.txt` gains a `qor_textshaping` link dependency (Windows and
+Linux) and a `QOR_TEST_SHAPING_DATA_DIR` compile definition pointing at
+`test/data`, so the tests resolve the fixture fonts and goldens by an absolute
+path baked at build time.
+
+The drift suite (`test_shape_goldens.cpp`) is the Step G realisation of the
+Oracle strategy: it drives `ShapeContext` over every case in
+`test/data/goldens/corpus.tsv` (34 cases, 12 fonts) and compares the run/glyph
+output byte-for-byte against the committed goldens under
+`test/data/goldens/`. A mismatch is treated as a derivation bug to fix, never a
+baseline to move.
+
+Verification (21 Dec 2026): the shaping subset is 50/50 green; the full QORTest
+run is 955/955 with exit code 0, run from `cmakebuild/test/Debug`.
 
 ## Step F (complete): exporting the qor_textshaping API
 
