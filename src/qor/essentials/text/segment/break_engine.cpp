@@ -48,7 +48,7 @@ LICENSE
 
 namespace qor{ namespace textsegment{
 
-	void TSDoBreak(TS_break_state *State, int32_t Position, uint8_t Flags, TS_direction Direction, TS_direction ParagraphDirection, TS_script Script)
+	void TSDoBreak(TS_break_state *State, int32_t Position, TS_break_flags Flags, TS_direction Direction, TS_direction ParagraphDirection, TS_script Script)
 	{
 		uint32_t BreakPosition = State->CurrentPosition + (uint32_t)Position;
 		if(Flags && (BreakPosition <= State->CurrentPosition))
@@ -259,6 +259,194 @@ namespace qor{ namespace textsegment{
 		}
 	}
 
+	// UAX #29 sentence-boundary machine (A14 / decision D-4, qor_text_plan_6). Runs only
+	// when the caller set QOR_PP_TS_BREAK_CONFIG_FLAG_SENTENCE_SEGMENTATION. It emits
+	// QOR_PP_TS_BREAK_FLAG_SENTENCE at the junction before the current codepoint, applying
+	// the SB rules in tr29-46 §5.1.1 order (SB1..SB11 then SB998; first match wins).
+	// Verified against test/data/SentenceBreakTest-18.0.0.txt (UCD 18.0.0).
+	void TSBreakSentence(TS_break_state *State, uint32_t Codepoint, int StartOfText, int EndOfText)
+	{
+		const uint8_t ATerm = QOR_PP_TS_SENTENCE_BREAK_CLASS_ATerm;
+		const uint8_t CR = QOR_PP_TS_SENTENCE_BREAK_CLASS_CR;
+		const uint8_t Close = QOR_PP_TS_SENTENCE_BREAK_CLASS_Close;
+		const uint8_t Extend = QOR_PP_TS_SENTENCE_BREAK_CLASS_Extend;
+		const uint8_t Format = QOR_PP_TS_SENTENCE_BREAK_CLASS_Format;
+		const uint8_t LF = QOR_PP_TS_SENTENCE_BREAK_CLASS_LF;
+		const uint8_t Lower = QOR_PP_TS_SENTENCE_BREAK_CLASS_Lower;
+		const uint8_t Numeric = QOR_PP_TS_SENTENCE_BREAK_CLASS_Numeric;
+		const uint8_t Other = QOR_PP_TS_SENTENCE_BREAK_CLASS_Other;
+		const uint8_t SContinue = QOR_PP_TS_SENTENCE_BREAK_CLASS_SContinue;
+		const uint8_t STerm = QOR_PP_TS_SENTENCE_BREAK_CLASS_STerm;
+		const uint8_t Sep = QOR_PP_TS_SENTENCE_BREAK_CLASS_Sep;
+		const uint8_t Sp = QOR_PP_TS_SENTENCE_BREAK_CLASS_Sp;
+		const uint8_t Upper = QOR_PP_TS_SENTENCE_BREAK_CLASS_Upper;
+		const uint8_t SOT = QOR_PP_TS_SENTENCE_BREAK_CLASS_SOT;
+
+		const uint8_t SBC = TSGetUnicodeSentenceBreakClass(Codepoint);
+
+		// ParaSep = (Sep | CR | LF); SATerm = (STerm | ATerm).
+		const auto IsParaSep = [&](uint8_t C) { return C == CR || C == LF || C == Sep; };
+		const auto IsSATerm = [&](uint8_t C) { return C == ATerm || C == STerm; };
+		// SB8's run set is the negation ¬(OLetter|Upper|Lower|ParaSep|SATerm). Extend/Format
+		// are transparent via SB5 and never reach here; Close/Sp extend the chain in most
+		// states, so the genuine lookahead cases are Numeric and Other (and Close after Sp).
+		const auto IsSB8Run = [&](uint8_t C) {
+			return C == Close || C == Numeric || C == Other || C == SContinue || C == Sp;
+		};
+
+		if(EndOfText)
+		{
+			// eot is neither Lower nor a run char, so any pending SB8 lookahead failed:
+			// SB11 breaks at the pending junction (a past position) before SB2 fires.
+			if(State->SentenceBreakSB8Pending)
+			{
+				int32_t Offset = (int32_t)State->SentenceBreakSB8Position - (int32_t)State->CurrentPosition;
+				TSDoBreak(State, Offset, QOR_PP_TS_BREAK_FLAG_SENTENCE, 0, 0, 0);
+				State->SentenceBreakSB8Pending = 0;
+			}
+			// SB2: Any ÷ eot. Empty text (StartOfText still set) yields nothing.
+			if(!StartOfText)
+			{
+				TSDoBreak(State, 0, QOR_PP_TS_BREAK_FLAG_SENTENCE, 0, 0, 0);
+			}
+			return;
+		}
+
+		if(StartOfText)
+		{
+			// SB1: sot ÷ Any.
+			TSDoBreak(State, 0, QOR_PP_TS_BREAK_FLAG_SENTENCE, 0, 0, 0);
+			State->LastSentenceBreakClass2 = SOT;
+			State->LastSentenceBreakClass = SBC;
+			State->SentenceBreakChain = (uint8_t)(IsSATerm(SBC) ? QOR_PP_TS_SENTENCE_BREAK_CHAIN_TERM : QOR_PP_TS_SENTENCE_BREAK_CHAIN_NONE);
+			State->SentenceBreakChainIsATerm = (SBC == ATerm) ? 1 : 0;
+			return;
+		}
+
+		const uint8_t Last = State->LastSentenceBreakClass;
+		const uint8_t Last2 = State->LastSentenceBreakClass2;
+		const uint8_t Chain = State->SentenceBreakChain;
+		const uint8_t ChainIsATerm = State->SentenceBreakChainIsATerm;
+
+		// SB5: Extend/Format are transparent (ignored) unless after sot or ParaSep.
+		if((SBC == Extend || SBC == Format) && Last != SOT && !IsParaSep(Last))
+		{
+			return;
+		}
+
+		// Resolve a pending SB8 lookahead. The pending junction is behind us — it is the
+		// junction right after the ATerm chain — and SBC is the first codepoint that decides
+		// whether a Lower is reachable through the run.
+		if(State->SentenceBreakSB8Pending)
+		{
+			if(SBC == Lower)
+			{
+				// SB8 matched: the pending junction is a no-break.
+				State->SentenceBreakSB8Pending = 0;
+			}
+			else if(IsSB8Run(SBC))
+			{
+				// Keep scanning; the pending junction stays undecided.
+			}
+			else
+			{
+				// SB8 failed (OLetter/Upper/ParaSep/SATerm/eot): SB11 breaks at the pending
+				// junction, which is now a past position.
+				int32_t Offset = (int32_t)State->SentenceBreakSB8Position - (int32_t)State->CurrentPosition;
+				TSDoBreak(State, Offset, QOR_PP_TS_BREAK_FLAG_SENTENCE, 0, 0, 0);
+				State->SentenceBreakSB8Pending = 0;
+			}
+		}
+
+		// Decide the junction before SBC. SB1/SB2/SB5 are handled above; SB3..SB11/SB998 here.
+		bool DeferSB8 = false;
+
+		if(Last == CR && SBC == LF)
+		{
+			// SB3: no break within CRLF.
+		}
+		else if(IsParaSep(Last))
+		{
+			// SB4: break after paragraph separators.
+			TSDoBreak(State, 0, QOR_PP_TS_BREAK_FLAG_SENTENCE, 0, 0, 0);
+		}
+		else if(Chain != QOR_PP_TS_SENTENCE_BREAK_CHAIN_NONE)
+		{
+			// An SATerm chain is active: SB6/SB7/SB8/SB8a/SB9/SB10/SB11.
+			if(Last == ATerm && SBC == Numeric)
+			{
+				// SB6: no break before a number.
+			}
+			else if(Last == ATerm && (Last2 == Upper || Last2 == Lower) && SBC == Upper)
+			{
+				// SB7: no break between an uppercase/lowercase initial and a capital.
+			}
+			else if(SBC == SContinue || IsSATerm(SBC))
+			{
+				// SB8a: no break before continuation punctuation or another terminator.
+			}
+			else if(ChainIsATerm && SBC == Lower)
+			{
+				// SB8 matched directly: no break before a lowercase letter.
+			}
+			else if(SBC == Sp)
+			{
+				// Sp extends the chain (SB9/SB10): no break.
+			}
+			else if(SBC == Close && Chain != QOR_PP_TS_SENTENCE_BREAK_CHAIN_SP)
+			{
+				// Close extends the chain (SB9): no break. A Close after Sp is a run char.
+			}
+			else if(ChainIsATerm && IsSB8Run(SBC))
+			{
+				// SB8 needs lookahead (Numeric/Other, or Close after Sp): defer. The junction
+				// is a no-break now; if no Lower is reachable, SB11 breaks here later.
+				DeferSB8 = true;
+			}
+			else if(IsParaSep(SBC))
+			{
+				// SB9/SB10: no break before a paragraph separator within the chain.
+			}
+			else
+			{
+				// SB11: break after the completed terminator chain.
+				TSDoBreak(State, 0, QOR_PP_TS_BREAK_FLAG_SENTENCE, 0, 0, 0);
+			}
+		}
+		else
+		{
+			// SB998: no break.
+		}
+
+		if(DeferSB8)
+		{
+			State->SentenceBreakSB8Pending = 1;
+			State->SentenceBreakSB8Position = State->CurrentPosition;
+		}
+
+		// Update the SB5-collapsed previous class and the chain for SBC.
+		State->LastSentenceBreakClass2 = Last;
+		State->LastSentenceBreakClass = SBC;
+
+		if(IsSATerm(SBC))
+		{
+			State->SentenceBreakChain = (uint8_t)QOR_PP_TS_SENTENCE_BREAK_CHAIN_TERM;
+			State->SentenceBreakChainIsATerm = (SBC == ATerm) ? 1 : 0;
+		}
+		else if(SBC == Close && (Chain == QOR_PP_TS_SENTENCE_BREAK_CHAIN_TERM || Chain == QOR_PP_TS_SENTENCE_BREAK_CHAIN_CLOSE))
+		{
+			State->SentenceBreakChain = (uint8_t)QOR_PP_TS_SENTENCE_BREAK_CHAIN_CLOSE;
+		}
+		else if(SBC == Sp && Chain != QOR_PP_TS_SENTENCE_BREAK_CHAIN_NONE)
+		{
+			State->SentenceBreakChain = (uint8_t)QOR_PP_TS_SENTENCE_BREAK_CHAIN_SP;
+		}
+		else
+		{
+			State->SentenceBreakChain = (uint8_t)QOR_PP_TS_SENTENCE_BREAK_CHAIN_NONE;
+		}
+	}
+
 	void TSBreakAddCodepoint(TS_break_state *State, uint32_t Codepoint, uint32_t PositionIncrement, int MaybeEndOfText)
 	{
 		// In these macros, and in FlagState, and in the way we buffer our state in general,
@@ -305,6 +493,13 @@ namespace qor{ namespace textsegment{
 		{
 			LineBreakHistory = LastLineBreakClass = QOR_PP_TS_LINE_BREAK_CLASS_SOT;
 			WordBreakHistory = LastWordBreakClass = QOR_PP_TS_WORD_BREAK_CLASS_SOT;
+		}
+
+		// Sentence segmentation (A14): opt-in via the config flag, so existing callers and
+		// the goldens are unaffected. Runs beside the grapheme/word/line machines.
+		if(State->ConfigFlags & QOR_PP_TS_BREAK_CONFIG_FLAG_SENTENCE_SEGMENTATION)
+		{
+			TSBreakSentence(State, Codepoint, StartOfText, EndOfText);
 		}
 
 		// Bracket pairing overrides default directions/scripts.

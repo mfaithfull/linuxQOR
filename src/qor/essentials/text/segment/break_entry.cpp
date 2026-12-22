@@ -51,6 +51,12 @@ namespace qor{ namespace textsegment{
 			// Force a direction break at the start of the text.
 			State->LastDirection = QOR_PP_TS_DIRECTION_COUNT;
 
+			// Sentence segmentation: SB class 0 is ATerm, so the memset above would make the
+			// first codepoint's predecessor read as ATerm. Seed the SB5-collapsed classes with
+			// the SOT sentinel (only consumed when the SENTENCE_SEGMENTATION config flag is set).
+			State->LastSentenceBreakClass = QOR_PP_TS_SENTENCE_BREAK_CLASS_SOT;
+			State->LastSentenceBreakClass2 = QOR_PP_TS_SENTENCE_BREAK_CLASS_SOT;
+
 			// These should be out-of-bounds while the buffers haven't filled up.
 			State->PositionOffset2 = -100;
 			State->PositionOffset3 = -100;

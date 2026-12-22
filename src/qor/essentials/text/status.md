@@ -14,7 +14,9 @@ bidi - new module (raised 22 Dec 2026, qor_text_plan_4 D-2): UAX #9 (tr9-52) bid
 segment - new module (carved from shaping 22 Dec 2026, qor_text_plan_3 D-1): the UAX #29/#14
   break engine, grapheme/syllabic classification machines, text-property guesser and
   segmentation tables (namespace qor::textsegment, DLL qor_textsegment); qor_textshaping
-  links it and qor_text links it as the String-level segmentation seam
+  links it and qor_text links it as the String-level segmentation seam. Sentence
+  segmentation (A14, qor_text_plan_6) added 22 Dec 2026: the opt-in UAX #29 SB machine,
+  conformance-tested against SentenceBreakTest-18.0.0.txt
 shaping - port complete through Step G (see shaping/status.md): OpenType shaping and font
   loading (segmentation moved to qor_textsegment); 34-case golden oracle; the TS script
   vocabulary (TS_script/TS_script_tag + TS_ScriptTagToScript) moved to qor_unicode and is

@@ -27,7 +27,11 @@ Contents:
 Dependencies: configuration.h and definitions.h (the segment type vocabulary). Consumers
 reach these declarations either by including this header directly or, in shaping, through
 shaping/api.h, which includes it and re-exports the moved names with using-declarations
-so existing shaping call sites resolve them unqualified.
+so existing shaping call sites resolve them unqualified. The break-flag vocabulary these
+entry points consume gained `QOR_PP_TS_BREAK_FLAG_SENTENCE` and the config flag
+`QOR_PP_TS_BREAK_CONFIG_FLAG_SENTENCE_SEGMENTATION` (A14, qor_text_plan_6); both are
+header constants crossing the seam, and no new exported function was added — the sentence
+machine is opt-in through the config flag.
 
 Contract: the marked functions are the module boundary. A function that crosses the DLL
 boundary carries the marker on both its declaration and its definition. Data arrays

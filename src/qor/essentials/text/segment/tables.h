@@ -44,6 +44,11 @@ qor_pp_module_interface(QOR_TEXTSEGMENT) uint8_t TSGetUnicodeLineBreakClass(uint
 
 qor_pp_module_interface(QOR_TEXTSEGMENT) uint8_t TSGetUnicodeGraphemeBreakClass(uint32_t Codepoint);
 
+// UAX #29 Sentence_Break property (UCD 18.0.0), returned as a TS_sentence_break_class
+// ordinal. Backed by qor_unicode's ucd_sb via TSUnicodeUCD.property(SENTENCE_BREAK);
+// unassigned code points resolve to Other.
+qor_pp_module_interface(QOR_TEXTSEGMENT) uint8_t TSGetUnicodeSentenceBreakClass(uint32_t Codepoint);
+
 qor_pp_module_interface(QOR_TEXTSEGMENT) uint8_t TSGetUnicodeFlags(uint32_t Codepoint);
 
 qor_pp_module_interface(QOR_TEXTSEGMENT) uint8_t TSGetUnicodeBidirectionalClass(uint32_t Codepoint);

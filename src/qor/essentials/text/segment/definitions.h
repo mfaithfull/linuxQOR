@@ -70,6 +70,10 @@ enum TS_break_flags_enum
 	QOR_PP_TS_BREAK_FLAG_MANUAL = 1 << 6,
 
 	QOR_PP_TS_BREAK_FLAG_PARAGRAPH_DIRECTION = 1 << 7,
+	// Sentence boundaries (UAX #29 SB, decision D-4 / A14). Opt-in via
+	// QOR_PP_TS_BREAK_CONFIG_FLAG_SENTENCE_SEGMENTATION; deliberately not part of
+	// FLAG_ANY (which already excludes PARAGRAPH_DIRECTION and MANUAL).
+	QOR_PP_TS_BREAK_FLAG_SENTENCE = 1 << 8,
 
 	QOR_PP_TS_BREAK_FLAG_LINE = QOR_PP_TS_BREAK_FLAG_LINE_SOFT | QOR_PP_TS_BREAK_FLAG_LINE_HARD,
 	QOR_PP_TS_BREAK_FLAG_ANY = QOR_PP_TS_BREAK_FLAG_DIRECTION | QOR_PP_TS_BREAK_FLAG_SCRIPT | QOR_PP_TS_BREAK_FLAG_GRAPHEME | QOR_PP_TS_BREAK_FLAG_WORD | QOR_PP_TS_BREAK_FLAG_LINE_SOFT | QOR_PP_TS_BREAK_FLAG_LINE_HARD,
@@ -138,6 +142,11 @@ enum TS_break_config_flags_enum
 	QOR_PP_TS_BREAK_CONFIG_FLAG_NONE,
 
 	QOR_PP_TS_BREAK_CONFIG_FLAG_END_OF_TEXT_GENERATES_HARD_LINE_BREAK = 1,
+
+	// Run the UAX #29 sentence-boundary (SB) machine and emit
+	// QOR_PP_TS_BREAK_FLAG_SENTENCE breaks. Off by default so existing callers
+	// (shaping, goldens) are unaffected.
+	QOR_PP_TS_BREAK_CONFIG_FLAG_SENTENCE_SEGMENTATION = 2,
 };
 
 typedef uint8_t TS_unicode_bidirectional_class;
@@ -282,6 +291,47 @@ enum TS_word_break_class_enum
 	QOR_PP_TS_WORD_BREAK_CLASS_SOT,
 };
 
+// UAX #29 Sentence_Break property values (UCD 18.0.0). The ordinals mirror
+// qor_unicode's ucd_sb_names order (ucdtables_gen.hh) so that
+// TSGetUnicodeSentenceBreakClass returns the class value directly.
+typedef uint8_t TS_sentence_break_class;
+enum TS_sentence_break_class_enum
+{
+	/*  0 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_ATerm,
+	/*  1 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_CR,
+	/*  2 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_Close,
+	/*  3 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_Extend,
+	/*  4 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_Format,
+	/*  5 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_LF,
+	/*  6 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_Lower,
+	/*  7 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_Numeric,
+	/*  8 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_OLetter,
+	/*  9 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_Other,
+	/* 10 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_SContinue,
+	/* 11 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_STerm,
+	/* 12 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_Sep,
+	/* 13 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_Sp,
+	/* 14 */ QOR_PP_TS_SENTENCE_BREAK_CLASS_Upper,
+
+	QOR_PP_TS_SENTENCE_BREAK_CLASS_COUNT,
+
+	// Sentinel for "start of text". SB class 0 is ATerm, so a memset-zeroed state
+	// would otherwise read the first codepoint's predecessor as ATerm; TS_BreakBegin
+	// must initialise the last-class fields to this.
+	QOR_PP_TS_SENTENCE_BREAK_CLASS_SOT = 0xFF,
+};
+
+// Position within an "SATerm Close* Sp*" chain, used by the SB8/SB8a/SB9/SB10/SB11
+// rules. NONE means no active chain.
+typedef uint8_t TS_sentence_break_chain;
+enum TS_sentence_break_chain_enum
+{
+	QOR_PP_TS_SENTENCE_BREAK_CHAIN_NONE,
+	QOR_PP_TS_SENTENCE_BREAK_CHAIN_TERM,  // just saw a SATerm
+	QOR_PP_TS_SENTENCE_BREAK_CHAIN_CLOSE, // SATerm followed by Close+
+	QOR_PP_TS_SENTENCE_BREAK_CHAIN_SP,    // SATerm Close* Sp+
+};
+
 typedef struct TS_break
 {
 	// The break code mostly works in relative positions, but we convert to absolute positions for the user.
@@ -362,6 +412,16 @@ typedef struct TS_break_state
 	uint8_t LastLineBreakClass;
 	uint8_t LastWordBreakClass;
 	uint8_t LastWordBreakClassIncludingIgnored;
+
+	// Sentence segmentation (UAX #29 SB). LastSentenceBreakClass/2 hold the SB5-collapsed
+	// previous class(es); the chain fields track an "SATerm Close* Sp*" run; the SB8 fields
+	// defer the Lower-reachability lookahead. Initialised to SOT by TS_BreakBegin.
+	uint8_t LastSentenceBreakClass;
+	uint8_t LastSentenceBreakClass2;
+	TS_sentence_break_chain SentenceBreakChain;
+	uint8_t SentenceBreakChainIsATerm;
+	uint8_t SentenceBreakSB8Pending;
+	uint32_t SentenceBreakSB8Position;
 } TS_break_state;
 
 typedef struct TS_decode

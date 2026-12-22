@@ -1985,6 +1985,13 @@ uint8_t TSGetUnicodeGraphemeBreakClass(uint32_t Codepoint)
   return (Codepoint < 1114110) ? TSUnicodeGraphemeBreakClass_Data[((Codepoint < 921600) ? ((size_t)TSUnicodeGraphemeBreakClass_PageIndices[Codepoint / 128] * 128) : 256) | (Codepoint & 127)]  : 0;
 }
 
+uint8_t TSGetUnicodeSentenceBreakClass(uint32_t Codepoint)
+{
+  // The SB property ordinal (ucd_sb_names order) is exactly the TS_sentence_break_class
+  // value, so no local packed table is needed; qor_unicode already owns the data.
+  return (uint8_t)TSUnicodeUCD.property(Codepoint, qor::unicode::unicode_property_t::SENTENCE_BREAK);
+}
+
 uint8_t TSUnicodeFlags_PageIndices[8193] = {
   0,1,2,3,2,4,5,6,2,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,
   30,31,32,33,34,35,36,37,38,33,33,33,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,2,2,2,55,

@@ -31,7 +31,9 @@
 
 namespace qor{ namespace textsegment{
 
-	void TSDoBreak(TS_break_state *State, int32_t Position, uint8_t Flags, TS_direction Direction, TS_direction ParagraphDirection, TS_script Script);
+	// Flags is TS_break_flags (uint32_t), not uint8_t: QOR_PP_TS_BREAK_FLAG_SENTENCE is
+	// 1 << 8, which does not fit in a byte. TS_break.Flags is already uint32_t.
+	void TSDoBreak(TS_break_state *State, int32_t Position, TS_break_flags Flags, TS_direction Direction, TS_direction ParagraphDirection, TS_script Script);
 
 	// The line break state is a 4-character history. Each character is a bags of 12 bits (padded to 16 bits).
 	// Each character specifies allowed and required breaks on 6 levels of priority.
