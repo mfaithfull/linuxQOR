@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: BSL-1.0
 
 #include "src/configuration/configuration.h"
+#include <string>
 #include <vector>
+#include <cstdio>
 #include "src/qor/tdd/tdd.h"
 #include "src/qor/essentials/text/unicode/collation.h"
+#include "src/qor/essentials/text/unicode/ucdfunctions.h"
 
 using namespace qor;
 using namespace qor::test;
@@ -142,4 +145,17 @@ qor_pp_test_case(compareTreatsCanonicallyEquivalentSequencesAsEqual)
     // and decomposed forms compare equal at every level.
     qor_pp_assert_that(CollationCompare(Input({0x00C5u}), Input({0x0041u, 0x030Au})) == 0).isTrue();
     qor_pp_assert_that(CollationCompare(Input({0x0041u, 0x030Au}), Input({0x00C5u})) == 0).isTrue();
+}
+
+qor_pp_test_case(diagnoseTibetanConformanceFailure)
+{
+    // Conformance test line 119251: prev=0FB2 0F73 003F should sort before
+    // cur=0FB2 0001 0F71 0F72 0061
+    std::vector<codepoint_t> prev = Input({0x0FB2u, 0x0F73u, 0x003Fu});
+    std::vector<codepoint_t> cur = Input({0x0FB2u, 0x0001u, 0x0F71u, 0x0F72u, 0x0061u});
+
+    std::vector<uint16_t> prevKey = KeyOf(prev);
+    std::vector<uint16_t> curKey = KeyOf(cur);
+
+    qor_pp_test_check(CollationCompare(prev, cur) < 0);
 }

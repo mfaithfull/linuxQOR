@@ -41,10 +41,29 @@ taking no collation surface.
 ## Collation elements
 
 - Per position of the NFD sequence the longest contiguous DUCET match wins: a
-  multi-codepoint contraction first, then the single-codepoint entry. The root
-  DUCET's contractions are contiguous literal entries, so the discontiguous
-  extension (UTS #10 6.1.1-6.1.2) is not needed at the root; a tailoring that
-  introduces one would need it.
+  multi-codepoint contraction first, then the single-codepoint entry (UTS #10
+  7.2 S2.1).
+- The match is then extended discontiguously (UTS #10 7.2 S2.1.1-S2.1.3, D32):
+  each following non-starter C is tested as S + C, and on a match S is replaced
+  by S + C and C is removed. The root DUCET does require this - canonical
+  ordering can separate a mark from a base character a contraction was defined
+  for, so the Cyrillic `0438 0306` and Tibetan `0F71 0F72` contractions are
+  reachable only through the discontiguous extension.
+- Only a matching C is removed (S2.1.3). A non-starter that does not extend the
+  match is left for a later S2.1 iteration, where the longest-match search
+  restarts at it, so it can still form a contraction of its own. The
+  non-starters a successful discontiguous match skips over form the gap and are
+  emitted after the match's collation elements; that ordering is what keeps
+  canonically equivalent inputs collating identically.
+- The look-ahead terminates at the first starter, and at a non-starter in a
+  blocked context (D34, D35). A blocker B between C1 and C2 blocks when
+  ccc(B) = 0 or ccc(B) >= ccc(C2); C1 itself is not between C1 and C2, so a
+  non-starter immediately following S has no intervening blocker and is
+  unblocked. A starter mapping to a completely ignorable element - U+00AD,
+  U+034F - still blocks, which is how such a sequence is kept sorting as
+  separate characters. Because canonical order sorts the marks between C1 and
+  C2 by ccc ascending, the one immediately ahead of C2 carries the highest
+  intervening class, so one test decides the whole look-ahead.
 - A codepoint the DUCET does not list derives two elements
   `[.AAAA.0020.0002][.BBBB.0000.0000]` per UTS #10 10.1.3 Table 16, with bit 15
   of BBBB always set so it is never zero. The `@implicitweights` ranges - the
@@ -115,13 +134,18 @@ taking no collation surface.
   below tertiary compare equal.
 - No merged sort keys (U+FFFE concatenation, UTS #10 1.6); U+FFFE's reserved
   primary enters the table like any entry.
-- Wiring the collation surface onto `AbstractString` is a recorded follow-up,
-  parallel to how `FullCaseMapping` was wired.
-- The official conformance suite (`CollationTest.zip`) is not in-tree, like
-  `NormalizationTest.txt`. Its matching flavor is
-  `CollationTest_NON_IGNORABLE.txt`; caveat recorded - that suite compares at
-  the identical level, so with semi-stability out of scope it validates ordering
-  only up to tertiary differences.
+- The collation surface is wired onto `AbstractString` (`CollationKey`/
+  `CollationCompare`, qor_text_plan_5 A3), parallel to how `FullCaseMapping`
+  was wired.
+- The official conformance suite is in-tree as
+  `test/data/CollationTest_NON_IGNORABLE_SHORT.txt`, extracted from
+  `https://www.unicode.org/Public/UCA/latest/CollationTest.zip` on 22 Dec 2026;
+  the SHORT flavour carries the same 212036 sequences as the full file with the
+  informational comments omitted (UTS #10 12.2). Caveat recorded - the suite
+  compares at the identical level, so with semi-stability out of scope it
+  validates ordering only up to tertiary differences. Lines carrying surrogate
+  codepoints are filtered, which the suite permits for implementations that do
+  not weight surrogates as reserved codepoints.
 
 ## Assumptions
 

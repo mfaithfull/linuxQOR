@@ -70,12 +70,11 @@ source of case data and the interface keeps taking no context descriptor.
   contributes one or more output codepoints (identity when unlisted);
   out-of-range codepoints fold per `case_fold`'s existing behaviour with no
   out-of-range table reads.
-- Scope boundary: the driver is the unicode-module building block. Wiring it
-  onto the string surface (an `AbstractString` case-fold method, or replacing
-  an ASCII-only path) is out of scope for this item - a recorded follow-up,
-  parallel to how titlecase waits on UAX #29. String-level NFKC/NFKD case
-  folding (`nfkc_case_fold`/`nfkc_simple_case_fold`) is likewise out of scope;
-  this driver wraps `case_fold` only.
+- Scope boundary: the driver is the unicode-module building block. The string
+  surface is now wired: `AbstractString::CaseFolded`/`CaselessEquals` call it
+  (qor_text_plan_5, A1). String-level NFKC/NFKD case folding
+  (`nfkc_case_fold`/`nfkc_simple_case_fold`) remains out of scope; this driver
+  wraps `case_fold` only.
 
 ## Current state
 

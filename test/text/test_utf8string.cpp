@@ -776,3 +776,151 @@ qor_pp_test_case(canTranscodeAUTF8StringToALocalString)
     LocalString<char8_t, Mib::ISOLatin1> localDanish = danish.Transcode<LocalString<char8_t, Mib::ISOLatin1>>();
     qor_pp_assert_that(localDanish.Length()).isEqualTo(danish.Length());
 }*/
+
+qor_pp_test_case(canCaseFoldUTF8StringInFullMode)
+{
+    // CaseFolding.txt full folds: ß -> ss, ﬁ -> fi, İ -> i + U+0307
+    UTF8String sharpS(u8"\u00DF");
+    UTF8String folded = sharpS.CaseFolded();
+    qor_pp_assert_that((folded == UTF8String(u8"ss"))).isTrue();
+
+    UTF8String ligature(u8"\uFB01");
+    folded = ligature.CaseFolded();
+    qor_pp_assert_that((folded == UTF8String(u8"fi"))).isTrue();
+
+    UTF8String dottedI(u8"\u0130");
+    folded = dottedI.CaseFolded();
+    qor_pp_assert_that((folded == UTF8String(u8"i\u0307"))).isTrue();
+
+    UTF8String empty(u8"");
+    qor_pp_assert_that(empty.CaseFolded().IsEmpty()).isTrue();
+}
+
+qor_pp_test_case(canCaseFoldUTF8StringInSimpleMode)
+{
+    // ﬁ and ß have no common fold row: identity in SIMPLE
+    UTF8String ligature(u8"\uFB01");
+    UTF8String folded = ligature.CaseFolded(qor::unicode::case_fold_mode_t::SIMPLE);
+    qor_pp_assert_that((folded == ligature)).isTrue();
+
+    UTF8String sharpS(u8"\u00DF");
+    folded = sharpS.CaseFolded(qor::unicode::case_fold_mode_t::SIMPLE);
+    qor_pp_assert_that((folded == sharpS)).isTrue();
+}
+
+qor_pp_test_case(canCaseFoldUTF8StringInTurkicMode)
+{
+    // İ folds to i in TURKIC_FULL, where the default FULL gives i + U+0307
+    UTF8String dottedI(u8"\u0130");
+    UTF8String folded = dottedI.CaseFolded(qor::unicode::case_fold_mode_t::TURKIC_FULL);
+    qor_pp_assert_that((folded == UTF8String(u8"i"))).isTrue();
+
+    // I folds to ı in the Turkic mode
+    UTF8String capitalI(u8"I");
+    folded = capitalI.CaseFolded(qor::unicode::case_fold_mode_t::TURKIC_FULL);
+    qor_pp_assert_that((folded == UTF8String(u8"\u0131"))).isTrue();
+}
+
+qor_pp_test_case(canCaselesslyCompareUTF8Strings)
+{
+    // FULL fold: STRASSE equals straße caselessly
+    UTF8String upper(u8"STRASSE");
+    UTF8String lower(u8"stra\u00DFe");
+    qor_pp_assert_that(upper.CaselessEquals(lower)).isTrue();
+    qor_pp_assert_that(lower.CaselessEquals(upper)).isTrue();
+
+    UTF8String ligature(u8"\uFB01");
+    qor_pp_assert_that(ligature.CaselessEquals(UTF8String(u8"fi"))).isTrue();
+
+    qor_pp_assert_that(upper.CaselessEquals(UTF8String(u8"STRASSESS"))).isFalse();
+
+    UTF8String empty(u8"");
+    qor_pp_assert_that(empty.CaselessEquals(UTF8String(u8""))).isTrue();
+}
+
+qor_pp_test_case(canCaselesslyCompareAcrossEncodings)
+{
+    // Each side decodes through its own codec, so UTF-8 and UTF-16 compare
+    UTF8String utf8(u8"stra\u00DFe");
+    UCS2String ucs2(u"STRASSE");
+    qor_pp_assert_that(utf8.CaselessEquals(ucs2)).isTrue();
+    qor_pp_assert_that(ucs2.CaselessEquals(utf8)).isTrue();
+}
+
+qor_pp_test_case(canNormalizeUTF8StringToNFD)
+{
+    // ù (U+00F9, u with grave) decomposes to u + U+0300
+    UTF8String precomposed(u8"\u00F9");
+    UTF8String nfd = precomposed.Normalize(qor::unicode::normalization_form_t::NFD);
+    qor_pp_assert_that((nfd == UTF8String(u8"u\u0300"))).isTrue();
+}
+
+qor_pp_test_case(canNormalizeUTF8StringComposingAcrossBoundaries)
+{
+    // A + U+0301 + U+0300: NFC composes A + U+0301 across the boundary into
+    // U+00C1, leaving U+0300 after it; per-codepoint NFC would leave all three
+    UTF8String input(u8"A\u0301\u0300");
+    UTF8String nfc = input.Normalize(qor::unicode::normalization_form_t::NFC);
+    qor_pp_assert_that((nfc == UTF8String(u8"\u00C1\u0300"))).isTrue();
+}
+
+qor_pp_test_case(canNormalizeUTF8StringInCompatibilityForms)
+{
+    // ﬁ (U+FB01) compatibility-decomposes to f + i
+    UTF8String ligature(u8"\uFB01");
+    qor_pp_assert_that((ligature.Normalize(qor::unicode::normalization_form_t::NFKD) == UTF8String(u8"fi"))).isTrue();
+    qor_pp_assert_that((ligature.Normalize(qor::unicode::normalization_form_t::NFKC) == UTF8String(u8"fi"))).isTrue();
+}
+
+qor_pp_test_case(canNormalizeEmptyUTF8String)
+{
+    UTF8String empty(u8"");
+    qor_pp_assert_that(empty.Normalize(qor::unicode::normalization_form_t::NFC).IsEmpty()).isTrue();
+    qor_pp_assert_that(empty.Normalize(qor::unicode::normalization_form_t::NFD).IsEmpty()).isTrue();
+    qor_pp_assert_that(empty.Normalize(qor::unicode::normalization_form_t::NFKC).IsEmpty()).isTrue();
+    qor_pp_assert_that(empty.Normalize(qor::unicode::normalization_form_t::NFKD).IsEmpty()).isTrue();
+}
+
+qor_pp_test_case(normalizationIsIdempotent)
+{
+    UTF8String input(u8"\u00C1\uFB01A\u0301\u0300");
+    const qor::unicode::normalization_form_t forms[] = {
+        qor::unicode::normalization_form_t::NFC,
+        qor::unicode::normalization_form_t::NFD,
+        qor::unicode::normalization_form_t::NFKC,
+        qor::unicode::normalization_form_t::NFKD
+    };
+    for(const qor::unicode::normalization_form_t form : forms)
+    {
+        UTF8String once = input.Normalize(form);
+        qor_pp_assert_that((once.Normalize(form) == once)).isTrue();
+    }
+}
+
+qor_pp_test_case(canBuildCollationKeysFromUTF8String)
+{
+    UTF8String str(u8"abc");
+    qor_pp_assert_that((!str.CollationKey().empty())).isTrue();
+
+    UTF8String empty(u8"");
+    qor_pp_assert_that(empty.CollationKey().empty()).isTrue();
+}
+
+qor_pp_test_case(canCollationCompareUTF8Strings)
+{
+    // allkeys.txt: 0061 [.2485.0020.0002], 0041 [.2485.0020.0008] - level 1
+    // equal, case separates at level 3 with lowercase first; Z sorts after a
+    qor_pp_assert_that((UTF8String(u8"a").CollationCompare(UTF8String(u8"Z")) < 0)).isTrue();
+    // 00E0 [.2485.0020.0002][.0000.0025.0002] - the accent separates at level 2
+    qor_pp_assert_that((UTF8String(u8"a").CollationCompare(UTF8String(u8"\u00E0")) < 0)).isTrue();
+    qor_pp_assert_that((UTF8String(u8"a").CollationCompare(UTF8String(u8"A")) < 0)).isTrue();
+    // 00C5 equals its decomposed form A + ring at every level
+    qor_pp_assert_that((UTF8String(u8"\u00C5").CollationCompare(UTF8String(u8"A\u030A")) == 0)).isTrue();
+}
+
+qor_pp_test_case(canCollationCompareAcrossEncodings)
+{
+    UTF8String utf8(u8"\u00C5");
+    UCS2String ucs2(u"A\u030A");
+    qor_pp_assert_that(utf8.CollationCompare(ucs2) == 0).isTrue();
+}

@@ -79,6 +79,19 @@ namespace qor{ namespace unicode{
         canonical_order(funcs, out);
     }
 
+    // Blocked context (UTS #10 D34): a blocker B *between* C1 and C2 is blocking
+    // when ccc(B) = 0 or ccc(B) >= ccc(C2). C1 itself is not between C1 and C2,
+    // so a candidate that immediately follows S has no intervening B and is
+    // unblocked (D35). In canonical order the marks between C1 and C2 are sorted
+    // by ccc ascending, so the one immediately ahead of C2 has the highest
+    // intervening class and a single test decides the whole look-ahead.
+    static bool blocked_context(UCDFunctions& funcs, codepoint_t blocker, codepoint_t candidate)
+    {
+        unsigned int ccc_blocker = static_cast<unsigned int>(funcs.combining_class(blocker));
+        unsigned int ccc_candidate = static_cast<unsigned int>(funcs.combining_class(candidate));
+        return ccc_blocker == 0 || ccc_blocker >= ccc_candidate;
+    }
+
     // Derived implicit weights of an unlisted codepoint (UTS #10 10.1.3
     // Table 16): [.AAAA.0020.0002][.BBBB.0000.0000], BBBB always with bit 15.
     static void derived_elements(UCDFunctions& funcs, codepoint_t cp, std::vector<collation_weight_t>& out)
@@ -112,35 +125,136 @@ namespace qor{ namespace unicode{
         out.push_back(collation_weight_t{ bbbb, 0x0000, 0x0000 });
     }
 
-    // Append one position's collation elements: the longest contiguous DUCET
-    // match, or derived weights when the codepoint is unlisted. Returns the
-    // number of codepoints consumed.
+    // Append one position's collation elements. Implements UTS #10 7.2 Step 2,
+    // substeps S2.1 through S2.5, for the codepoint at seq[i]:
+    //   S2.1   find the longest initial substring S with a CE table match
+    //   S2.1.1 process each non-starter C following S
+    //   S2.1.2 if C is an unblocked non-starter w.r.t. S, test S + C for a match
+    //   S2.1.3 on a match, replace S by S + C and remove C
+    //   S2.2   fetch the CE(s) for the match, or synthesize per 10.1
+    //   S2.3   variable-weight processing (no-op here: non-ignorable only)
+    //   S2.4   append the CE(s) to the CE array
+    //   S2.5   proceed to the next point, past S
+    // Returns the number of codepoints consumed.
     static unsigned int collate_position(UCDFunctions& funcs, const std::vector<codepoint_t>& seq, size_t i, std::vector<collation_weight_t>& out)
     {
+        size_t n = seq.size();
         std::span<const collation_weight_t> elements;
-        unsigned int consumed = funcs.collation_contraction(&seq[i], (unsigned int) (seq.size() - i), &elements);
-        if (consumed != 0)
+        // S2.1: longest contiguous match at seq[i]; 0 or 1 when there is none.
+        unsigned int contig = funcs.collation_contraction(&seq[i], (unsigned int) (n - i), &elements);
+
+        // Start with the contiguous match (if any) or just the single codepoint.
+        std::vector<codepoint_t> match;
+        std::span<const collation_weight_t> match_elements;
+        size_t last_pos = i;
+        size_t consumed = i + 1;
+
+        if (contig >= 2)
         {
-            for (const collation_weight_t& ce : elements)
-            {
-                out.push_back(ce);
-            }
-            return consumed;
+            // S2.1: S is the contiguous match.
+            match.assign(&seq[i], &seq[i] + contig);
+            match_elements = elements;
+            last_pos = i + contig - 1;
+            consumed = i + contig;
+        }
+        else
+        {
+            // S2.1: no match, so S is the single codepoint seq[i].
+            match = { seq[i] };
+            // S2.2: fetch the CE(s) for S from the table.
+            match_elements = funcs.collation_elements(seq[i]);
         }
 
-        elements = funcs.collation_elements(seq[i]);
-        if (elements.empty())
+        std::vector<size_t> skipped;
+
+        // S2.1.1: process each non-starter C following S, extending the match
+        // discontiguously one codepoint at a time.
+        // Per UTS #10 Section 3.5, a starter that maps to a completely ignorable
+        // collation element creates a blocking context, even though the element
+        // itself doesn't affect collation weights. This prevents discontiguous
+        // contraction matches across such characters.
+        for (size_t j = consumed; j < n; ++j)
         {
+            codepoint_t c = seq[j];
+            if (static_cast<unsigned int>(funcs.combining_class(c)) == 0)
+            {
+                break;  // S2.1.1: a starter terminates the search (D35).
+            }
+            // S2.1.2: C must be an unblocked non-starter with respect to S.
+            // Only characters strictly between the end of S and C can be a
+            // blocker B (D34); when C immediately follows S there is none, so
+            // C is unblocked (D35).
+            if (j > last_pos + 1 && blocked_context(funcs, seq[j - 1], c))
+            {
+                break;  // Blocked context terminates the search.
+            }
+
+            // S2.1.2: test whether S + C has a match in the CE table.
+            std::vector<codepoint_t> candidate = match;
+            candidate.push_back(c);
+            std::span<const collation_weight_t> cand_elements;
+            unsigned int cand_len = funcs.collation_contraction(candidate.data(), (unsigned int) candidate.size(), &cand_elements);
+            if (cand_len == candidate.size())
+            {
+                // S2.1.3: there is a match; replace S by S + C and remove C.
+                // Only a matching C is removed, so consumed tracks the match.
+                match = candidate;
+                match_elements = cand_elements;
+                last_pos = j;
+                consumed = j + 1;
+            }
+            else
+            {
+                // No match: C is not removed (S2.1.3) and is left for a later
+                // S2.1 iteration, where the longest-match search restarts at it.
+                skipped.push_back(j);
+            }
+        }
+
+        // S2.2 / S2.4: emit the CE(s) for the match.
+        if (match_elements.empty())
+        {
+            // S2.2: no match, synthesize per 10.1 (Derived Collation Elements).
             derived_elements(funcs, seq[i], out);
         }
         else
         {
-            for (const collation_weight_t& ce : elements)
+            // S2.2: fetched from the table.
+            for (const collation_weight_t& ce : match_elements)
             {
                 out.push_back(ce);
             }
         }
-        return 1;
+
+        // S2.4: emit the non-starters skipped over by a discontiguous match,
+        // after the match's CEs. Only those lying before the end of the match
+        // form the gap; anything scanned past it is left for its own iteration.
+        for (size_t idx : skipped)
+        {
+            if (idx >= consumed)
+            {
+                continue;
+            }
+            codepoint_t sc = seq[idx];
+            std::span<const collation_weight_t> sc_elems = funcs.collation_elements(sc);
+            if (sc_elems.empty())
+            {
+                derived_elements(funcs, sc, out);
+            }
+            else
+            {
+                for (const collation_weight_t& ce : sc_elems)
+                {
+                    out.push_back(ce);
+                }
+            }
+        }
+
+        // S2.3: variable-weight processing is a no-op; the non-ignorable setting
+        // keeps table weights unchanged, which is what build_key emits as-is.
+
+        // S2.5: proceed to the next point, past S.
+        return (unsigned int) (consumed - i);
     }
 
     // The UCA sort key (UTS #10 7.3): the level 1..3 weights of every collation

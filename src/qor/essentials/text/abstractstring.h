@@ -15,6 +15,8 @@
 #include "src/qor/essentials/iterators/iterators.h"
 #include "src/qor/essentials/text/codec/codepageregistry.h"
 #include "src/qor/essentials/text/unicode/fullcase.h"
+#include "src/qor/essentials/text/unicode/collation.h"
+#include "src/qor/essentials/text/normalize.h"
 
 namespace qor{
 
@@ -637,6 +639,64 @@ namespace qor{
             return CaseMapped(qor::unicode::case_direction_t::LOWER, locale);
         }
 
+        //String-level case folding per CaseFolding.txt (UAX #42 4.2), locale-
+        //and context-free; FULL is the default caseless-matching mode.
+        ImplT CaseFolded() const
+        {
+            return CaseFoldMapped(qor::unicode::case_fold_mode_t::FULL);
+        }
+
+        ImplT CaseFolded(qor::unicode::case_fold_mode_t mode) const
+        {
+            return CaseFoldMapped(mode);
+        }
+
+        template<typename OtherT, typename = decltype(std::declval<const OtherT&>().GetCodec())>
+        bool CaselessEquals(const OtherT& other) const
+        {
+            const std::vector<uint32_t> selfPoints = DecodedCodePoints();
+            const std::vector<uint32_t> otherPoints = CodePointsOf(other);
+            std::vector<uint32_t> selfFolded;
+            std::vector<uint32_t> otherFolded;
+            qor::unicode::CaseFoldMapping(selfFolded, selfPoints, qor::unicode::case_fold_mode_t::FULL);
+            qor::unicode::CaseFoldMapping(otherFolded, otherPoints, qor::unicode::case_fold_mode_t::FULL);
+            return selfFolded == otherFolded;
+        }
+
+        //UCA sort key over the DUCET 18.0.0 root at Tertiary strength,
+        //Non-ignorable; empty input yields an empty key.
+        std::vector<uint16_t> CollationKey() const
+        {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            std::vector<uint16_t> key;
+            qor::unicode::CollationSortKey(key, codePoints);
+            return key;
+        }
+
+        template<typename OtherT, typename = decltype(std::declval<const OtherT&>().GetCodec())>
+        int CollationCompare(const OtherT& other) const
+        {
+            const std::vector<uint32_t> selfPoints = DecodedCodePoints();
+            const std::vector<uint32_t> otherPoints = CodePointsOf(other);
+            return qor::unicode::CollationCompare(selfPoints, otherPoints);
+        }
+
+        //String-level Unicode normalization (NFC/NFD/NFKC/NFKD); non-mutating,
+        //returns a new string via the exported qor_text driver.
+        ImplT Normalize(qor::unicode::normalization_form_t form) const
+        {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            std::vector<uint32_t> normalized;
+            NormalizeCodePoints(normalized, codePoints, form);
+            BufferT output;
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
+            for(size_t i = 0; i < normalized.size(); ++i)
+            {
+                EncodeIntoOutput(output, Codec, CodePoint(normalized[i]));
+            }
+            return ImplT(output);
+        }
+
         long long ToInteger() const
         {
             const std::vector<uint32_t> codePoints = DecodedCodePoints();
@@ -1060,6 +1120,20 @@ namespace qor{
             return ImplT(output);
         }
 
+        inline ImplT CaseFoldMapped(qor::unicode::case_fold_mode_t mode) const
+        {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            std::vector<uint32_t> folded;
+            qor::unicode::CaseFoldMapping(folded, codePoints, mode);
+            BufferT output;
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
+            for(size_t i = 0; i < folded.size(); ++i)
+            {
+                EncodeIntoOutput(output, Codec, CodePoint(folded[i]));
+            }
+            return ImplT(output);
+        }
+
         static inline bool IsASCIIDigit(uint32_t codePoint)
         {
             return codePoint >= static_cast<uint32_t>('0') && codePoint <= static_cast<uint32_t>('9');
@@ -1076,6 +1150,24 @@ namespace qor{
                 size_t available = static_cast<size_t>(end - it);
                 const CharT* input = it;
                 codePoints.push_back(Codec->Decode(input, available).Value());
+                ++it;
+            }
+            return codePoints;
+        }
+
+        template<typename OtherT>
+        static inline std::vector<uint32_t> CodePointsOf(const OtherT& other)
+        {
+            std::vector<uint32_t> codePoints;
+            auto codec = other.GetCodec();
+            auto it = other.cbegin();
+            auto end = other.cend();
+            typedef std::remove_cv_t<std::remove_reference_t<decltype(*it)>> OtherCharT;
+            while(it != end)
+            {
+                size_t available = static_cast<size_t>(end - it);
+                const OtherCharT* input = it;
+                codePoints.push_back(codec->Decode(input, available).Value());
                 ++it;
             }
             return codePoints;

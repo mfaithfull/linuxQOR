@@ -570,8 +570,8 @@ namespace qor{ namespace unicode {
 
     unsigned int UCDFunctions::collation_contraction(const codepoint_t* seq, unsigned int count, std::span<const collation_weight_t>* elements) const
     {
-        // Longest contiguous match first; the root DUCET's contractions are
-        // contiguous literal entries, so no discontiguous extension is needed.
+        // Longest contiguous match; discontiguous extension is handled by the
+        // collation driver per UTS #10 D32 when NFD reorders marks.
         if (count < 2)
         {
             return 0;

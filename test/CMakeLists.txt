@@ -87,6 +87,7 @@ text/codec/test_iso_roundtrip.cpp
 text/codec/test_codepoint.cpp
 text/codec/test_charsetof.cpp
 text/test_unicode_functions.cpp text/test_fullcase.cpp text/test_collation.cpp text/test_bidi.cpp
+text/test_normalize_conformance.cpp text/test_collation_conformance.cpp text/test_collation_contraction.cpp
 text/test_shape_context.cpp text/test_shape_config.cpp text/test_shape_font.cpp
 text/test_shape_glyphs.cpp text/test_shape_direct.cpp text/test_shape_breaking.cpp
 text/test_shape_other.cpp text/test_shape_goldens.cpp

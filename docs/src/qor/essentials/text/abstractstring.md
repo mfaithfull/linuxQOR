@@ -128,8 +128,37 @@ point at a cut point from corrupting the text.
   matched on the primary subtag); the no-argument form uses the root locale,
   where the language-insensitive rows (final sigma) still apply. Titlecase is
   not exposed: it needs UAX #29 word segmentation. This supersedes the
-  ASCII-only mapping recorded in D173; `qor_text` links `qor_unicode`, so the
-  case data is reachable from this layer.
+   ASCII-only mapping recorded in D173; `qor_text` links `qor_unicode`, so the
+   case data is reachable from this layer.
+- `CaseFolded` folds the string per CaseFolding.txt (UAX #42 4.2) through
+  `qor::unicode::CaseFoldMapping`: the no-argument form uses FULL, the default
+  for caseless matching, handling the multi-codepoint folds (ß -> ss, ﬁ -> fi);
+  the mode overload selects SIMPLE / TURKIC_SIMPLE / TURKIC_FULL. Folding is
+  locale- and context-free, so there is no locale parameter. `CaselessEquals`
+  decodes both sides through their own codecs, folds both with FULL and compares
+  the sequences, so it works across encodings; it is constrained the way the
+  relational operators are. Caseless equality only - there is no caseless
+  ordering, because folding is not order-preserving (folds are many-to-one and
+  not monotonic); ordering is collation's job.
+- `CollationKey` returns the UCA sort key - Tertiary strength over the DUCET
+  18.0.0 root, Non-ignorable - of the decoded code points as a
+  `std::vector<uint16_t>`; an empty string yields an empty key.
+  `CollationCompare` decodes both sides through their own codecs and compares via
+  `qor::unicode::CollationCompare`, returning <0 / 0 / >0, and is cross-encoding.
+  Keys differing only below tertiary compare equal (no semi-stability).
+- `Normalize` applies string-level Unicode normalization (NFC/NFD/NFKC/NFKD):
+  decode to code points, hand the sequence to the exported `NormalizeCodePoints`
+  driver (`normalize.h`/`normalize.cpp`), and re-encode into a new string.
+  Non-mutating, like `ToUpper`. The driver is sequence-level and composes across
+  codepoint boundaries - concatenating per-codepoint normalization results would
+  not be string-level NFC - mirroring the per-codepoint steps of
+  `UCDFunctions::normalize` without replacing it. It lives in `qor_text` per D-5
+  and is exported so consumers keep linking `qor_text.lib` rather than
+  `qor_unicode` directly; contract in `normalize.md`.
+- All three are opt-in and additive: the operators are unchanged - `operator==`
+  stays byte-based and the relational operators stay code-point based - so
+  nothing downstream changes behaviour, and case folding, collation and
+  normalization are reached only through the new methods.
 - Code-point property queries on the string surface (`IsUpper`/`IsLower`/
   `IsLetter`/`IsSpace`, `ScriptOf`, `CombiningClass`, `EastAsianWidth`) are
   still **not** provided. The data/link gap that motivated D173 is closed

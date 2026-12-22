@@ -4,7 +4,9 @@ buffers - good
 codec - the qor_codec module; good but incomplete: 9 of the ~120 declared pages are implemented (qor_codec.cpp,
   the Mib enum in codepagebase.h); ~110 remain, and there is no MBCS/DBCS codec logic yet
 iterators - good
-strings - good; will need additions as new code pages go in
+strings - good; string-level case folding, collation and normalization added (qor_text_plan_5 A1/A3/A4):
+  CaseFolded/CaselessEquals, CollationKey/CollationCompare, and Normalize via the exported NormalizeCodePoints
+  driver, all driven by qor_unicode which qor_text already links; will need additions as new code pages go in
 bidi - new module (raised 22 Dec 2026, qor_text_plan_4 D-2): UAX #9 (tr9-52) bidirectional
   resolution — paragraph level, explicit direction control, weak/neutral/isolate resolution,
   implicit levels, reordering and codepoint mirroring (namespace qor::bidi, DLL qor_bidi); links
