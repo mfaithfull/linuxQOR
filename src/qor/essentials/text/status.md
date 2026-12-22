@@ -5,6 +5,10 @@ codec - the qor_codec module; good but incomplete: 9 of the ~120 declared pages 
   the Mib enum in codepagebase.h); ~110 remain, and there is no MBCS/DBCS codec logic yet
 iterators - good
 strings - good; will need additions as new code pages go in
+bidi - new module (raised 22 Dec 2026, qor_text_plan_4 D-2): UAX #9 (tr9-52) bidirectional
+  resolution — paragraph level, explicit direction control, weak/neutral/isolate resolution,
+  implicit levels, reordering and codepoint mirroring (namespace qor::bidi, DLL qor_bidi); links
+  qor_unicode only and nothing links back except the test executable
 segment - new module (carved from shaping 22 Dec 2026, qor_text_plan_3 D-1): the UAX #29/#14
   break engine, grapheme/syllabic classification machines, text-property guesser and
   segmentation tables (namespace qor::textsegment, DLL qor_textsegment); qor_textshaping

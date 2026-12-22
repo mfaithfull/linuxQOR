@@ -1577,9 +1577,13 @@
        0x2067 Right-to-left isolate
        0x2068 First strong isolate
        0x2069 Pop directional isolate
-     See https://unicode.org/reports/tr9 for more information.
+      See https://unicode.org/reports/tr9 for more information.
+      (UAX #9 resolution now lives in qor_bidi — qor_text_plan_4 D-2, 22 Dec 2026. Shaping still
+      does not apply explicit direction control, but full tr9-52 embedding/isolate resolution and
+      codepoint mirroring is available through qor::bidi::BidiResolver. Full contract:
+      docs/src/qor/essentials/text/bidi/api.md.)
 
-   CONTRIBUTORS
+    CONTRIBUTORS
      Jimmy Lefevre           Daniel Jennings    github:HueHue44      github:JCash
      github:loganamcnichols  Antoine Gagnon     github:dmarjenburgh  github:pdoane
      github:hollinwilkins    Wassim Alhajomar   github:Kelimion      .

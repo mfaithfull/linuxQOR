@@ -4,6 +4,7 @@ add_subdirectory(shaping)
 add_subdirectory(unicode)
 add_subdirectory(codec)
 add_subdirectory(segment)
+add_subdirectory(bidi)
 
 set(target qor_text)
 
