@@ -29,11 +29,20 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_UCD_TABLES
 #define QOR_PP_H_TEXT_SHAPING_UCD_TABLES
 
+#include <cstdint>
+#include <cstddef>
+
+#include "src/qor/essentials/text/segment/tables.h"
+
 namespace qor{ namespace textshaping{
 
-extern int32_t TSUnicodeParentDeltas[671];
+// Residual shaping tables (qor_text_plan_3 D-1, section 3): decomposition, parent
+// deltas, syllabic info, joining/combining class, parent info and use class. The
+// segmentation tables and their accessors moved to qor_textsegment (segment/tables.h);
+// the ones shaping still calls are re-exported below so existing shaping TUs resolve
+// them unqualified, and shaping links qor_textsegment to import them.
 
-extern uint8_t TSScriptExtensions[486];
+extern int32_t TSUnicodeParentDeltas[671];
 
 extern uint8_t TSUnicodeDecomposition_PageIndices[12194];
 
@@ -41,41 +50,11 @@ extern uint64_t TSUnicodeDecomposition_Data[3472];
 
 uint64_t TSGetUnicodeDecomposition(uint32_t Codepoint);
 
-extern uint8_t TSUnicodeWordBreakClass_PageIndices[7172];
-
-extern uint8_t TSUnicodeWordBreakClass_Data[29056];
-
-uint8_t TSGetUnicodeWordBreakClass(uint32_t Codepoint);
-
-extern uint8_t TSUnicodeLineBreakClass_PageIndices[7172];
-
-extern uint8_t TSUnicodeLineBreakClass_Data[27648];
-
-uint8_t TSGetUnicodeLineBreakClass(uint32_t Codepoint);
-
-extern uint8_t TSUnicodeGraphemeBreakClass_PageIndices[7200];
-
-extern uint8_t TSUnicodeGraphemeBreakClass_Data[21248];
-
-uint8_t TSGetUnicodeGraphemeBreakClass(uint32_t Codepoint);
-
 extern uint8_t TSUnicodeSyllabicInfo_PageIndices[3915];
 
 extern uint16_t TSUnicodeSyllabicInfo_Data[7776];
 
 uint16_t TSGetUnicodeSyllabicInfo(uint32_t Codepoint);
-
-extern uint8_t TSUnicodeFlags_PageIndices[8193];
-
-extern uint8_t TSUnicodeFlags_Data[32000];
-
-uint8_t TSGetUnicodeFlags(uint32_t Codepoint);
-
-extern uint8_t TSUnicodeBidirectionalClass_PageIndices[8193];
-
-extern uint8_t TSUnicodeBidirectionalClass_Data[30336];
-
-uint8_t TSGetUnicodeBidirectionalClass(uint32_t Codepoint);
 
 uint8_t TSGetUnicodeJoiningType(uint32_t Codepoint);
 
@@ -93,10 +72,6 @@ extern uint8_t TSUnicodeUseClass_Data[8160];
 
 uint8_t TSGetUnicodeUseClass(uint32_t Codepoint);
 
-uint16_t TSGetUnicodeScriptExtension(uint32_t Codepoint);
-
-uint32_t TSGetUnicodeMirrorCodepoint(uint32_t Codepoint);
-
 uint32_t TSGetDecompositionSize(uint64_t Decomposition);
 
 uint32_t TSGetDecompositionCodepoint(uint64_t Decomposition, size_t Index);
@@ -113,9 +88,18 @@ int32_t *TSGetParentInfoDeltas(uint32_t ParentInfo);
 
 size_t TSGetParentInfoCount(uint32_t ParentInfo);
 
-size_t TSScriptExtensionCount(uint16_t ScriptExtension);
-
-size_t TSScriptExtensionOffset(uint16_t ScriptExtension);
+// Re-export of the segmentation accessors that moved to qor_textsegment; shaping
+// imports them from the qor_textsegment import library.
+using qor::textsegment::TSGetUnicodeWordBreakClass;
+using qor::textsegment::TSGetUnicodeLineBreakClass;
+using qor::textsegment::TSGetUnicodeGraphemeBreakClass;
+using qor::textsegment::TSGetUnicodeFlags;
+using qor::textsegment::TSGetUnicodeBidirectionalClass;
+using qor::textsegment::TSGetUnicodeScriptExtension;
+using qor::textsegment::TSGetUnicodeMirrorCodepoint;
+using qor::textsegment::TSScriptExtensionCount;
+using qor::textsegment::TSScriptExtensionOffset;
+using qor::textsegment::TSGetScriptExtensions;
 
 }}//qor::textshaping
 

@@ -24,12 +24,12 @@
 			3. This notice may not be removed or altered from any source distribution.
 */
 
-// doc: docs/src/qor/essentials/text/shaping/segment/break_engine.md
+// doc: docs/src/qor/essentials/text/segment/break_engine.md
 
-#ifndef QOR_PP_H_TEXT_SHAPING_SEGMENT_BREAK_ENGINE
-#define QOR_PP_H_TEXT_SHAPING_SEGMENT_BREAK_ENGINE
+#ifndef QOR_PP_H_TEXT_SEGMENT_BREAK_ENGINE
+#define QOR_PP_H_TEXT_SEGMENT_BREAK_ENGINE
 
-namespace qor{ namespace textshaping{
+namespace qor{ namespace textsegment{
 
 	void TSDoBreak(TS_break_state *State, int32_t Position, uint8_t Flags, TS_direction Direction, TS_direction ParagraphDirection, TS_script Script);
 
@@ -73,6 +73,6 @@ namespace qor{ namespace textshaping{
 	void TSFlushDirection(TS_break_state *State, TS_direction *LastDirection, TS_unicode_bidirectional_class BidirectionalClass, int16_t PositionOffset);
 	void TSBreakAddCodepoint(TS_break_state *State, uint32_t Codepoint, uint32_t PositionIncrement, int MaybeEndOfText);
 
-}}//qor::textshaping
+}}//qor::textsegment
 
-#endif//QOR_PP_H_TEXT_SHAPING_SEGMENT_BREAK_ENGINE
+#endif//QOR_PP_H_TEXT_SEGMENT_BREAK_ENGINE

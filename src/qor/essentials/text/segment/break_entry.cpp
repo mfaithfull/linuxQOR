@@ -24,16 +24,18 @@
 			3. This notice may not be removed or altered from any source distribution.
 */
 
-// doc: docs/src/qor/essentials/text/shaping/segment/break_entry.md
+// doc: docs/src/qor/essentials/text/segment/break_entry.md
 
 #include "src/configuration/configuration.h"
 
-#include "../definitions.h"
-#include "../api.h"
-#include "../core/macros.h"
-#include "../segment/break_engine.h"
+#include "definitions.h"
+#include "api.h"
+#define QOR_PP_TS__ZERO {}
+#define QOR_PP_TS__MAX(A, B) (((A) < (B)) ? (B) : (A))
+#define QOR_PP_TS__FOR(I, Start, End) for(size_t I = (Start); I < (End); ++I)
+#include "break_engine.h"
 
-namespace qor{ namespace textshaping{
+namespace qor{ namespace textsegment{
 
 	void TS_BreakBegin(TS_break_state *State, TS_direction ParagraphDirection, TS_japanese_line_break_style JapaneseLineBreakStyle, TS_break_config_flags ConfigFlags)
 	{
@@ -196,4 +198,85 @@ namespace qor{ namespace textshaping{
 		TS_BreakEntireString(Direction, JapaneseLineBreakStyle, ConfigFlags, Utf8, Utf8Length, QOR_PP_TS_TEXT_FORMAT_UTF8, Breaks, BreakCapacity, BreakCount, BreakFlags, BreakFlagCapacity, BreakFlagCount);
 	}
 
-}}//qor::textshaping
+	TS_decode TS_DecodeUtf8(const char *Utf8, size_t Length)
+	{
+		TS_decode Result = QOR_PP_TS__ZERO;
+		const char *Utf8Start = Utf8;
+
+		if(Length)
+		{
+			uint8_t First = (uint8_t)*Utf8++;
+			size_t FollowupCharacterCount = 0;
+
+			switch((First & 0xF0) >> 4)
+			{
+			case 0:
+			case 1:
+			case 2:
+			case 3:
+			case 4:
+			case 5:
+			case 6:
+			case 7:
+			{
+				Result.Codepoint = First & 0x7F;
+				Result.Valid = 1;
+			}
+			break;
+
+			case 0xC:
+			case 0xD:
+			{
+				FollowupCharacterCount = 1;
+				Result.Codepoint = First & 0x1F;
+				Result.Valid = 1;
+			}
+			break;
+
+			case 0xE:
+			{
+				FollowupCharacterCount = 2;
+				Result.Codepoint = First & 0xF;
+				Result.Valid = 1;
+			}
+			break;
+
+			case 0xF:
+			{
+				FollowupCharacterCount = 3;
+				Result.Codepoint = First & 7;
+				Result.Valid = 1;
+			}
+			break;
+			}
+
+			if(Length > FollowupCharacterCount)
+			{
+				QOR_PP_TS__FOR(FollowupCharacterIndex, 0, FollowupCharacterCount)
+				{
+					uint8_t C = (uint8_t)*Utf8++;
+
+					if((C & 0xC0) == 0x80)
+					{
+					Result.Codepoint = (Result.Codepoint << 6) | (C & 0x3F);
+					}
+					else
+					{
+					Result.Valid = 0;
+
+					break;
+					}
+				}
+			}
+			else
+			{
+				Result.Valid = 0;
+			}
+		}
+
+		Result.SourceCharactersConsumed = (uint32_t)(Utf8 - Utf8Start);
+
+		return Result;
+	}
+
+}}//qor::textsegment

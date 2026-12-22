@@ -9,11 +9,11 @@
 #include <string>
 
 #include "src/qor/tdd/tdd.h"
-#include "src/qor/essentials/text/shaping/interface/shape_breaking.h"
+#include "src/qor/essentials/text/segment/interface/shape_breaking.h"
 
 using namespace qor;
 using namespace qor::test;
-using namespace qor::textshaping;
+using namespace qor::textsegment;
 
 qor_pp_test_case(shapeBreakingGuessesLatinAsLeftToRight)
 {

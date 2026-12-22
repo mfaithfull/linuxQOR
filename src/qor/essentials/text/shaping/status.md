@@ -12,36 +12,36 @@ header and the aggregate qor_textshaping.h is declarations-only.
 
 ## Current shape
 
-- Links `qor_module qor_host qor_reporting qor_current qor_unicode`
+- Links `qor_module qor_host qor_reporting qor_current qor_textsegment qor_unicode`
   (shaping/CMakeLists.txt). Nothing links back into essentials/text, and qor_textshaping
   must never link qor_text (Step F design R4).
-- Decomposed into subsystem folders core/, ucd/, segment/, font/, engine/, codec/ plus
-  interface/ (rule of 7); every extracted header has a .cpp beside it, and each folder has a
-  purpose.md.
-- Exported surface: the seven category classes in interface/ (ShapeContext, ShapeConfig,
-  ShapeFont, ShapeGlyphs, ShapeDirect, ShapeBreaking, ShapeOther), each marked
-  qor_pp_module_interface(QOR_TEXTSHAPING). api.h stays the module-internal entry-point
-  surface, so no free TS_* function is reachable from outside the module.
+- Decomposed into subsystem folders core/, ucd/, font/, engine/, codec/ plus
+  interface/ (the segment/ folder was carved out into qor_textsegment, 22 Dec 2026); every
+  extracted header has a .cpp beside it, and each folder has a purpose.md.
+- Exported surface: the six category classes in interface/ (ShapeContext, ShapeConfig,
+  ShapeFont, ShapeGlyphs, ShapeDirect, ShapeOther), each marked
+  qor_pp_module_interface(QOR_TEXTSHAPING); ShapeBreaking moved to qor_textsegment. api.h
+  stays the module-internal entry-point surface — but shaping now imports qor_textsegment's
+  exported TS_* functions (break engine, guesser, table accessors) via segment/api.h.
 - UCD seam: ucd/tables.cpp is an adapter over qor::unicode::UCDFunctions (UCD 18.0.0). The
   bucket-A accessors (combining class, joining type, mirroring, script extension,
   decomposition) derive from qor_unicode; the KBTS-specific bucket-B2 tables (word/line/
   grapheme break, flags, syllabic info, bidi class, USE class, parent info) are kept as
   shaping-local data because they are not recoverable from qor_unicode.
-- Segmentation is owned entirely by this module (Shaping_StepE_design.md section 5.5):
-  grapheme (UAX #29 GCB), word (UAX #29 WB) and line (UAX #14 + Japanese kinsoku) break
-  engines, plus run-direction detection. Accepted 21 Dec 2026
-  (docs/qor_text_opportunities.md D-1): segment/ will be carved into a new qor_textsegment
-  module that qor_textshaping links and that qor_text links instead of qor_textshaping. Not
-  yet done.
+- Segmentation is owned by qor_textsegment (carved out 22 Dec 2026, qor_text_plan_3 D-1,
+  accepted 21 Dec 2026, docs/qor_text_opportunities.md): grapheme (UAX #29 GCB), word
+  (UAX #29 WB) and line (UAX #14 + Japanese kinsoku) break engines, the grapheme/syllabic
+  classification machines, the text-property guesser and the segmentation tables.
+  qor_textshaping links qor_textsegment and imports the break engine; qor_text links
+  qor_textsegment as the String-level segmentation seam (Group A features land on it).
 
 ## Tests
 
-Eight test files under test/text/ exercise the seven interface classes through their public
-surface only, plus the drift suite (test_shape_goldens.cpp) that drives ShapeContext over
+Eight test files under test/text/ exercise the interface surface (ShapeBreaking now via
+qor_textsegment) plus the drift suite (test_shape_goldens.cpp) that drives ShapeContext over
 every case in test/data/goldens/corpus.tsv (34 cases, 12 fonts) and compares the run/glyph
 output byte-for-byte against the committed goldens. A mismatch is a derivation bug to fix,
-never a baseline to move. The shaping subset is 50/50 green; the full QORTest run is
-955/955 with exit code 0.
+never a baseline to move. The full QORTest run is 979/979 with exit code 0.
 
 ## Open items
 

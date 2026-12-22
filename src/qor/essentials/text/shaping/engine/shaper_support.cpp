@@ -32,7 +32,7 @@
 #include "../api.h"
 #include "../core/macros.h"
 #include "../engine/pipeline.h"
-#include "../segment/classification.h"
+#include "src/qor/essentials/text/segment/classification.h"
 #include "../engine/shaper_support.h"
 
 namespace qor{ namespace textshaping{

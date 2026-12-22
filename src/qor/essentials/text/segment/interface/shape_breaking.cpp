@@ -1,6 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
-// doc: docs/src/qor/essentials/text/shaping/interface/shape_breaking.md
+// doc: docs/src/qor/essentials/text/segment/interface/shape_breaking.md
 
 #include "src/configuration/configuration.h"
 
@@ -8,9 +8,9 @@
 
 #include "../definitions.h"
 #include "../api.h"
-#include "../interface/shape_breaking.h"
+#include "shape_breaking.h"
 
-namespace qor{ namespace textshaping{
+namespace qor{ namespace textsegment{
 
 	ShapeBreaking::ShapeBreaking()
 	{
@@ -88,4 +88,4 @@ namespace qor{ namespace textshaping{
 		TS_GuessTextPropertiesUtf8(Utf8, Utf8Length, Direction, Script);
 	}
 
-}}//qor::textshaping
+}}//qor::textsegment

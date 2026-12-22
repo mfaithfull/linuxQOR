@@ -5,8 +5,12 @@ codec - the qor_codec module; good but incomplete: 9 of the ~120 declared pages 
   the Mib enum in codepagebase.h); ~110 remain, and there is no MBCS/DBCS codec logic yet
 iterators - good
 strings - good; will need additions as new code pages go in
-shaping - port complete through Step G (see shaping/status.md): OpenType shaping, font
-  loading and all segmentation; 34-case golden oracle, 50 QORTest cases; the TS script
+segment - new module (carved from shaping 22 Dec 2026, qor_text_plan_3 D-1): the UAX #29/#14
+  break engine, grapheme/syllabic classification machines, text-property guesser and
+  segmentation tables (namespace qor::textsegment, DLL qor_textsegment); qor_textshaping
+  links it and qor_text links it as the String-level segmentation seam
+shaping - port complete through Step G (see shaping/status.md): OpenType shaping and font
+  loading (segmentation moved to qor_textsegment); 34-case golden oracle; the TS script
   vocabulary (TS_script/TS_script_tag + TS_ScriptTagToScript) moved to qor_unicode and is
   re-exported from shaping/definitions.h
 unicode - complete for its scope: UCD 18.0.0 data, codepoint property accessors, full case

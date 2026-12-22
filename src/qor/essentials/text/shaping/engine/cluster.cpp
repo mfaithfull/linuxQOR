@@ -32,7 +32,7 @@
 #include "../api.h"
 #include "../core/macros.h"
 #include "../engine/pipeline.h"
-#include "../segment/classification.h"
+#include "src/qor/essentials/text/segment/classification.h"
 #include "../core/types.h"
 #include "../font/ttf_tables.h"
 #include "../font/ttf_unpack.h"
@@ -145,7 +145,7 @@ namespace qor{ namespace textshaping{
 							FirstGlyphs[ScanGlyphIndex] = Glyph;
 						}
 
-						State = TS_IndicSyllabicTransition[Class][State];
+						State = qor::textsegment::TSGetIndicSyllabicTransitionEntry(Class, State);
 						State -= 1; // @Incomplete @Cleanup: Decrement every state by 1 in the transition table.
 						Glyph = Glyph->Next;
 						ScanGlyphIndex += 1;
@@ -736,7 +736,7 @@ namespace qor{ namespace textshaping{
 						if((Glyph->Codepoint != 0x200D) &&
 							((Glyph->UnicodeFlags & IgnoreMask) != IgnoreMask))
 						{
-							State = TS_UseTransition[Glyph->UseClass][State];
+							State = qor::textsegment::TSGetUseTransitionEntry(Glyph->UseClass, State);
 							// @Incomplete: Remove this!!!
 							State -= 1;
 						}
@@ -795,7 +795,7 @@ namespace qor{ namespace textshaping{
 
 					if(Class < QOR_PP_TS_KHMER_SYLLABIC_CLASS_COUNT)
 					{
-						State = TS_KhmerSyllabicTransition[Class][State];
+						State = qor::textsegment::TSGetKhmerSyllabicTransitionEntry(Class, State);
 						// @Incomplete: Remove this!
 						State -= 1;
 						Glyph = Glyph->Next;
@@ -921,7 +921,7 @@ namespace qor{ namespace textshaping{
 
 					if(Class < QOR_PP_TS_MYANMAR_SYLLABIC_CLASS_COUNT)
 					{
-						State = TS_MyanmarSyllabicTransition[Class][State];
+						State = qor::textsegment::TSGetMyanmarSyllabicTransitionEntry(Class, State);
 						// @Incomplete: Remove this!
 						State -= 1;
 

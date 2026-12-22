@@ -4,12 +4,13 @@ api.h is the module's single source for public declarations (plan Step D). Subsy
 headers declare only internal helpers; a public declaration that was duplicated into a
 subsystem header is dropped there and kept here. Every function defined in a `.cpp` must
 see its declaration — public ones through this header. It carries declarations only, with
-no bodies, so it needs no `.cpp`. The module boundary is decided at Step F: the seven
-category classes under `shaping/interface/` (ShapeContext, ShapeDirect, ShapeFont,
-ShapeConfig, ShapeGlyphs, ShapeBreaking, ShapeOther) are exported with
-`qor_pp_module_interface(QOR_TEXTSHAPING)`; api.h itself remains the module-internal
-entry-point surface used by the wrappers, the drift driver and the golden tools, and is
-not directly exported.
+no bodies, so it needs no `.cpp`. The module boundary is decided at Step F: the category classes under `shaping/interface/`
+(ShapeContext, ShapeDirect, ShapeFont, ShapeConfig, ShapeGlyphs, ShapeOther) are exported
+with `qor_pp_module_interface(QOR_TEXTSHAPING)`; ShapeBreaking moved to qor_textsegment
+(qor_text_plan_3 D-1). api.h itself remains the module-internal entry-point surface used
+by the wrappers, the drift driver and the golden tools, and is not directly exported — it
+includes `segment/api.h` and re-exports the moved segment names with using-declarations,
+so existing shaping call sites resolve them unchanged.
 
 The public surface is grouped by responsibility:
 
@@ -44,13 +45,19 @@ The public surface is grouped by responsibility:
 - **Shape scratchpad** — the mutable, per-thread transient state: sizing, placing (fixed
   memory or allocator), creating and destroying.
 - **Glyph iterator** — `GlyphIteratorNext` / `GlyphIteratorIsValid` to walk a run's glyphs.
-- **Segmentation** — `GuessTextProperties` (and its UTF-32 / UTF-8 variants) for a quick
-  mono-script, mono-direction guess; the break-engine surface (`BreakBegin`,
-  `BreakAddCodepoint`, `BreakEnd`, `Break`) and the one-shot `BreakEntireString` (and its
-  UTF-32 / UTF-8 variants).
+- **Segmentation** — moved to `qor_textsegment` (qor_text_plan_3 D-1):
+  `GuessTextProperties{,Utf32,Utf8}`, the break-engine surface (`BreakBegin`,
+  `BreakAddCodepoint`, `BreakEnd`, `Break`) and the one-shot `BreakEntireString{,Utf32,
+  Utf8}` are declared in `segment/api.h` and exported from qor_textsegment. api.h
+  includes that header and re-exports the names, so shaping call sites still resolve
+  them unqualified.
 - **Utilities** — the font-coverage test (`FontCoverageTestBegin` / `Codepoint` / `End`),
-  the text codecs (`DecodeUtf8`, `DecodeUtf16`, `EncodeUtf8`), and the script helpers
-  (`ScriptDirection`, `ScriptIsComplex`). `ScriptTagToScript` is no longer declared here:
+  the text codecs (`DecodeUtf16`, `EncodeUtf8`), and the script helper `ScriptIsComplex`.
+  `DecodeUtf8` moved to qor_textsegment (the §4.2 codec bridge, until the deferred codec
+  consolidation rejoins the family in qor_codec), and `ScriptDirection` moved to
+  qor_textsegment as `TS_ScriptDirection` (a pure vocabulary check, Q-7); both are
+  re-exported here, so shaping call sites still resolve them. `ScriptTagToScript` is no
+  longer declared here:
   it moved to `qor_unicode` as `TS_ScriptTagToScript` (`unicode/scripts_ts.h`); shaping
   re-exports it from `definitions.h`, so the `ShapeOther::ScriptTagToScript` wrapper still
   resolves to it unqualified.

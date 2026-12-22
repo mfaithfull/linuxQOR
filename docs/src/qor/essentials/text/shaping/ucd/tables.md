@@ -18,9 +18,11 @@ codepoint for no mirror" to this module's 0-for-no-mirror convention), and
 `TSGetUnicodeScriptExtension` (`script_extensions()`, Step E5). Their retired paged
 tables — JoiningType, CombiningClass, ScriptExtension and MirrorCodepoint
 `_PageIndices`/`_Data` — and the matching `extern` declarations in `ucd/tables.h`
-were deleted in Step E6. `TSScriptExtensions[486]` stays: it is the multi-script
-run pool the break engine reads, and the script-extension accessor locates its
-derived runs in it.
+were deleted in Step E6. `TSScriptExtensions[486]` moved to qor_textsegment
+(segment/tables.cpp) with the rest of the segmentation tables: it is the multi-script
+run pool the break engine reads, and it is reached cross-DLL through the
+`TSGetScriptExtensions()` accessor, because a dllimport data array is not reachable by
+reference.
 
 Step E5 (design 5.3) bridges the two script spaces. `script_extensions()` returns
 `qor::unicode::script` (ISO 15924 tags); the break engine consumes uint8
@@ -54,8 +56,19 @@ counterpart. The pack/unpack helpers (`TSGetDecompositionSize`,
 the two `QOR_PP_TS_UNICODE_DECOMPOSITION_DO_NOT_RECURSE*` macros stay in the
 header (engine/shaping_ops.h reads the macros).
 
-Every symbol is internal to the module, not part of the exported interface (plan
-Step F). The block is a guarded transformation of the original (plan D7); it is
-included at its extraction point in qor_textshaping.h and must keep compiling.
-Step E shrank this TU from 842 KB to the B2 tables plus the adapter and the
-script-identity mapping.
+Segmentation-table split (22 Dec 2026, qor_text_plan_3 D-1): the segmentation tables and
+their accessors (word/line/grapheme break class, bidi class, flags, script extension,
+mirror codepoint, the script-extension pool and the count/offset helpers) moved to
+`segment/tables.{h,cpp}` (qor_textsegment), exported with
+`qor_pp_module_interface(QOR_TEXTSEGMENT)`. ucd/tables.h keeps the residual shaping-local
+tables (decomposition and parent deltas, syllabic info, joining/combining class, parent
+info, use class) and re-exports the moved accessors with using-declarations, so shaping
+call sites resolve them unchanged; shaping links qor_textsegment to import them. The
+reference tools link qor_textsegment, include both tables.h headers and compile this
+residual TU statically; they never compile segment/tables.cpp, which would clash with the
+imported definitions.
+
+The residual symbols are internal to the module, not part of qor_textshaping's exported
+interface (plan Step F); the moved accessors are exported from qor_textsegment, not from
+here. Step E shrank this TU from 842 KB to the B2 tables plus the adapter and the
+script-identity mapping; the segmentation split reduces it further to the residual set.

@@ -24,14 +24,14 @@
 			3. This notice may not be removed or altered from any source distribution.
 */
 
-// doc: docs/src/qor/essentials/text/shaping/segment/text_properties.md
+// doc: docs/src/qor/essentials/text/segment/text_properties.md
 
 #include "src/configuration/configuration.h"
 
-#include "../definitions.h"
-#include "../api.h"
+#include "definitions.h"
+#include "api.h"
 
-namespace qor{ namespace textshaping{
+namespace qor{ namespace textsegment{
 
 void TS_GuessTextProperties(void *Text, int TextSizeInBytes, TS_text_format Format, TS_direction *Direction_, TS_script *Script_)
 {
@@ -115,4 +115,11 @@ void TS_GuessTextPropertiesUtf8(const char *Utf8, int Utf8Length, TS_direction *
 	TS_GuessTextProperties((void *)Utf8, Utf8Length, QOR_PP_TS_TEXT_FORMAT_UTF8, Direction, Script);
 }
 
-}}//qor::textshaping
+// Pure vocabulary check moved out of shaping's engine/script_shaper.cpp (qor_text_plan_3 Q-7).
+TS_direction TS_ScriptDirection(TS_script Script)
+{
+	TS_direction Result = ((Script == QOR_PP_TS_SCRIPT_ARABIC) || (Script == QOR_PP_TS_SCRIPT_HEBREW)) ? QOR_PP_TS_DIRECTION_RTL : QOR_PP_TS_DIRECTION_LTR;
+	return Result;
+}
+
+}}//qor::textsegment

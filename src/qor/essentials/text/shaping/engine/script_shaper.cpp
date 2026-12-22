@@ -66,10 +66,4 @@ namespace qor{ namespace textshaping{
 		return Result;
 	}
 
-	TS_direction TS_ScriptDirection(TS_script Script)
-	{
-		TS_direction Result = ((Script == QOR_PP_TS_SCRIPT_ARABIC) || (Script == QOR_PP_TS_SCRIPT_HEBREW)) ? QOR_PP_TS_DIRECTION_RTL : QOR_PP_TS_DIRECTION_LTR;
-		return Result;
-	}
-
 }}//qor::textshaping

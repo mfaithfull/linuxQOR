@@ -33,7 +33,7 @@
 #include "../core/macros.h"
 #include "../engine/pipeline.h"
 #include "../ucd/tables.h"
-#include "../segment/classification.h"
+#include "src/qor/essentials/text/segment/classification.h"
 #include "../core/types.h"
 #include "../font/ttf_tables.h"
 #include "../font/ttf_unpack.h"

@@ -24,12 +24,15 @@
 			3. This notice may not be removed or altered from any source distribution.
 */
 
-// doc: docs/src/qor/essentials/text/shaping/segment/classification.md
+// doc: docs/src/qor/essentials/text/segment/classification.md
 
-#ifndef QOR_PP_H_TEXT_SHAPING_SEGMENT_CLASSIFICATION
-#define QOR_PP_H_TEXT_SHAPING_SEGMENT_CLASSIFICATION
+#ifndef QOR_PP_H_TEXT_SEGMENT_CLASSIFICATION
+#define QOR_PP_H_TEXT_SEGMENT_CLASSIFICATION
 
-namespace qor{ namespace textshaping{
+#include "src/configuration/configuration.h"
+#include <cstdint>
+
+namespace qor{ namespace textsegment{
 
 	typedef uint8_t TS_grapheme_break_class;
 
@@ -147,11 +150,11 @@ namespace qor{ namespace textshaping{
 	#define QOR_PP_TS_MYANMAR_SYLLABIC_STATE_COUNT 31
 	#define QOR_PP_TS_KHMER_SYLLABIC_STATE_COUNT 23
 
-	extern uint8_t TS_IndicSyllabicTransition[QOR_PP_TS_INDIC_SYLLABIC_CLASS_COUNT][QOR_PP_TS_INDIC_SYLLABIC_STATE_COUNT];
+	extern qor_pp_module_interface(QOR_TEXTSEGMENT) uint8_t TS_IndicSyllabicTransition[QOR_PP_TS_INDIC_SYLLABIC_CLASS_COUNT][QOR_PP_TS_INDIC_SYLLABIC_STATE_COUNT];
 
-	extern uint8_t TS_MyanmarSyllabicTransition[QOR_PP_TS_MYANMAR_SYLLABIC_CLASS_COUNT][QOR_PP_TS_MYANMAR_SYLLABIC_STATE_COUNT];
+	extern qor_pp_module_interface(QOR_TEXTSEGMENT) uint8_t TS_MyanmarSyllabicTransition[QOR_PP_TS_MYANMAR_SYLLABIC_CLASS_COUNT][QOR_PP_TS_MYANMAR_SYLLABIC_STATE_COUNT];
 
-	extern uint8_t TS_KhmerSyllabicTransition[QOR_PP_TS_KHMER_SYLLABIC_CLASS_COUNT][QOR_PP_TS_KHMER_SYLLABIC_STATE_COUNT];
+	extern qor_pp_module_interface(QOR_TEXTSEGMENT) uint8_t TS_KhmerSyllabicTransition[QOR_PP_TS_KHMER_SYLLABIC_CLASS_COUNT][QOR_PP_TS_KHMER_SYLLABIC_STATE_COUNT];
 
 	typedef uint8_t TS_use_syllabic_class;
 	enum TS_use_syllabic_class_enum
@@ -202,13 +205,13 @@ namespace qor{ namespace textshaping{
 		QOR_PP_TS_USE_SYLLABIC_CLASS_COUNT,
 	};
 
-	enum
+	enum TS_use_state_enum
 	{
 		QOR_PP_TS_USE_STATE_s0 = 42,
 	};
 
-	extern uint8_t TS_UseTransition[QOR_PP_TS_USE_SYLLABIC_CLASS_COUNT][QOR_PP_TS_USE_STATE_s0];
+	extern qor_pp_module_interface(QOR_TEXTSEGMENT) uint8_t TS_UseTransition[QOR_PP_TS_USE_SYLLABIC_CLASS_COUNT][QOR_PP_TS_USE_STATE_s0];
 
-}}//qor::textshaping
+}}//qor::textsegment
 
-#endif//QOR_PP_H_TEXT_SHAPING_SEGMENT_CLASSIFICATION
+#endif//QOR_PP_H_TEXT_SEGMENT_CLASSIFICATION

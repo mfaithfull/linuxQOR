@@ -24,16 +24,15 @@ LICENSE
 	3. This notice may not be removed or altered from any source distribution.
 */
 
-// doc: docs/src/qor/essentials/text/shaping/segment/classification.md
+// doc: docs/src/qor/essentials/text/segment/classification.md
 
 #include "src/configuration/configuration.h"
 
-#include "../definitions.h"
-#include "../api.h"
-#include "../core/macros.h"
+#include "definitions.h"
+#include "api.h"
 #include "classification.h"
 
-namespace qor{ namespace textshaping{
+namespace qor{ namespace textsegment{
 
 TS_grapheme_break_state TS_GraphemeBreakTransition[QOR_PP_TS_GRAPHEME_BREAK_CLASS_COUNT][QOR_PP_TS_GRAPHEME_BREAK_STATE_COUNT] = {
 	/*         0  1  2  3  4  5  6  7  8  9 10 11 12 */
@@ -204,4 +203,25 @@ uint8_t TS_UseTransition[QOR_PP_TS_USE_SYLLABIC_CLASS_COUNT][QOR_PP_TS_USE_STATE
 	/* p */ {13,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,44,},
 };
 
-}}//qor::textshaping
+// Accessors for the syllabic transition tables (cross-DLL data arrays need accessors).
+qor_pp_module_interface(QOR_TEXTSEGMENT) uint8_t TSGetIndicSyllabicTransitionEntry(int Class, int State)
+{
+	return TS_IndicSyllabicTransition[Class][State];
+}
+
+qor_pp_module_interface(QOR_TEXTSEGMENT) uint8_t TSGetMyanmarSyllabicTransitionEntry(int Class, int State)
+{
+	return TS_MyanmarSyllabicTransition[Class][State];
+}
+
+qor_pp_module_interface(QOR_TEXTSEGMENT) uint8_t TSGetKhmerSyllabicTransitionEntry(int Class, int State)
+{
+	return TS_KhmerSyllabicTransition[Class][State];
+}
+
+qor_pp_module_interface(QOR_TEXTSEGMENT) uint8_t TSGetUseTransitionEntry(int Class, int State)
+{
+	return TS_UseTransition[Class][State];
+}
+
+}}//qor::textsegment

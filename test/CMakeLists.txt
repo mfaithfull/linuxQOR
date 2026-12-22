@@ -109,7 +109,7 @@ qor_task qor_threadmemory qor_platform qor_stdinsource qor_stdoutsink
 qor_console linqor_filesystem linqor_thread linqor_process uring linqor_console qor_stdfstreamconnector
 qor_stdifstreamsource qor_stdofstreamsink qor_sockets linqor_sockets qor_log qor_loghandler qor_logaggregator
 qor_stringsource qor_base64encodefilter qor_stringsink qor_base64decodefilter
-qor_textshaping)
+qor_textshaping qor_textsegment)
 endif()
 
 if(CMAKE_SYSTEM_NAME MATCHES Windows)
@@ -120,7 +120,7 @@ qor_task qor_threadmemory qor_platform qor_stdinsource qor_stdoutsink
 qor_console winqor_api_kernel winqor_api_winsock2 winqor_filesystem winqor_thread winqor_process winqor_console winqor_common qor_stdfstreamconnector
 qor_stdifstreamsource qor_stdofstreamsink qor_sockets qor_log qor_loghandler qor_logaggregator
 qor_stringsource qor_base64encodefilter qor_stringsink qor_base64decodefilter winqor_sockets
-qor_textshaping)
+qor_textshaping qor_textsegment)
 endif()
 
 if (WIN32)

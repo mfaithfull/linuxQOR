@@ -24,18 +24,29 @@ LICENSE
 	3. This notice may not be removed or altered from any source distribution.
 */
 
-// doc: docs/src/qor/essentials/text/shaping/segment/break_engine.md
+// doc: docs/src/qor/essentials/text/segment/break_engine.md
 
 #include "src/configuration/configuration.h"
 
-#include "../definitions.h"
-#include "../api.h"
-#include "../core/macros.h"
-#include "../ucd/tables.h"
-#include "../segment/classification.h"
+#include "definitions.h"
+#include "api.h"
+#define QOR_PP_TS__ZERO {}
+#define QOR_PP_TS__FOR(I, Start, End) for(size_t I = (Start); I < (End); ++I)
+#define QOR_PP_TS__ARRAY_LENGTH(A) (sizeof(A)/sizeof(*(A)))
+#define QOR_PP_TS__PASTE_1(A, B) A##B
+#define QOR_PP_TS__PASTE_0(A, B) QOR_PP_TS__PASTE_1(A, B)
+#define QOR_PP_TS__PASTE(A, B) QOR_PP_TS__PASTE_0(A, B)
+#define QOR_PP_TS__IN_SET(X, Set) ((1u << (X)) & (Set))
+#define QOR_PP_TS__SET32_0(Arg) | (1u << (Arg)) QOR_PP_TS__SET32_1
+#define QOR_PP_TS__SET32_1(Arg) | (1u << (Arg)) QOR_PP_TS__SET32_0
+#define QOR_PP_TS__SET32_0End
+#define QOR_PP_TS__SET32_1End
+#define QOR_PP_TS__SET32(Args) (0u QOR_PP_TS__PASTE(QOR_PP_TS__SET32_0 Args, End))
+#include "tables.h"
+#include "classification.h"
 #include "break_engine.h"
 
-namespace qor{ namespace textshaping{
+namespace qor{ namespace textsegment{
 
 	void TSDoBreak(TS_break_state *State, int32_t Position, uint8_t Flags, TS_direction Direction, TS_direction ParagraphDirection, TS_script Script)
 	{
@@ -265,7 +276,7 @@ namespace qor{ namespace textshaping{
 		uint16_t CodepointScriptExtension = TSGetUnicodeScriptExtension(Codepoint);
 		uint32_t CodepointScriptCount = (uint32_t)TSScriptExtensionCount(CodepointScriptExtension);
 		uint32_t CodepointScriptOffset = (uint32_t)TSScriptExtensionOffset(CodepointScriptExtension);
-		uint8_t *CodepointScripts = &TSScriptExtensions[CodepointScriptOffset];
+		uint8_t *CodepointScripts = TSGetScriptExtensions() + CodepointScriptOffset;
 		uint32_t FlagState = State->FlagState << 8;
 		uint8_t LastLineBreakClass = State->LastLineBreakClass;
 		// Super secret cheat code for signaling end-of-text
@@ -1386,4 +1397,4 @@ namespace qor{ namespace textshaping{
 		return Result;
 	}
 
-}}//qor::textshaping
+}}//qor::textsegment

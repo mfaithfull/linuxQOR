@@ -30,7 +30,6 @@
 #define QOR_PP_H_TEXT_SHAPING_CODEC_UTF
 
 namespace qor{ namespace textshaping{
-	TS_decode TS_DecodeUtf8(const char *Utf8, size_t Length);
 	TS_encode_utf8 TS_EncodeUtf8(int Codepoint);
 	TS_decode TS_DecodeUtf16(const uint16_t *Utf16, size_t Length, TS_decode_utf16_flags Flags);
 }}//qor::textshaping

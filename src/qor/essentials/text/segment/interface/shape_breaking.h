@@ -1,17 +1,17 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
-// doc: docs/src/qor/essentials/text/shaping/interface/shape_breaking.md
+// doc: docs/src/qor/essentials/text/segment/interface/shape_breaking.md
 
-#ifndef QOR_PP_H_TEXT_SHAPING_INTERFACE_SHAPE_BREAKING
-#define QOR_PP_H_TEXT_SHAPING_INTERFACE_SHAPE_BREAKING
+#ifndef QOR_PP_H_TEXT_SEGMENT_INTERFACE_SHAPE_BREAKING
+#define QOR_PP_H_TEXT_SEGMENT_INTERFACE_SHAPE_BREAKING
 
 #include "src/configuration/configuration.h"
 
 #include "../definitions.h"
 
-namespace qor{ namespace textshaping{
+namespace qor{ namespace textsegment{
 
-	class qor_pp_module_interface(QOR_TEXTSHAPING) ShapeBreaking
+	class qor_pp_module_interface(QOR_TEXTSEGMENT) ShapeBreaking
 	{
 	public:
 
@@ -43,6 +43,6 @@ namespace qor{ namespace textshaping{
 		TS_break_state m_state;
 	};
 
-}}//qor::textshaping
+}}//qor::textsegment
 
-#endif//QOR_PP_H_TEXT_SHAPING_INTERFACE_SHAPE_BREAKING
+#endif//QOR_PP_H_TEXT_SEGMENT_INTERFACE_SHAPE_BREAKING

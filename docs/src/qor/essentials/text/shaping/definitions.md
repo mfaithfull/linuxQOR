@@ -44,6 +44,16 @@ every shaping call site still sees them unqualified and unchanged. The ordinal `
 and qor_unicode's UCD-faithful `script` coexist by design; consolidation is deferred
 (opportunities doc §8).
 
+Segment-vocabulary move (22 Dec 2026, qor_text_plan_3 D-1): the segment-owned vocabulary —
+break flags, break-state and break-config flags, text format, the Japanese line-break
+style, direction and orientation, the break/bracket/break-state structs, the
+grapheme/syllabic/USE classification enums and states, and the unicode property enums —
+moved verbatim to `segment/definitions.h` (qor_textsegment). definitions.h includes that
+header and re-exports the types and enumerators (`using` / C++20 `using enum`), so every
+shaping call site still sees them unqualified. The types are shared verbatim so both DLLs
+agree on their layout — `TS_break_state` crosses the DLL boundary by value through
+`TS_shape_context`, so any layout change is a bug, not a re-baseline.
+
 Dependencies: definitions.h includes `unicode/scripts_ts.h` (its first include, which pulls
 in `configuration.h` and `<stdint.h>`); it otherwise relies on the standard includes the
 aggregate pulls in first and defines its own scalar typedefs. api.h, the subsystem headers

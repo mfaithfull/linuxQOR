@@ -4,10 +4,13 @@ Text-encoding codecs, extracted verbatim from qor_textshaping.h (plan Step C).
 They convert between codepoints and their encoded byte forms; the font
 name-string lookup (font/name_lookup.h) reads name-table strings through them.
 
-- `kbts_DecodeUtf8`: public — decode one UTF-8 codepoint from a byte buffer,
-  returning the codepoint, a validity flag (continuation bytes must match
-  `10xxxxxx` and the sequence must fit within `Length`) and the number of source
-  characters consumed.
+- `kbts_DecodeUtf8`: moved to qor_textsegment (qor_text_plan_3 §4.2 codec bridge) —
+  decode one UTF-8 codepoint from a byte buffer, returning the codepoint, a validity flag
+  (continuation bytes must match `10xxxxxx` and the sequence must fit within `Length`) and
+  the number of source characters consumed. It is defined in segment/break_entry.cpp and
+  declared in segment/api.h; it lives in segment until the deferred codec consolidation
+  rejoins the family in qor_codec, and shaping re-exports it so call sites resolve it
+  unchanged. The bridge must not spread: `kbts_DecodeUtf16` and `kbts_EncodeUtf8` stay here.
 - `kbts_EncodeUtf8`: public — encode a codepoint into its 1..4-byte UTF-8 form,
   returning the bytes, their length and a validity flag (0 for codepoints above
   U+10FFFF).

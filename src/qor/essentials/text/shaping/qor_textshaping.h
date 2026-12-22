@@ -1175,6 +1175,11 @@
             Otherwise, does nothing.
 
         DIRECT:SEGMENTATION
+          Note (qor_text_plan_3 D-1, 22 Dec 2026): the breaking and guessing declarations
+          documented in this block now live in qor_textsegment (segment/api.h); the blocks
+          below are documentation only — api.h supplies the real declarations, which
+          shaping/api.h re-exports so existing call sites resolve them unchanged.
+
           TS_break_state is the central struct used for segmentation. It contains all of the state
           needed to perform fixed-memory segmentation of text.
 
@@ -1873,7 +1878,7 @@
 #include "core/macros.h"
 #include "engine/pipeline.h"
 #include "ucd/tables.h"
-#include "segment/classification.h"
+#include "src/qor/essentials/text/segment/classification.h"
 #include "core/types.h"
 #include "font/ttf_tables.h"
 #include "font/ttf_unpack.h"
@@ -1918,7 +1923,7 @@
 #include "font/blob_place.h"
 #include "font/info.h"
 #include "font/lifecycle.h"
-#include "segment/break_engine.h"
+#include "src/qor/essentials/text/segment/break_engine.h"
 #include "codec/utf.h"
 #include "font/name_lookup.h"
 

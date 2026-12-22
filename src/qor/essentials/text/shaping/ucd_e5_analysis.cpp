@@ -87,7 +87,7 @@ static void PortedSet(uint32_t cp, std::vector<uint32_t>& out)
     else if (count >= 2)
     {
         for (uint32_t i = 0; i < count; ++i)
-            out.push_back((uint32_t)TSScriptExtensions[offset + i]);
+            out.push_back((uint32_t)TSGetScriptExtensions()[offset + i]);
     }
     // count == 0 never occurs in the ported table; treated as empty.
 }

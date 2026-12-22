@@ -30,7 +30,22 @@
 #ifndef QOR_PP_H_TEXT_SHAPING_API
 #define QOR_PP_H_TEXT_SHAPING_API
 
+#include "src/qor/essentials/text/segment/api.h"
+
 namespace qor{ namespace textshaping{
+
+using qor::textsegment::TS_GuessTextProperties;
+using qor::textsegment::TS_GuessTextPropertiesUtf32;
+using qor::textsegment::TS_GuessTextPropertiesUtf8;
+using qor::textsegment::TS_BreakBegin;
+using qor::textsegment::TS_BreakAddCodepoint;
+using qor::textsegment::TS_BreakEnd;
+using qor::textsegment::TS_Break;
+using qor::textsegment::TS_BreakEntireString;
+using qor::textsegment::TS_BreakEntireStringUtf32;
+using qor::textsegment::TS_BreakEntireStringUtf8;
+using qor::textsegment::TS_DecodeUtf8;
+using qor::textsegment::TS_ScriptDirection;
 
 	// Context API
 	// The context can do everything for you. It is pretty convenient!
@@ -147,22 +162,6 @@ namespace qor{ namespace textshaping{
 	int TS_GlyphIteratorNext(TS_glyph_iterator *It, TS_glyph **Glyph);
 	int TS_GlyphIteratorIsValid(TS_glyph_iterator *It);
 
-	// Segmentation
-
-	// This is a quick guess that stops at the first glyph that has a strong script/direction associated to it.
-	// It is convenient, but only works if you are sure your input text is mono-script and mono-direction.
-	void TS_GuessTextProperties(void *Text, int TextSizeInBytes, TS_text_format Format, TS_direction *Direction, TS_script *Script);
-	void TS_GuessTextPropertiesUtf32(const int *Utf32, int Utf32Count, TS_direction *Direction, TS_script *Script);
-	void TS_GuessTextPropertiesUtf8(const char *Utf8, int Utf8Length, TS_direction *Direction, TS_script *Script);
-
-	void TS_BreakBegin(TS_break_state *State, TS_direction ParagraphDirection, TS_japanese_line_break_style JapaneseLineBreakStyle, TS_break_config_flags ConfigFlags);
-	void TS_BreakAddCodepoint(TS_break_state *State, int Codepoint, int PositionIncrement, int EndOfText);
-	void TS_BreakEnd(TS_break_state *State);
-	int TS_Break(TS_break_state *State, TS_break *Break);
-	void TS_BreakEntireString(TS_direction Direction, TS_japanese_line_break_style JapaneseLineBreakStyle, TS_break_config_flags ConfigFlags, const void *Input, int InputSizeInBytes, TS_text_format InputFormat, TS_break *Breaks, int BreakCapacity, int *BreakCount, TS_break_flags *BreakFlags, int BreakFlagCapacity, int *BreakFlagCount);
-	void TS_BreakEntireStringUtf32(TS_direction Direction, TS_japanese_line_break_style JapaneseLineBreakStyle, TS_break_config_flags ConfigFlags, const int *Utf32, int Utf32Count, TS_break *Breaks, int BreakCapacity, int *BreakCount, TS_break_flags *BreakFlags, int BreakFlagCapacity, int *BreakFlagCount);
-	void TS_BreakEntireStringUtf8(TS_direction Direction, TS_japanese_line_break_style JapaneseLineBreakStyle, TS_break_config_flags ConfigFlags, const char *Utf8, int Utf8Length, TS_break *Breaks, int BreakCapacity, int *BreakCount, TS_break_flags *BreakFlags, int BreakFlagCapacity, int *BreakFlagCount);
-
 	// Other stuff
 
 	// Quick test for font support of a sequence of codepoints.
@@ -171,12 +170,10 @@ namespace qor{ namespace textshaping{
 	int  TS_FontCoverageTestEnd(TS_font_coverage_test *Test);
 
 
-	TS_decode TS_DecodeUtf8(const char *Utf8, size_t Length);
 	TS_decode TS_DecodeUtf16(const uint16_t *Utf16, size_t Length, TS_decode_utf16_flags Flags);
 	TS_encode_utf8 TS_EncodeUtf8(int Codepoint);
 
 
-	TS_direction TS_ScriptDirection(TS_script Script);
 	int TS_ScriptIsComplex(TS_script Script);
 
 }}//qor::textshaping

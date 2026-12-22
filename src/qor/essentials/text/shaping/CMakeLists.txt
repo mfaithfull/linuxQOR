@@ -63,10 +63,6 @@ set(QOR_TEXTSHAPING_CONVERTED_SOURCES
     font/info.cpp
     font/lifecycle.cpp
     font/name_lookup.cpp
-    segment/classification.cpp
-    segment/break_engine.cpp
-    segment/text_properties.cpp
-    segment/break_entry.cpp
     ucd/tables.cpp)
 
 # Step F2: the interface wrapper TUs (Shaping_StepF_design.md section 7). One
@@ -80,7 +76,6 @@ set(QOR_TEXTSHAPING_INTERFACE_SOURCES
     interface/shape_font.cpp
     interface/shape_glyphs.cpp
     interface/shape_direct.cpp
-    interface/shape_breaking.cpp
     interface/shape_other.cpp)
 
 # The shared library compiles the module-registration TU, the converted
@@ -102,7 +97,11 @@ qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 # links nothing back into essentials/text. The shipped module does not yet call
 # any qor_unicode symbol (that is E3+); the link wires the seam so the adapter TU
 # can include ucdfunctions.h. Mirrors qor_text -> qor_unicode.
-target_link_libraries(${target} qor_module qor_host qor_reporting qor_current qor_unicode)
+# qor_text_plan_3 (D-1): the segment subsystem is carved out into qor_textsegment.
+# qor_textsegment exports the segmentation tables (segment/tables.cpp), so its import
+# lib exists; shaping links it and imports the table accessors (break engine, glyph
+# lookup, shaping_ops).
+target_link_libraries(${target} qor_module qor_host qor_reporting qor_current qor_textsegment qor_unicode)
 
 # Reference: the unmodified kb_text_shape.h implementation as a dedicated static
 # library. Never linked into qor_textshaping so the vendored kbts_* symbols stay
@@ -122,7 +121,7 @@ target_link_libraries(qor_textshaping_golden qor_textshaping_reference)
 add_executable(qor_textshaping_golden_ported golden_ported.cpp ${QOR_TEXTSHAPING_CONVERTED_SOURCES})
 # Step E2: the drift driver carries the same qor_unicode dependency as the library
 # so the two cannot drift apart on the seam.
-target_link_libraries(qor_textshaping_golden_ported qor_module qor_host qor_reporting qor_current qor_unicode)
+target_link_libraries(qor_textshaping_golden_ported qor_module qor_host qor_reporting qor_current qor_textsegment qor_unicode)
 
 # Step F2: copy the drift driver's runtime DLLs beside the executable so the sweep
 # runs without PATH setup — the driver imports qor_unicode.dll, which imports
@@ -140,10 +139,13 @@ endif ()
 # ucd/tables.cpp against qor_unicode across the full codepoint range and reports
 # every mismatch with its rule gap (Shaping_StepE_design.md section 7). Never
 # linked into the shipped module; it compiles the ported table TU itself because
-# the ported copy exports nothing. The mismatch report is the work order for each
+# the ported copy exports nothing. qor_text_plan_3 D-1: the moved segmentation
+# accessors are imported from qor_textsegment (segment/tables.h via ucd/tables.h);
+# segment/tables.cpp is never compiled here (it would clash with the imported
+# definitions). The mismatch report is the work order for each
 # B1 derivation; tables that cannot be reproduced exactly are reclassified B2.
 add_executable(qor_textshaping_ucd_sweep ucd_sweep.cpp ucd/tables.cpp)
-target_link_libraries(qor_textshaping_ucd_sweep qor_module qor_host qor_reporting qor_current qor_unicode)
+target_link_libraries(qor_textshaping_ucd_sweep qor_module qor_host qor_reporting qor_current qor_textsegment qor_unicode)
 
 # Step E3 gap analysis: reference-only companion to the sweep. Enumerates the
 # codepoints behind the sweep's rule gaps for the re-indexed bucket-A enums
@@ -152,7 +154,7 @@ target_link_libraries(qor_textshaping_ucd_sweep qor_module qor_host qor_reportin
 # data (substitute) or KBTS-specific/stale (keep and document). Never linked
 # into the shipped module; compiles the ported table TU itself, like the sweep.
 add_executable(qor_textshaping_ucd_gap_analysis ucd_gap_analysis.cpp ucd/tables.cpp)
-target_link_libraries(qor_textshaping_ucd_gap_analysis qor_module qor_host qor_reporting qor_current qor_unicode)
+target_link_libraries(qor_textshaping_ucd_gap_analysis qor_module qor_host qor_reporting qor_current qor_textsegment qor_unicode)
 
 # Step E4 recoverability analysis: reference-only companion that decides, per
 # bucket-B1 table (decomposition, flags, syllabic info, grapheme break class),
@@ -161,7 +163,7 @@ target_link_libraries(qor_textshaping_ucd_gap_analysis qor_module qor_host qor_r
 # table that is not an exact function cannot be substituted and is reclassified
 # B2. Never linked into the shipped module; compiles the ported table TU itself.
 add_executable(qor_textshaping_ucd_e4_analysis ucd_e4_analysis.cpp ucd/tables.cpp)
-target_link_libraries(qor_textshaping_ucd_e4_analysis qor_module qor_host qor_reporting qor_current qor_unicode)
+target_link_libraries(qor_textshaping_ucd_e4_analysis qor_module qor_host qor_reporting qor_current qor_textsegment qor_unicode)
 
 # Step E5 script-identity analysis: reference-only companion that does the
 # codepoint-level work E5 needs (Shaping_StepE_design.md sections 5.3 and 7). It
@@ -172,4 +174,4 @@ target_link_libraries(qor_textshaping_ucd_e4_analysis qor_module qor_host qor_re
 # adapter. Never linked into the shipped module; compiles the ported table TU
 # itself, like the sweep.
 add_executable(qor_textshaping_ucd_e5_analysis ucd_e5_analysis.cpp ucd/tables.cpp)
-target_link_libraries(qor_textshaping_ucd_e5_analysis qor_module qor_host qor_reporting qor_current qor_unicode)
+target_link_libraries(qor_textshaping_ucd_e5_analysis qor_module qor_host qor_reporting qor_current qor_textsegment qor_unicode)
