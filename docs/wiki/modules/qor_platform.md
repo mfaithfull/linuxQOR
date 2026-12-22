@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_platform"
 Target: qor_platform
 Status: current
-LastVerified: 2026-12-14
+LastVerified: 2026-12-22
 Claims: 6
 Summary: "Umbrella of arch+os+compiler; the base the rest of QOR stands on."
 Anchors:
@@ -17,6 +17,7 @@ Anchors:
   - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:07859d441151cdae61f03a309fcd41e8a6406b1c, verified: 2026-12-08 }
   - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:2ec3c27e8e58be27c69e039a818ac5b44315e777, verified: 2026-12-10 }
   - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:f279e151faf7a79c816a18d84394c3743d37d683, verified: 2026-12-13 }
+  - { kind: in-tree, path: src/platform/CMakeLists.txt, anchor: commit:ea1b3e133609598761fd4927adbc6325baa3746f, verified: 2026-12-21 }
   - { kind: in-tree, path: src/platform/platform.cpp, symbol: ThePlatform, verified: 2026-11-16 }
   - { kind: in-tree, path: src/platform/isubsystem.h, symbol: ISubsystem, verified: 2026-11-16 }
 Sources:
@@ -27,6 +28,7 @@ Sources:
   - hook-07859d4411-qor_platform
   - hook-2ec3c27e8e-qor_platform
   - hook-f279e151fa-qor_platform
+  - hook-ea1b3e1336-qor_platform
 Judges:
   - cmake --build cmakebuild --target qor_platform --parallel 8
 ---

@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_unicodetextfilter"
 Target: qor_unicodetextfilter
 Status: current
-LastVerified: 2026-12-06
+LastVerified: 2026-12-22
 Claims: 16
 Summary: "The group's only type-changing filter and the region's only filter with configured consumers: a 641-line BOM-sniffing byte-to-UTF-32 state machine of 27 handlers that defaults to UTF-8 NoBOM, whose judge compiles clean since the C4701 codePoint fix."
 Anchors:
@@ -12,6 +12,7 @@ Anchors:
   - { kind: in-tree, path: src/components/data/pipeline/filters/unicodetextfilter/CMakeLists.txt, symbol: qor_unicodetextfilter, verified: 2026-12-06 }
   - { kind: in-tree, path: src/components/data/pipeline/filters/unicodetextfilter/CMakeLists.txt, anchor: commit:e9e4cd1e475e95d18f7e7a771ea6aee3bb972e71, verified: 2026-11-25 }
   - { kind: in-tree, path: src/components/data/pipeline/filters/unicodetextfilter/CMakeLists.txt, anchor: commit:e22bfa2c1df676c76c0497874594c60af05b3270, verified: 2026-12-06 }
+  - { kind: in-tree, path: src/components/data/pipeline/filters/unicodetextfilter/CMakeLists.txt, anchor: commit:bed4ade0ad6f3d6ef64ee75d1bc6578f8a04c1e4, verified: 2026-12-21 }
   - { kind: in-tree, path: src/components/data/pipeline/filters/unicodetextfilter/textfilter.h, symbol: UnicodeTextFilter, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/pipeline/filters/unicodetextfilter/textfilter.cpp, symbol: UnicodeTextFilter::FirstByteHandler, verified: 2026-12-06 }
   - { kind: in-tree, path: src/components/data/pipeline/filters/unicodetextfilter/textfilter.cpp, symbol: UnicodeTextFilter::UTF8LeadByteHandler, verified: 2026-12-06 }
@@ -20,6 +21,7 @@ Anchors:
 Sources:
   - hook-e9e4cd1e47-qor_unicodetextfilter
   - hook-e22bfa2c1d-qor_unicodetextfilter
+  - hook-bed4ade0ad-qor_unicodetextfilter
 Judges:
   - cmake --build cmakebuild --target qor_unicodetextfilter --parallel 8
 ---
@@ -44,7 +46,7 @@ jpeg (`:101`) and pipeline itself (`:68`), but never this target.
   `ErrorHandler` (`:426`) re-enters the stream at `ASCIIHandler` (`:437`) or
   `UTF8LeadByteHandler` (`:440`).
 - The UTF-8 lead-byte length comes from `qor_text`'s shared table: the filter includes
-  `src/qor/essentials/text/codepage/codepages/utf8table.h` (`textfilter.cpp:9`) and
+  `src/qor/essentials/text/codec/codepages/utf8table.h` (`textfilter.cpp:9`) and
   `UTF8LeadByteHandler` reads `codepoint_decoded_length[lead]` (`:347`) - the same constexpr
   table the `utf8` code page and `utf8iterator.h` read, so no second length switch exists here.
 - `TextInputFormat` (`textfilter.h:11-19`) has 6 values and `SetInputFormat` (`:28`) forces one,

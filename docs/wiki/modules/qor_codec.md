@@ -4,13 +4,15 @@ PageType: module
 Title: "qor_codec"
 Target: qor_codec
 Status: current
-LastVerified: 2026-12-21
+LastVerified: 2026-12-22
 Claims: 5
 Summary: "Character codecs and the code-page registry within the text subsystem; nine implemented pages behind the Mib enum, consumed by qor_text."
 Anchors:
   - { kind: in-tree, path: src/qor/essentials/text/codec, symbol: qor_codec, verified: 2026-12-21 }
   - { kind: in-tree, path: src/qor/essentials/text/codec/CMakeLists.txt, symbol: qor_codec, verified: 2026-12-21 }
-Sources: []
+  - { kind: in-tree, path: src/qor/essentials/text/codec/CMakeLists.txt, anchor: commit:bed4ade0ad6f3d6ef64ee75d1bc6578f8a04c1e4, verified: 2026-12-21 }
+Sources:
+  - hook-bed4ade0ad-qor_codec
 Judges:
   - cmake --build cmakebuild --target qor_codec --parallel 8
 ---

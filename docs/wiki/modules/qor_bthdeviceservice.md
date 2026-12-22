@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_bthdeviceservice"
 Target: qor_bthdeviceservice
 Status: current
-LastVerified: 2026-12-14
+LastVerified: 2026-12-22
 Claims: 11
 Summary: "The portable Bluetooth device service feature: a header-only IBluetoothDeviceService contract of fifteen virtuals that platform implementations register against without linking, a DeviceService feature whose alarm-driven background loop diffs device/radio/service snapshots and tracks local-service registration, a nine-signal SlotBase receiver, and two in-tree consumers - the QORTestBthDeviceService app and the obexserver example."
 Anchors:

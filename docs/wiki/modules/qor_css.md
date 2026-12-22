@@ -4,13 +4,14 @@ PageType: module
 Title: "qor_css"
 Target: qor_css
 Status: current
-LastVerified: 2026-12-09
+LastVerified: 2026-12-22
 Claims: 11
 Summary: "CSS stylesheet parser and generator over a CSS object model: a tokenizer filter, grammar states, generator states, exported parse/serialize entries, and a mutation-capable Stylesheet model."
 Anchors:
   - { kind: in-tree, path: src/components/data/formats/css/CMakeLists.txt, symbol: qor_css, verified: 2026-12-06 }
   - { kind: in-tree, path: src/components/data/formats/css/CMakeLists.txt, anchor: commit:4117dbb6a079de523e0d7bff3b1d91830a4132bc, verified: 2026-12-04 }
   - { kind: in-tree, path: src/components/data/formats/css/CMakeLists.txt, anchor: commit:e22bfa2c1df676c76c0497874594c60af05b3270, verified: 2026-12-06 }
+  - { kind: in-tree, path: src/components/data/formats/css/CMakeLists.txt, anchor: commit:bed4ade0ad6f3d6ef64ee75d1bc6578f8a04c1e4, verified: 2026-12-21 }
   - { kind: in-tree, path: src/components/data/formats/css/cssparse.h, symbol: parseStylesheet, verified: 2026-12-06 }
   - { kind: in-tree, path: src/components/data/formats/css/cssparse.h, symbol: serializeStylesheet, verified: 2026-12-06 }
   - { kind: in-tree, path: src/components/data/formats/css/model/stylesheet.h, symbol: Stylesheet, verified: 2026-12-06 }
@@ -20,6 +21,7 @@ Anchors:
 Sources:
   - hook-4117dbb6a0-qor_css
   - hook-e22bfa2c1d-qor_css
+  - hook-bed4ade0ad-qor_css
 Judges:
   - cmake --build cmakebuild --target qor_css --parallel 8
   - cmakebuild/src/components/data/formats/css/Debug/qor_css.dll
@@ -34,9 +36,9 @@ reference, not as copied prose.
 
 - The library declaration is a 35-line `CMakeLists.txt`: `set(target qor_css)`
   (`:1`), `add_library(${target} SHARED ...)` (`:3-22`) over 21 TUs, PRIVATE
-  `QOR_CSS` and version macros (`:27-30`), and an 18-library link line
+  `QOR_CSS` and version macros (`:27-30`), and a 19-library link line
   (`:32-35`) ending in the string, parser, generator, and sink/source pipeline
-  pieces plus `qor_text`.
+  pieces plus `qor_text` and `qor_codec`.
 - The folder is 69 files: 21 `.cpp` (4,526 lines), 47 `.h` (2,863 lines), and
   `purpose.md` (16 lines). The subfolders are `model` (15 files: 2 `.cpp`,
   13 `.h`), `parser` (33 files: 10 `.cpp`, 23 `.h`, including the shared

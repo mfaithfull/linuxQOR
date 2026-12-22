@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_html"
 Target: qor_html
 Status: current
-LastVerified: 2026-12-09
+LastVerified: 2026-12-22
 Claims: 15
 Summary: "The HTML5 DOM over the qor_sgml engine: wrapper model classes, an HTMLElement family, collections, traversal, ranges, CSS style integration, selector matching, and EventTarget listener/dispatch machinery."
 Anchors:
@@ -12,6 +12,7 @@ Anchors:
   - { kind: in-tree, path: src/components/data/formats/html/CMakeLists.txt, anchor: commit:b0c42d6c535de38d9150200cfb1d39d70cb05954, verified: 2026-12-04 }
   - { kind: in-tree, path: src/components/data/formats/html/CMakeLists.txt, anchor: commit:c0b02725983436ab6157ebff5297781d90f5067a, verified: 2026-12-05 }
   - { kind: in-tree, path: src/components/data/formats/html/CMakeLists.txt, anchor: commit:e22bfa2c1df676c76c0497874594c60af05b3270, verified: 2026-12-06 }
+  - { kind: in-tree, path: src/components/data/formats/html/CMakeLists.txt, anchor: commit:bed4ade0ad6f3d6ef64ee75d1bc6578f8a04c1e4, verified: 2026-12-21 }
   - { kind: in-tree, path: src/components/data/formats/html/model/document.h, symbol: Document, verified: 2026-12-06 }
   - { kind: in-tree, path: src/components/data/formats/html/model/node.h, symbol: Node, verified: 2026-12-06 }
   - { kind: in-tree, path: src/components/data/formats/html/model/domparser.h, symbol: DOMParser, verified: 2026-12-06 }
@@ -30,6 +31,7 @@ Sources:
   - hook-b0c42d6c53-qor_html
   - hook-c0b0272598-qor_html
   - hook-e22bfa2c1d-qor_html
+  - hook-bed4ade0ad-qor_html
 Judges:
   - cmake --build cmakebuild --target qor_html --parallel 8
   - cmakebuild/src/components/data/formats/html/Debug/qor_html.dll
@@ -46,7 +48,7 @@ emitter round-trips the DOM.
 - The library declaration is a 45-line `CMakeLists.txt`: `set(target qor_html)`
   (`:1`), `add_library(${target} SHARED ...)` (`:3-35`) over 32 TUs, PRIVATE
   `QOR_HTML` and version macros (`:40-43`), and a link line that includes
-  `qor_css` and `qor_text` (`:45`).
+  `qor_css`, `qor_text` and `qor_codec` (`:45`).
 - The folder is 94 files across eight subfolders (`collections`, `css`,
   `elements`, `events`, `model`, `ranges`, `selectors`, `traversal`): 32 `.cpp`
   (4,058 lines), 52 `.h` (2,539 lines), 9 `.md` (111 lines), and

@@ -4,19 +4,21 @@ PageType: module
 Title: "qor_jsondata"
 Target: qor_jsondata
 Status: current
-LastVerified: 2026-12-02
+LastVerified: 2026-12-22
 Claims: 14
-Summary: "The RFC 8259 grammar in one dll - 17 parser states, 11 generator states, a header-only model and a JSON<->Property conversion half; all 30 sources compile, but the index row prints 5 of the 12 link libraries and the umbrella header has zero consumers."
+Summary: "The RFC 8259 grammar in one dll - 17 parser states, 11 generator states, a header-only model and a JSON<->Property conversion half; all 30 sources compile, but the index row prints 5 of the 13 link libraries and the umbrella header has zero consumers."
 Sources:
   - hook-f80b0c56a2-qor_jsondata
   - hook-4994fee526-qor_jsondata
   - hook-5d30c4c465-qor_jsondata
+  - hook-bed4ade0ad-qor_jsondata
 Anchors:
   - { kind: in-tree, path: src/components/data/formats/json, symbol: qor_jsondata, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/formats/json/CMakeLists.txt, symbol: qor_jsondata, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/formats/json/CMakeLists.txt, anchor: commit:f80b0c56a2664c7a38e9eee27a3676d3918752aa, verified: 2026-11-26 }
   - { kind: in-tree, path: src/components/data/formats/json/CMakeLists.txt, anchor: commit:4994fee526dfd3120522bc5bac0e861dac44f83b, verified: 2026-11-30 }
   - { kind: in-tree, path: src/components/data/formats/json/CMakeLists.txt, anchor: commit:5d30c4c465d682bfde0d357358f2afe596e35f58, verified: 2026-12-02 }
+  - { kind: in-tree, path: src/components/data/formats/json/CMakeLists.txt, anchor: commit:bed4ade0ad6f3d6ef64ee75d1bc6578f8a04c1e4, verified: 2026-12-21 }
   - { kind: in-tree, path: src/components/data/formats/json/qor_json.cpp, symbol: ThisModule, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/formats/json/parser/tokens.h, symbol: jsonToken, verified: 2026-11-18 }
   - { kind: in-tree, path: src/components/data/formats/json/parser/helpers.h, symbol: GetTokenName, verified: 2026-11-18 }
@@ -46,9 +48,10 @@ configured by `add_subdirectory(json)` at `src/components/data/formats/CMakeList
   (`src/components/protocols/jip/CMakeLists.txt:15`), the `QORTestJip` executable
   (`test/components/protocols/jip/CMakeLists.txt:11`) and the `jsonrpcserver` example
   (`examples/advanced/jsonrpcserver/CMakeLists.txt:16`). The index row
-  (`docs/agent/repo_map.md:82`) prints only the first 5 of the 12 libraries on the real link line
+  (`docs/agent/repo_map.md:82`) prints only the first 5 of the 13 libraries on the real link line
   (`CMakeLists.txt:42-43`); `qor_workflow qor_pipeline qor_parser qor_issue qor_error qor_log
-  qor_generator` - the data-flow half of the closure - are absent from the row.
+  qor_generator qor_codec` - the data-flow half of the closure plus the codec link - are absent
+  from the row.
 - Every source in the folder compiles: `add_library` (`:3-32`) names 30 `.cpp` and the folder holds
   exactly 30, and `cmakebuild/src/components/data/formats/json/qor_jsondata.dir` holds 30 `.obj`
   including `conversion.obj` - the six colliding `_true`/`_false`/`_null` names (parser and
@@ -115,7 +118,7 @@ configured by `add_subdirectory(json)` at `src/components/data/formats/CMakeList
   give `GetTokenName` two external definitions (`helpers.h:12`) and only the link step of some
   future build would say so; nothing in the tree records that `array.cpp:13` is load-bearing.
 - `docs/agent/repo_map.md:82` is not the dependency list: acting on its 5 libraries instead of the
-  12 at `CMakeLists.txt:42-43` drops the page's own `Judges` dependency direction - the instrument
+  13 at `CMakeLists.txt:42-43` drops the page's own `Judges` dependency direction - the instrument
   (`wiki-census targets`) reads the CMakeLists, so the index drift is quiet.
 
 ## See also
