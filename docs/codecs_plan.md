@@ -1,7 +1,7 @@
 # Codepages Implementation Plan (A9 — Codepage completeness)
 
-Date: 23 Dec 2026
-Status: **Decisions baked in; ready to execute.** Supersedes the A9/B5 rows in
+Date: 23 Dec 2026 (updated 23 Dec 2026)
+Status: **Decisions baked in; Task 1 (22/28 Class S codecs) complete; Task 1b (6 codecs) deferred.** Supersedes the A9/B5 rows in
 `docs/qor_text_opportunities.md` for planning purposes. Every IANA entry is
 classified by encoding *structure*, not analysed one at a time, so the fit
 analysis is done before any codec is written.
@@ -202,10 +202,20 @@ testable. Foundation first, not delegated.
     Class D DBCS (suggest EUC-KR), and UTF-7 with the CP-3 restriction.
   - Round-trip + registry test harness (section 7) and the `LocalString` typedef
     pattern documented.
-- **Task 1 — `qor_codec`, modern single-byte (Class S).** Remaining ISO-8859
-  family + windows-1250…1258/874 + KOI8-R/U + TIS-620 + macintosh + VISCII +
-  PTCP154 + DEC-MCS + T.61-7/8bit. Generator-driven, near-mechanical, highest
+- **Task 1 — `qor_codec`, modern single-byte (Class S) — 22 of 28 complete.**
+  Implemented: ISO-8859-5/6/7/8/9/10/13/14/16 (Family A, Unicode MAPPINGS),
+  windows-1250…1258/874 (Family B, WHATWG encoding-indexes), KOI8-R/U and
+  macintosh (Family C, WHATWG). Generator-driven, near-mechanical, highest
   practical value.
+- **Task 1b — `qor_codec`, remaining Class S codecs — 6 codecs, deferred.**
+  TIS-620, VISCII, PTCP154, DEC-MCS, T.61-7bit, T.61-8bit. These require
+  separate character mapping sources not covered by Unicode MAPPINGS or
+  WHATWG encoding-indexes. Sourcing: Thai Industrial Standard (TIS-620),
+  Vietnamese standard (VISCII), Russian GOST (PTCP154), DEC Multi-Character
+  Set (DEC-MCS), ITU-T T.61 (7-bit and 8-bit variants). Each needs its own
+  licence check (CP-6) before table generation. Deferred as a separate task
+  because the sourcing effort is non-trivial and the remaining codecs are
+  lower-priority than the completed 22.
 - **Task 2 — `qor_codec`, Unicode transforms (Class U).** UTF-7 + UTF-7-IMAP
   (CP-3), UCS-2/UCS-4, UTF-16BE/LE, UTF-32BE/LE, CESU-8.
 - **Task 3 — `qor_codec`, CJK DBCS (Class D).** Shift_JIS, Windows-31J, EUC-JP,
@@ -216,9 +226,11 @@ testable. Foundation first, not delegated.
   module, optional link. Deferrable and schedulable independently of Tasks 1–3.
 
 Sequencing: Task 0 → source spike → Tasks 1/2/3 (parallelisable across families
-once Task 0 fixes the pattern) → Task 4 (independent). Delegation boundary = one
-family per delegated task; the shared generator and the triage table are the
-contract that keeps delegated work consistent.
+once Task 0 fixes the pattern) → Task 4 (independent). Task 1b (remaining 6
+Class S codecs) is deferred and can be scheduled independently once sourcing
+effort is allocated. Delegation boundary = one family per delegated task; the
+shared generator and the triage table are the contract that keeps delegated work
+consistent.
 
 ---
 
@@ -262,3 +274,8 @@ contract that keeps delegated work consistent.
   return `false` from `Encode` for unmapped code points (existing behaviour, CP-5).
 - **Definitive counts** — the ≈60/≈40 split and the exact Class X/N membership are
   finalised by the Task 0 triage table; the numbers in this plan are approximate.
+- **Task 1b sourcing** — the remaining 6 Class S codecs (TIS-620, VISCII, PTCP154,
+  DEC-MCS, T.61-7bit, T.61-8bit) require character mapping sources not covered by
+  Unicode MAPPINGS or WHATWG encoding-indexes. Each needs its own licence check
+  (CP-6) before table generation. Deferred as a separate task due to the non-trivial
+  sourcing effort.
