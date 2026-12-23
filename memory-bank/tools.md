@@ -41,4 +41,7 @@ index:
   - UseWhen: "regenerate or drift-check the qor_textshaping golden corpus over its whole manifest - rewrite every golden from the reference tool and check the ported driver, or just verify the ported driver against the committed goldens"
     Scope: "test/data/goldens/ (corpus.tsv manifest and committed goldens) driven over test/data/sample-font-*.ttf with the two golden executables; -Regen writes <GoldensDir>/<stem>__<run-key>.txt, check mode writes only its scratch text file under TmpDir"
     File: "tools/goldensweep/tool.md"
+  - UseWhen: "regenerate a code page mapping table header (isolatin15, euckr) from its committed, licence-checked source file"
+    Scope: "reads tools/codepage-tables/data/ sources; writes only the generated header named by --out under src/qor/essentials/text/codec/codepages/tables/, never hand-edited"
+    File: "tools/codepage-tables/tool.md"
 ---

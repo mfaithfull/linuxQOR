@@ -6,10 +6,20 @@ enumeration and the `AbstractCharacterCodec` interface.
 ## Mib
 
 Mib values are external character-set identifiers, not an internal sequence:
-C is 0, ASCII is 3, UTF-8 is 106, and the Unicode family sits at 1000, 1015
-and 1017. The intervening ISO enumerators follow the ISO 10646 naming order.
-Because the values are identifiers shared with the outside world and used as
-registry keys, they must not be renumbered; new enumerators may only append.
+C is 0, ASCII is 3, the ISO enumerators follow the ISO 10646 naming order, and
+the Unicode and vendor families occupy the 1000+ and 2000+ ranges. Because the
+values are identifiers shared with the outside world and used as registry
+keys, they must not be renumbered; new enumerators may only append, each with
+an explicit `= <MIB>` initialiser so the vocabulary cannot drift from the IANA
+registry it mirrors.
+
+The enum is the shared vocabulary for the entire code page family. It covers
+the complete in-scope IANA list — the modern sets and the legacy sets, both
+keyed by the same values. Presence of a value in the enum does not imply a
+codec is registered: registration depends on which module is linked, and an
+unregistered Mib resolves to an empty object from the registry. Stateful and
+degenerate IANA entries that are deliberately not implemented may be absent
+from the enum; absence is not an error.
 
 ## AbstractCharacterCodec<C>
 

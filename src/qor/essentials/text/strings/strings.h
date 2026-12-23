@@ -32,6 +32,10 @@ namespace qor{
     typedef LocalString< char8_t, Mib::ISOLatin2 > ISOLatin2String;
     typedef LocalString< char8_t, Mib::ISOLatin3 > ISOLatin3String;
     typedef LocalString< char8_t, Mib::ISOLatin4 > ISOLatin4String;
+    typedef LocalString< char8_t, Mib::ISOLatin15 > ISOLatin15String;
+    typedef LocalString< char16_t, Mib::UTF16LE > UTF16LEString;
+    typedef LocalString< char8_t, Mib::EUCKR > EUCKRString;
+    typedef LocalString< char8_t, Mib::UTF7 > UTF7String;
     //Add types for additional code page support here
 }//qor
 

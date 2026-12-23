@@ -23,6 +23,10 @@ qor::Module& ThisModule(void)
 	static qor::ISOLatin2CodePage sISOLatin2CodePage;
 	static qor::ISO8859_3CodePage sISO8859_3CodePage;
 	static qor::ISO8859_4CodePage sISO8859_4CodePage;
+	static qor::ISOLatin15CodePage sISOLatin15CodePage;
+	static qor::UTF16LECodePage sUTF16LECodePage;
+	static qor::EUCKRCodePage sEUCKRCodePage;
+	static qor::UTF7CodePage sUTF7CodePage;
 
 	static qor::CodePageRegEntry< char, qor::Mib::C > regCCodePage(&sCCodePage);
 	static qor::CodePageRegEntry< char, qor::Mib::ASCII > regASCIICodePage(&sASCIICodePage);
@@ -33,6 +37,10 @@ qor::Module& ThisModule(void)
 	static qor::CodePageRegEntry< char8_t, qor::Mib::ISOLatin2> regISOLatin2CodePage(&sISOLatin2CodePage);
 	static qor::CodePageRegEntry< char8_t, qor::Mib::ISOLatin3> regISO8859_3CodePage(&sISO8859_3CodePage);
 	static qor::CodePageRegEntry< char8_t, qor::Mib::ISOLatin4> regISO8859_4CodePage(&sISO8859_4CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::ISOLatin15 > regISOLatin15CodePage(&sISOLatin15CodePage);
+	static qor::CodePageRegEntry< char16_t, qor::Mib::UTF16LE > regUTF16LECodePage(&sUTF16LECodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::EUCKR > regEUCKRCodePage(&sEUCKRCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::UTF7 > regUTF7CodePage(&sUTF7CodePage);
 
 	return QORModule;
 }

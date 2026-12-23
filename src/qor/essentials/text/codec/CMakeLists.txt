@@ -12,7 +12,11 @@ codepages/isolatin1.cpp
 codepages/utf8.cpp
 codepages/isolatin2.cpp
 codepages/iso8859-3.cpp
-codepages/iso8859-4.cpp)
+codepages/iso8859-4.cpp
+codepages/isolatin15.cpp
+codepages/utf16le.cpp
+codepages/euckr.cpp
+codepages/utf7.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
