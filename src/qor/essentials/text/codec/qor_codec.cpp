@@ -27,6 +27,28 @@ qor::Module& ThisModule(void)
 	static qor::UTF16LECodePage sUTF16LECodePage;
 	static qor::EUCKRCodePage sEUCKRCodePage;
 	static qor::UTF7CodePage sUTF7CodePage;
+	static qor::ISOLatinCyrillicCodePage sISOLatinCyrillicCodePage;
+	static qor::ISOLatinArabicCodePage sISOLatinArabicCodePage;
+	static qor::ISOLatinGreekCodePage sISOLatinGreekCodePage;
+	static qor::ISOLatinHebrewCodePage sISOLatinHebrewCodePage;
+	static qor::ISOLatin5CodePage sISOLatin5CodePage;
+	static qor::ISOLatin6CodePage sISOLatin6CodePage;
+	static qor::ISOLatin13CodePage sISOLatin13CodePage;
+	static qor::ISOLatin14CodePage sISOLatin14CodePage;
+	static qor::ISOLatin16CodePage sISOLatin16CodePage;
+	static qor::Windows1250CodePage sWindows1250CodePage;
+	static qor::Windows1251CodePage sWindows1251CodePage;
+	static qor::Windows1252CodePage sWindows1252CodePage;
+	static qor::Windows1253CodePage sWindows1253CodePage;
+	static qor::Windows1254CodePage sWindows1254CodePage;
+	static qor::Windows1255CodePage sWindows1255CodePage;
+	static qor::Windows1256CodePage sWindows1256CodePage;
+	static qor::Windows1257CodePage sWindows1257CodePage;
+	static qor::Windows1258CodePage sWindows1258CodePage;
+	static qor::Windows874CodePage sWindows874CodePage;
+	static qor::KOI8RCodePage sKOI8RCodePage;
+	static qor::KOI8UCodePage sKOI8UCodePage;
+	static qor::MacintoshCodePage sMacintoshCodePage;
 
 	static qor::CodePageRegEntry< char, qor::Mib::C > regCCodePage(&sCCodePage);
 	static qor::CodePageRegEntry< char, qor::Mib::ASCII > regASCIICodePage(&sASCIICodePage);
@@ -41,6 +63,28 @@ qor::Module& ThisModule(void)
 	static qor::CodePageRegEntry< char16_t, qor::Mib::UTF16LE > regUTF16LECodePage(&sUTF16LECodePage);
 	static qor::CodePageRegEntry< char8_t, qor::Mib::EUCKR > regEUCKRCodePage(&sEUCKRCodePage);
 	static qor::CodePageRegEntry< char8_t, qor::Mib::UTF7 > regUTF7CodePage(&sUTF7CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::ISOLatinCyrillic > regISOLatinCyrillicCodePage(&sISOLatinCyrillicCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::ISOLatinArabic > regISOLatinArabicCodePage(&sISOLatinArabicCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::ISOLatinGreek > regISOLatinGreekCodePage(&sISOLatinGreekCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::ISOLatinHebrew > regISOLatinHebrewCodePage(&sISOLatinHebrewCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::ISOLatin5 > regISOLatin5CodePage(&sISOLatin5CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::ISOLatin6 > regISOLatin6CodePage(&sISOLatin6CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::ISOLatin13 > regISOLatin13CodePage(&sISOLatin13CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::ISOLatin14 > regISOLatin14CodePage(&sISOLatin14CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::ISOLatin16 > regISOLatin16CodePage(&sISOLatin16CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Windows1250 > regWindows1250CodePage(&sWindows1250CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Windows1251 > regWindows1251CodePage(&sWindows1251CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Windows1252 > regWindows1252CodePage(&sWindows1252CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Windows1253 > regWindows1253CodePage(&sWindows1253CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Windows1254 > regWindows1254CodePage(&sWindows1254CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Windows1255 > regWindows1255CodePage(&sWindows1255CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Windows1256 > regWindows1256CodePage(&sWindows1256CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Windows1257 > regWindows1257CodePage(&sWindows1257CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Windows1258 > regWindows1258CodePage(&sWindows1258CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Windows874 > regWindows874CodePage(&sWindows874CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::KOI8R > regKOI8RCodePage(&sKOI8RCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::KOI8U > regKOI8UCodePage(&sKOI8UCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Macintosh > regMacintoshCodePage(&sMacintoshCodePage);
 
 	return QORModule;
 }

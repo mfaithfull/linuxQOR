@@ -16,7 +16,29 @@ codepages/iso8859-4.cpp
 codepages/isolatin15.cpp
 codepages/utf16le.cpp
 codepages/euckr.cpp
-codepages/utf7.cpp)
+codepages/utf7.cpp
+codepages/isolatincyrillic.cpp
+codepages/isolatinarabic.cpp
+codepages/isolatingreek.cpp
+codepages/isolatinhebrew.cpp
+codepages/isolatin5.cpp
+codepages/isolatin6.cpp
+codepages/isolatin13.cpp
+codepages/isolatin14.cpp
+codepages/isolatin16.cpp
+codepages/windows1250.cpp
+codepages/windows1251.cpp
+codepages/windows1252.cpp
+codepages/windows1253.cpp
+codepages/windows1254.cpp
+codepages/windows1255.cpp
+codepages/windows1256.cpp
+codepages/windows1257.cpp
+codepages/windows1258.cpp
+codepages/windows874.cpp
+codepages/koi8r.cpp
+codepages/koi8u.cpp
+codepages/macintosh.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")

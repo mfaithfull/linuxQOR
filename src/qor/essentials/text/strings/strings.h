@@ -36,6 +36,28 @@ namespace qor{
     typedef LocalString< char16_t, Mib::UTF16LE > UTF16LEString;
     typedef LocalString< char8_t, Mib::EUCKR > EUCKRString;
     typedef LocalString< char8_t, Mib::UTF7 > UTF7String;
+    typedef LocalString< char8_t, Mib::ISOLatinCyrillic > ISOLatinCyrillicString;
+    typedef LocalString< char8_t, Mib::ISOLatinArabic > ISOLatinArabicString;
+    typedef LocalString< char8_t, Mib::ISOLatinGreek > ISOLatinGreekString;
+    typedef LocalString< char8_t, Mib::ISOLatinHebrew > ISOLatinHebrewString;
+    typedef LocalString< char8_t, Mib::ISOLatin5 > ISOLatin5String;
+    typedef LocalString< char8_t, Mib::ISOLatin6 > ISOLatin6String;
+    typedef LocalString< char8_t, Mib::ISOLatin13 > ISOLatin13String;
+    typedef LocalString< char8_t, Mib::ISOLatin14 > ISOLatin14String;
+    typedef LocalString< char8_t, Mib::ISOLatin16 > ISOLatin16String;
+    typedef LocalString< char8_t, Mib::Windows1250 > Windows1250String;
+    typedef LocalString< char8_t, Mib::Windows1251 > Windows1251String;
+    typedef LocalString< char8_t, Mib::Windows1252 > Windows1252String;
+    typedef LocalString< char8_t, Mib::Windows1253 > Windows1253String;
+    typedef LocalString< char8_t, Mib::Windows1254 > Windows1254String;
+    typedef LocalString< char8_t, Mib::Windows1255 > Windows1255String;
+    typedef LocalString< char8_t, Mib::Windows1256 > Windows1256String;
+    typedef LocalString< char8_t, Mib::Windows1257 > Windows1257String;
+    typedef LocalString< char8_t, Mib::Windows1258 > Windows1258String;
+    typedef LocalString< char8_t, Mib::Windows874 > Windows874String;
+    typedef LocalString< char8_t, Mib::KOI8R > KOI8RString;
+    typedef LocalString< char8_t, Mib::KOI8U > KOI8UString;
+    typedef LocalString< char8_t, Mib::Macintosh > MacintoshString;
     //Add types for additional code page support here
 }//qor
 
