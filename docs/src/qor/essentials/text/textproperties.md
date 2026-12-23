@@ -165,14 +165,25 @@ links `qor_textsegment` and `qor_unicode`, so the drivers' calls resolve. The so
 gains `textproperties.cpp` (new TU — regenerate `cmakebuild`). Do not inline the drivers
 into `abstractstring.h`.
 
-## A7 unblocked
+## A7 gap closed — DisplayWidth() (decision A11-D3)
 
 `qor_text_plan_8a` A7-D1 deferred width-aware `BreakLines(maxWidthCells)` because the
 only width source in-tree was the collapsed `eastasian_width()`; recovering the raw
-property was named **A11**. A11 lifts that gate: the future fitting will sum/consult
-`EastAsianWidths()` (or a dedicated cell-width helper built on it) to fill lines to a
-target width. The fitting itself remains a separate future item — a cell-width model with
-no font metrics is a layout concern, not a string-library primitive.
+property was named **A11**. A11 lifted that gate, and the gap's remaining piece — the
+cell-width/display-width policy model — is now delivered as `AbstractString::DisplayWidth()`
+(decision A11-D3, previously deferred): it sums the per-codepoint cell widths from the raw
+East_Asian_Width property, counting **Wide and Fullwidth as 2 cells and everything else
+(Neutral, Narrow, Halfwidth, Ambiguous) as 1** — the standard monospace cell model, matching
+the collapsed `eastasian_width()` model. Ambiguous collapses to 1 here; UAX #11 context
+resolution (A -> W in an East Asian context) stays consumer policy, not baked in. Empty
+string yields 0.
+
+`DisplayWidth()` is a String-surface reduction over the `EastAsianWidths` driver, not a new
+`textproperties.h` driver — the cell policy is a one-line W/F test in `abstractstring.h`, so
+no new TU and no `cmakebuild` regeneration. It is the measurement the future width-aware line
+fitting consumes; the greedy fitting itself (`BreakLines(maxWidthCells)`) remains a separate
+future item — a cell-width model with no font metrics is a layout concern, not a
+string-library primitive.
 
 ## Cost
 

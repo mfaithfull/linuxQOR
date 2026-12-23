@@ -754,6 +754,31 @@ namespace qor{
             return widths;
         }
 
+        //Whole-string display width in cells (qor_text_plan_9 A11-D3; closes the
+        //A7 width-aware fitting gap, greedy fitting itself stays a future item).
+        //DisplayWidth() sums the per-codepoint cell widths from the raw
+        //East_Asian_Width property: Wide and Fullwidth count as 2 cells,
+        //everything else (Neutral, Narrow, Halfwidth, Ambiguous) as 1 - the
+        //standard monospace cell model, matching the collapsed eastasian_width()
+        //model. Ambiguous collapses to 1 here; UAX #11 context resolution
+        //(A -> W in an East Asian context) is consumer policy, not baked in. This
+        //is the measurement the future width-aware line fitting
+        //(BreakLines(maxWidthCells)) consumes. Empty string yields 0. Contract:
+        //textproperties.md.
+        int DisplayWidth() const
+        {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            std::vector<qor::unicode::east_asian_width_t> widths;
+            qor::EastAsianWidths(widths, codePoints);
+            int cells = 0;
+            for(const qor::unicode::east_asian_width_t width : widths)
+            {
+                cells += (width == qor::unicode::east_asian_width_t::WIDE
+                          || width == qor::unicode::east_asian_width_t::FULLWIDTH) ? 2 : 1;
+            }
+            return cells;
+        }
+
         //Full Unicode case mapping (core-spec 3.13 "Default Case Algorithms"):
         //the SpecialCasing.txt full mappings plus the UnicodeData.txt simple
         //mappings, with BCP 47 locale tailoring (tr/az/lt) and casing contexts

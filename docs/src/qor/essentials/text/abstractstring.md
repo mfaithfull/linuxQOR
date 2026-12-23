@@ -173,9 +173,18 @@ point at a cut point from corrupting the text.
     through the exported `qor::EastAsianWidths` driver (qor_text_plan_9 A11): the real
     six-value property (N/Na/W/F/H/A), not the collapsed 1/2-cell model
     `eastasian_width()` uses, so the caller distinguishes Ambiguous from Neutral/Narrow
-    and derives cell width or UAX #11 context resolution itself. Empty string yields an
-    empty vector. This is the raw width source A7's deferred width-aware line fitting
-    consumes (A11 lifted the A7-D1 gate). Contract in `textproperties.md`.
+     and derives cell width or UAX #11 context resolution itself. Empty string yields an
+     empty vector. This is the raw width source A7's deferred width-aware line fitting
+     consumes (A11 lifted the A7-D1 gate). Contract in `textproperties.md`.
+ - `DisplayWidth()` returns the whole string's display width in cells (qor_text_plan_9
+     A11-D3; closes the A7 width-aware fitting gap, greedy fitting itself stays a future
+     item): it sums the per-codepoint cell widths from the raw East_Asian_Width property,
+     counting Wide and Fullwidth as 2 cells and everything else (Neutral, Narrow,
+     Halfwidth, Ambiguous) as 1 - the standard monospace cell model, matching the
+     collapsed `eastasian_width()` model. Ambiguous collapses to 1 here; UAX #11 context
+     resolution (A -> W in an East Asian context) is consumer policy, not baked in. Empty
+     string yields 0. This is the measurement the future width-aware line fitting
+     (`BreakLines(maxWidthCells)`) consumes. Contract in `textproperties.md`.
  - `ToUpper`/`ToLower` perform **full Unicode case mapping** (core-spec 3.13
   "Default Case Algorithms"): the string is decoded to code points, handed to
   `qor::unicode::FullCaseMapping`, and the mapped sequence is re-encoded into

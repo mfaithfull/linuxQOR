@@ -86,7 +86,7 @@ The review's *Correctness* section is also largely stale: `decompose_compatibili
 | **A4** | String-level Unicode normalization (NFC/NFD/NFKC/NFKD) | Per-codepoint `normalize` (`func.h:99`); shaping does NFD internally | No string-level driver anywhere; `normalize` allocates a `std::vector` per codepoint (`ucdfunctions.cpp:311`) | None. **D-5 accepted:** driver lives in `qor_text`, driving `qor_unicode` |
 | **A5** | Grapheme-aware iteration / cursor movement | GCB segmenter; `UTF8Iterator` is codepoint-aware only (`iterators/utf8iterator.h:90-100`) | **Delivered** (qor_text_plan_8b, 23 Dec 2026): `Graphemes()` via exported `GraphemeBreakPositions`; a cluster may span codepoints, no token filtering, script-independent (no CJK caveat); CR+LF is one cluster (GB2). Cursor movement deferred | `qor_textsegment` (satisfied by the carve). The "fix distance first" prerequisite is a mischaracterisation — `distance` is pointer-distance by design and load-bearing (D165, `utf8iterator.md`); the iterators are untouched |
 | **A6** | Word segmentation at String level | WB segmenter; `Tokenize`/`Split` are delimiter-only (`abstractstring.h:502/598`) | **Delivered** (qor_text_plan_8a, 23 Dec 2026): `Words()` via exported `WordBreakPositions`/`IsWordToken`; filters to letter/digit-bearing tokens (A6-D1) | `qor_textsegment`. **Caveat:** wrong for CJK without **B1** — documented in `abstractstring.md` + `segmentation.md` |
-| **A7** | Line breaking at String level | UAX #14 + kinsoku in shaping; `Lines()` (`:548`) is newline-only | **Delivered** (qor_text_plan_8a, 23 Dec 2026): `BreakLines()` via exported `LineBreakPositions` (UAX #14 segmentation, NORMAL kinsoku style) | `qor_textsegment`. Width-aware fitting deferred (A7-D1); A11 gate lifted (raw East_Asian_Width delivered), the fitting itself remains a separate item |
+| **A7** | Line breaking at String level | UAX #14 + kinsoku in shaping; `Lines()` (`:548`) is newline-only | **Delivered** (qor_text_plan_8a, 23 Dec 2026): `BreakLines()` via exported `LineBreakPositions` (UAX #14 segmentation, NORMAL kinsoku style) | `qor_textsegment`. Width-aware fitting gap closed by `DisplayWidth()` (A11-D3, cell-width model over the raw East_Asian_Width); the greedy fitting itself remains a separate future item |
 | **A8** | Script / direction detection at String level | `GuessTextProperties*` (moves with `segment/`); `TS_ScriptDirection`/`TS_ScriptIsComplex` live in `engine/script_shaper.cpp:57,69`, `TS_ScriptTagToScript` in `engine/pipeline.cpp:523` | **Delivered** (qor_text_plan_9, 23 Dec 2026): `Script()`/`Direction()` via the exported `GuessTextProperties` driver (`textproperties.h`); a mono-script first-strong guess, `Direction()` is a base-direction guess not UAX #9, no String-level `IsComplex()` (shaping-internal; `qor_text` must not link `qor_textshaping`) | **Q-1/Q-7 accepted:** the script types move unmodified to `qor_unicode`; `TS_ScriptDirection` lands in `qor_textsegment` beside `TS_direction`. No new resources needed |
 | **A9** | Codepage completeness | 9 pages implemented (`qor_text.cpp:17-35`) of ~120 in `Mib` (`codepagebase.h:13-123`) | ~110 pages; no MBCS/DBCS logic at all | `qor_codec` (D-3/Q-3) gives the room; implementation volume, not a resource |
 | **A10** | Transcode best-fit and target validation | `ConversionPolicy::Strict` validates the **source** round-trip only (`abstractstring.h:1183`) | No target-side validation; unmapped codepoints silently become `'?'`/U+FFFD (`c.cpp:20`, `isolatin1.cpp:547`) | None. Transliteration maps are **B** |
@@ -281,10 +281,11 @@ deferred *consolidation* of that vocabulary with `qor::unicode::script` (section
 **delivered 23 Dec 2026** (qor_text_plan_9), the next Group A work, batched into one round:
 `Script()`/`Direction()` (A8) and `EastAsianWidths()` (A11) via the exported
 `qor::GuessTextProperties`/`qor::EastAsianWidths` drivers (`textproperties.h`) plus the
-`east_asian_width_t` enum in `func.h`. This **lifts A7-D1's A11 gate** (width-aware line
-fitting unblocked; the fitting itself remains a separate item), records the **`IsComplex()`
-exclusion** (shaping-internal; `qor_text` must not link `qor_textshaping`), and keeps the
-`TS_script` / `qor::unicode::script` vocabulary consolidation deferred (§8).
+`east_asian_width_t` enum in `func.h`. This **lifts A7-D1's A11 gate**, and the follow-up
+`DisplayWidth()` (A11-D3, cell-width model over the raw East_Asian_Width) **closes the A7
+width-aware fitting gap** — the greedy fitting itself remains a separate future item — then records
+the **`IsComplex()` exclusion** (shaping-internal; `qor_text` must not link `qor_textshaping`), and
+keeps the `TS_script` / `qor::unicode::script` vocabulary consolidation deferred (§8).
 
 ---
 

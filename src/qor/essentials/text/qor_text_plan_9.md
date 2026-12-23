@@ -69,8 +69,10 @@ the collapsed `eastasian_width()` is unchanged (2 for W/F, else 1); U+2E80 turne
 the N default is confirmed by U+0000 instead. Implemented and verified: new `textproperties.h`/`.cpp`
 driver TU (+ `cmakebuild` regeneration), `east_asian_width_t` in `func.h`, `Script()`/`Direction()`/
 `EastAsianWidths()` in `abstractstring.h`, eight new `test_utf8string.cpp` cases green, full suite
-`[OK](1062/1062)`, exit 0. A7's width-aware fitting is unblocked (the A11 gate is lifted); the fitting
-itself remains a separate item.
+`[OK](1062/1062)`, exit 0. A7's width-aware fitting is unblocked (the A11 gate is lifted); the
+follow-up `DisplayWidth()` (A11-D3, delivered the same day — a String-surface cell-width reduction
+over `EastAsianWidths`, W/F→2 else 1) closes the A7 width-aware fitting gap, and the greedy fitting
+itself remains a separate future item.
 
 ---
 

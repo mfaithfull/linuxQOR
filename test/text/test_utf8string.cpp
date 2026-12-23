@@ -1396,3 +1396,27 @@ qor_pp_test_case(canReportEastAsianWidthsAcrossStringCodecs)
     UTF8String cjk8(u8"\u65E5\u672C\u8A9E");
     qor_pp_assert_that((cjk16.EastAsianWidths() == cjk8.EastAsianWidths())).isTrue();
 }
+
+qor_pp_test_case(canReportDisplayWidthInUTF8String)
+{
+    //A11-D3 display width in cells: Wide/Fullwidth count as 2, everything else
+    //(Neutral/Narrow/Halfwidth/Ambiguous) as 1 - the standard monospace cell
+    //model, matching the collapsed eastasian_width(). Ambiguous collapses to 1
+    //here (UAX #11 context resolution is consumer policy).
+    qor_pp_assert_that(UTF8String(u8"Hello").DisplayWidth()).isEqualTo(5);
+    qor_pp_assert_that(UTF8String(u8"\u65E5\u672C\u8A9E").DisplayWidth()).isEqualTo(6);
+    qor_pp_assert_that(UTF8String(u8"\uFF21").DisplayWidth()).isEqualTo(2);
+    qor_pp_assert_that(UTF8String(u8"\uFF61").DisplayWidth()).isEqualTo(1);
+    qor_pp_assert_that(UTF8String(u8"\u00A1").DisplayWidth()).isEqualTo(1);
+    qor_pp_assert_that(UTF8String(u8"a ").DisplayWidth()).isEqualTo(2);
+    qor_pp_assert_that(UTF8String(u8"Hello\u4E16\u754C").DisplayWidth()).isEqualTo(9);
+    qor_pp_assert_that(UTF8String(u8"").DisplayWidth()).isEqualTo(0);
+}
+
+qor_pp_test_case(canReportDisplayWidthAcrossStringCodecs)
+{
+    //Codec round-trip: UTF16 and UTF8 decode to the same codepoints, so the
+    //display width agrees.
+    qor_pp_assert_that((UTF16String(u"\u65E5\u672C\u8A9E\uFF21").DisplayWidth()
+                        == UTF8String(u8"\u65E5\u672C\u8A9E\uFF21").DisplayWidth())).isTrue();
+}
