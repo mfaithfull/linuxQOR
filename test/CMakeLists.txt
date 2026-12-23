@@ -84,6 +84,10 @@ text/codec/test_codepageregistry.cpp
 text/codec/test_utf8codec.cpp
 text/codec/test_utf16codec.cpp
 text/codec/test_iso_roundtrip.cpp
+text/codec/test_isolatin15codepage.cpp
+text/codec/test_utf16codecpage.cpp
+text/codec/test_euckrcodepage.cpp
+text/codec/test_utf7codecpage.cpp
 text/codec/test_codepoint.cpp
 text/codec/test_charsetof.cpp
 text/test_unicode_functions.cpp text/test_fullcase.cpp text/test_collation.cpp text/test_bidi.cpp
