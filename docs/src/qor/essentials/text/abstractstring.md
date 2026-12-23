@@ -156,7 +156,27 @@ point at a cut point from corrupting the text.
     newline-only `Lines()` stay unchanged; grapheme iteration is delivered here,
     not through the iterators (their `distance` is pointer-distance by design,
     D165). Contract in `segmentation.md`.
-- `ToUpper`/`ToLower` perform **full Unicode case mapping** (core-spec 3.13
+ - `Script()`/`Direction()` report the whole-string script and base direction through
+    the exported `qor::GuessTextProperties` driver (`textproperties.h`;
+    qor_text_plan_9 A8): the first strong script (`TS_script`, the guesser's native
+    vocabulary) and first strong direction (`qor::text_direction_t`, a local three-value
+    enum so `segment/definitions.h` stays out of this header). It is a **guess, not a
+    resolver** - mono-script/mono-direction input only; a mixed-script string reports its
+    first strong script only, and scriptless input (empty, digits-only, punctuation-only)
+    reports `DONT_KNOW`. CJK/Hangul report their script but `DONT_KNOW` direction (the
+    engine's bidi table maps them to a neutral class); ASCII digits report `DONT_KNOW`
+    script but `LTR` direction. `Direction()` is the break engine's base-direction guess,
+    **not** UAX #9 resolution (`qor_bidi` owns that). There is no String-level
+    `IsComplex()` - `TS_ScriptIsComplex` is shaping-internal and `qor_text` must not link
+    `qor_textshaping`. Contract in `textproperties.md`.
+ - `EastAsianWidths()` returns the per-codepoint raw East_Asian_Width of the string
+    through the exported `qor::EastAsianWidths` driver (qor_text_plan_9 A11): the real
+    six-value property (N/Na/W/F/H/A), not the collapsed 1/2-cell model
+    `eastasian_width()` uses, so the caller distinguishes Ambiguous from Neutral/Narrow
+    and derives cell width or UAX #11 context resolution itself. Empty string yields an
+    empty vector. This is the raw width source A7's deferred width-aware line fitting
+    consumes (A11 lifted the A7-D1 gate). Contract in `textproperties.md`.
+ - `ToUpper`/`ToLower` perform **full Unicode case mapping** (core-spec 3.13
   "Default Case Algorithms"): the string is decoded to code points, handed to
   `qor::unicode::FullCaseMapping`, and the mapped sequence is re-encoded into
   a new string, so a code point mapping to several (ß -> SS, ﬀ -> FF) or to
@@ -207,12 +227,16 @@ point at a cut point from corrupting the text.
   stays byte-based and the relational operators stay code-point based - so
   nothing downstream changes behaviour, and case folding, collation and
   normalization are reached only through the new methods.
-- Code-point property queries on the string surface (`IsUpper`/`IsLower`/
-  `IsLetter`/`IsSpace`, `ScriptOf`, `CombiningClass`, `EastAsianWidth`) are
-  still **not** provided. The data/link gap that motivated D173 is closed
-  (generated tables, `qor_unicode` linked by `qor_text` and `QORTest`,
-  `combining_class`/`eastasian_width` implemented), so adding them is a pure
-  API decision over `UCDFunctions`, not a data gap. See D173.
+ - Whole-string script/direction detection (`Script()`/`Direction()`, qor_text_plan_9
+   A8) and bulk per-codepoint raw East_Asian_Width (`EastAsianWidths()`, A11) have landed
+   through the `qor::GuessTextProperties`/`qor::EastAsianWidths` drivers
+   (`textproperties.h`). The **per-codepoint** property queries on the string surface
+   (`IsUpper`/`IsLower`/`IsLetter`/`IsSpace`, `ScriptOf`, `CombiningClass`,
+   `EastAsianWidth`) are still **not** provided - a separate D173-family surface over
+   `UCDFunctions`, not this round. The data/link gap that motivated D173 is closed
+   (generated tables, `qor_unicode` linked by `qor_text` and `QORTest`,
+   `combining_class`/`eastasian_width` implemented), so adding them is a pure
+   API decision, not a data gap. See D173.
 - `ToInteger`/`ToDouble` parse the decoded code points into a numeric value: an
   optional `+`/`-` sign, then ASCII digits, with `ToDouble` additionally
   accepting a `.` fraction and an `e`/`E` exponent. Malformed input throws

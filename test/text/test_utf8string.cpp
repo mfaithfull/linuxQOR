@@ -1274,3 +1274,125 @@ qor_pp_test_case(canSplitGraphemesAcrossStringCodecs)
         }
     }
 }
+
+qor_pp_test_case(canGuessLatinScriptAndDirection)
+{
+    //A8 baseline (known from test_shape_breaking.cpp): Latin text reports the
+    //LATIN script and LTR base direction.
+    UTF8String hello(u8"Hello");
+    qor_pp_assert_that((hello.Script() == qor::unicode::QOR_PP_TS_SCRIPT_LATIN)).isTrue();
+    qor_pp_assert_that((hello.Direction() == qor::text_direction_t::LTR)).isTrue();
+}
+
+qor_pp_test_case(canGuessArabicScriptAndDirection)
+{
+    //A8 baseline (known): Arabic text reports the ARABIC script and RTL direction.
+    UTF8String arabic(u8"\u0645\u0631\u062D\u0628\u0627");
+    qor_pp_assert_that((arabic.Script() == qor::unicode::QOR_PP_TS_SCRIPT_ARABIC)).isTrue();
+    qor_pp_assert_that((arabic.Direction() == qor::text_direction_t::RTL)).isTrue();
+}
+
+qor_pp_test_case(canGuessEmptyAndDigitOnlyStrings)
+{
+    //Scriptless input has no strong script. Empty reports DONT_KNOW for both.
+    //Digits are script-neutral (DONT_KNOW script); the probe (qor_text_plan_9)
+    //showed ASCII digits are EN bidi class and the engine resolves them LTR, so
+    //the direction guess is LTR, not DONT_KNOW.
+    UTF8String empty(u8"");
+    qor_pp_assert_that((empty.Script() == qor::unicode::QOR_PP_TS_SCRIPT_DONT_KNOW)).isTrue();
+    qor_pp_assert_that((empty.Direction() == qor::text_direction_t::DONT_KNOW)).isTrue();
+
+    UTF8String digits(u8"42");
+    qor_pp_assert_that((digits.Script() == qor::unicode::QOR_PP_TS_SCRIPT_DONT_KNOW)).isTrue();
+    qor_pp_assert_that((digits.Direction() == qor::text_direction_t::LTR)).isTrue();
+}
+
+qor_pp_test_case(canGuessFirstStrongScriptInMixedStrings)
+{
+    //The guesser is mono-script: a mixed-script string reports only its first
+    //strong script/direction (probe: qor_text_plan_9).
+    UTF8String latinThenArabic(u8"Hello \u0645\u0631\u062D\u0628\u0627");
+    qor_pp_assert_that((latinThenArabic.Script() == qor::unicode::QOR_PP_TS_SCRIPT_LATIN)).isTrue();
+    qor_pp_assert_that((latinThenArabic.Direction() == qor::text_direction_t::LTR)).isTrue();
+
+    UTF8String arabicThenLatin(u8"\u0645\u0631\u062D\u0628\u0627 Hello");
+    qor_pp_assert_that((arabicThenLatin.Script() == qor::unicode::QOR_PP_TS_SCRIPT_ARABIC)).isTrue();
+    qor_pp_assert_that((arabicThenLatin.Direction() == qor::text_direction_t::RTL)).isTrue();
+}
+
+qor_pp_test_case(canGuessCJKScript)
+{
+    //CJK ideographs report the CJK_IDEOGRAPHIC script. The probe (qor_text_plan_9)
+    //showed the engine's bidi table maps CJK to a neutral class, so the direction
+    //guess is DONT_KNOW, not LTR.
+    UTF8String nihonGo(u8"\u65E5\u672C\u8A9E");
+    qor_pp_assert_that((nihonGo.Script() == qor::unicode::QOR_PP_TS_SCRIPT_CJK_IDEOGRAPHIC)).isTrue();
+    qor_pp_assert_that((nihonGo.Direction() == qor::text_direction_t::DONT_KNOW)).isTrue();
+}
+
+qor_pp_test_case(canGuessPropertiesAcrossStringCodecs)
+{
+    //Codec round-trip through the shared CRTP implementation: UTF16 and UTF8
+    //decode to the same codepoints, so Script()/Direction() agree.
+    UTF16String hello16(u"Hello");
+    UTF8String hello8(u8"Hello");
+    qor_pp_assert_that((hello16.Script() == hello8.Script())).isTrue();
+    qor_pp_assert_that((hello16.Direction() == hello8.Direction())).isTrue();
+}
+
+qor_pp_test_case(canReportEastAsianWidthsInUTF8String)
+{
+    //A11 raw East_Asian_Width (UAX #11 six-value property), not the collapsed
+    //1/2-cell model. CJK ideographs are Wide; fullwidth/halfwidth/ambiguous/
+    //narrow/neutral are distinguished - the raw access the collapsed model loses.
+    UTF8String cjk(u8"\u65E5\u672C\u8A9E");
+    std::vector<qor::unicode::east_asian_width_t> cjkWide = {
+        qor::unicode::east_asian_width_t::WIDE,
+        qor::unicode::east_asian_width_t::WIDE,
+        qor::unicode::east_asian_width_t::WIDE
+    };
+    qor_pp_assert_that((cjk.EastAsianWidths() == cjkWide)).isTrue();
+
+    UTF8String fullwidth(u8"\uFF21");
+    std::vector<qor::unicode::east_asian_width_t> fullwidthExpected = {
+        qor::unicode::east_asian_width_t::FULLWIDTH
+    };
+    qor_pp_assert_that((fullwidth.EastAsianWidths() == fullwidthExpected)).isTrue();
+
+    UTF8String halfwidth(u8"\uFF61");
+    std::vector<qor::unicode::east_asian_width_t> halfwidthExpected = {
+        qor::unicode::east_asian_width_t::HALFWIDTH
+    };
+    qor_pp_assert_that((halfwidth.EastAsianWidths() == halfwidthExpected)).isTrue();
+
+    UTF8String ambiguous(u8"\u00A1");
+    std::vector<qor::unicode::east_asian_width_t> ambiguousExpected = {
+        qor::unicode::east_asian_width_t::AMBIGUOUS
+    };
+    qor_pp_assert_that((ambiguous.EastAsianWidths() == ambiguousExpected)).isTrue();
+
+    UTF8String narrow(u8"a ");
+    std::vector<qor::unicode::east_asian_width_t> narrowExpected = {
+        qor::unicode::east_asian_width_t::NARROW,
+        qor::unicode::east_asian_width_t::NARROW
+    };
+    qor_pp_assert_that((narrow.EastAsianWidths() == narrowExpected)).isTrue();
+
+    UTF8String control(u8"\u0001");
+    std::vector<qor::unicode::east_asian_width_t> controlExpected = {
+        qor::unicode::east_asian_width_t::NEUTRAL
+    };
+    qor_pp_assert_that((control.EastAsianWidths() == controlExpected)).isTrue();
+
+    UTF8String empty(u8"");
+    qor_pp_assert_that((empty.EastAsianWidths().empty())).isTrue();
+}
+
+qor_pp_test_case(canReportEastAsianWidthsAcrossStringCodecs)
+{
+    //Codec round-trip: UTF16 and UTF8 decode to the same codepoints, so the raw
+    //width vectors agree.
+    UTF16String cjk16(u"\u65E5\u672C\u8A9E");
+    UTF8String cjk8(u8"\u65E5\u672C\u8A9E");
+    qor_pp_assert_that((cjk16.EastAsianWidths() == cjk8.EastAsianWidths())).isTrue();
+}

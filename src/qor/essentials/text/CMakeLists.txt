@@ -14,7 +14,8 @@ buffers/constbuffer.cpp
 buffers/mutablebuffer.cpp
 normalize.cpp
 titlecase.cpp
-segmentation.cpp)
+segmentation.cpp
+textproperties.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")

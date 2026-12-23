@@ -19,6 +19,7 @@
 #include "src/qor/essentials/text/normalize.h"
 #include "src/qor/essentials/text/titlecase.h"
 #include "src/qor/essentials/text/segmentation.h"
+#include "src/qor/essentials/text/textproperties.h"
 
 namespace qor{
 
@@ -703,6 +704,54 @@ namespace qor{
                 graphemes.push_back(ImplT(field));
             }
             return graphemes;
+        }
+
+        //Whole-string script detection through the exported text-property driver
+        //(textproperties.h; qor_text_plan_9 A8). Script() reports the first strong
+        //script the break engine's guesser finds, in TS_script - the guesser's
+        //native vocabulary (qor_unicode). It is a guess for mono-script input: a
+        //mixed-script string reports only its first strong script, and scriptless
+        //input (empty, digits-only, punctuation-only) reports DONT_KNOW. This is
+        //not UAX #9 and not a per-codepoint script query. Contract:
+        //textproperties.md.
+        qor::unicode::TS_script Script() const
+        {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            qor::unicode::TS_script script = qor::unicode::QOR_PP_TS_SCRIPT_DONT_KNOW;
+            qor::text_direction_t direction = qor::text_direction_t::DONT_KNOW;
+            qor::GuessTextProperties(script, direction, codePoints);
+            return script;
+        }
+
+        //Whole-string base-direction detection through the same driver
+        //(qor_text_plan_9 A8). Direction() reports the first strong base direction
+        //the guesser finds, as the local three-value text_direction_t (LTR/RTL/
+        //DONT_KNOW) so segment/definitions.h stays out of this header. It is the
+        //break engine's base-direction guess, NOT UAX #9 bidirectional resolution
+        //(qor_bidi owns that, and qor_text does not link it). CJK/Hangul text and
+        //scriptless input report DONT_KNOW. Contract: textproperties.md.
+        qor::text_direction_t Direction() const
+        {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            qor::unicode::TS_script script = qor::unicode::QOR_PP_TS_SCRIPT_DONT_KNOW;
+            qor::text_direction_t direction = qor::text_direction_t::DONT_KNOW;
+            qor::GuessTextProperties(script, direction, codePoints);
+            return direction;
+        }
+
+        //Per-codepoint raw East_Asian_Width through the same driver
+        //(qor_text_plan_9 A11). EastAsianWidths() returns the real six-value
+        //property (N/Na/W/F/H/A) for each codepoint, not the collapsed 1/2-cell
+        //model eastasian_width() uses; the caller derives cell width or UAX #11
+        //context resolution itself. This is the raw width source A7's deferred
+        //width-aware line fitting consumes. Empty string yields an empty vector.
+        //Contract: textproperties.md.
+        std::vector<qor::unicode::east_asian_width_t> EastAsianWidths() const
+        {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            std::vector<qor::unicode::east_asian_width_t> widths;
+            qor::EastAsianWidths(widths, codePoints);
+            return widths;
         }
 
         //Full Unicode case mapping (core-spec 3.13 "Default Case Algorithms"):

@@ -12,11 +12,17 @@ strings - good; string-level case folding, collation and normalization added (qo
   segmentation and line breaking added (qor_text_plan_8a A6/A7): Words()/BreakLines() via the exported
   WordBreakPositions/LineBreakPositions/IsWordToken drivers (segmentation.h), consuming the qor_textsegment
   UAX #29/#14 machines; Words() filters to letter/digit-bearing tokens and is wrong for CJK until B1 lands;
-  width-aware line fitting deferred (A11); string-level grapheme segmentation added (qor_text_plan_8b A5):
+  width-aware line fitting unblocked by A11 (raw East_Asian_Width landed below), the fitting itself deferred;
+  string-level grapheme segmentation added (qor_text_plan_8b A5):
   Graphemes() via the exported GraphemeBreakPositions driver (segmentation.h), consuming the qor_textsegment
   UAX #29 GCB machine; a cluster may span several codepoints, there is no token filtering, and clustering is
   script-independent (no A6-style CJK dictionary caveat; CR+LF is one cluster per GB2); the codepoint-aware
-  iterators are untouched (their distance is pointer-distance by design, D165); will need additions as new code pages go in
+  iterators are untouched (their distance is pointer-distance by design, D165); string-level
+  script/direction detection and raw East_Asian_Width added (qor_text_plan_9 A8/A11): Script()/Direction() via
+  the exported GuessTextProperties driver and EastAsianWidths() via the exported EastAsianWidths driver
+  (textproperties.h), the guesser is mono-script first-strong (DONT_KNOW for CJK/Hangul direction, digits-only
+  script), Direction() is a base-direction guess not UAX #9, and the raw six-value width restores what
+  eastasian_width() collapses; will need additions as new code pages go in
 bidi - new module (raised 22 Dec 2026, qor_text_plan_4 D-2): UAX #9 (tr9-52) bidirectional
   resolution — paragraph level, explicit direction control, weak/neutral/isolate resolution,
   implicit levels, reordering and codepoint mirroring (namespace qor::bidi, DLL qor_bidi); links

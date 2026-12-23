@@ -3,7 +3,7 @@
 `func.h` defines the per-codepoint unicode property interface
 (`IUnicodeFunctions`) and the value types the interface exchanges:
 `numeric_value_t`, `case_direction_t`, `case_fold_mode_t`,
-`normalization_form_t`, `special_casing_mapping_t`,
+`normalization_form_t`, `east_asian_width_t`, `special_casing_mapping_t`,
 `shaping_environment_t` and `standardized_variant_t`. The interface is exported so other modules can
 implement it; `UCDFunctions` (see `ucdfunctions.md`) is the implementation
 in this module.
@@ -106,6 +106,16 @@ in this module.
 - `normalization_form_t` is NFC / NFD / NFKC / NFKD — the four normal
   forms of UTS #10: canonical composition / decomposition (NFC, NFD) and
   compatibility composition / decomposition (NFKC, NFKD).
+- `east_asian_width_t` is AMBIGUOUS / FULLWIDTH / HALFWIDTH / NEUTRAL /
+  NARROW / WIDE — the six East_Asian_Width property values of UAX #11
+  (UCD codes A / F / H / N / Na / W). The ordinals match the generated
+  `ucd_ea` table returned by `property(cp, EAST_ASIAN_WIDTH)`:
+  0=A, 1=F, 2=H, 3=N, 4=Na, 5=W; an unlisted codepoint defaults to N
+  (ordinal 3), consistent with UAX #11. This is the **raw** six-value
+  property, distinct from the collapsed 1/2-cell model `eastasian_width`
+  returns (which folds N/Na/A/H to 1 and W/F to 2); the typed enum restores
+  the information the collapse discards. The string-level bulk accessor is
+  `qor::EastAsianWidths` (`textproperties.md`, qor_text_plan_9 A11).
 - `special_casing_mapping_t` is
   `{ case_direction_t direction; std::span<const codepoint_t> mapped;
   std::span<const std::string_view> conditions; }` — one candidate

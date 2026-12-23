@@ -82,6 +82,20 @@ namespace qor{ namespace unicode{
         uint16_t tertiary;
     };
 
+    // East_Asian_Width property value (UAX #11), the six UCD codes the
+    // EAST_ASIAN_WIDTH property returns. Ordinals match the generated ucd_ea
+    // table: 0=A (Ambiguous), 1=F (Fullwidth), 2=H (Halfwidth), 3=N (Neutral),
+    // 4=Na (Narrow), 5=W (Wide); unlisted codepoints default to N.
+    enum class east_asian_width_t
+    {
+        AMBIGUOUS = 0,
+        FULLWIDTH = 1,
+        HALFWIDTH = 2,
+        NEUTRAL   = 3,
+        NARROW    = 4,
+        WIDE      = 5
+    };
+
     class IUnicodeFunctions
     {
     public:
