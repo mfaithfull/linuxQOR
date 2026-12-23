@@ -20,6 +20,11 @@ trailing unpaired surrogate can leave the iterator past end.
 code-point count — deliberately, as the source notes. Consumers use
 subtraction for storage sizing, never as a character count.
 
+Subtraction is therefore never a character count and never a grapheme count;
+`D165` relies on this. Grapheme-aware iteration is delivered through
+`AbstractString::Graphemes()` (qor_text_plan_8b A5), not through these
+iterators — see the UTF-8 mirror for the full reconciliation.
+
 ## Container requirements
 
 The container must expose begin/cbegin/rbegin/crbegin and their end

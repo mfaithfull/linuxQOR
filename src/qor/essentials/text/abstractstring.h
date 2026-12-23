@@ -18,6 +18,7 @@
 #include "src/qor/essentials/text/unicode/collation.h"
 #include "src/qor/essentials/text/normalize.h"
 #include "src/qor/essentials/text/titlecase.h"
+#include "src/qor/essentials/text/segmentation.h"
 
 namespace qor{
 
@@ -610,6 +611,98 @@ namespace qor{
                 }
             }
             return tokens;
+        }
+
+        //UAX #29 word segmentation through the exported segmentation drivers
+        //(segmentation.h; qor_text_plan_8a A6). Words() returns the
+        //letter/digit-bearing tokens: the raw UAX #29 segments include the
+        //whitespace and punctuation runs, and the IsWordToken filter drops
+        //them, so Words("hello world") is {"hello","world"} rather than the
+        //three raw segments. The delimiter-only Split/Tokenize are unchanged.
+        //Caveat: without the B1 dictionaries the WB machine has no CJK word
+        //segmentation, so CJK ideographs come back per-codepoint - Words() is
+        //wrong for CJK until B1 lands.
+        std::vector<ImplT> Words() const
+        {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            std::vector<int> bounds;
+            qor::WordBreakPositions(bounds, codePoints);
+            std::vector<ImplT> words;
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
+            for(size_t k = 0; k + 1 < bounds.size(); ++k)
+            {
+                const int start = bounds[k];
+                const int end = bounds[k + 1];
+                if(!qor::IsWordToken(codePoints, start, end))
+                {
+                    continue;
+                }
+                BufferT field;
+                for(int i = start; i < end; ++i)
+                {
+                    EncodeIntoOutput(field, Codec, CodePoint(codePoints[i]));
+                }
+                words.push_back(ImplT(field));
+            }
+            return words;
+        }
+
+        //UAX #14 line-break segmentation through the same drivers
+        //(qor_text_plan_8a A7). BreakLines() returns the segments between line-
+        //break opportunities (soft + hard, kinsoku-aware at the NORMAL style):
+        //the UAX #14-aware analog of the newline-only Lines(), which is
+        //unchanged. Hard breaks land after the terminator ("one\n" + "two");
+        //soft breaks are the indirect opportunities (after the last space,
+        //after hyphens, between East Asian codepoints, ...). Width-aware
+        //fitting is deferred: it needs a per-codepoint width source (A11) and
+        //qor_text has no font metrics. Contract: segmentation.md.
+        std::vector<ImplT> BreakLines() const
+        {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            std::vector<int> bounds;
+            qor::LineBreakPositions(bounds, codePoints);
+            std::vector<ImplT> lines;
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
+            for(size_t k = 0; k + 1 < bounds.size(); ++k)
+            {
+                BufferT field;
+                for(int i = bounds[k]; i < bounds[k + 1]; ++i)
+                {
+                    EncodeIntoOutput(field, Codec, CodePoint(codePoints[i]));
+                }
+                lines.push_back(ImplT(field));
+            }
+            return lines;
+        }
+
+        //UAX #29 grapheme segmentation through the same driver (qor_text_plan_8b
+        //A5). Graphemes() returns the grapheme clusters of the string - the visual
+        //units between grapheme boundaries. A cluster may span several codepoints
+        //(combining marks, ZWJ-joined sequences, regional-indicator pairs, Hangul
+        //Jamo runs, skin-tone modifiers), so each cluster encodes all its
+        //codepoints. Unlike Words() there is no token filtering: a grapheme is a
+        //visual unit, not a "word", so whitespace, punctuation and control runs are
+        //returned as-is. Grapheme clustering is script-independent - CJK ideographs
+        //are each their own cluster (correct, no dictionary gap), and CR+LF is one
+        //cluster (UAX #29 GB2). The newline-only Lines() and the codepoint-aware
+        //iterators are unchanged. Contract: segmentation.md.
+        std::vector<ImplT> Graphemes() const
+        {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            std::vector<int> bounds;
+            qor::GraphemeBreakPositions(bounds, codePoints);
+            std::vector<ImplT> graphemes;
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
+            for(size_t k = 0; k + 1 < bounds.size(); ++k)
+            {
+                BufferT field;
+                for(int i = bounds[k]; i < bounds[k + 1]; ++i)
+                {
+                    EncodeIntoOutput(field, Codec, CodePoint(codePoints[i]));
+                }
+                graphemes.push_back(ImplT(field));
+            }
+            return graphemes;
         }
 
         //Full Unicode case mapping (core-spec 3.13 "Default Case Algorithms"):

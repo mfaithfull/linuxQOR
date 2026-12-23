@@ -8,8 +8,15 @@ strings - good; string-level case folding, collation and normalization added (qo
   CaseFolded/CaselessEquals, CollationKey/CollationCompare, and Normalize via the exported NormalizeCodePoints
   driver, all driven by qor_unicode which qor_text already links; string-level titlecase added (qor_text_plan_7
   A2): ToTitle/ToTitle(locale) via the exported TitleCaseMapping driver, consuming the qor_textsegment UAX #29
-  WB machine and FullCaseMapping's TITLE direction (whole-string context for Final_Sigma); will need additions
-  as new code pages go in
+  WB machine and FullCaseMapping's TITLE direction (whole-string context for Final_Sigma); string-level word
+  segmentation and line breaking added (qor_text_plan_8a A6/A7): Words()/BreakLines() via the exported
+  WordBreakPositions/LineBreakPositions/IsWordToken drivers (segmentation.h), consuming the qor_textsegment
+  UAX #29/#14 machines; Words() filters to letter/digit-bearing tokens and is wrong for CJK until B1 lands;
+  width-aware line fitting deferred (A11); string-level grapheme segmentation added (qor_text_plan_8b A5):
+  Graphemes() via the exported GraphemeBreakPositions driver (segmentation.h), consuming the qor_textsegment
+  UAX #29 GCB machine; a cluster may span several codepoints, there is no token filtering, and clustering is
+  script-independent (no A6-style CJK dictionary caveat; CR+LF is one cluster per GB2); the codepoint-aware
+  iterators are untouched (their distance is pointer-distance by design, D165); will need additions as new code pages go in
 bidi - new module (raised 22 Dec 2026, qor_text_plan_4 D-2): UAX #9 (tr9-52) bidirectional
   resolution — paragraph level, explicit direction control, weak/neutral/isolate resolution,
   implicit levels, reordering and codepoint mirroring (namespace qor::bidi, DLL qor_bidi); links

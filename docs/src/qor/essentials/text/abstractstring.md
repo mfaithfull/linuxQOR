@@ -117,7 +117,45 @@ point at a cut point from corrupting the text.
   through a default-constructed result and `Append`. Split and line building
   reset the accumulating buffer by move-assigning a fresh one, not by `Reset()`
   — `MutableBuffer::Reset` collapses the allocation to zero capacity when the
-  buffer is shared, which would defeat the accumulation.
+   buffer is shared, which would defeat the accumulation.
+- `Words()` returns the UAX #29 word tokens of the string through the exported
+   `qor::WordBreakPositions`/`qor::IsWordToken` drivers (`segmentation.h`;
+   qor_text_plan_8a A6). The raw UAX #29 segments include the whitespace and
+   punctuation runs; `Words()` keeps only the letter/digit-bearing tokens
+   (`Words("hello world")` -> `{"hello","world"}`), so the delimiter-only
+   `Split`/`Tokenize` stay unchanged beside it. The engine's joined and split
+   behaviour is recorded, not fixed: the apostrophe joins (`Words("don't")` ->
+   `{"don't"}`) and the hyphen breaks on both sides (`Words("e-mail")` ->
+   `{"e","mail"}`). **CJK caveat**: without the B1 dictionaries the WB machine
+   has no CJK word segmentation, so ideographs come back per-codepoint
+   (`Words("日本語")` -> `{"日","本","語"}`) and Hangul syllables glue into one
+   run (`Words("한글")` -> `{"한글"}`) - `Words()` is wrong for CJK until B1
+   lands. Contract in `segmentation.md`.
+- `BreakLines()` returns the UAX #14 line-break segments of the string through
+   the exported `qor::LineBreakPositions` driver (qor_text_plan_8a A7): the
+   segments between break opportunities (soft + hard, kinsoku-aware at the
+   NORMAL style), so it breaks at UAX #14 opportunities - not just newlines -
+   and the newline-only `Lines()` stays unchanged beside it. Hard breaks land
+   after the terminator (`BreakLines("one\n two")` -> `{"one\n","two"}`; CR+LF
+   is one break); soft breaks are the indirect opportunities (after the last
+    space, after hyphens, between East Asian codepoints). Width-aware fitting is
+    deferred: it needs a per-codepoint width source (A11) and `qor_text` has no
+    font metrics. Contract in `segmentation.md`.
+- `Graphemes()` returns the UAX #29 grapheme clusters of the string through the
+    exported `qor::GraphemeBreakPositions` driver (qor_text_plan_8b A5): the visual
+    units between grapheme boundaries, so a cluster may span several code points
+    (combining marks, ZWJ-joined sequences, regional-indicator pairs, Hangul Jamo
+    runs, skin-tone modifiers) and each returned string encodes all of them
+    (`Graphemes("e\u0301")` -> one cluster). Unlike `Words()` there is no token
+    filtering - a grapheme is a visual unit, not a "word", so whitespace,
+    punctuation and control runs are returned as-is. Clustering is
+    script-independent, so it does **not** carry A6's CJK dictionary caveat: CJK
+    ideographs are each their own cluster (`Graphemes("日本語")` -> three
+    clusters) and CR+LF is one cluster (GB2, `Graphemes("a\r\nb")` ->
+    `{"a","\r\n","b"}`). The codepoint-aware `UTF8Iterator`/`UTF16Iterator` and the
+    newline-only `Lines()` stay unchanged; grapheme iteration is delivered here,
+    not through the iterators (their `distance` is pointer-distance by design,
+    D165). Contract in `segmentation.md`.
 - `ToUpper`/`ToLower` perform **full Unicode case mapping** (core-spec 3.13
   "Default Case Algorithms"): the string is decoded to code points, handed to
   `qor::unicode::FullCaseMapping`, and the mapped sequence is re-encoded into

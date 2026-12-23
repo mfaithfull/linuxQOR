@@ -30,6 +30,15 @@ more. Consumers use subtraction for storage sizing (the UTF8String
 iterator-range constructor uses it as a unit count), never as a character
 count.
 
+Subtraction is therefore **never** a character count and **never** a grapheme
+count; `D165` relies on this (the `operator[]` storage-sizing fix delegates to
+`AdvanceUTF8ly::distance`, which returns units). This is a documented gotcha, not
+a defect to "fix first": the qor_text_opportunities A5 row's "fix iterator
+distance first" phrasing is a mischaracterisation of this deliberate behaviour.
+Grapheme-aware iteration is delivered through `AbstractString::Graphemes()`
+(qor_text_plan_8b A5), which works on decoded code points via the
+`qor::GraphemeBreakPositions` driver and never touches these iterators.
+
 ## Container requirements
 
 The container must expose begin/cbegin/rbegin/crbegin and their end

@@ -444,6 +444,137 @@ qor_pp_test_case(canTokenizeAUTF8StringOnADelimiter)
     qor_pp_assert_that((tokens[2] == UTF8String(u8"c"))).isTrue();
 }
 
+qor_pp_test_case(canSplitWordsInUTF8String)
+{
+    //UAX #29 word segmentation with the letter/digit filter (A6). The raw
+    //segments include the whitespace and punctuation runs; Words() drops them.
+    UTF8String helloWorld(u8"hello world");
+    std::vector<UTF8String> words = helloWorld.Words();
+    qor_pp_assert_that(words.size()).isEqualTo(2);
+    qor_pp_assert_that((words[0] == UTF8String(u8"hello"))).isTrue();
+    qor_pp_assert_that((words[1] == UTF8String(u8"world"))).isTrue();
+
+    //Punctuation runs are dropped: "Hello," + "," + " " + "world" + "!" raw,
+    //the letter-bearing tokens survive (plan 8a probe).
+    UTF8String punctuated(u8"Hello, world!");
+    std::vector<UTF8String> punctuatedWords = punctuated.Words();
+    qor_pp_assert_that(punctuatedWords.size()).isEqualTo(2);
+    qor_pp_assert_that((punctuatedWords[0] == UTF8String(u8"Hello"))).isTrue();
+    qor_pp_assert_that((punctuatedWords[1] == UTF8String(u8"world"))).isTrue();
+
+    //Digit tokens are kept (Nd).
+    UTF8String digits(u8"42 apples");
+    std::vector<UTF8String> digitWords = digits.Words();
+    qor_pp_assert_that(digitWords.size()).isEqualTo(2);
+    qor_pp_assert_that((digitWords[0] == UTF8String(u8"42"))).isTrue();
+    qor_pp_assert_that((digitWords[1] == UTF8String(u8"apples"))).isTrue();
+}
+
+qor_pp_test_case(canKeepJoinedWordSegmentsInUTF8String)
+{
+    //Engine behaviour recorded by the plan 8a probe, not pre-committed from
+    //UAX #29: the apostrophe joins the word (the engine's C3 quote rule), so
+    //"don't" is one token; the hyphen breaks on both sides, so "e-mail" is
+    //two word tokens - the "-" segment is dropped by the filter.
+    UTF8String dont(u8"don't");
+    std::vector<UTF8String> dontWords = dont.Words();
+    qor_pp_assert_that(dontWords.size()).isEqualTo(1);
+    qor_pp_assert_that((dontWords[0] == UTF8String(u8"don't"))).isTrue();
+
+    UTF8String eMail(u8"e-mail");
+    std::vector<UTF8String> eMailWords = eMail.Words();
+    qor_pp_assert_that(eMailWords.size()).isEqualTo(2);
+    qor_pp_assert_that((eMailWords[0] == UTF8String(u8"e"))).isTrue();
+    qor_pp_assert_that((eMailWords[1] == UTF8String(u8"mail"))).isTrue();
+}
+
+qor_pp_test_case(canDropNonWordSegmentsInUTF8String)
+{
+    //Space- and punctuation-only runs yield no word tokens.
+    UTF8String aB(u8"a b");
+    qor_pp_assert_that(aB.Words().size()).isEqualTo(2);
+
+    UTF8String dots(u8"...");
+    qor_pp_assert_that(dots.Words().size()).isEqualTo(0);
+
+    UTF8String empty(u8"");
+    qor_pp_assert_that(empty.Words().size()).isEqualTo(0);
+}
+
+qor_pp_test_case(canSplitCJKWordsPerCodepointInUTF8String)
+{
+    //B1 caveat, recorded not fixed: without CJK dictionaries the WB machine
+    //has no CJK word segmentation, so ideographs come back per-codepoint.
+    //Words() is wrong for CJK until B1 lands.
+    UTF8String nihonGo(u8"\u65E5\u672C\u8A9E");
+    std::vector<UTF8String> words = nihonGo.Words();
+    qor_pp_assert_that(words.size()).isEqualTo(3);
+    qor_pp_assert_that((words[0] == UTF8String(u8"\u65E5"))).isTrue();
+    qor_pp_assert_that((words[1] == UTF8String(u8"\u672C"))).isTrue();
+    qor_pp_assert_that((words[2] == UTF8String(u8"\u8A9E"))).isTrue();
+
+    //Hangul syllables glue into one segment (plan 8a probe: WORD positions
+    //0 2 for the pair), so Words() returns the pair as a single token.
+    UTF8String hangul(u8"\uD55C\uAE00");
+    std::vector<UTF8String> hangulWords = hangul.Words();
+    qor_pp_assert_that(hangulWords.size()).isEqualTo(1);
+    qor_pp_assert_that((hangulWords[0] == UTF8String(u8"\uD55C\uAE00"))).isTrue();
+}
+
+qor_pp_test_case(canBreakLinesAtUAX14OpportunitiesInUTF8String)
+{
+    //BreakLines() segments at UAX #14 opportunities, not just newlines (A7).
+    //The space yields a soft break (indirect, after the last space), and a
+    //hard break lands after the terminator, so it stays with the preceding
+    //segment (plan 8a probe).
+    UTF8String aB(u8"a b");
+    std::vector<UTF8String> aBLines = aB.BreakLines();
+    qor_pp_assert_that(aBLines.size()).isEqualTo(2);
+    qor_pp_assert_that((aBLines[0] == UTF8String(u8"a "))).isTrue();
+    qor_pp_assert_that((aBLines[1] == UTF8String(u8"b"))).isTrue();
+
+    UTF8String oneTwo(u8"one\ntwo");
+    std::vector<UTF8String> oneTwoLines = oneTwo.BreakLines();
+    qor_pp_assert_that(oneTwoLines.size()).isEqualTo(2);
+    qor_pp_assert_that((oneTwoLines[0] == UTF8String(u8"one\n"))).isTrue();
+    qor_pp_assert_that((oneTwoLines[1] == UTF8String(u8"two"))).isTrue();
+
+    //U+2028 is a hard break; it stays with the preceding segment.
+    UTF8String lineSeparator(u8"line\u2028next");
+    std::vector<UTF8String> lsLines = lineSeparator.BreakLines();
+    qor_pp_assert_that(lsLines.size()).isEqualTo(2);
+    qor_pp_assert_that((lsLines[0] == UTF8String(u8"line\u2028"))).isTrue();
+    qor_pp_assert_that((lsLines[1] == UTF8String(u8"next"))).isTrue();
+
+    //No opportunity -> one segment.
+    UTF8String nospace(u8"nospacehere");
+    std::vector<UTF8String> nospaceLines = nospace.BreakLines();
+    qor_pp_assert_that(nospaceLines.size()).isEqualTo(1);
+    qor_pp_assert_that((nospaceLines[0] == UTF8String(u8"nospacehere"))).isTrue();
+
+    UTF8String empty(u8"");
+    qor_pp_assert_that(empty.BreakLines().size()).isEqualTo(0);
+}
+
+qor_pp_test_case(canSplitWordsAcrossStringCodecs)
+{
+    //Codec round-trip through the shared CRTP implementation: the UTF16 path
+    //produces the same codepoints as the UTF8 path.
+    UTF16String helloWorld16(u"hello world");
+    UTF8String helloWorld8(u8"hello world");
+    std::vector<UTF16String> words16 = helloWorld16.Words();
+    std::vector<UTF8String> words8 = helloWorld8.Words();
+    qor_pp_assert_that(words16.size()).isEqualTo(words8.size());
+    for(size_t i = 0; i < words8.size(); ++i)
+    {
+        qor_pp_assert_that((words16[i].Length() == words8[i].Length())).isTrue();
+        for(size_t j = 0; j < words8[i].Length(); ++j)
+        {
+            qor_pp_assert_that((words16[i][j] == words8[i][j])).isTrue();
+        }
+    }
+}
+
 qor_pp_test_case(canCaseMapASCIIInUTF8String)
 {
     UTF8String str(u8"Hello World");
@@ -1057,4 +1188,89 @@ qor_pp_test_case(canCollationCompareAcrossEncodings)
     UTF8String utf8(u8"\u00C5");
     UCS2String ucs2(u"A\u030A");
     qor_pp_assert_that(utf8.CollationCompare(ucs2) == 0).isTrue();
+}
+
+qor_pp_test_case(canSplitGraphemesInUTF8String)
+{
+    //UAX #29 grapheme segmentation (A5). A grapheme is a visual unit; a combining
+    //mark glues to its base, so "e" + U+0301 is one cluster, and the mark does not
+    //split the following letter (plan 8b probe: positions 0 2 for "e"+acute, and
+    //0 2 3 for "a"+acute+"b").
+    UTF8String eAcute(u8"e\u0301");
+    std::vector<UTF8String> graphemes = eAcute.Graphemes();
+    qor_pp_assert_that(graphemes.size()).isEqualTo(1);
+    qor_pp_assert_that((graphemes[0] == UTF8String(u8"e\u0301"))).isTrue();
+
+    UTF8String aAcuteB(u8"a\u0301b");
+    std::vector<UTF8String> aAcuteBGraphemes = aAcuteB.Graphemes();
+    qor_pp_assert_that(aAcuteBGraphemes.size()).isEqualTo(2);
+    qor_pp_assert_that((aAcuteBGraphemes[0] == UTF8String(u8"a\u0301"))).isTrue();
+    qor_pp_assert_that((aAcuteBGraphemes[1] == UTF8String(u8"b"))).isTrue();
+}
+
+qor_pp_test_case(canKeepJoinedGraphemeSequencesInUTF8String)
+{
+    //Sequences the GCB machine keeps as one visual unit (plan 8b probe): a ZWJ
+    //joiner glues the joined glyphs (GB11), a regional-indicator pair forms a flag
+    //(GB9/GB9a), a skin-tone modifier glues to its base, and a Hangul L+V+T Jamo
+    //run is one cluster (GB3 L x V, GB4 LV x T).
+    UTF8String zwj(u8"\U0001F468\u200D\U0001F469");
+    qor_pp_assert_that(zwj.Graphemes().size()).isEqualTo(1);
+
+    UTF8String flag(u8"\U0001F1E6\U0001F1E7");
+    qor_pp_assert_that(flag.Graphemes().size()).isEqualTo(1);
+
+    UTF8String skinTone(u8"\U0001F44D\U0001F3FB");
+    qor_pp_assert_that(skinTone.Graphemes().size()).isEqualTo(1);
+
+    UTF8String jamo(u8"\u1100\u1161\u11AB");
+    qor_pp_assert_that(jamo.Graphemes().size()).isEqualTo(1);
+}
+
+qor_pp_test_case(canSplitGraphemeControlAndCJKInUTF8String)
+{
+    //CR+LF is one cluster (UAX #29 GB2 CR x LF - the probe corrected the plan's
+    //"each standalone" guess: "a\r\nb" is {"a","\r\n","b"}). CJK ideographs are
+    //each their own cluster (correct - graphemes are script-independent, so there
+    //is no A6-style dictionary gap here); pre-composed Hangul syllables are each
+    //one cluster; empty yields nothing.
+    UTF8String aCRLFb(u8"a\r\nb");
+    std::vector<UTF8String> crlf = aCRLFb.Graphemes();
+    qor_pp_assert_that(crlf.size()).isEqualTo(3);
+    qor_pp_assert_that((crlf[0] == UTF8String(u8"a"))).isTrue();
+    qor_pp_assert_that((crlf[1] == UTF8String(u8"\r\n"))).isTrue();
+    qor_pp_assert_that((crlf[2] == UTF8String(u8"b"))).isTrue();
+
+    UTF8String nihonGo(u8"\u65E5\u672C\u8A9E");
+    std::vector<UTF8String> cjk = nihonGo.Graphemes();
+    qor_pp_assert_that(cjk.size()).isEqualTo(3);
+    qor_pp_assert_that((cjk[0] == UTF8String(u8"\u65E5"))).isTrue();
+    qor_pp_assert_that((cjk[1] == UTF8String(u8"\u672C"))).isTrue();
+    qor_pp_assert_that((cjk[2] == UTF8String(u8"\u8A9E"))).isTrue();
+
+    UTF8String hangul(u8"\uD55C\uAE00");
+    qor_pp_assert_that(hangul.Graphemes().size()).isEqualTo(2);
+
+    UTF8String empty(u8"");
+    qor_pp_assert_that(empty.Graphemes().size()).isEqualTo(0);
+}
+
+qor_pp_test_case(canSplitGraphemesAcrossStringCodecs)
+{
+    //Codec round-trip through the shared CRTP implementation: the UTF16 path
+    //produces the same codepoints as the UTF8 path, including a multi-codepoint
+    //cluster (the combining mark stays with its base on both codecs).
+    UTF16String aAcuteB16(u"a\u0301b");
+    UTF8String aAcuteB8(u8"a\u0301b");
+    std::vector<UTF16String> graphemes16 = aAcuteB16.Graphemes();
+    std::vector<UTF8String> graphemes8 = aAcuteB8.Graphemes();
+    qor_pp_assert_that(graphemes16.size()).isEqualTo(graphemes8.size());
+    for(size_t i = 0; i < graphemes8.size(); ++i)
+    {
+        qor_pp_assert_that((graphemes16[i].Length() == graphemes8[i].Length())).isTrue();
+        for(size_t j = 0; j < graphemes8[i].Length(); ++j)
+        {
+            qor_pp_assert_that((graphemes16[i][j] == graphemes8[i][j])).isTrue();
+        }
+    }
 }
