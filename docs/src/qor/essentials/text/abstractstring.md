@@ -126,10 +126,20 @@ point at a cut point from corrupting the text.
   survive the round trip unchanged. A `std::string_view` locale overload
   (`ToUpper(locale)`/`ToLower(locale)`) applies BCP 47 tailoring (tr/az/lt,
   matched on the primary subtag); the no-argument form uses the root locale,
-  where the language-insensitive rows (final sigma) still apply. Titlecase is
-  not exposed: it needs UAX #29 word segmentation. This supersedes the
+  where the language-insensitive rows (final sigma) still apply. This supersedes the
    ASCII-only mapping recorded in D173; `qor_text` links `qor_unicode`, so the
    case data is reachable from this layer.
+- `ToTitle`/`ToTitle(locale)` perform string-level titlecase (core-spec 3.13.2
+  R3 toTitlecase) through the exported `qor::TitleCaseMapping` driver
+  (`titlecase.h`/`titlecase.cpp`): the string is decoded to code points, word
+  boundaries come from the UAX #29 WB machine (`qor::textsegment`), and each
+  word's first cased character is titlecased while the rest are lowercased, with
+  both mapping passes run over the whole string so casing contexts (final sigma,
+  locale dot rows) see real predecessors and successors. The locale overload
+  tailors the Title rows exactly as `ToUpper(locale)`/`ToLower(locale)` do. This
+  closes the A2 gap (D177 deferred titlecase for correct Final_Sigma handling);
+  the driver lives in `qor_text` per D-5 and is exported so consumers keep
+  linking `qor_text.lib`. Contract in `titlecase.md`.
 - `CaseFolded` folds the string per CaseFolding.txt (UAX #42 4.2) through
   `qor::unicode::CaseFoldMapping`: the no-argument form uses FULL, the default
   for caseless matching, handling the multi-codepoint folds (ß -> ss, ﬁ -> fi);

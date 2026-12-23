@@ -170,7 +170,7 @@ namespace qor{ namespace unicode{
         return negated ? !result : result;
     }
 
-    void FullCaseMapping(std::vector<codepoint_t>& out, const std::vector<codepoint_t>& in, case_direction_t direction, std::string_view locale)
+    void FullCaseMapping(std::vector<codepoint_t>& out, const std::vector<codepoint_t>& in, case_direction_t direction, std::string_view locale, std::vector<uint32_t>* spans)
     {
         UCDFunctions funcs;
         const std::string_view primary = PrimaryLanguageSubtag(locale);
@@ -213,6 +213,10 @@ namespace qor{ namespace unicode{
                     bestConditions = candidate.conditions.size();
                     bestFound = true;
                 }
+            }
+            if(spans)
+            {
+                spans->push_back(static_cast<uint32_t>(out.size()));
             }
             if(bestFound)
             {

@@ -12,7 +12,8 @@ add_library(${target} SHARED
 qor_text.cpp
 buffers/constbuffer.cpp
 buffers/mutablebuffer.cpp
-normalize.cpp)
+normalize.cpp
+titlecase.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")

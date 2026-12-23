@@ -81,7 +81,7 @@ The review's *Correctness* section is also largely stale: `decompose_compatibili
 | # | Gap | What exists | What's missing | Blocker |
 |---|---|---|---|---|
 | **A1** | String-level case folding / caseless comparison | `CaseFoldMapping` (SIMPLE/FULL/TURKIC_*), tested at codepoint level | Nothing in `abstractstring.h`; no case-insensitive `==`/`<` | None. Mirror the existing `CaseMapped` pattern (`abstractstring.h:1049`) |
-| **A2** | String-level **titlecase** | `FullCaseMapping` already handles `TITLE`; word segmentation lands in `qor_textsegment` | `ToTitle` is unexposed; the comment at `abstractstring.h:612-618` still claims it "needs UAX #29 word segmentation" | `qor_textsegment`. **Highest value, now unblocked** |
+| **A2** | String-level **titlecase** | `FullCaseMapping` already handles `TITLE`; word segmentation lands in `qor_textsegment` | **Delivered** (qor_text_plan_7, 22 Dec 2026): `ToTitle`/`ToTitle(locale)` via the exported `TitleCaseMapping` driver; stale comment retired | None remaining |
 | **A3** | Collation-aware String comparison / sorting | `CollationSortKey`, `CollationCompare` (DUCET 18.0.0 root, Tertiary) | No collation path in `AbstractString`; `CodePointCompare` (`:252`) is codepoint-order only | None for root collation. CLDR tailoring is **B2** |
 | **A4** | String-level Unicode normalization (NFC/NFD/NFKC/NFKD) | Per-codepoint `normalize` (`func.h:99`); shaping does NFD internally | No string-level driver anywhere; `normalize` allocates a `std::vector` per codepoint (`ucdfunctions.cpp:311`) | None. **D-5 accepted:** driver lives in `qor_text`, driving `qor_unicode` |
 | **A5** | Grapheme-aware iteration / cursor movement | GCB segmenter; `UTF8Iterator` is codepoint-aware only (`iterators/utf8iterator.h:90-100`) | No grapheme iterator in `qor_text` | `qor_textsegment`. Fix iterator `distance` first — it returns code-unit distance while `advance` is codepoint-aware (`utf8iterator.h:80-87`) |
@@ -271,7 +271,7 @@ deferred *consolidation* of that vocabulary with `qor::unicode::script` (section
 4. **`qor_bidi` (D-2).** Lands after `qor_textsegment`, reading qor_unicode's BIDI_CLASS property (Q-6 coexistence). Fixes the digit-resolution divergence in one place instead of papering over it in the break engine.
 5. **A1 + A3 + A4** on `AbstractString`. A1 and A3 need only `qor_unicode`, which `qor_text` already links — they can land in parallel with steps 1-4. A4 follows D-5.
 6. **A14 (sentence segmentation)** inside `qor_textsegment`, alongside the carve rather than after it — the SB rule set belongs with the other UAX #29 machines.
-7. **A2 (titlecase)** — highest-value unblocked item; retires the stale comment at `abstractstring.h:612-618`.
+7. **A2 (titlecase)** — **delivered 22 Dec 2026** (qor_text_plan_7): `ToTitle`/`ToTitle(locale)` via the exported `qor::TitleCaseMapping` driver, consuming the `qor_textsegment` UAX #29 WB machine and `FullCaseMapping`'s TITLE direction with whole-string context (Final_Sigma fidelity); retires the stale comment at `abstractstring.h`.
 8. **A5 / A6 / A7** — grapheme iterator, `Words()`, `BreakLines()`. A6 must document the CJK limitation until **B1** lands.
 9. **B4** (download conformance data) early — cheap, and the only way to verify A3/A4 properly.
 10. **D** hygiene alongside whatever is touched; `segment/purpose.md` and `status.md` must change as part of the carve, not after.

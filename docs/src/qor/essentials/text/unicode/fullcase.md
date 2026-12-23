@@ -47,9 +47,27 @@ source of case data and the interface keeps taking no context descriptor.
     rather than misapplied; future UCD additions degrade to the simple mapping.
 - The function is total over the input: empty input yields an empty result and
   every codepoint is accounted for. Context scans are bounded by the sequence.
-- Titlecase is supported by the direction enum but not exposed on the string
-  surface (`AbstractString::ToUpper`/`ToLower`): word-level titlecasing needs
-  UAX #29 segmentation, which is out of scope.
+- `FullCaseMapping` takes an optional `spans` parameter (default `nullptr`,
+  which keeps the historical behaviour exactly). When given:
+  - `spans` must be pre-sized/reserved to `in.size()`; the function pushes
+    exactly one entry per input codepoint, so `spans->size() == in.size()`
+    after the call.
+  - `(*spans)[i]` is the index in `out` where `in[i]`'s mapped sequence begins;
+    the mapped sequence is `out[(*spans)[i] .. (*spans)[i+1])` for
+    `i + 1 < in.size()`, and `out[(*spans)[in.size()-1] .. out.size())` for the
+    last entry.
+  - A zero-length span is legal by contract: no UCD 18.0 mapping currently
+    produces zero codepoints, but SpecialCasing empty fields exist (e.g.
+    `0307; ; 0307; 0307; tr After_I` drops the dot when lowercasing in tr), so
+    the contract must not assume 1:1. Callers that pick per codepoint (the
+    titlecase driver) must handle empty spans.
+  - Build note: the defaulted parameter changes the mangled name, so every
+    translation unit including `fullcase.h` must be rebuilt after the change
+    (regenerate `cmakebuild`; a stale build surfaces as LNK2019).
+- Titlecase is supported by the direction enum and consumed by the string-level
+  driver `qor::TitleCaseMapping` (qor_text_plan_7, A2), which pairs a whole-
+  string TITLE pass with a whole-string LOWER pass over UAX #29 word
+  boundaries. See `docs/src/qor/essentials/text/titlecase.md`.
 
 ## CaseFoldMapping
 

@@ -639,14 +639,14 @@ namespace qor{ namespace mpl {
     struct is_final
     {
         template <typename T>
-        using f = typename C::template f<bool_<std::is_final(T)>>;
+        using f = typename C::template f<bool_<std::is_final<T>::value>>;
     };
 
     template <>
     struct is_final<identity>
     {
         template <typename T>
-        using f = bool_<std::is_final(T)>;
+        using f = bool_<std::is_final<T>::value>;
     };
 
 }}//qor::mpl

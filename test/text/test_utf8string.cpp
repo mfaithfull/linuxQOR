@@ -599,6 +599,140 @@ qor_pp_test_case(canCaseMapAnEmptyUTF8String)
     UTF8String empty(u8"");
     qor_pp_assert_that(empty.ToUpper().IsEmpty()).isTrue();
     qor_pp_assert_that(empty.ToLower().IsEmpty()).isTrue();
+    qor_pp_assert_that(empty.ToTitle().IsEmpty()).isTrue();
+}
+
+qor_pp_test_case(canTitleCaseSimpleWordsInUTF8String)
+{
+    //R3: the first cased character of each word is titled and the rest of the
+    //word lowercased - not merely the first character titled.
+    UTF8String helloWorld(u8"hello world");
+    qor_pp_assert_that(helloWorld.ToTitle().ToStdString()).isEqualTo(std::string("Hello World"));
+
+    //An already-uppercase word: R3 lowercases the remainder.
+    UTF8String upper(u8"HELLO WORLD");
+    qor_pp_assert_that(upper.ToTitle().ToStdString()).isEqualTo(std::string("Hello World"));
+
+    //A caseless word copies verbatim.
+    UTF8String digits(u8"123");
+    qor_pp_assert_that(digits.ToTitle().ToStdString()).isEqualTo(std::string("123"));
+
+    //Idempotence spot-check on a plain already-titlecased string.
+    UTF8String once = helloWorld.ToTitle();
+    UTF8String twice = once.ToTitle();
+    qor_pp_assert_that(twice.ToStdString()).isEqualTo(std::string("Hello World"));
+}
+
+qor_pp_test_case(canTitleCaseSpecialCasingInUTF8String)
+{
+    //Digraphic titlecase (simple title mapping): U+01C6 -> U+01C5.
+    UTF8String digraph(u8"\u01C6");
+    UTF8String digraphTitled = digraph.ToTitle();
+    qor_pp_assert_that(digraphTitled.Length()).isEqualTo(1);
+    qor_pp_assert_that((digraphTitled[0] == 0x01C5u)).isTrue();
+
+    //SpecialCasing Title row expands the ligature: U+FB00 -> "Ff".
+    UTF8String ligature(u8"\uFB00");
+    UTF8String ligatureTitled = ligature.ToTitle();
+    qor_pp_assert_that(ligatureTitled.Length()).isEqualTo(2);
+    qor_pp_assert_that((ligatureTitled[0] == 0x0046u)).isTrue();
+    qor_pp_assert_that((ligatureTitled[1] == 0x0066u)).isTrue();
+
+    //SpecialCasing Title row: sharp s -> "Ss" (title is "Ss"; upper is "SS").
+    UTF8String sharpS(u8"\u00DF");
+    qor_pp_assert_that(sharpS.ToTitle().ToStdString()).isEqualTo(std::string("Ss"));
+    qor_pp_assert_that(sharpS.ToTitle().Length()).isEqualTo(2);
+}
+
+qor_pp_test_case(canTitleCaseGreekFinalSigmaInUTF8String)
+{
+    //Fidelity guard: the word-final sigma is lowercased with F=alpha as its
+    //predecessor (Final_Sigma), giving alpha + final sigma. A per-word driver
+    //would see the sigma as the first character of its input, find no cased
+    //predecessor, and produce plain sigma instead - this is the case D177
+    //deferred titlecase for.
+    UTF8String alphaSigma(u8"\u0391\u03A3");
+    UTF8String alphaSigmaTitled = alphaSigma.ToTitle();
+    qor_pp_assert_that(alphaSigmaTitled.Length()).isEqualTo(2);
+    qor_pp_assert_that((alphaSigmaTitled[0] == 0x0391u)).isTrue();
+    qor_pp_assert_that((alphaSigmaTitled[1] == 0x03C2u)).isTrue();
+
+    //Non-final sigma stays sigma (a cased letter follows).
+    UTF8String sigmaAlpha(u8"\u03A3\u0391");
+    UTF8String sigmaAlphaTitled = sigmaAlpha.ToTitle();
+    qor_pp_assert_that(sigmaAlphaTitled.Length()).isEqualTo(2);
+    qor_pp_assert_that((sigmaAlphaTitled[0] == 0x03A3u)).isTrue();
+    qor_pp_assert_that((sigmaAlphaTitled[1] == 0x03B1u)).isTrue();
+}
+
+qor_pp_test_case(canTitleCaseWordBoundariesInUTF8String)
+{
+    //Uncased prefix copies verbatim; F is the first cased character of the word.
+    UTF8String guillemets(u8"\u00ABabc\u00BB");
+    UTF8String guillemetsTitled = guillemets.ToTitle();
+    qor_pp_assert_that(guillemetsTitled.Length()).isEqualTo(5);
+    qor_pp_assert_that((guillemetsTitled[0] == 0x00ABu)).isTrue();
+    qor_pp_assert_that((guillemetsTitled[1] == 0x0041u)).isTrue();
+    qor_pp_assert_that((guillemetsTitled[2] == 0x0062u)).isTrue();
+    qor_pp_assert_that((guillemetsTitled[3] == 0x0063u)).isTrue();
+    qor_pp_assert_that((guillemetsTitled[4] == 0x00BBu)).isTrue();
+
+    //R3: digits are uncased, so F is the first cased character ('e'), not the
+    //first character.
+    UTF8String fortyNine(u8"49ers");
+    qor_pp_assert_that(fortyNine.ToTitle().ToStdString()).isEqualTo(std::string("49Ers"));
+
+    //A combining mark after F lowercases to itself.
+    UTF8String eAcute(u8"e\u0301");
+    UTF8String eAcuteTitled = eAcute.ToTitle();
+    qor_pp_assert_that(eAcuteTitled.Length()).isEqualTo(2);
+    qor_pp_assert_that((eAcuteTitled[0] == 0x0045u)).isTrue();
+    qor_pp_assert_that((eAcuteTitled[1] == 0x0301u)).isTrue();
+
+    //A precomposed cased character is F.
+    UTF8String precomposed(u8"\u00E9");
+    UTF8String precomposedTitled = precomposed.ToTitle();
+    qor_pp_assert_that(precomposedTitled.Length()).isEqualTo(1);
+    qor_pp_assert_that((precomposedTitled[0] == 0x00C9u)).isTrue();
+
+    //The apostrophe joins the word (the engine's C3 quote rule, confirmed by
+    //the plan 7 probe), so "don't" is one word titled to "Don't".
+    UTF8String dont(u8"don't");
+    qor_pp_assert_that(dont.ToTitle().ToStdString()).isEqualTo(std::string("Don't"));
+
+    //The engine's WB machine breaks a hyphen on both sides (plan 7 probe), so
+    //"e-mail" is three words: "e" + "-" + "mail" -> "E-Mail".
+    UTF8String eMail(u8"e-mail");
+    qor_pp_assert_that(eMail.ToTitle().ToStdString()).isEqualTo(std::string("E-Mail"));
+}
+
+qor_pp_test_case(canTitleCaseTurkicLocaleInUTF8String)
+{
+    //Turkic Title row: U+0069 -> U+0130 (dotted capital I) in tr.
+    UTF8String istanbul(u8"istanbul");
+    UTF8String istanbulTr = istanbul.ToTitle("tr");
+    qor_pp_assert_that(istanbulTr.Length()).isEqualTo(8);
+    qor_pp_assert_that((istanbulTr[0] == 0x0130u)).isTrue();
+
+    //Root locale: no tailoring, so the simple title mapping applies. The all-
+    //ASCII result also pins the lowercased tail, which tr leaves unchanged.
+    UTF8String istanbulRoot = istanbul.ToTitle();
+    qor_pp_assert_that(istanbulRoot.ToStdString()).isEqualTo(std::string("Istanbul"));
+}
+
+qor_pp_test_case(canTitleCaseAcrossStringCodecs)
+{
+    //Codec round-trip through the shared CRTP implementation: the UTF16 path
+    //produces the same codepoints as the UTF8 path.
+    UTF16String alphaSigma16(u"\u0391\u03A3");
+    UTF8String alphaSigma8(u8"\u0391\u03A3");
+    UTF16String titled16 = alphaSigma16.ToTitle();
+    UTF8String titled8 = alphaSigma8.ToTitle();
+    qor_pp_assert_that(titled16.Length()).isEqualTo(titled8.Length());
+    for(size_t i = 0; i < titled8.Length(); ++i)
+    {
+        qor_pp_assert_that((titled16[i] == titled8[i])).isTrue();
+    }
 }
 
 qor_pp_test_case(canParseIntegersFromUTF8String)

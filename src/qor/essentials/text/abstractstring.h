@@ -17,6 +17,7 @@
 #include "src/qor/essentials/text/unicode/fullcase.h"
 #include "src/qor/essentials/text/unicode/collation.h"
 #include "src/qor/essentials/text/normalize.h"
+#include "src/qor/essentials/text/titlecase.h"
 
 namespace qor{
 
@@ -617,8 +618,11 @@ namespace qor{
         //(Final_Sigma, After_I, More_Above, After_Soft_Dotted, Not_Before_Dot)
         //evaluated over the original string. An empty locale selects the root
         //locale, where the language-insensitive rows (e.g. final sigma) still
-        //apply. Titlecase is not exposed here: it needs UAX #29 word
-        //segmentation. Implemented by qor::unicode::FullCaseMapping.
+        //apply. ToUpper/ToLower are implemented by qor::unicode::FullCaseMapping.
+        //ToTitle implements core-spec 3.13.2 R3 toTitlecase over UAX #29 word
+        //boundaries from qor_textsegment, pairing a whole-string TITLE pass with
+        //a whole-string LOWER pass; locale tailoring applies to the Title rows
+        //as well (qor::TitleCaseMapping, titlecase.md).
         ImplT ToUpper() const
         {
             return CaseMapped(qor::unicode::case_direction_t::UPPER, std::string_view());
@@ -637,6 +641,16 @@ namespace qor{
         ImplT ToLower(std::string_view locale) const
         {
             return CaseMapped(qor::unicode::case_direction_t::LOWER, locale);
+        }
+
+        ImplT ToTitle() const
+        {
+            return TitleMapped(std::string_view());
+        }
+
+        ImplT ToTitle(std::string_view locale) const
+        {
+            return TitleMapped(locale);
         }
 
         //String-level case folding per CaseFolding.txt (UAX #42 4.2), locale-
@@ -1111,6 +1125,20 @@ namespace qor{
             const std::vector<uint32_t> codePoints = DecodedCodePoints();
             std::vector<uint32_t> mapped;
             qor::unicode::FullCaseMapping(mapped, codePoints, direction, locale);
+            BufferT output;
+            AbstractCharacterCodec< CharT >* Codec = GetCodec();
+            for(size_t i = 0; i < mapped.size(); ++i)
+            {
+                EncodeIntoOutput(output, Codec, CodePoint(mapped[i]));
+            }
+            return ImplT(output);
+        }
+
+        inline ImplT TitleMapped(std::string_view locale) const
+        {
+            const std::vector<uint32_t> codePoints = DecodedCodePoints();
+            std::vector<uint32_t> mapped;
+            qor::TitleCaseMapping(mapped, codePoints, locale);
             BufferT output;
             AbstractCharacterCodec< CharT >* Codec = GetCodec();
             for(size_t i = 0; i < mapped.size(); ++i)
