@@ -107,6 +107,10 @@ text/codec/test_windows874codepage.cpp
 text/codec/test_koi8rcodepage.cpp
 text/codec/test_koi8ucodepage.cpp
 text/codec/test_macintoshcodepage.cpp
+text/codec/test_tis620codepage.cpp
+text/codec/test_ptcp154codepage.cpp
+text/codec/test_visciicodepage.cpp
+text/codec/test_decmcscodepage.cpp
 text/codec/test_utf16codecpage.cpp
 text/codec/test_euckrcodepage.cpp
 text/codec/test_utf7codecpage.cpp

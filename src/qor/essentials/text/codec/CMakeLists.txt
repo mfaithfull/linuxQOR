@@ -38,7 +38,11 @@ codepages/windows1258.cpp
 codepages/windows874.cpp
 codepages/koi8r.cpp
 codepages/koi8u.cpp
-codepages/macintosh.cpp)
+codepages/macintosh.cpp
+codepages/tis620.cpp
+codepages/ptcp154.cpp
+codepages/viscii.cpp
+codepages/decmcs.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")

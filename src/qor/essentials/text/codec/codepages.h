@@ -41,5 +41,9 @@
 #include "codepages/koi8r.h"
 #include "codepages/koi8u.h"
 #include "codepages/macintosh.h"
+#include "codepages/tis620.h"
+#include "codepages/ptcp154.h"
+#include "codepages/viscii.h"
+#include "codepages/decmcs.h"
 
 #endif//QOR_PP_H_TEXT_CODEC_CODEPAGES

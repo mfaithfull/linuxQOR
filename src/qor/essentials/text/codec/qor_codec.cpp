@@ -49,6 +49,10 @@ qor::Module& ThisModule(void)
 	static qor::KOI8RCodePage sKOI8RCodePage;
 	static qor::KOI8UCodePage sKOI8UCodePage;
 	static qor::MacintoshCodePage sMacintoshCodePage;
+	static qor::TIS620CodePage sTIS620CodePage;
+	static qor::PTCP154CodePage sPTCP154CodePage;
+	static qor::VisciiCodePage sVisciiCodePage;
+	static qor::DECMCSCodePage sDECMCSCodePage;
 
 	static qor::CodePageRegEntry< char, qor::Mib::C > regCCodePage(&sCCodePage);
 	static qor::CodePageRegEntry< char, qor::Mib::ASCII > regASCIICodePage(&sASCIICodePage);
@@ -85,6 +89,10 @@ qor::Module& ThisModule(void)
 	static qor::CodePageRegEntry< char8_t, qor::Mib::KOI8R > regKOI8RCodePage(&sKOI8RCodePage);
 	static qor::CodePageRegEntry< char8_t, qor::Mib::KOI8U > regKOI8UCodePage(&sKOI8UCodePage);
 	static qor::CodePageRegEntry< char8_t, qor::Mib::Macintosh > regMacintoshCodePage(&sMacintoshCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::TIS620 > regTIS620CodePage(&sTIS620CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::PTCP154 > regPTCP154CodePage(&sPTCP154CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::VISCII > regVisciiCodePage(&sVisciiCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::DECMCS > regDECMCSCodePage(&sDECMCSCodePage);
 
 	return QORModule;
 }

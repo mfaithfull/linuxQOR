@@ -58,6 +58,10 @@ namespace qor{
     typedef LocalString< char8_t, Mib::KOI8R > KOI8RString;
     typedef LocalString< char8_t, Mib::KOI8U > KOI8UString;
     typedef LocalString< char8_t, Mib::Macintosh > MacintoshString;
+    typedef LocalString< char8_t, Mib::TIS620 > TIS620String;
+    typedef LocalString< char8_t, Mib::PTCP154 > PTCP154String;
+    typedef LocalString< char8_t, Mib::VISCII > VISCIIString;
+    typedef LocalString< char8_t, Mib::DECMCS > DECMCSString;
     //Add types for additional code page support here
 }//qor
 
