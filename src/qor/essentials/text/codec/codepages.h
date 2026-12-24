@@ -45,5 +45,17 @@
 #include "codepages/ptcp154.h"
 #include "codepages/viscii.h"
 #include "codepages/decmcs.h"
+#include "codepages/utf16be.h"
+#include "codepages/utf32be.h"
+#include "codepages/utf32le.h"
+#include "codepages/ucs2.h"
+#include "codepages/unicode11.h"
+#include "codepages/unicodeascii.h"
+#include "codepages/unicodelatin1.h"
+#include "codepages/unicodejapanese.h"
+#include "codepages/ucs4.h"
+#include "codepages/cesu8.h"
+#include "codepages/unicode11utf7.h"
+#include "codepages/utf7imap.h"
 
 #endif//QOR_PP_H_TEXT_CODEC_CODEPAGES

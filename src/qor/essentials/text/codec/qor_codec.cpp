@@ -53,6 +53,18 @@ qor::Module& ThisModule(void)
 	static qor::PTCP154CodePage sPTCP154CodePage;
 	static qor::VisciiCodePage sVisciiCodePage;
 	static qor::DECMCSCodePage sDECMCSCodePage;
+	static qor::UTF16BECodePage sUTF16BECodePage;
+	static qor::UTF32BECodePage sUTF32BECodePage;
+	static qor::UTF32LECodePage sUTF32LECodePage;
+	static qor::UCS2CodePage sUCS2CodePage;
+	static qor::Unicode11CodePage sUnicode11CodePage;
+	static qor::UnicodeASCIICodePage sUnicodeASCIICodePage;
+	static qor::UnicodeLatin1CodePage sUnicodeLatin1CodePage;
+	static qor::UnicodeJapaneseCodePage sUnicodeJapaneseCodePage;
+	static qor::UCS4CodePage sUCS4CodePage;
+	static qor::CESU8CodePage sCESU8CodePage;
+	static qor::Unicode11UTF7CodePage sUnicode11UTF7CodePage;
+	static qor::UTF7IMAPCodePage sUTF7IMAPCodePage;
 
 	static qor::CodePageRegEntry< char, qor::Mib::C > regCCodePage(&sCCodePage);
 	static qor::CodePageRegEntry< char, qor::Mib::ASCII > regASCIICodePage(&sASCIICodePage);
@@ -93,6 +105,18 @@ qor::Module& ThisModule(void)
 	static qor::CodePageRegEntry< char8_t, qor::Mib::PTCP154 > regPTCP154CodePage(&sPTCP154CodePage);
 	static qor::CodePageRegEntry< char8_t, qor::Mib::VISCII > regVisciiCodePage(&sVisciiCodePage);
 	static qor::CodePageRegEntry< char8_t, qor::Mib::DECMCS > regDECMCSCodePage(&sDECMCSCodePage);
+	static qor::CodePageRegEntry< char16_t, qor::Mib::UTF16BE > regUTF16BECodePage(&sUTF16BECodePage);
+	static qor::CodePageRegEntry< char32_t, qor::Mib::UTF32BE > regUTF32BECodePage(&sUTF32BECodePage);
+	static qor::CodePageRegEntry< char32_t, qor::Mib::UTF32LE > regUTF32LECodePage(&sUTF32LECodePage);
+	static qor::CodePageRegEntry< char16_t, qor::Mib::Unicode > regUCS2CodePage(&sUCS2CodePage);
+	static qor::CodePageRegEntry< char16_t, qor::Mib::Unicode11 > regUnicode11CodePage(&sUnicode11CodePage);
+	static qor::CodePageRegEntry< char16_t, qor::Mib::UnicodeASCII > regUnicodeASCIICodePage(&sUnicodeASCIICodePage);
+	static qor::CodePageRegEntry< char16_t, qor::Mib::UnicodeLatin1 > regUnicodeLatin1CodePage(&sUnicodeLatin1CodePage);
+	static qor::CodePageRegEntry< char16_t, qor::Mib::UnicodeJapanese > regUnicodeJapaneseCodePage(&sUnicodeJapaneseCodePage);
+	static qor::CodePageRegEntry< char32_t, qor::Mib::UCS4 > regUCS4CodePage(&sUCS4CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::CESU8 > regCESU8CodePage(&sCESU8CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Unicode11UTF7 > regUnicode11UTF7CodePage(&sUnicode11UTF7CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::UTF7IMAP > regUTF7IMAPCodePage(&sUTF7IMAPCodePage);
 
 	return QORModule;
 }

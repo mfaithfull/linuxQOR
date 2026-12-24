@@ -62,6 +62,16 @@ namespace qor{
     typedef LocalString< char8_t, Mib::PTCP154 > PTCP154String;
     typedef LocalString< char8_t, Mib::VISCII > VISCIIString;
     typedef LocalString< char8_t, Mib::DECMCS > DECMCSString;
+    typedef LocalString< char16_t, Mib::UTF16BE > UTF16BEString;
+    typedef LocalString< char32_t, Mib::UTF32BE > UTF32BEString;
+    typedef LocalString< char32_t, Mib::UTF32LE > UTF32LEString;
+    typedef LocalString< char16_t, Mib::Unicode11 > Unicode11String;
+    typedef LocalString< char16_t, Mib::UnicodeASCII > UnicodeASCIIString;
+    typedef LocalString< char16_t, Mib::UnicodeLatin1 > UnicodeLatin1String;
+    typedef LocalString< char16_t, Mib::UnicodeJapanese > UnicodeJapaneseString;
+    typedef LocalString< char8_t, Mib::CESU8 > CESU8String;
+    typedef LocalString< char8_t, Mib::Unicode11UTF7 > Unicode11UTF7String;
+    typedef LocalString< char8_t, Mib::UTF7IMAP > UTF7IMAPString;
     //Add types for additional code page support here
 }//qor
 

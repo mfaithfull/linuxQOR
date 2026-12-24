@@ -146,7 +146,7 @@ qor_pp_test_case(canKeepTheMibLookupWorking)
     AbstractCharacterCodec< char16_t >* utf16 = TheCodePageRegistry()->GetCodePage(Mib::UTF16);
     qor_pp_assert_that(utf16 != nullptr).isTrue();
 
-    AnyObject unknown = TheCodePageRegistry()->GetCodePage(Mib::Unicode);
+    AnyObject unknown = TheCodePageRegistry()->GetCodePage(Mib::ShiftJIS);
     qor_pp_assert_that(unknown.IsNull()).isTrue();
 }
 
@@ -195,9 +195,9 @@ qor_pp_test_case(reRegisteringAMibKeepsTheFirstPage)
 
 qor_pp_test_case(unregisteringAnUnknownMibIsANoOp)
 {
-    TheCodePageRegistry()->Unregister(Mib::Unicode);
+    TheCodePageRegistry()->Unregister(Mib::ShiftJIS);
 
-    AnyObject unknown = TheCodePageRegistry()->GetCodePage(Mib::Unicode);
+    AnyObject unknown = TheCodePageRegistry()->GetCodePage(Mib::ShiftJIS);
     qor_pp_assert_that(unknown.IsNull()).isTrue();
 }
 

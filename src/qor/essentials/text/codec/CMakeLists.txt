@@ -42,7 +42,19 @@ codepages/macintosh.cpp
 codepages/tis620.cpp
 codepages/ptcp154.cpp
 codepages/viscii.cpp
-codepages/decmcs.cpp)
+codepages/decmcs.cpp
+codepages/utf16be.cpp
+codepages/utf32be.cpp
+codepages/utf32le.cpp
+codepages/ucs2.cpp
+codepages/unicode11.cpp
+codepages/unicodeascii.cpp
+codepages/unicodelatin1.cpp
+codepages/unicodejapanese.cpp
+codepages/ucs4.cpp
+codepages/cesu8.cpp
+codepages/unicode11utf7.cpp
+codepages/utf7imap.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
