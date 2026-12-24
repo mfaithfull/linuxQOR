@@ -10,7 +10,7 @@
 
 namespace
 {
-	const std::string aliases[] = {"iso-ir-89", "csISO88596", "latin6", "l6"};
+	const std::string aliases[] = {"iso-ir-89", "csISO88596"};
 
 	const std::map<uint32_t, char8_t> codePointToChar = []{
 		std::map<uint32_t, char8_t> map;
@@ -28,7 +28,7 @@ namespace
 
 namespace qor
 {
-	ISOLatinArabicCodePage::ISOLatinArabicCodePage() : CodePage("ISO-8859-6", "ISO-8859-6", aliases, 4){ }
+	ISOLatinArabicCodePage::ISOLatinArabicCodePage() : CodePage("ISO-8859-6", "ISO-8859-6", aliases, 2){ }
 
 	ISOLatinArabicCodePage::~ISOLatinArabicCodePage() = default;
 

@@ -7,7 +7,7 @@ it for `Encode`, one unit per code point.
 IANA name: ISO-8859-7
 MIME name: ISO-8859-7
 Mib enum: `Mib::ISOLatinGreek`
-Aliases: `iso-ir-126`, `csISO88597`, `latin7`, `l7`, `elot`
+Aliases: `iso-ir-126`, `csISO88597`, `elot`
 
 The mapping table is generated from the Unicode public MAPPINGS source
 (https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-7.TXT) and carries its recorded licence check.

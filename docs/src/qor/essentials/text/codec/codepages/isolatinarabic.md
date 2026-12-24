@@ -7,7 +7,7 @@ it for `Encode`, one unit per code point.
 IANA name: ISO-8859-6
 MIME name: ISO-8859-6
 Mib enum: `Mib::ISOLatinArabic`
-Aliases: `iso-ir-89`, `csISO88596`, `latin6`, `l6`
+Aliases: `iso-ir-89`, `csISO88596`
 
 The mapping table is generated from the Unicode public MAPPINGS source
 (https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-6.TXT) and carries its recorded licence check.
