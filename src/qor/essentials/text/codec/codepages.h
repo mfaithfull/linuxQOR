@@ -57,5 +57,16 @@
 #include "codepages/cesu8.h"
 #include "codepages/unicode11utf7.h"
 #include "codepages/utf7imap.h"
+#include "codepages/shiftjis.h"
+#include "codepages/windows31j.h"
+#include "codepages/eucjp.h"
+#include "codepages/eucfixwidjapanese.h"
+#include "codepages/ksc56011987.h"
+#include "codepages/big5.h"
+#include "codepages/gb231280.h"
+#include "codepages/gb2312.h"
+#include "codepages/gbk.h"
+#include "codepages/gb18030.h"
+#include "codepages/viqr.h"
 
 #endif//QOR_PP_H_TEXT_CODEC_CODEPAGES

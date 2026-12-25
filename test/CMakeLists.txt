@@ -126,6 +126,17 @@ text/codec/test_ucs4codepage.cpp
 text/codec/test_cesu8codepage.cpp
 text/codec/test_unicode11utf7codepage.cpp
 text/codec/test_utf7imapcodepage.cpp
+text/codec/test_shiftjiscodepage.cpp
+text/codec/test_windows31jcodepage.cpp
+text/codec/test_eucjpcodepage.cpp
+text/codec/test_eucfixwidjapanesecodepage.cpp
+text/codec/test_ksc56011987codepage.cpp
+text/codec/test_big5codepage.cpp
+text/codec/test_gb231280codepage.cpp
+text/codec/test_gb2312codepage.cpp
+text/codec/test_gbkcodepage.cpp
+text/codec/test_gb18030codepage.cpp
+text/codec/test_viqrcodepage.cpp
 text/codec/test_codepoint.cpp
 text/codec/test_charsetof.cpp
 text/test_unicode_functions.cpp text/test_fullcase.cpp text/test_collation.cpp text/test_bidi.cpp

@@ -35,7 +35,7 @@ namespace
 {
     const std::string customAliases[] = { "minimal-test" };
 
-    class MinimalTestCodePage : public CodePage< char, Mib::ShiftJIS >
+    class MinimalTestCodePage : public CodePage< char, Mib::JISEncoding >
     {
     public:
 
@@ -146,7 +146,7 @@ qor_pp_test_case(canKeepTheMibLookupWorking)
     AbstractCharacterCodec< char16_t >* utf16 = TheCodePageRegistry()->GetCodePage(Mib::UTF16);
     qor_pp_assert_that(utf16 != nullptr).isTrue();
 
-    AnyObject unknown = TheCodePageRegistry()->GetCodePage(Mib::ShiftJIS);
+    AnyObject unknown = TheCodePageRegistry()->GetCodePage(Mib::JISEncoding);
     qor_pp_assert_that(unknown.IsNull()).isTrue();
 }
 
@@ -154,7 +154,7 @@ qor_pp_test_case(canRegisterACustomCodePageAndLookItUp)
 {
     MinimalTestCodePage page;
     {
-        CodePageRegEntry< char, Mib::ShiftJIS > entry(&page);
+        CodePageRegEntry< char, Mib::JISEncoding > entry(&page);
 
         AbstractCharacterCodec< char >* byName = TheCodePageRegistry()->GetCodePageByName("Minimal Test");
         qor_pp_assert_that(byName != nullptr).isTrue();
@@ -165,14 +165,14 @@ qor_pp_test_case(canRegisterACustomCodePageAndLookItUp)
         AbstractCharacterCodec< char >* byMIME = TheCodePageRegistry()->GetCodePageByMIME("text/x-minimal-test");
         qor_pp_assert_that(byMIME == byName).isTrue();
 
-        bool registered = !TheCodePageRegistry()->GetCodePage(Mib::ShiftJIS).IsNull();
+        bool registered = !TheCodePageRegistry()->GetCodePage(Mib::JISEncoding).IsNull();
         qor_pp_assert_that(registered).isTrue();
     }
 
     AnyObject afterUnregister = TheCodePageRegistry()->GetCodePageByName("Minimal Test");
     qor_pp_assert_that(afterUnregister.IsNull()).isTrue();
 
-    AbstractCharacterCodec< char >* afterMibLookup = TheCodePageRegistry()->GetCodePage(Mib::ShiftJIS);
+    AbstractCharacterCodec< char >* afterMibLookup = TheCodePageRegistry()->GetCodePage(Mib::JISEncoding);
     qor_pp_assert_that(afterMibLookup == nullptr).isTrue();
 }
 
@@ -181,23 +181,23 @@ qor_pp_test_case(reRegisteringAMibKeepsTheFirstPage)
     MinimalTestCodePage first;
     MinimalTestCodePage second;
     {
-        CodePageRegEntry< char, Mib::ShiftJIS > entryFirst(&first);
-        CodePageRegEntry< char, Mib::ShiftJIS > entrySecond(&second);
+        CodePageRegEntry< char, Mib::JISEncoding > entryFirst(&first);
+        CodePageRegEntry< char, Mib::JISEncoding > entrySecond(&second);
 
-        AbstractCharacterCodec< char >* byMib = TheCodePageRegistry()->GetCodePage(Mib::ShiftJIS);
+        AbstractCharacterCodec< char >* byMib = TheCodePageRegistry()->GetCodePage(Mib::JISEncoding);
         qor_pp_assert_that(byMib != nullptr).isTrue();
         qor_pp_assert_that(byMib == &first).isTrue();
     }
 
-    AnyObject afterUnregister = TheCodePageRegistry()->GetCodePage(Mib::ShiftJIS);
+    AnyObject afterUnregister = TheCodePageRegistry()->GetCodePage(Mib::JISEncoding);
     qor_pp_assert_that(afterUnregister.IsNull()).isTrue();
 }
 
 qor_pp_test_case(unregisteringAnUnknownMibIsANoOp)
 {
-    TheCodePageRegistry()->Unregister(Mib::ShiftJIS);
+    TheCodePageRegistry()->Unregister(Mib::JISEncoding);
 
-    AnyObject unknown = TheCodePageRegistry()->GetCodePage(Mib::ShiftJIS);
+    AnyObject unknown = TheCodePageRegistry()->GetCodePage(Mib::JISEncoding);
     qor_pp_assert_that(unknown.IsNull()).isTrue();
 }
 

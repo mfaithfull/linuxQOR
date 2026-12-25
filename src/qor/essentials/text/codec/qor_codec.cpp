@@ -65,6 +65,17 @@ qor::Module& ThisModule(void)
 	static qor::CESU8CodePage sCESU8CodePage;
 	static qor::Unicode11UTF7CodePage sUnicode11UTF7CodePage;
 	static qor::UTF7IMAPCodePage sUTF7IMAPCodePage;
+	static qor::ShiftJISCodePage sShiftJISCodePage;
+	static qor::Windows31JCodePage sWindows31JCodePage;
+	static qor::EUCJPCodePage sEUCJPCodePage;
+	static qor::EUCFixWidJapaneseCodePage sEUCFixWidJapaneseCodePage;
+	static qor::KSC56011987CodePage sKSC56011987CodePage;
+	static qor::Big5CodePage sBig5CodePage;
+	static qor::GB231280CodePage sGB231280CodePage;
+	static qor::GB2312CodePage sGB2312CodePage;
+	static qor::GBKCodePage sGBKCodePage;
+	static qor::GB18030CodePage sGB18030CodePage;
+	static qor::VIQRCodePage sVIQRCodePage;
 
 	static qor::CodePageRegEntry< char, qor::Mib::C > regCCodePage(&sCCodePage);
 	static qor::CodePageRegEntry< char, qor::Mib::ASCII > regASCIICodePage(&sASCIICodePage);
@@ -117,6 +128,17 @@ qor::Module& ThisModule(void)
 	static qor::CodePageRegEntry< char8_t, qor::Mib::CESU8 > regCESU8CodePage(&sCESU8CodePage);
 	static qor::CodePageRegEntry< char8_t, qor::Mib::Unicode11UTF7 > regUnicode11UTF7CodePage(&sUnicode11UTF7CodePage);
 	static qor::CodePageRegEntry< char8_t, qor::Mib::UTF7IMAP > regUTF7IMAPCodePage(&sUTF7IMAPCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::ShiftJIS > regShiftJISCodePage(&sShiftJISCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Windows31J > regWindows31JCodePage(&sWindows31JCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::EUCPkdFmtJapanese > regEUCJPCodePage(&sEUCJPCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::EUCFixWidJapanese > regEUCFixWidJapaneseCodePage(&sEUCFixWidJapaneseCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::KSC56011987 > regKSC56011987CodePage(&sKSC56011987CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::Big5 > regBig5CodePage(&sBig5CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::ISO58GB231280 > regGB231280CodePage(&sGB231280CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::GB2312 > regGB2312CodePage(&sGB2312CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::GBK > regGBKCodePage(&sGBKCodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::GB18030 > regGB18030CodePage(&sGB18030CodePage);
+	static qor::CodePageRegEntry< char8_t, qor::Mib::VIQR > regVIQRCodePage(&sVIQRCodePage);
 
 	return QORModule;
 }

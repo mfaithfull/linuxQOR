@@ -54,7 +54,18 @@ codepages/unicodejapanese.cpp
 codepages/ucs4.cpp
 codepages/cesu8.cpp
 codepages/unicode11utf7.cpp
-codepages/utf7imap.cpp)
+codepages/utf7imap.cpp
+codepages/shiftjis.cpp
+codepages/windows31j.cpp
+codepages/eucjp.cpp
+codepages/eucfixwidjapanese.cpp
+codepages/ksc56011987.cpp
+codepages/big5.cpp
+codepages/gb231280.cpp
+codepages/gb2312.cpp
+	codepages/gbk.cpp
+	codepages/gb18030.cpp
+	codepages/viqr.cpp)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
