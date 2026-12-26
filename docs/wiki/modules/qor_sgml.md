@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_sgml"
 Target: qor_sgml
 Status: current
-LastVerified: 2026-12-22
+LastVerified: 2026-12-26
 Claims: 13
 Summary: "The ISO 8879 SGML kernel as a header-only engine (35 .h, 6.5k lines) behind a one-TU dll: one ConcreteSyntax config drives scanner modes, DTD, structure and emitter; XML and HTML are constexpr profiles that static_assert their own Validate(); QORTestSGML's 8 TUs compile the headers directly and qor_html is the first target to link the library."
 Anchors:

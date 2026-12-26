@@ -4,15 +4,17 @@ PageType: module
 Title: "qor_textsegment"
 Target: qor_textsegment
 Status: current
-LastVerified: 2026-12-22
+LastVerified: 2026-12-26
 Claims: 6
 Summary: "The UAX #29/#14 text segmentation subsystem carved out of qor_textshaping: break engine, classification machines, text-property guesser, tables and segment-owned vocabulary; qor_text and qor_textshaping both link it."
 Anchors:
   - { kind: in-tree, path: src/qor/essentials/text/segment, symbol: qor_textsegment, verified: 2026-12-22 }
   - { kind: in-tree, path: src/qor/essentials/text/segment/CMakeLists.txt, symbol: qor_textsegment, verified: 2026-12-22 }
   - { kind: in-tree, path: src/qor/essentials/text/segment/CMakeLists.txt, anchor: commit:5426ce0841317b2e85a5990ce2d27c08ab0001f3, verified: 2026-12-22 }
+  - { kind: in-tree, path: src/qor/essentials/text/segment/CMakeLists.txt, anchor: commit:bb2466bbf330247c9670440ca813696623edb2ab, verified: 2026-12-22 }
 Sources:
   - hook-5426ce0841-qor_textsegment
+  - hook-bb2466bbf3-qor_textsegment
 Judges:
   - cmake --build cmakebuild --target qor_textsegment --parallel 8
 ---

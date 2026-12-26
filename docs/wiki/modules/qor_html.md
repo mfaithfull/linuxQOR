@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_html"
 Target: qor_html
 Status: current
-LastVerified: 2026-12-22
+LastVerified: 2026-12-26
 Claims: 15
 Summary: "The HTML5 DOM over the qor_sgml engine: wrapper model classes, an HTMLElement family, collections, traversal, ranges, CSS style integration, selector matching, and EventTarget listener/dispatch machinery."
 Anchors:

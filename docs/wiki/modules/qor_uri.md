@@ -4,7 +4,7 @@ PageType: module
 Title: "qor_uri"
 Target: qor_uri
 Status: current
-LastVerified: 2026-12-22
+LastVerified: 2026-12-26
 Claims: 20
 Summary: "Implemented URI value type and builder in qor::components::protocols: 7 translation units, 26 green URI tests, and qor_resources now builds resource URIs through URIBuilder."
 Sources:
