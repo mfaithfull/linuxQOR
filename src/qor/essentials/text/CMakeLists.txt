@@ -3,6 +3,7 @@ project(QOR VERSION 0.5.0 DESCRIPTION "QOR Text Module" LANGUAGES CXX)
 add_subdirectory(shaping)
 add_subdirectory(unicode)
 add_subdirectory(codec)
+add_subdirectory(extracodecs)
 add_subdirectory(segment)
 add_subdirectory(bidi)
 

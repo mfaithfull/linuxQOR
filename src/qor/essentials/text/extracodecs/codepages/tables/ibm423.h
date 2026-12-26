@@ -1,0 +1,284 @@
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/extracodecs/codepages/tables/ibm423.md
+// GENERATED FILE - DO NOT EDIT.
+// Regenerate with tools/codepage-tables/gen_codepage_tables.py --family ibm423 --source <source>.
+// Source: icu-data UTR #22 characterMapping, charset/data/xml/glibc-IBM423-2.1.2.xml, https://raw.githubusercontent.com/unicode-org/icu-data/main/charset/data/xml/glibc-IBM423-2.1.2.xml, retrieved 25 Dec 2026.
+// Source caveat: byte 0x00 (U+0000) is excluded - it collides with the zero unmapped marker used by the table machinery, so NUL stays unmapped even though the source defines it; 11 of the 256 bytes carry no source entry and stay unmapped; 245 of 256 bytes are mapped; the mapped entries are injective (distinct code points, no duplicates), so no first-match asymmetry arises.
+// Derivation: derived from the glibc/IBM character-set conversion data; the fetched file carries an IBM copyright notice (All Rights Reserved) with no additional licence or redistribution terms - recorded as a courtesy provenance note, not a licence barrier.
+// Mapping policy: only the <a u="XXXX" b="XX"/> one-to-one assignments are used; fallback (<f/>) and substitution entries are excluded; byte 0x00 (U+0000) is excluded because U+0000 collides with the zero unmapped marker used by the table machinery.
+// Licence: Unicode-3.0 (UNICODE LICENSE V3), Copyright (c) 2016-2024 Unicode, Inc., SPDX-License-Identifier: Unicode-3.0 - grants the rights to use, copy, modify, merge, publish, distribute and sell the Data Files without restriction, conditioned on the copyright and permission notice appearing with all copies or in associated documentation - check recorded 25 Dec 2026 (CP-6 gate; icu-data-licence-gate.md).
+
+#ifndef QOR_PP_H_TEXT_EXTRA_CODECS_CODEPAGES_TABLES_IBM423
+#define QOR_PP_H_TEXT_EXTRA_CODECS_CODEPAGES_TABLES_IBM423
+
+#include <stdint.h>
+#include <array>
+
+namespace qor
+{
+    namespace tables
+    {
+        constexpr std::array<uint32_t, 0x100> ibm423ByteToCodePoint =
+        {
+            0x00000000,	//	<unmapped>
+            0x00000001,	//	U+0001
+            0x00000002,	//	U+0002
+            0x00000003,	//	U+0003
+            0x0000009C,	//	U+009C
+            0x00000009,	//	U+0009
+            0x00000086,	//	U+0086
+            0x0000007F,	//	U+007F
+            0x00000097,	//	U+0097
+            0x0000008D,	//	U+008D
+            0x0000008E,	//	U+008E
+            0x0000000B,	//	U+000B
+            0x0000000C,	//	U+000C
+            0x0000000D,	//	U+000D
+            0x0000000E,	//	U+000E
+            0x0000000F,	//	U+000F
+            0x00000010,	//	U+0010
+            0x00000011,	//	U+0011
+            0x00000012,	//	U+0012
+            0x00000013,	//	U+0013
+            0x0000009D,	//	U+009D
+            0x00000085,	//	U+0085
+            0x00000008,	//	U+0008
+            0x00000087,	//	U+0087
+            0x00000018,	//	U+0018
+            0x00000019,	//	U+0019
+            0x00000092,	//	U+0092
+            0x0000008F,	//	U+008F
+            0x0000001C,	//	U+001C
+            0x0000001D,	//	U+001D
+            0x0000001E,	//	U+001E
+            0x0000001F,	//	U+001F
+            0x00000080,	//	U+0080
+            0x00000081,	//	U+0081
+            0x00000082,	//	U+0082
+            0x00000083,	//	U+0083
+            0x00000084,	//	U+0084
+            0x0000000A,	//	U+000A
+            0x00000017,	//	U+0017
+            0x0000001B,	//	U+001B
+            0x00000088,	//	U+0088
+            0x00000089,	//	U+0089
+            0x0000008A,	//	U+008A
+            0x0000008B,	//	U+008B
+            0x0000008C,	//	U+008C
+            0x00000005,	//	U+0005
+            0x00000006,	//	U+0006
+            0x00000007,	//	U+0007
+            0x00000090,	//	U+0090
+            0x00000091,	//	U+0091
+            0x00000016,	//	U+0016
+            0x00000093,	//	U+0093
+            0x00000094,	//	U+0094
+            0x00000095,	//	U+0095
+            0x00000096,	//	U+0096
+            0x00000004,	//	U+0004
+            0x00000098,	//	U+0098
+            0x00000099,	//	U+0099
+            0x0000009A,	//	U+009A
+            0x0000009B,	//	U+009B
+            0x00000014,	//	U+0014
+            0x00000015,	//	U+0015
+            0x0000009E,	//	U+009E
+            0x0000001A,	//	U+001A
+            0x00000020,	//	U+0020
+            0x00000391,	//	U+0391
+            0x00000392,	//	U+0392
+            0x00000393,	//	U+0393
+            0x00000394,	//	U+0394
+            0x00000395,	//	U+0395
+            0x00000396,	//	U+0396
+            0x00000397,	//	U+0397
+            0x00000398,	//	U+0398
+            0x00000399,	//	U+0399
+            0x0000005B,	//	U+005B
+            0x0000002E,	//	U+002E
+            0x0000003C,	//	U+003C
+            0x00000028,	//	U+0028
+            0x0000002B,	//	U+002B
+            0x00000021,	//	U+0021
+            0x00000026,	//	U+0026
+            0x0000039A,	//	U+039A
+            0x0000039B,	//	U+039B
+            0x0000039C,	//	U+039C
+            0x0000039D,	//	U+039D
+            0x0000039E,	//	U+039E
+            0x0000039F,	//	U+039F
+            0x000003A0,	//	U+03A0
+            0x000003A1,	//	U+03A1
+            0x000003A3,	//	U+03A3
+            0x0000005D,	//	U+005D
+            0x00000024,	//	U+0024
+            0x0000002A,	//	U+002A
+            0x00000029,	//	U+0029
+            0x0000003B,	//	U+003B
+            0x0000005E,	//	U+005E
+            0x0000002D,	//	U+002D
+            0x0000002F,	//	U+002F
+            0x000003A4,	//	U+03A4
+            0x000003A5,	//	U+03A5
+            0x000003A6,	//	U+03A6
+            0x000003A7,	//	U+03A7
+            0x000003A8,	//	U+03A8
+            0x000003A9,	//	U+03A9
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x0000002C,	//	U+002C
+            0x00000025,	//	U+0025
+            0x0000005F,	//	U+005F
+            0x0000003E,	//	U+003E
+            0x0000003F,	//	U+003F
+            0x00000000,	//	<unmapped>
+            0x00000386,	//	U+0386
+            0x00000388,	//	U+0388
+            0x00000389,	//	U+0389
+            0x00000000,	//	<unmapped>
+            0x0000038A,	//	U+038A
+            0x0000038C,	//	U+038C
+            0x0000038E,	//	U+038E
+            0x0000038F,	//	U+038F
+            0x00000060,	//	U+0060
+            0x0000003A,	//	U+003A
+            0x000000A3,	//	U+00A3
+            0x000000A7,	//	U+00A7
+            0x00000027,	//	U+0027
+            0x0000003D,	//	U+003D
+            0x00000022,	//	U+0022
+            0x000000C4,	//	U+00C4
+            0x00000061,	//	U+0061
+            0x00000062,	//	U+0062
+            0x00000063,	//	U+0063
+            0x00000064,	//	U+0064
+            0x00000065,	//	U+0065
+            0x00000066,	//	U+0066
+            0x00000067,	//	U+0067
+            0x00000068,	//	U+0068
+            0x00000069,	//	U+0069
+            0x000003B1,	//	U+03B1
+            0x000003B2,	//	U+03B2
+            0x000003B3,	//	U+03B3
+            0x000003B4,	//	U+03B4
+            0x000003B5,	//	U+03B5
+            0x000003B6,	//	U+03B6
+            0x000000D6,	//	U+00D6
+            0x0000006A,	//	U+006A
+            0x0000006B,	//	U+006B
+            0x0000006C,	//	U+006C
+            0x0000006D,	//	U+006D
+            0x0000006E,	//	U+006E
+            0x0000006F,	//	U+006F
+            0x00000070,	//	U+0070
+            0x00000071,	//	U+0071
+            0x00000072,	//	U+0072
+            0x000003B7,	//	U+03B7
+            0x000003B8,	//	U+03B8
+            0x000003B9,	//	U+03B9
+            0x000003BA,	//	U+03BA
+            0x000003BB,	//	U+03BB
+            0x000003BC,	//	U+03BC
+            0x000000DC,	//	U+00DC
+            0x000000A8,	//	U+00A8
+            0x00000073,	//	U+0073
+            0x00000074,	//	U+0074
+            0x00000075,	//	U+0075
+            0x00000076,	//	U+0076
+            0x00000077,	//	U+0077
+            0x00000078,	//	U+0078
+            0x00000079,	//	U+0079
+            0x0000007A,	//	U+007A
+            0x000003BD,	//	U+03BD
+            0x000003BE,	//	U+03BE
+            0x000003BF,	//	U+03BF
+            0x000003C0,	//	U+03C0
+            0x000003C1,	//	U+03C1
+            0x000003C2,	//	U+03C2
+            0x00000000,	//	<unmapped>
+            0x000003AC,	//	U+03AC
+            0x000003AD,	//	U+03AD
+            0x000003AE,	//	U+03AE
+            0x000003CA,	//	U+03CA
+            0x000003AF,	//	U+03AF
+            0x000003CC,	//	U+03CC
+            0x000003CD,	//	U+03CD
+            0x000003CB,	//	U+03CB
+            0x000003CE,	//	U+03CE
+            0x000003C3,	//	U+03C3
+            0x000003C4,	//	U+03C4
+            0x000003C5,	//	U+03C5
+            0x000003C6,	//	U+03C6
+            0x000003C7,	//	U+03C7
+            0x000003C8,	//	U+03C8
+            0x000000B8,	//	U+00B8
+            0x00000041,	//	U+0041
+            0x00000042,	//	U+0042
+            0x00000043,	//	U+0043
+            0x00000044,	//	U+0044
+            0x00000045,	//	U+0045
+            0x00000046,	//	U+0046
+            0x00000047,	//	U+0047
+            0x00000048,	//	U+0048
+            0x00000049,	//	U+0049
+            0x00000000,	//	<unmapped>
+            0x000003C9,	//	U+03C9
+            0x000000C2,	//	U+00C2
+            0x000000E0,	//	U+00E0
+            0x000000E4,	//	U+00E4
+            0x000000EA,	//	U+00EA
+            0x000000B4,	//	U+00B4
+            0x0000004A,	//	U+004A
+            0x0000004B,	//	U+004B
+            0x0000004C,	//	U+004C
+            0x0000004D,	//	U+004D
+            0x0000004E,	//	U+004E
+            0x0000004F,	//	U+004F
+            0x00000050,	//	U+0050
+            0x00000051,	//	U+0051
+            0x00000052,	//	U+0052
+            0x000000B1,	//	U+00B1
+            0x000000E9,	//	U+00E9
+            0x000000E8,	//	U+00E8
+            0x000000EB,	//	U+00EB
+            0x000000EE,	//	U+00EE
+            0x000000EF,	//	U+00EF
+            0x000000B0,	//	U+00B0
+            0x00000000,	//	<unmapped>
+            0x00000053,	//	U+0053
+            0x00000054,	//	U+0054
+            0x00000055,	//	U+0055
+            0x00000056,	//	U+0056
+            0x00000057,	//	U+0057
+            0x00000058,	//	U+0058
+            0x00000059,	//	U+0059
+            0x0000005A,	//	U+005A
+            0x000000BD,	//	U+00BD
+            0x000000F6,	//	U+00F6
+            0x000000F4,	//	U+00F4
+            0x000000FB,	//	U+00FB
+            0x000000F9,	//	U+00F9
+            0x000000FC,	//	U+00FC
+            0x00000030,	//	U+0030
+            0x00000031,	//	U+0031
+            0x00000032,	//	U+0032
+            0x00000033,	//	U+0033
+            0x00000034,	//	U+0034
+            0x00000035,	//	U+0035
+            0x00000036,	//	U+0036
+            0x00000037,	//	U+0037
+            0x00000038,	//	U+0038
+            0x00000039,	//	U+0039
+            0x000000FF,	//	U+00FF
+            0x000000E7,	//	U+00E7
+            0x000000C7,	//	U+00C7
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x0000009F,	//	U+009F
+        };
+    }
+}
+
+#endif//QOR_PP_H_TEXT_EXTRA_CODECS_CODEPAGES_TABLES_IBM423

@@ -1,4 +1,4 @@
-set(target QORTest)
+﻿set(target QORTest)
 
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 
@@ -139,6 +139,134 @@ text/codec/test_gb18030codepage.cpp
 text/codec/test_viqrcodepage.cpp
 text/codec/test_codepoint.cpp
 text/codec/test_charsetof.cpp
+text/extracodecs/test_ibm437codepage.cpp
+text/extracodecs/test_ibm850codepage.cpp
+text/extracodecs/test_ibm852codepage.cpp
+text/extracodecs/test_ibm855codepage.cpp
+text/extracodecs/test_ibm857codepage.cpp
+text/extracodecs/test_ibm860codepage.cpp
+text/extracodecs/test_ibm861codepage.cpp
+text/extracodecs/test_ibm862codepage.cpp
+text/extracodecs/test_ibm863codepage.cpp
+text/extracodecs/test_ibm866codepage.cpp
+text/extracodecs/test_pc8turkishcodepage.cpp
+text/extracodecs/test_ibm864codepage.cpp
+text/extracodecs/test_ibm865codepage.cpp
+text/extracodecs/test_pc8danishnorwegiancodepage.cpp
+text/extracodecs/test_ibm869codepage.cpp
+text/extracodecs/test_ibm775codepage.cpp
+text/extracodecs/test_ibm037codepage.cpp
+text/extracodecs/test_ibm424codepage.cpp
+text/extracodecs/test_ibm500codepage.cpp
+text/extracodecs/test_ibm1026codepage.cpp
+text/extracodecs/test_adobestandardencodingcodepage.cpp
+text/extracodecs/test_adobesymbolencodingcodepage.cpp
+text/extracodecs/test_ibm038codepage.cpp
+text/extracodecs/test_ibm273codepage.cpp
+text/extracodecs/test_ibm274codepage.cpp
+text/extracodecs/test_ibm275codepage.cpp
+text/extracodecs/test_ibm277codepage.cpp
+text/extracodecs/test_ibm278codepage.cpp
+text/extracodecs/test_ibm280codepage.cpp
+text/extracodecs/test_ibm281codepage.cpp
+text/extracodecs/test_ibm284codepage.cpp
+text/extracodecs/test_ibm285codepage.cpp
+text/extracodecs/test_ibm290codepage.cpp
+text/extracodecs/test_ibm297codepage.cpp
+text/extracodecs/test_ibm420codepage.cpp
+text/extracodecs/test_ibm423codepage.cpp
+text/extracodecs/test_ibm851codepage.cpp
+text/extracodecs/test_ibm868codepage.cpp
+text/extracodecs/test_ibm870codepage.cpp
+text/extracodecs/test_ibm871codepage.cpp
+text/extracodecs/test_ibm880codepage.cpp
+text/extracodecs/test_ibm891codepage.cpp
+text/extracodecs/test_ibm903codepage.cpp
+text/extracodecs/test_ibm904codepage.cpp
+text/extracodecs/test_ibm905codepage.cpp
+text/extracodecs/test_ibm918codepage.cpp
+text/extracodecs/test_ebcdicatdecodepage.cpp
+text/extracodecs/test_ebcdicatdeacodepage.cpp
+text/extracodecs/test_ebcdiccafrcodepage.cpp
+text/extracodecs/test_ebcdicdknopage.cpp
+text/extracodecs/test_ebcdicdknoacodepage.cpp
+text/extracodecs/test_ebcdicfisepage.cpp
+text/extracodecs/test_ebcdicfiseacodepage.cpp
+text/extracodecs/test_ebcdicfrpage.cpp
+text/extracodecs/test_ebcdicitpage.cpp
+text/extracodecs/test_ebcdicptpage.cpp
+text/extracodecs/test_ebcdicespage.cpp
+text/extracodecs/test_ebcdicesacodepage.cpp
+text/extracodecs/test_ebcdicesscodepage.cpp
+text/extracodecs/test_ebcdicukcodepage.cpp
+text/extracodecs/test_ebcdicuscodepage.cpp
+text/extracodecs/test_ibm00924codepage.cpp
+text/extracodecs/test_ibm01140codepage.cpp
+text/extracodecs/test_ibm01141codepage.cpp
+text/extracodecs/test_ibm01142codepage.cpp
+text/extracodecs/test_ibm01143codepage.cpp
+text/extracodecs/test_ibm01144codepage.cpp
+text/extracodecs/test_ibm01145codepage.cpp
+text/extracodecs/test_ibm01146codepage.cpp
+text/extracodecs/test_ibm01147codepage.cpp
+text/extracodecs/test_ibm01148codepage.cpp
+text/extracodecs/test_ibm01149codepage.cpp
+text/extracodecs/test_ibm1047codepage.cpp
+text/extracodecs/test_ibm00858codepage.cpp
+text/extracodecs/test_hproroman8codepage.cpp
+text/extracodecs/test_isotextcommcodepage.cpp
+text/extracodecs/test_iso4unitedkingdomcodepage.cpp
+text/extracodecs/test_iso11swedishfonamescodepage.cpp
+text/extracodecs/test_iso15italiancodepage.cpp
+text/extracodecs/test_iso17spanishcodepage.cpp
+text/extracodecs/test_iso21germancodepage.cpp
+text/extracodecs/test_iso60norwegian1codepage.cpp
+text/extracodecs/test_iso69frenchcodepage.cpp
+text/extracodecs/test_iso646basic1983codepage.cpp
+text/extracodecs/test_iso2intlrefversioncodepage.cpp
+text/extracodecs/test_natsseficodepage.cpp
+text/extracodecs/test_natsdanocodepage.cpp
+text/extracodecs/test_iso10swedishcodepage.cpp
+text/extracodecs/test_iso14jisc6220rocodepage.cpp
+text/extracodecs/test_iso16portuguesecodepage.cpp
+text/extracodecs/test_iso18greek7oldcodepage.cpp
+text/extracodecs/test_iso19latingreekcodepage.cpp
+text/extracodecs/test_iso25frenchcodepage.cpp
+text/extracodecs/test_iso27latingreek1codepage.cpp
+text/extracodecs/test_iso5427cyrilliccodepage.cpp
+text/extracodecs/test_iso49iniscodepage.cpp
+text/extracodecs/test_iso50inis8codepage.cpp
+text/extracodecs/test_iso51iniscyrilliccodepage.cpp
+text/extracodecs/test_iso54271981codepage.cpp
+text/extracodecs/test_iso5428greekcodepage.cpp
+text/extracodecs/test_iso57gb1988codepage.cpp
+text/extracodecs/test_iso61norwegian2codepage.cpp
+text/extracodecs/test_iso84portuguese2codepage.cpp
+text/extracodecs/test_iso85spanish2codepage.cpp
+text/extracodecs/test_iso86hungariancodepage.cpp
+text/extracodecs/test_iso88greek7codepage.cpp
+text/extracodecs/test_iso89asmo449codepage.cpp
+text/extracodecs/test_iso90codepage.cpp
+text/extracodecs/test_iso111ecmacyrilliccodepage.cpp
+text/extracodecs/test_iso121canadian1codepage.cpp
+text/extracodecs/test_iso122canadian2codepage.cpp
+text/extracodecs/test_iso123csaz24341985grcodepage.cpp
+text/extracodecs/test_iso128t101g2codepage.cpp
+text/extracodecs/test_iso139csn369103codepage.cpp
+text/extracodecs/test_iso141jusib1002codepage.cpp
+text/extracodecs/test_iso143iecp271codepage.cpp
+text/extracodecs/test_iso146serbiancodepage.cpp
+text/extracodecs/test_iso147macedoniancodepage.cpp
+text/extracodecs/test_iso150greekccittcodepage.cpp
+text/extracodecs/test_iso151cubacodepage.cpp
+text/extracodecs/test_iso6937addcodepage.cpp
+text/extracodecs/test_iso153gost1976874codepage.cpp
+text/extracodecs/test_iso8859suppcodepage.cpp
+text/extracodecs/test_iso158lapcodepage.cpp
+text/extracodecs/test_iso646danishcodepage.cpp
+text/extracodecs/test_usdkcodepage.cpp
+text/extracodecs/test_dkuscodepage.cpp
+text/extracodecs/test_ksc5636codepage.cpp
 text/test_unicode_functions.cpp text/test_fullcase.cpp text/test_collation.cpp text/test_bidi.cpp
 text/test_normalize_conformance.cpp text/test_collation_conformance.cpp text/test_collation_contraction.cpp
 text/test_sentence_conformance.cpp
@@ -158,7 +286,7 @@ QOR_TEST_SHAPING_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 if(CMAKE_SYSTEM_NAME MATCHES Linux)
 target_link_libraries(QORTest qor_compiler qor_host
-qor_thread qor_interception qor_injection qor_sync qor_text qor_codec qor_unicode qor_issue qor_error qor_locale qor_reporting qor_signals
+qor_thread qor_interception qor_injection qor_sync qor_text qor_codec qor_extracodecs qor_unicode qor_issue qor_error qor_locale qor_reporting qor_signals
 qor_pipeline qor_workflow qor_role qor_application qor_filesystem
 qor_task qor_threadmemory qor_platform qor_stdinsource qor_stdoutsink
 qor_console linqor_filesystem linqor_thread linqor_process uring linqor_console qor_stdfstreamconnector
@@ -169,7 +297,7 @@ endif()
 
 if(CMAKE_SYSTEM_NAME MATCHES Windows)
 target_link_libraries(QORTest qor_compiler qor_host
-qor_thread qor_interception qor_injection qor_sync qor_reporting qor_text qor_codec qor_unicode qor_issue qor_error qor_locale qor_signals
+qor_thread qor_interception qor_injection qor_sync qor_reporting qor_text qor_codec qor_extracodecs qor_unicode qor_issue qor_error qor_locale qor_signals
 qor_pipeline qor_workflow qor_role qor_application qor_filesystem
 qor_task qor_threadmemory qor_platform qor_stdinsource qor_stdoutsink
 qor_console winqor_api_kernel winqor_api_winsock2 winqor_filesystem winqor_thread winqor_process winqor_console winqor_common qor_stdfstreamconnector
@@ -226,3 +354,4 @@ add_subdirectory(platform/os/windows/io/bluetooth)
 add_subdirectory(platform/os/windows/io/network)
 add_subdirectory(framework/io/network/bth_echo)
 endif()
+

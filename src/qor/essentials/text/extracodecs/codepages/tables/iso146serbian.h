@@ -1,0 +1,284 @@
+// Copyright Querysoft Limited 2008 - Present
+// SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/essentials/text/extracodecs/codepages/tables/iso146serbian.md
+// GENERATED FILE - DO NOT EDIT.
+// Regenerate with tools/codepage-tables/gen_codepage_tables.py --family iso146serbian --source <source>.
+// Source: RFC 1345 Character Mnemonics & Character Sets (Keld Simonsen, June 1992), §3 CHARACTER MNEMONIC TABLE + §5 CHARSET TABLES (JUS_I.B1.003-serb), https://www.rfc-editor.org/rfc/rfc1345.txt, retrieved 25 Dec 2026.
+// Source caveat: 127 of 256 bytes are mapped (127 in 0x00-0x7F, 0 in 0x80-0xFF); the mapped entries are injective (distinct code points, no duplicates), so no first-match asymmetry arises. 0 mnemonics in the charset have no §3 entry and stay unmapped. the source defines no glyphs above 0x7F, so 0x80-0xFF are unmapped (7-bit character set)..
+// Derivation: derived by joining RFC 1345 §5 CHARSET TABLES (byte position → mnemonic) with §3 CHARACTER MNEMONIC TABLE (mnemonic → ISO 2DIS 10646 code point); ?? entries and mnemonics with no §3 entry stay unmapped (documented, never guessed).
+// Mapping policy: byte 0x00 (U+0000) is excluded - it collides with the zero unmapped marker used by the table machinery, so NUL stays unmapped even though the source defines it.
+// Licence: IETF RFC (BCP 78/79), 'Distribution of this memo is unlimited' - check recorded 25 Dec 2026 (CP-6 gate; RFC 1456 / VISCII precedent, plan §3.3)
+
+#ifndef QOR_PP_H_TEXT_EXTRA_CODECS_CODEPAGES_TABLES_ISO146SERBIAN
+#define QOR_PP_H_TEXT_EXTRA_CODECS_CODEPAGES_TABLES_ISO146SERBIAN
+
+#include <stdint.h>
+#include <array>
+
+namespace qor
+{
+    namespace tables
+    {
+        constexpr std::array<uint32_t, 0x100> iso146serbianByteToCodePoint =
+        {
+            0x00000000,	//	<unmapped>
+            0x00000001,	//	U+0001
+            0x00000002,	//	U+0002
+            0x00000003,	//	U+0003
+            0x00000004,	//	U+0004
+            0x00000005,	//	U+0005
+            0x00000006,	//	U+0006
+            0x00000007,	//	U+0007
+            0x00000008,	//	U+0008
+            0x00000009,	//	U+0009
+            0x0000000A,	//	U+000A
+            0x0000000B,	//	U+000B
+            0x0000000C,	//	U+000C
+            0x0000000D,	//	U+000D
+            0x0000000E,	//	U+000E
+            0x0000000F,	//	U+000F
+            0x00000010,	//	U+0010
+            0x00000011,	//	U+0011
+            0x00000012,	//	U+0012
+            0x00000013,	//	U+0013
+            0x00000014,	//	U+0014
+            0x00000015,	//	U+0015
+            0x00000016,	//	U+0016
+            0x00000017,	//	U+0017
+            0x00000018,	//	U+0018
+            0x00000019,	//	U+0019
+            0x0000001A,	//	U+001A
+            0x0000001B,	//	U+001B
+            0x0000001C,	//	U+001C
+            0x0000001D,	//	U+001D
+            0x0000001E,	//	U+001E
+            0x0000001F,	//	U+001F
+            0x00000020,	//	U+0020
+            0x00000021,	//	U+0021
+            0x00000022,	//	U+0022
+            0x00000023,	//	U+0023
+            0x00000024,	//	U+0024
+            0x00000025,	//	U+0025
+            0x00000026,	//	U+0026
+            0x00000027,	//	U+0027
+            0x00000028,	//	U+0028
+            0x00000029,	//	U+0029
+            0x0000002A,	//	U+002A
+            0x0000002B,	//	U+002B
+            0x0000002C,	//	U+002C
+            0x0000002D,	//	U+002D
+            0x0000002E,	//	U+002E
+            0x0000002F,	//	U+002F
+            0x00000030,	//	U+0030
+            0x00000031,	//	U+0031
+            0x00000032,	//	U+0032
+            0x00000033,	//	U+0033
+            0x00000034,	//	U+0034
+            0x00000035,	//	U+0035
+            0x00000036,	//	U+0036
+            0x00000037,	//	U+0037
+            0x00000038,	//	U+0038
+            0x00000039,	//	U+0039
+            0x0000003A,	//	U+003A
+            0x0000003B,	//	U+003B
+            0x0000003C,	//	U+003C
+            0x0000003D,	//	U+003D
+            0x0000003E,	//	U+003E
+            0x0000003F,	//	U+003F
+            0x00000416,	//	U+0416
+            0x00000410,	//	U+0410
+            0x00000411,	//	U+0411
+            0x00000426,	//	U+0426
+            0x00000414,	//	U+0414
+            0x00000415,	//	U+0415
+            0x00000424,	//	U+0424
+            0x00000413,	//	U+0413
+            0x00000425,	//	U+0425
+            0x00000418,	//	U+0418
+            0x00000408,	//	U+0408
+            0x0000041A,	//	U+041A
+            0x0000041B,	//	U+041B
+            0x0000041C,	//	U+041C
+            0x0000041D,	//	U+041D
+            0x0000041E,	//	U+041E
+            0x0000041F,	//	U+041F
+            0x00000409,	//	U+0409
+            0x00000420,	//	U+0420
+            0x00000421,	//	U+0421
+            0x00000422,	//	U+0422
+            0x00000423,	//	U+0423
+            0x00000412,	//	U+0412
+            0x0000040A,	//	U+040A
+            0x0000040F,	//	U+040F
+            0x00000405,	//	U+0405
+            0x00000417,	//	U+0417
+            0x00000428,	//	U+0428
+            0x00000402,	//	U+0402
+            0x0000040B,	//	U+040B
+            0x00000427,	//	U+0427
+            0x0000005F,	//	U+005F
+            0x00000436,	//	U+0436
+            0x00000430,	//	U+0430
+            0x00000431,	//	U+0431
+            0x00000446,	//	U+0446
+            0x00000434,	//	U+0434
+            0x00000435,	//	U+0435
+            0x00000444,	//	U+0444
+            0x00000433,	//	U+0433
+            0x00000445,	//	U+0445
+            0x00000438,	//	U+0438
+            0x00000458,	//	U+0458
+            0x0000043A,	//	U+043A
+            0x0000043B,	//	U+043B
+            0x0000043C,	//	U+043C
+            0x0000043D,	//	U+043D
+            0x0000043E,	//	U+043E
+            0x0000043F,	//	U+043F
+            0x00000459,	//	U+0459
+            0x00000440,	//	U+0440
+            0x00000441,	//	U+0441
+            0x00000442,	//	U+0442
+            0x00000443,	//	U+0443
+            0x00000432,	//	U+0432
+            0x0000045A,	//	U+045A
+            0x0000045F,	//	U+045F
+            0x00000455,	//	U+0455
+            0x00000437,	//	U+0437
+            0x00000448,	//	U+0448
+            0x00000452,	//	U+0452
+            0x0000045B,	//	U+045B
+            0x00000447,	//	U+0447
+            0x0000007F,	//	U+007F
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+            0x00000000,	//	<unmapped>
+        };
+    }
+}
+
+#endif//QOR_PP_H_TEXT_EXTRA_CODECS_CODEPAGES_TABLES_ISO146SERBIAN

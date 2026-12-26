@@ -67,7 +67,7 @@ namespace
         }
     };
 
-    class EmptyMetadataTestCodePage : public CodePage< char, Mib::ISOTextComm >
+    class EmptyMetadataTestCodePage : public CodePage< char, Mib::JISEncoding >
     {
     public:
 
@@ -205,7 +205,7 @@ qor_pp_test_case(registerWithEmptyNameAliasAndMimeSkipsIndexes)
 {
     EmptyMetadataTestCodePage page;
     {
-        CodePageRegEntry< char, Mib::ISOTextComm > entry(&page);
+        CodePageRegEntry< char, Mib::JISEncoding > entry(&page);
 
         AnyObject byName = TheCodePageRegistry()->GetCodePageByName("");
         qor_pp_assert_that(byName.IsNull()).isTrue();
@@ -216,10 +216,10 @@ qor_pp_test_case(registerWithEmptyNameAliasAndMimeSkipsIndexes)
         AnyObject byMIME = TheCodePageRegistry()->GetCodePageByMIME("");
         qor_pp_assert_that(byMIME.IsNull()).isTrue();
 
-        bool registered = !TheCodePageRegistry()->GetCodePage(Mib::ISOTextComm).IsNull();
+        bool registered = !TheCodePageRegistry()->GetCodePage(Mib::JISEncoding).IsNull();
         qor_pp_assert_that(registered).isTrue();
     }
 
-    AnyObject afterUnregister = TheCodePageRegistry()->GetCodePage(Mib::ISOTextComm);
+    AnyObject afterUnregister = TheCodePageRegistry()->GetCodePage(Mib::JISEncoding);
     qor_pp_assert_that(afterUnregister.IsNull()).isTrue();
 }
