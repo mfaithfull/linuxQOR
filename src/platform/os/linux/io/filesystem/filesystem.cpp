@@ -101,6 +101,11 @@ namespace qor{ namespace io{ namespace lin{
 
     io::filesystem::Path FileSystem::ApplicationLogPath() const
     {
+        const char* home = getenv("HOME");
+        if(home != nullptr)
+        {
+            return io::filesystem::Path(std::string(home) + "/.log/");
+        }
         return io::filesystem::Path("~/.log/");
     }
 }}}//qor::io::lin
