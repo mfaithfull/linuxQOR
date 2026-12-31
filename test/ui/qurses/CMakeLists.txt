@@ -34,6 +34,7 @@ set(qor_libraries qor_compiler qor_module qor_host qor_reporting
   qor_qurses)
 
 if(CMAKE_SYSTEM_NAME MATCHES Linux)
+  target_include_directories(${target} PRIVATE /usr/include /usr/include/X11)
   target_link_libraries(${target} ${qor_libraries}
     linqor_filesystem linqor_thread linqor_process uring linqor_console linqor_qurses)
 endif()

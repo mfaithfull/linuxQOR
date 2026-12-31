@@ -69,7 +69,7 @@ namespace qor{ namespace io{ namespace lin{
 
     task<int32_t> Pipe::AcceptAsync(const qor::io::async::Interface& ioContext, network::Address& Address, network::Socket* Socket)
     {
-        return ioContext.Accept(this, Address, Socket);
+        return ioContext.Accept(this, Address, Socket, qor::CancellationToken{});
     }
 
     int32_t Pipe::Bind(const network::Address& Address)

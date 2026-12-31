@@ -389,6 +389,7 @@ static void _handle_enter_leave(Widget, XtPointer,
         break;
 
     default:
+        break;
     }
 }
 
@@ -425,6 +426,7 @@ static void _handle_structure_notify(Widget, XtPointer,
         break;
 
     default:
+        break;
     }
 }
 

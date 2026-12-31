@@ -34,9 +34,9 @@ static Platform& InstallBackendPlatform()
         new_ref<qor::ui::win::qurses::WinConPlatform>(&Screen::Get());
 #else
     static ref_of<qor::ui::lin::x::qurses::X11Platform>::type platform =
-        new_ref<qor::ui::lin::x::qurses::X11Platform>(&Screen::Get());
+        new_ref<qor::ui::lin::x::qurses::X11Platform>(&qor::ui::qurses::Screen::Get());
 #endif
-    Screen::Get().SetPlatform(*platform);
+    qor::ui::qurses::Screen::Get().SetPlatform(*platform);
     return *platform;
 }
 

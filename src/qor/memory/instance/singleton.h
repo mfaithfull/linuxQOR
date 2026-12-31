@@ -80,7 +80,7 @@ namespace qor{ namespace detail {
                 {
                     return target->Instance();
                 }
-                return ref_of<T>::type();//Null object returned if redirected and no instance is available
+                return typename ref_of<T>::type();//Null object returned if redirected and no instance is available
             }
             else
             {

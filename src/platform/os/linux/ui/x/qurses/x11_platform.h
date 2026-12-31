@@ -18,6 +18,7 @@ namespace qor { namespace ui { namespace lin { namespace x { namespace qurses {
 
 int  pdc_saved_argc();
 char **pdc_saved_argv();
+void pdc_set_args(int c, char **v);
 
 }}}}}//qor::ui::lin::x::qurses
 
@@ -25,7 +26,7 @@ namespace qor { namespace ui { namespace lin { namespace x { namespace qurses {
 
 class qor_pp_module_interface(QOR_LINQURSES) X11Platform : public Platform {
 public:
-    explicit X11Platform(Screen* screen);
+    explicit X11Platform(::qor::ui::qurses::Screen* screen);
     ~X11Platform() override = default;
 
     int  scr_open() override;
@@ -82,7 +83,7 @@ public:
     bool scrollbar_init(const char* program_name);
 
 private:
-    Screen& screen_;
+    ::qor::ui::qurses::Screen& screen_;
 
     // Scrollbar state (folded from the legacy x11/sb.c)
     bool sb_started_ = false;

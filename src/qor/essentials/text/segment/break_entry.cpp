@@ -28,6 +28,8 @@
 
 #include "src/configuration/configuration.h"
 
+#include <cstring>
+
 #include "definitions.h"
 #include "api.h"
 #define QOR_PP_TS__ZERO {}

@@ -63,7 +63,7 @@ namespace qor{
             UpdateLength();
         }
 
-        UTF16String(const std::wstring& src, std::enable_if_t<sizeof(wchar_t)==2>* = nullptr) : m_buffer()
+        UTF16String(const std::wstring& src) : m_buffer()
         {
             m_buffer.Write(reinterpret_cast<const char16_t*>(src.data()), src.size());
             UpdateLength();
@@ -88,13 +88,13 @@ namespace qor{
             UpdateLength();            
         }
 
-        UTF16String(const wchar_t* pBuffer, size_t stCount, std::enable_if_t<sizeof(wchar_t)==2>* = nullptr) : m_buffer( reinterpret_cast<const char16_t*>(pBuffer), stCount )
+        UTF16String(const wchar_t* pBuffer, size_t stCount) : m_buffer( reinterpret_cast<const char16_t*>(pBuffer), stCount )
         {
             UpdateLength();
         }
 
         template<size_t N>
-        UTF16String(const wchar_t(&str)[N], std::enable_if_t<sizeof(wchar_t)==2>* = nullptr) noexcept : m_buffer( reinterpret_cast<const char16_t*>(&str[0]), N - 1 )
+        UTF16String(const wchar_t(&str)[N]) noexcept : m_buffer( reinterpret_cast<const char16_t*>(&str[0]), N - 1 )
         {
             UpdateLength();
         }
