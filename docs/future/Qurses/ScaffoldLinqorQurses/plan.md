@@ -3,7 +3,7 @@ Type: Plan
 Title: "Scaffold the linqor_qurses X11 backend"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Inventory the x11 sources and adaptation markers
     Status: Atomic
@@ -37,9 +37,52 @@ seam, and the concrete `qor::ui::lin::x::Qurses` feature class, wired to build g
 
 ## Resume
 
-Cursor 0: all seven items are Atomic and none has executed. Work starts at item 0 `Inventory
-the x11 sources and adaptation markers` and proceeds in order. The CMake item (6) wires the build
-here; its configure+build+run gate executes on the Linux workspace (Decisions).
+Cursor 7 (== item count): the plan is fully executed. Item 0 `Inventory the x11 sources and
+adaptation markers` verified (census: claimed = 13 of 13 sources; markers tallied across the
+backend). Item 1 `Copy the x11 sources into the module tree` done (13 files under
+`src/platform/os/linux/ui/x/qurses`). Item 2 `Run the mechanical conformance pass` done (census
+clean — zero stale `QURSES_API` / `PDC_LOG` / `create_platform` / `qurses/`-includes / leftover
+`using namespace qurses;`; every file carries its license + `// doc:` header; namespaces re-homed
+to `qor::ui::qurses` and `qor::ui::lin::x::qurses`). Item 3 `Reshape the platform seam for
+injection` done (`create_platform` count 0; the `X11Platform` constructor only binds the screen,
+installation moves to the concrete feature). Item 4 `Stand up the concrete feature class and module
+registration` done (`qursesx11.h`/`.cpp` declare `qor::ui::lin::x::Qurses : qor::ui::Qurses`;
+`linqor_qurses.cpp` registers `TypeRegEntry<qor::ui::lin::x::Qurses, qor::ui::Qurses>`;
+`qor_pp_module_provide(QOR_LINQURSES, Qurses)` defines `ImplementsQurses()`; `purpose.md` added).
+Item 5 `Write the backend contract docs` done (`linqurses.md`, `x11_platform.md`, `pdcx11.md`,
+`qursesx11.md` under `docs/src/platform/os/linux/ui/x/qurses/`). Item 6 `Wire CMake for the Linux
+build` done (the `linqor_qurses` SHARED target is wired, `add_subdirectory(qurses)` is registered
+in `src/platform/os/linux/ui/x/CMakeLists.txt`; configure and build are Linux-workspace-bound per
+the parent's Decisions).
+
+Deviations and decisions taken while executing:
+
+- The `qor_pp_module_provide(QOR_LINQURSES, Qurses)` line sits in `qursesx11.cpp` (the feature
+  implementation TU), not `linqor_qurses.cpp`, matching the `termcon.cpp` / `winq_terminal.cpp`
+  precedent the item cites; `linqor_qurses.cpp` carries only `ThisModule`.
+- `X11Platform` takes a `Screen*` (still storing a `Screen&`) and the feature passes `&screen`:
+  the `new_ref` factory chain decays reference arguments to rvalues, so a `Screen&` parameter cannot
+  bind. Pointers are the established `new_ref` idiom across the tree.
+- Resolving the `pdcsetsc.cpp` write to `Screen::colors_` required the public
+  `Screen::set_colors(int)` setter already added during the wincon leg (`core/screen.h` /
+  `core/screen.cpp`), mirroring the existing `set_color_started` / `set_line_color` setters.
+- The item-5 doc name `x11platform.md` is corrected to `x11_platform.md` to match the `// doc:`
+  link comments the conformance pass added.
+- The CMake link list uses the wincon `winqor_qurses` infrastructure set (`qor_module`,
+  `qor_host`, `qor_current`, `qor_injection`, `qor_error`, `qor_issue`, `qor_qurses`) plus the
+  X11 deps (`X11` + Xt/Xmu/Xpm via `find_package(X11)`, Xaw via `find_library`), not the xlib
+  link set (which is narrower). The `qor_injection` link is needed for the type registration.
+- The `pdcx11.h` include guard had a stale form (`QURSES_X11_PDCX11_H`) that the conformance
+  pass's old-guard derivation did not match (the derivation assumed `QURSES_<FILENAME>_H` but the
+  actual guard carried an extra folder prefix); fixed manually to
+  `QOR_PP_H_OS_LINUX_UI_X_QURSES_PDCX11`.
+- The `scrlbox.{c,h}` files were conformed as C (license header prepended, MIT X attribution kept,
+  guard renamed, `#endif` comment added; no `configuration.h` include, no namespace re-home).
+- Icons (`icon32.xpm`, `icon64.xpm`) were copied from `C:\RAID0\Develop\PDCurses\common\` into
+  `src/platform/os/linux/ui/x/qurses/common/` with a `purpose.md`; `pdcscrn.cpp` includes them as
+  `"common/icon64.xpm"` resolved via the including file's directory.
+- The `x11_platform.h` header needed a `using namespace qor::ui::qurses;` directive added (the
+  conformance pass adds it to headers that reference core types).
 
 ## Context
 

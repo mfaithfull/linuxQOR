@@ -44,4 +44,10 @@ index:
   - UseWhen: "regenerate a code page mapping table header (isolatin15, euckr) from its committed, licence-checked source file"
     Scope: "reads tools/codepage-tables/data/ sources; writes only the generated header named by --out under src/qor/essentials/text/codec/codepages/tables/, never hand-edited"
     File: "tools/codepage-tables/tool.md"
+  - UseWhen: "verify a claimed source file list against the files on disk and count adaptation markers across exactly those files, before and after a conformance pass"
+    Scope: "any file list given as arguments under a root (e.g. a CMake source-variable list); read-only, writes nothing"
+    File: "tools/port-census/tool.md"
+  - UseWhen: "apply the QOR conformance pass (license header, include guards, doc links, namespace re-home, PDC_LOG removal, using-directive replacement) to a directory of ported qurses sources"
+    Scope: "any directory of .cpp/.h files under a root; parameterised for the core module and the Windows/X11 backends; edits files in place"
+    File: "tools/qurses-conformance/tool.md"
 ---

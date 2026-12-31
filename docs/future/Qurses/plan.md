@@ -3,7 +3,7 @@ Type: Plan
 Title: "Port the qurses curses library into three QOR modules"
 Parent:
 Level: 0
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Scaffold the qor_qurses module
     Status: Refined
@@ -37,16 +37,22 @@ testcurs demo content through the new feature.
 ## Resume
 
 Item 0 `Scaffold the qor_qurses module` is `Refined`; its child plan
-`./ScaffoldQorQursesModule/plan.md` is terminal (all items Atomic). Item 1
+`./ScaffoldQorQursesModule/plan.md` is terminal (all items Atomic) and is now fully executed -
+Cursor 7 == item count, `qor_qurses` builds green on Windows. Item 1
 `Scaffold the winqor_qurses Windows backend` is `Refined`; its child plan
-`./ScaffoldWinqorQurses/plan.md` is terminal (all items Atomic). Item 2
+`./ScaffoldWinqorQurses/plan.md` is terminal (all items Atomic) and is now fully executed -
+Cursor 7 == item count, `winqor_qurses` builds green on Windows. Item 2
 `Scaffold the linqor_qurses X11 backend` is `Refined`; its child plan
-`./ScaffoldLinqorQurses/plan.md` is terminal (all items Atomic). Item 3
-`Port the qurses test suite` is `Refined`; its child plan `./PortQursesTestSuite/plan.md` is
-terminal (all items Atomic). Item 4 `Adapt the terminal example to Qurses` is `Refined`; its child
-plan `./AdaptTerminalToQurses/plan.md` is terminal (all items Atomic). Item 5
+`./ScaffoldLinqorQurses/plan.md` is terminal (all items Atomic) and is now fully executed -
+Cursor 7 == item count, the `linqor_qurses` module is wired for the Linux build (the build gate
+runs on the Linux workspace). Item 3 `Port the qurses test suite` is `Refined`; its child plan
+`./PortQursesTestSuite/plan.md` is now fully executed - Cursor 7 == item count, `QORTestQurses`
+builds and runs green on Windows ([OK](24/24), exit 0). The parent resumes at item 5. Item 4 `Adapt the terminal example to Qurses` is `Refined`; its child
+plan `./AdaptTerminalToQurses/plan.md` is terminal (all items Atomic) and is now fully executed -
+Cursor 5 == item count, `termapp` builds green on Windows and the manual run is confirmed. Item 5
 `Verify end to end` is `Atomic` (a build/test gate run; its inputs are the prior items' build
-gates). The root tree is terminal - no item needs refinement. Work proceeds via the Handoff below.
+gates); its Windows leg (build qor_qurses/winqor_qurses/QORTestQurses/termapp, run QORTestQurses)
+runs here, and its Linux leg (`linqor_qurses` + X11 tests) runs on the Linux workspace. The root tree is terminal - no item needs refinement. Work proceeds via the Handoff below.
 
 ## Context
 

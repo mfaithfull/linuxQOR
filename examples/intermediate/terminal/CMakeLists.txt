@@ -1,6 +1,6 @@
 project(TerminalApp VERSION 0.0.1 LANGUAGES CXX)
 set(target termapp)
-add_executable(${target} main.cpp termapprole.cpp)
+add_executable(${target} main.cpp termapprole.cpp testcurs.cpp)
 include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 target_compile_definitions(${target} PRIVATE 
@@ -9,16 +9,16 @@ qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
 qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 
 set(qor_libraries qor_module qor_host qor_compiler 
-qor_platform qor_application qor_current qor_thread qor_role qor_error qor_terminal qor_log qor_logaggregator qor_loghandler)
+qor_platform qor_application qor_current qor_thread qor_role qor_error qor_qurses qor_log qor_logaggregator qor_loghandler)
 
 if(CMAKE_SYSTEM_NAME MATCHES Linux)
 target_link_libraries(${target} ${qor_libraries}
-linqor_terminal linqor_thread linqor_filesystem)
+linqor_qurses linqor_thread linqor_filesystem)
 endif()
 
 if(CMAKE_SYSTEM_NAME MATCHES Windows)
 target_link_libraries(${target} ${qor_libraries}
-winqor_sercon winqor_terminal winqor_thread winqor_filesystem)
+winqor_sercon winqor_qurses winqor_thread winqor_filesystem)
 endif()
 
 if (WIN32)

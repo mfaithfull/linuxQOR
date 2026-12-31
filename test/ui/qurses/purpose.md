@@ -1,0 +1,3 @@
+Intends to provide the QOR test application for the qurses screen layer: the ported PDCurses test suite driven by the qor::test harness as QORTestQurses.
+
+Headless cases exercise the portable core (qor::ui::qurses) and the injection seam (Screen::SetPlatform) without a live terminal; the backend dispatch case links the platform backend of the current OS; the console cases are gated to Windows and need a live console. Cases that assert pre-init screen state run before the console cases, which bring the screen up.

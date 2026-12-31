@@ -3,7 +3,7 @@ Type: Plan
 Title: "Adapt the terminal example to Qurses"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 5
 Items:
   - Title: Inventory the example and the testcurs demo
     Status: Atomic
@@ -32,10 +32,13 @@ Linux workspace).
 
 ## Resume
 
-Cursor 0: all five items are Atomic and none has executed. Work starts at item 0 `Inventory the
-example and the testcurs demo` and proceeds in order. The build/run gate (item 4) assumes
-`qor_qurses` (root item 0) and the platform backend (root item 1 on Windows, item 2 on Linux) are
-built - the root sequence provides them.
+Cursor 5 == item count: the plan is fully executed. All five items are Atomic and closed. Item 4
+`Build and run termapp green on Windows` is complete - the build gate is green (`cmake -B
+cmakebuild -S . -DCMAKE_BUILD_TYPE=Debug` configure plus `cmake --build cmakebuild --target termapp`
+both exit 0; `termapp.exe` produced at `cmakebuild/examples/intermediate/terminal/Debug`; only
+demo-faithful warnings), and the locked manual run gate is confirmed by the user (the interactive
+testcurs menu was run and quit cleanly). The parent resumes at its item 5 `Verify end to end`; the
+Linux leg (`linqor_qurses` + X11 tests) runs on the Linux workspace.
 
 ## Context
 

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Scaffold the qor_qurses module"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Inventory the core sources and adaptation markers
     Status: Atomic
@@ -36,8 +36,32 @@ green.
 
 ## Resume
 
-Cursor 0: all seven items are Atomic and none has executed. Work starts at item 0 `Inventory
-the core sources and adaptation markers` and proceeds in order.
+Cursor 7 (== item count): the plan is fully executed. Item 0 `Inventory the core sources and adaptation markers` verified
+(census: claimed = 53 of 53 files). Item 1 `Copy the core into the module tree` done (52 files under
+`src/framework/ui/qurses`; `export.h` dispositioned by item 2). Item 2 `Run the mechanical
+conformance pass` done (census clean - zero stale markers, every file carries its license + `// doc:`
+header; 41/41 conformed TUs compile clean under MSVC x64). Item 3 `Redesign the platform seam` done
+(`create_platform` count 0, `SetPlatform` in `core/screen.h`; `exit(8)` now throws `qor::Serious`;
+`ensure_platform()` accounts for the injected-null case; TUs compile clean). Item 4 `Stand up the
+feature class and module registration` done (`qursesfeature.h` declares `qor::ui::Qurses :
+app::IFeature` with `Setup()/Shutdown()`, the `HasResize`/`HasColor`/`HasClipboard`/`HasWide`
+capability queries, the `ImplementsQurses()` marker declaration and the GUID + ExternalFactory
+declarations; `qursesfeature.cpp` drives the base lifecycle over the seam - `Setup()` runs
+`Screen::InitScr()`, throwing `qor::Serious` when no platform is injected, `Shutdown()` ends the
+screen only while alive; `qor_qurses.cpp` provides `ThisModule()`; `purpose.md` added; both new TUs
+pass an MSVC `/Zs` syntax check). Item 5 `Write the public-surface contract docs` done (five contract docs present
+under `docs/src/framework/ui/qurses/` - `qurses.md`, `core/platform.md`,
+`core/screen.md`, `core/window.md`, `qursesfeature.md` - mirroring the `// doc:`
+link comments; seam and lifecycle decisions recorded per `docs/src/README.md`; no
+code metrics). Item 6 `Wire CMake and build qor_qurses green` done (`src/framework/ui/qurses/
+CMakeLists.txt` written mirroring `qor_terminal` - SHARED, `QOR_QURSES` private define + version
+defines, `updatebuildnumber.cmake` + `flags.cmake`, 43 TUs = `qor_qurses.cpp` + `qursesfeature.cpp`
++ the 41 core `.cpp`; links resolved to `qor_module qor_error qor_injection` - `qor::Module` from
+`qor_module`, `qor::Serious` from `qor_error`, the factory/type-registry surface from
+`qor_injection`; `add_subdirectory(qurses)` added to `src/framework/ui/CMakeLists.txt`; configure
+and build both exit 0 with `qor_qurses.dll` produced under `cmakebuild/.../Debug`). The child plan
+is terminal and complete; the parent resumes at item 1 `Scaffold the winqor_qurses Windows
+backend`.
 
 ## Context
 

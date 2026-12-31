@@ -16,7 +16,7 @@ using namespace qor::components;
 qor_pp_module_requires(LogAggregatorService)
 qor_pp_module_requires(IFileSystem)
 qor_pp_module_requires(ICurrentThread)
-qor_pp_module_requires(Terminal)
+qor_pp_module_requires(Qurses)
 
 TermAppRole::TermAppRole() = default;
 
@@ -51,7 +51,7 @@ void TermAppRole::Setup()
         }
     );
 
-    IRole::AddFeature<qor::ui::Terminal>();
+    IRole::AddFeature<qor::ui::Qurses>();
 
     qor::app::Role::Setup();
 }

@@ -3,7 +3,7 @@ Type: Plan
 Title: "Scaffold the winqor_qurses Windows backend"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Inventory the wincon sources and adaptation markers
     Status: Atomic
@@ -36,8 +36,42 @@ module: the conformed `wincon` sources, an injected-platform seam, and the concr
 
 ## Resume
 
-Cursor 0: all seven items are Atomic and none has executed. Work starts at item 0 `Inventory
-the wincon sources and adaptation markers` and proceeds in order.
+Cursor 7 (== item count): the plan is fully executed. Item 0 `Inventory the wincon sources and
+adaptation markers` verified (census: claimed = 10 of 10 sources; the adaptation markers tallied
+across the backend). Item 1 `Copy the wincon sources into the module tree` done (10 files under
+`src/platform/os/windows/ui/qurses`). Item 2 `Run the mechanical conformance pass` done (census
+clean - zero stale `QURSES_API` / `PDC_LOG` / `HAVE_NO_INFOEX` / `qurses/`-includes / leftover
+`using namespace qurses;`; every file carries its license + `// doc:` header; namespaces re-homed to
+`qor::ui::qurses` and `qor::ui::win::qurses`). Item 3 `Reshape the platform seam for injection` done
+(`create_platform` count 0; the `WinConPlatform` constructor only binds the screen, installation
+moves to the concrete feature). Item 4 `Stand up the concrete feature class and module registration`
+done (`qurseswin.h`/`.cpp` declare `qor::ui::win::Qurses : qor::ui::Qurses`; `winq_qurses.cpp`
+registers `TypeRegEntry<qor::ui::win::Qurses, qor::ui::Qurses>`; `qor_pp_module_provide(QOR_WINQURSES,
+Qurses)` defines `ImplementsQurses()`; `purpose.md` added). Item 5 `Write the backend contract docs`
+done (`winqurses.md`, `wincon_platform.md`, `pdcwin.md`, `qurseswin.md` under
+`docs/src/platform/os/windows/ui/qurses/`). Item 6 `Wire CMake and build winqor_qurses green` done
+(the `winqor_qurses` SHARED target is wired, `add_subdirectory(qurses)` is registered in
+`src/platform/os/windows/ui/CMakeLists.txt`; configure and build both exit 0 with
+`winqor_qurses.dll` produced).
+
+Deviations and decisions taken while executing:
+
+- The `qor_pp_module_provide(QOR_WINQURSES, Qurses)` line sits in `qurseswin.cpp` (the feature
+  implementation TU), not `winq_qurses.cpp`, matching the `termcon.cpp` / `winq_terminal.cpp`
+  precedent the item cites; `winq_qurses.cpp` carries only `ThisModule`.
+- `WinConPlatform` takes a `Screen*` (still storing a `Screen&`) and the feature passes `&screen`:
+  the `new_ref` factory chain decays reference arguments to rvalues, so a `Screen&` parameter cannot
+  bind. Pointers are the established `new_ref` idiom across the tree.
+- Resolving the `pdcsetsc.cpp` write to `Screen::colors_` required a new public
+  `Screen::set_colors(int)` setter in the core (`core/screen.h` / `core/screen.cpp`), mirroring the
+  existing `set_color_started` / `set_line_color` setters. The core's color comment describes backend
+  writes "via the Screen friendship", which does not generalise across backends without hard-coding a
+  backend name, so a public setter was used instead.
+- The item-5 doc name `winconplatform.md` is corrected to `wincon_platform.md` to match the `// doc:`
+  link comments the conformance pass added.
+- The CMake link list is the `winqor_terminal` infrastructure set with `qor_terminal` replaced by
+  `qor_qurses`, plus `user32 advapi32`. Remaining `C4996` `sprintf`/`getenv` deprecation warnings are
+  inherent to the ported PDCurses code and are not treated as build failures.
 
 ## Context
 

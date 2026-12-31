@@ -1,4 +1,5 @@
 add_subdirectory(xlib)
+add_subdirectory(qurses)
 #add_subdirectory(xfixes)
 #add_subdirectory(xshape)
 #add_subdirectory(xshm)

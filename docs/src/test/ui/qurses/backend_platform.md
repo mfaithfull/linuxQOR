@@ -1,0 +1,5 @@
+# backend_platform
+
+Injection-seam test against the real platform backend: constructs the concrete platform of the current OS (WinConPlatform on Windows, X11Platform on Linux), installs it through Screen::SetPlatform, and checks that Screen::Get().platform() dispatches to it (dynamic_cast) and that its sysname is usable. The platform handle is kept for process lifetime: a new_ref handle owns the object and Screen stores the injected raw pointer, so a temporary handle would free the platform before it is used (mirroring qurseswin.cpp holding its handle in an m_platform member).
+
+The backend-specific virtual surface (clipboard, blink/bold/title) is exercised headless without asserting backend-dependent values: wincon set_blink bails out when the screen is not alive, and clipboard access fails cleanly without a desktop session. The source's XCURSES include gate becomes the _WIN32 platform macro. Links the platform backend module.

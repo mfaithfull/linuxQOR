@@ -3,7 +3,7 @@ Type: Plan
 Title: "Port the qurses test suite"
 Parent: ../plan.md
 Level: 1
-Cursor: 0
+Cursor: 7
 Items:
   - Title: Inventory the test sources and the QOR harness pattern
     Status: Atomic
@@ -37,10 +37,9 @@ to Windows, building and running green on Windows.
 
 ## Resume
 
-Cursor 0: all seven items are Atomic and none has executed. Work starts at item 0 `Inventory the
-test sources and the QOR harness pattern` and proceeds in order. The build/run gate (item 6)
-assumes `qor_qurses` (item 0 of the root) and `winqor_qurses` (item 1 of the root) are built -
-the root sequence provides them.
+Cursor 7 == item count: the plan is fully executed. All seven items are Atomic and closed;
+`QORTestQurses` builds and runs green on Windows ([OK](24/24), exit 0). There is no work left in
+this child plan - climb back to the parent: item 3 is closed and the root resumes at item 4.
 
 ## Context
 

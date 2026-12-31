@@ -12,7 +12,7 @@
 #include "src/framework/app/role/role.h"
 #include "src/components/qor/logaggregator/logaggregator.h"
 #include "src/framework/io/filesystem/filesystem.h"
-#include "src/framework/ui/terminal/terminal.h"
+#include "src/framework/ui/qurses/qursesfeature.h"
 
 class TermAppRole : public qor::app::Role
 {
