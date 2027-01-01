@@ -15,6 +15,9 @@ session pipeline built around a caller-supplied `pipeline::Protocol`.
   will use.
 - A failed handshake is logged, the client socket is shut down, and no session
   is started for it; the listener keeps accepting.
+- An accepted connection that fails the alive check — the peer closed before
+  the check ran — is logged and discarded without a session; the listener
+  keeps accepting. A client dropping at connect is churn, not a server fault.
 - The negotiated ALPN protocol of a TLS client is logged once the handshake
   succeeds.
 

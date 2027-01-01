@@ -134,7 +134,7 @@ namespace qor{ namespace io{ namespace network{ namespace components{
             }
             if(!ClientSocket->IsAlive())
             {
-                serious("Failed to accept client connection. Socket {0} failed isAlive check.", ClientSocket->m_fd );
+                log::inform("Client connection {0} failed the alive check; discarding.", ClientSocket->m_fd);
             }
             else
             {

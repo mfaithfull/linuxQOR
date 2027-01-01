@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/flyers/error/errorbase.md
 
 #ifndef QOR_PP_H_ERROR_SEVERITYISSUE
 #define QOR_PP_H_ERROR_SEVERITYISSUE
@@ -13,7 +14,7 @@ namespace qor{
     
     template class Issue<SeverityWhat>;
 
-    class ErrorBase : public Issue<SeverityWhat>
+    class qor_pp_module_interface(QOR_ERROR) ErrorBase : public Issue<SeverityWhat>
     {
     public:
 
