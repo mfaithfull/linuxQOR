@@ -357,7 +357,11 @@ namespace qor{
                 else if(charCount > current)
                 {
                     CharT zero = CharT(0);
-                    buffer->Append(&zero, charCount - current);
+                    buffer->Reserve(charCount);
+                    for(size_t i = current; i < charCount; ++i)
+                    {
+                        buffer->Append(&zero, 1);
+                    }
                 }
                 UpdateLength();
             }

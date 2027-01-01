@@ -24,34 +24,40 @@ namespace qor
                 else
                 {
                     ptrdiff_t remainingSteps = howManyStepsToAdvanceIter;
-                    while(remainingSteps > 0)
+                    ptrdiff_t remainingUnits = distanceFromIterToEnd;
+                    while(remainingSteps > 0 && remainingUnits > 0)
                     {
-                        typename iteratorT::value_type value = *iter;//should be a char for UTF-8
+                        typename iteratorT::value_type value = *iter;
                         if(value <= 0x7F)
                         {
                             --remainingSteps;
                             std::advance(iter,1);
+                            --remainingUnits;
                         }
                         else
                         {
                             uint8_t decoded_length = codepoint_decoded_length[value];
                             if(decoded_length == 0 || decoded_length > 6)
-                            {   //malformed UTF-8 sequence, skip
+                            {
                                 std::advance(iter,1);
+                                --remainingUnits;
                             }
                             else
                             {
-                                --remainingSteps;
-                                if(decoded_length >= distanceFromIterToEnd)
+                                if(decoded_length > remainingUnits)
                                 {
                                     iter = endIter;
+                                    break;
                                 }
-                                else
-                                {
-                                    std::advance(iter,decoded_length);
-                                }
+                                --remainingSteps;
+                                std::advance(iter,decoded_length);
+                                remainingUnits -= decoded_length;
                             }
                         }
+                    }
+                    if(remainingUnits <= 0)
+                    {
+                        iter = endIter;
                     }
                 }
             }
@@ -64,12 +70,14 @@ namespace qor
                 else
                 {
                     ptrdiff_t remainingSteps = -howManyStepsToAdvanceIter;
-                    while(remainingSteps > 0)
+                    ptrdiff_t unitsFromBegin = distanceFromBeginToIter;
+                    while(remainingSteps > 0 && unitsFromBegin > 0)
                     {
                         typename iteratorT::value_type value = *iter--;
-                        if(value < 0x80 || value > 0xBF)//ignore continuation bytes
-                        {   
-                            --remainingSteps;                         
+                        --unitsFromBegin;
+                        if(value < 0x80 || value > 0xBF)
+                        {
+                            --remainingSteps;
                         }
                     }
                 }

@@ -112,7 +112,7 @@ namespace qor{ namespace detail {
                 {
                     return target->Instance(1,std::forward<_p>(p1)...);
                 }
-                return ref_of<T>::type();
+                return typename ref_of<T>::type();
             }
             else
             {

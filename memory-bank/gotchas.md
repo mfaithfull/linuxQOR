@@ -8,4 +8,6 @@ index:
     File: "gotchas/windows.md"
   - Trigger: "Read this before using Git"
     File: "gotchas/git.md"
+  - Trigger: "Read this when building or running QORTest on Linux with GCC/clang"
+    File: "gotchas/linux-gcc.md"
 ---
