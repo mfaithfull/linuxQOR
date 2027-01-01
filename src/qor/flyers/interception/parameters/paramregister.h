@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/flyers/interception/parameters/paramregister.md
 
 #ifndef QOR_PP_H_INTERCEPTION_PARAMETER_REGISTER
 #define QOR_PP_H_INTERCEPTION_PARAMETER_REGISTER

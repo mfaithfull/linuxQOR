@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/flyers/interception/parameters/checks/nocheck.md
 
 #ifndef QOR_PP_H_INTERCEPTION_PARAMETER_CHECKS_NOCHECK
 #define QOR_PP_H_INTERCEPTION_PARAMETER_CHECKS_NOCHECK
