@@ -18,6 +18,30 @@
 
 #include <algorithm>
 #include <vector>
+#include <filesystem>
+#include <string>
+
+//The fixture runners address test/data by a fixed run of "../" from the test
+//exe's build directory. That depth assumed the Windows multi-config layout,
+//where the exe lands one directory deeper inside a Release/ (or Debug/) folder;
+//the Linux single-config build puts the exe one level shallower, so a fixed
+//depth overshoots and no fixture is found. Walk up from the current directory
+//to the first ancestor that contains test/data instead: this resolves for any
+//build layout and platform, falling back to the supplied path if none is found.
+inline qor::io::filesystem::Path ResolveTestDataDir(const std::string& fallback)
+{
+    std::filesystem::path dir = std::filesystem::current_path();
+    while(!dir.empty())
+    {
+        std::filesystem::path candidate = dir / "test" / "data";
+        if(std::filesystem::exists(candidate))
+        {
+            return qor::io::filesystem::Path(candidate.string());
+        }
+        dir = dir.parent_path();
+    }
+    return qor::io::filesystem::Path(fallback);
+}
 
 //YAML equivalent of JSONPartReader/JSONReader in test/components/formats/json.
 //Pipeline: FileConnector -> UnicodeTextFilter -> ParserSink<qor::protocols::yaml::value>.

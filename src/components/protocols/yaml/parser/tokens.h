@@ -7,12 +7,18 @@
 
 #include <cstdint>
 
+//parser.h must precede state.h and the states/* headers: ParserState's
+//helper states (Specific, ZeroOrMore, OneOfARange, Sequence, deferred) and
+//state.h's AcceptAll call Parser methods inside their Enter lambdas, so the
+//complete Parser type has to be visible when those headers are parsed.
+//Including parser.h last left them seeing only state.h's forward declaration,
+//which GCC reports as an invalid use of an incomplete type.
+#include "src/components/data/parser/parser.h"
 #include "src/components/data/parser/state.h"
 #include "src/components/data/parser/states/rfc5234.h"
 #include "src/components/data/parser/states/optional.h"
 #include "src/components/data/parser/states/deferred.h"
 #include "src/components/data/parser/tokens.h"
-#include "src/components/data/parser/parser.h"
 
 namespace qor { namespace protocols { namespace yaml {
 

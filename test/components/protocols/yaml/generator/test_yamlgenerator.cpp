@@ -835,7 +835,7 @@ namespace qor {
 
         //The exe runs from its own build directory, one level deeper than the
         //parser test exe, so the fixture root is seven levels up.
-        qor::io::filesystem::Path dataPath("../../../../../../../test/data");
+        qor::io::filesystem::Path dataPath = ResolveTestDataDir("../../../../../../../test/data");
         qor::io::filesystem::Index outFile(dataPath, "yamlgen_nested.yaml");
 
         YAMLWriter writer;
@@ -1104,7 +1104,7 @@ namespace qor {
     {
         //The exe runs from its own build directory, one level deeper than the
         //parser test exe, so the fixture root is seven levels up.
-        qor::io::filesystem::Path dataPath("../../../../../../../test/data");
+        qor::io::filesystem::Path dataPath = ResolveTestDataDir("../../../../../../../test/data");
 
         YAMLDocumentReader reader;
         auto parsed = reader.TryParse(qor::io::filesystem::Index(dataPath, "yaml_gap_multidoc.yaml"));
@@ -1275,7 +1275,7 @@ namespace qor {
     {
         //The exe runs from its own build directory, one level deeper than the
         //parser test exe, so the fixture root is seven levels up.
-        qor::io::filesystem::Path dataPath("../../../../../../../test/data");
+        qor::io::filesystem::Path dataPath = ResolveTestDataDir("../../../../../../../test/data");
 
         auto parseToStream = [&dataPath](const char* name)->qor::protocols::model::yaml::Stream
         {
@@ -1367,7 +1367,7 @@ namespace qor {
     {
         //The exe runs from its own build directory, one level deeper than the
         //parser test exe, so the fixture root is seven levels up.
-        qor::io::filesystem::Path dataPath("../../../../../../../test/data");
+        qor::io::filesystem::Path dataPath = ResolveTestDataDir("../../../../../../../test/data");
 
         static const char* names[] = {
             "yaml_gap_literal.yaml",
@@ -1410,7 +1410,7 @@ namespace qor {
     //the case fails only on the tally, so the whole corpus is exercised.
     qor_pp_test_case(yaml_generator_round_trips_parseable_corpus)
     {
-        qor::io::filesystem::Path dataPath("../../../../../../../test/data");
+        qor::io::filesystem::Path dataPath = ResolveTestDataDir("../../../../../../../test/data");
         qor::io::filesystem::Folder folder(dataPath);
 
         size_t attempted = 0;

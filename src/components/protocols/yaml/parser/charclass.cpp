@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSL-1.0
 // doc: docs/src/components/protocols/yaml/parser/charclass.md
 
+#include "src/configuration/configuration.h"
 #include "charclass.h"
 
 namespace qor { namespace protocols { namespace yaml { namespace charclass {

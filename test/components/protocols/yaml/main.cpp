@@ -398,7 +398,7 @@ int main(const int argc, const char** argv, char** /*env*/)
         {
             qor_pp_fcontext;
 
-            Path testsPath("../../../../../../test/data");
+            Path testsPath = ResolveTestDataDir("../../../../../../test/data");
 
             struct FailedFixture
             {

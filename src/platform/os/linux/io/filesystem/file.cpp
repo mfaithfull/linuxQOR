@@ -37,8 +37,23 @@ namespace qor{ namespace io{ namespace lin{
     File::File(const io::filesystem::Index& direntry, int openFor, int withFlags) : io::File(direntry)
     {
         Descriptor::m_fd = -1;
+        //Match the Windows File::GetCreationDisposition contract: a WriteOnly or
+        //ReadWrite open with no create/truncate flag means CREATE_ALWAYS - create
+        //the file when it is missing and truncate it when it is present. Without
+        //this default a write to a file that does not yet exist fails with ENOENT,
+        //which is why the YAML/JSON file writers produced no output on Linux.
+        const bool createAlways = ((openFor & (OpenFor::WriteOnly | OpenFor::ReadWrite)) != 0)
+            && ((withFlags & (WithFlags::CreateNew | WithFlags::Truncate | WithFlags::TempFile)) == 0);
         int mode = 0;
-        if( ( (withFlags & WithFlags::CreateNew) | (withFlags & WithFlags::TempFile) ) != 0 )
+        if( createAlways )
+        {
+            //CREATE_ALWAYS equivalent produces a normal owner-readable and
+            //-writable file. Even a write-only open must yield a readable file,
+            //because the round-trip tests re-read the files they generate; a
+            //write-only mode leaves them unreadable (Permission denied).
+            mode |= S_IRUSR | S_IWUSR;
+        }
+        else if( ((withFlags & WithFlags::CreateNew) | (withFlags & WithFlags::TempFile)) != 0 )
         {
             mode |= (( (openFor & OpenFor::Exec) != 0) ? S_IXUSR : 0);
             mode |= (( (openFor & (OpenFor::ReadOnly | OpenFor::ReadWrite)) != 0) ? S_IRUSR : 0);
@@ -48,6 +63,10 @@ namespace qor{ namespace io{ namespace lin{
         oflags |= (( (openFor & OpenFor::ReadOnly) != 0) ? O_RDONLY : 0);
         oflags |= (( (openFor & OpenFor::WriteOnly) != 0) ? O_WRONLY : 0);
         oflags |= (( (openFor & OpenFor::ReadWrite) != 0) ? O_RDWR : 0);
+        if(createAlways)
+        {
+            oflags |= O_CREAT | O_TRUNC;
+        }
 
         oflags |= (( (withFlags & WithFlags::Append) != 0) ? O_APPEND : 0);
         oflags |= (( (withFlags & WithFlags::CloseExec) != 0) ? O_CLOEXEC : 0);
