@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/flyers/error/qor_error.md
 
 #include "src/configuration/configuration.h"
 #ifdef NDEBUG

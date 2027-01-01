@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/flyers/error/severity.md
 
 #ifndef QOR_PP_H_ERROR_SEVERITY
 #define QOR_PP_H_ERROR_SEVERITY

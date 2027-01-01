@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/flyers/error/reportingimpl.md
 
 #ifndef QOR_PP_H_SRC_QOR_FLYERS_ERROR_REPORTINGIMPL
 #define QOR_PP_H_SRC_QOR_FLYERS_ERROR_REPORTINGIMPL
