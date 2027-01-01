@@ -5,10 +5,9 @@ include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 add_executable(${target} main.cpp
   test_jsongenerator.cpp)
 
-target_compile_options(${target} PRIVATE /I "${CMAKE_SOURCE_DIR}"
-                                               /I "${QOR_ROOT}")
+target_compile_options(${target} PRIVATE "${CMAKE_SOURCE_DIR}")
 
-target_compile_definitions(${target} PRIVATE CONSOLE 
+target_compile_definitions(${target} PRIVATE CONSOLE
 qor_pp_ver_major=${PROJECT_VERSION_MAJOR}
 qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
 qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
@@ -23,8 +22,8 @@ target_link_libraries(${target} ${qor_libraries} linqor_filesystem linqor_thread
 endif()
 
 if(CMAKE_SYSTEM_NAME MATCHES Windows)
-target_link_libraries(${target} ${qor_libraries} winqor_api_kernel winqor_filesystem 
-winqor_thread winqor_common) 
+target_link_libraries(${target} ${qor_libraries} winqor_api_kernel winqor_filesystem
+winqor_thread winqor_common)
 endif()
 
 if (WIN32)
@@ -35,4 +34,3 @@ if (WIN32)
     COMMAND_EXPAND_LISTS
   )
 endif ()
-
