@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/tdd/assert/subject/spansubject.md
 
 //Derived from assertcc
 //Copyright 2021 Sean Nash

@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/tdd/assert/proposition/comparingpropositions.md
 
 //Derived from assertcc
 //Copyright 2021 Sean Nash
@@ -15,28 +16,28 @@
 namespace qor{ namespace assert{ namespace proposition{
 
     template <typename T, typename U>
-    class ComparisonPropositions : public virtual subject::Base 
+    class ComparisonPropositions : public virtual subject::Base
     {
     protected:
         virtual const U* getValue() const = 0;
 
     public:
-        T& isLessThan(const U& other) 
+        T& isLessThan(const U& other)
         {
-            if (*getValue() >= other) 
+            if (*getValue() >= other)
             {
                 util::FailMessage::create()
                     .file(getFile())
                     .line(getLine())
-                    .fact("value is not finite", other)
+                    .fact("less than", other)
                     .fact("Got", getValue());
             }
             return *dynamic_cast<T*>(this);
         }
 
-        T& isAtMost(const U& other) 
+        T& isAtMost(const U& other)
         {
-            if (!(*getValue() <= other)) 
+            if (!(*getValue() <= other))
             {
                 util::FailMessage::create()
                     .file(getFile())
@@ -47,9 +48,9 @@ namespace qor{ namespace assert{ namespace proposition{
             return *dynamic_cast<T*>(this);
         }
 
-        T& isGreaterThan(const U& other) 
+        T& isGreaterThan(const U& other)
         {
-            if (!(*getValue() > other)) 
+            if (!(*getValue() > other))
             {
                 util::FailMessage::create()
                     .file(getFile())
@@ -60,9 +61,9 @@ namespace qor{ namespace assert{ namespace proposition{
             return *dynamic_cast<T*>(this);
         }
 
-        T& isAtLeast(const U& other) 
+        T& isAtLeast(const U& other)
         {
-            if (!(*getValue() >= other)) 
+            if (!(*getValue() >= other))
             {
                 util::FailMessage::create()
                     .file(getFile())
