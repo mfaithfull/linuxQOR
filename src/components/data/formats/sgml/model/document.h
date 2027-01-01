@@ -29,11 +29,13 @@ namespace qor { namespace data { namespace sgml {
 
     struct Element;
 
+    using ElementPtr = std::shared_ptr<Element>;
+
     struct Node
     {
         NodeKind Kind{ NodeKind::Text };
         std::u32string Text;
-        std::shared_ptr<Element> Element;
+        ElementPtr Element;
         std::shared_ptr<DoctypeDecl> Doctype;
     };
 
@@ -51,12 +53,14 @@ namespace qor { namespace data { namespace sgml {
         std::u32string Standalone;
     };
 
+    using DtdPtr = std::shared_ptr<Dtd>;
+
     struct Document
     {
         bool HasDeclaration{ false };
         XmlDeclaration Declaration;
         std::vector<Node> Children;
-        std::shared_ptr<Dtd> Dtd;
+        DtdPtr Dtd;
 
         const Element* Root() const
         {
