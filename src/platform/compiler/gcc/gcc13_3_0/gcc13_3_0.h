@@ -16,7 +16,7 @@
 #   define qor_pp_compiler_message(_X)
 #endif
 #define qor_pp_compiler_warning(x) qor_pp_compiler_do_pragma(warning ("Warning - " #x))
-#ifndef QOR_PP_GCCVER_USED_AS_BASE
+#ifndef QOR_PP_GCCVER_13_3_0_USED_AS_BASE
 qor_pp_compiler_message("Compiling with GCC 13.3.0")
 #endif
 
