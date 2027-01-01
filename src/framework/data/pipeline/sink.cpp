@@ -167,7 +167,7 @@ namespace qor{ namespace pipeline{
             byte* data = buffer->ReadRequest(unitsToWrite);
             if(!data && !buffer->GetEOS())
             {
-                continuable("Pipeline stall. No data in sink buffer.");
+                //Empty sink buffer is back-pressure, not failure: report Stalled so the pump retries once the source refills it.
                 return FlowState::Stalled;
             }
             else if(!data && buffer->GetEOS())

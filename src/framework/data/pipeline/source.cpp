@@ -171,8 +171,8 @@ namespace qor{ namespace pipeline{
             byte* space = buffer->WriteRequest(unitsToRead);
             if(!space)
             {
+                //Full source buffer is back-pressure, not failure: report Stalled so the pump retries after the sink frees space.
                 log::debug("Buffer capacity: {0}, Write capacity: {1}, Read capacity: {2}, Unit size: {3}", buffer->Capacity(), buffer->WriteCapacity(), buffer->ReadCapacity(), buffer->GetUnitSize());
-                continuable("Pipeline stall. No space in source buffer.");
                 return FlowState::Stalled;
             }
 
