@@ -106,6 +106,8 @@ namespace qor { namespace components{
 
     void LogReceiver::ReceiveLog(std::string logEntry)
     {
+        std::scoped_lock<std::mutex> lock(m_mutex);
+
         if(m_writeToStandardOutput)
         {
             std::cout << logEntry;
