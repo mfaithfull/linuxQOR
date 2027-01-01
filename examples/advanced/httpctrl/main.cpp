@@ -11,6 +11,7 @@
 #include "src/qor/flyers/error/defaulterrorhandler.h"
 #include "src/qor/flyers/log/defaultloghandler.h"
 #include "src/components/qor/logaggregator/logaggregator.h"   //Declares ImplementsLogAggregatorService for the module_requires below
+#include "src/framework/parallel/thread/threadpool.h"
 #include "src/framework/io/async/service.h"                   //Declares ImplementsAsyncIOService for the module_requires below
 #include "src/framework/io/filesystem/filesystem.h"           //Declares ImplementsIFileSystem for the module_requires below
 #include "src/framework/io/filesystem/pipe/pipe.h"

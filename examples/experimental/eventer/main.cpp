@@ -15,6 +15,7 @@
 #include "src/platform/platform.h"
 #include "src/framework/io/filesystem/filesystem.h"
 #include "src/components/qor/logaggregator/logaggregator.h"
+#include "src/framework/parallel/thread/threadpool.h"
 #include "src/framework/app/application/builder.h"
 #include "src/framework/app/role/getfeature.h"
 #include "src/framework/event/events/eventsource.h"
@@ -33,10 +34,10 @@ using namespace qor::io;
 using namespace qor::components;
 
 void SetupLogging(DefaultLogHandler& logHandler, LogAggregatorService::ref logAggregator)
-{    
+{
     connect(
-        logHandler, logHandler.GetForwardSignal(), 
-        logAggregator(qor_shared).Receiver(), &LogReceiver::ReceiveLog, 
+        logHandler, logHandler.GetForwardSignal(),
+        logAggregator(qor_shared).Receiver(), &LogReceiver::ReceiveLog,
         ConnectionKind::QueuedConnection);
 
     auto fileSystem = ThePlatform(qor_shared)->GetSubsystem<FileSystem>();
@@ -61,7 +62,7 @@ struct customEvent
 };
 
 int main(const int /*argc*/, const char** /*argv*/, char** /*env*/)
-{    
+{
     qor_pp_fcontext;
     DefaultLogHandler logHandler(log::Level::Debug);
     ThePlatform(qor_shared)->AddSubsystem<FileSystem>();
@@ -80,14 +81,14 @@ int main(const int /*argc*/, const char** /*argv*/, char** /*env*/)
                     CurrentThread::GetCurrent().SetName("Main");
                 }
             );
-            
+
             role->AddFeature<LogAggregatorService>(
                 [&logHandler](LogAggregatorService::ref logAggregator)->void
                 {
                     SetupLogging(logHandler, logAggregator);
                 }
             );
-            
+
         }
     ).Run(
         [&logHandler]()->int
@@ -99,7 +100,7 @@ int main(const int /*argc*/, const char** /*argv*/, char** /*env*/)
             customEvent* custom = eventSource.GetMessage(56);
             custom->a = 101;
             eventSource.Send();
-            
+
             auto e = eventSink.GetMessage();
             customEvent cevt = *(reinterpret_cast<customEvent*>(e.data));
             e.release();//Release the message so it can be recycled by the sender.

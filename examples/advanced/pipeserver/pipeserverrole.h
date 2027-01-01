@@ -12,6 +12,7 @@
 #include "src/framework/app/role/role.h"
 #include "src/framework/io/async/service.h"
 #include "src/components/qor/logaggregator/logaggregator.h"
+#include "src/framework/parallel/thread/threadpool.h"
 #include "src/framework/io/filesystem/filesystem.h"
 
 class PipeServerRole : public qor::app::Role

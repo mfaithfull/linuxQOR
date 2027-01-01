@@ -31,6 +31,7 @@
 #include "src/qor/flyers/log/defaultloghandler.h"
 #include "src/framework/app/role/role.h"
 #include "src/components/qor/logaggregator/logaggregator.h"
+#include "src/framework/parallel/thread/threadpool.h"
 #include "src/framework/io/filesystem/filesystem.h"
 #include "src/framework/data/pipeline/pipeline.h"
 #include "src/components/io/pipeline/connectors/fileconnector/fileconnector.h"

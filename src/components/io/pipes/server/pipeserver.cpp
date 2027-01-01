@@ -15,6 +15,7 @@
 #include "pipesession.h"
 #include "src/components/io/pipeline/connectors/pipeconnector/pipeconnector.h"
 #include "src/components/qor/logaggregator/logaggregator.h"
+#include "src/framework/parallel/thread/threadpool.h"
 
 using namespace qor;
 using namespace qor::pipeline;

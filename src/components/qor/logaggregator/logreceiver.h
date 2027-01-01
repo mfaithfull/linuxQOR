@@ -1,6 +1,8 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
 
+// doc: docs/src/components/qor/logaggregator/logreceiver.md
+
 #ifndef QOR_PP_H_COMPONENTS_LOGRECEIVER
 #define QOR_PP_H_COMPONENTS_LOGRECEIVER
 
@@ -45,7 +47,7 @@ namespace qor { namespace components{
         std::deque<PendingSlot> m_array;
         std::mutex m_mutex;
         std::condition_variable m_alarm;
-        bool m_running;
+        std::atomic<bool> m_running;
         bool m_writeToStandardOutput;
         bool m_writeToFileSystem;
         bool m_writeToPipeline;

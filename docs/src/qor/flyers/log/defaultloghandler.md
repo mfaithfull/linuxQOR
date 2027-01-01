@@ -14,6 +14,7 @@ The log module's built-in handler: filters by level, renders each log into a mes
 ## Handling
 
 - `Handle()` first applies the level filter: a log whose level is below the handler's minimum is not resolved and is dropped without being rendered.
+- Rendering is guarded by the display-name table: a log carrying a level the table cannot name — an out-of-range value arriving by cast, or a level the ladder has grown past the table — is dropped without being rendered, exactly as a filtered log is. The handler never reads the table out of range.
 - An accepted log is rendered into one message carrying the level's display name, the message text, a where clause and the raise time. The where clause reports module, file, function, line, flow (exceptional or normal), the instance — the object address or "free function" — and thread; a log with no where context is reported as "location unknown".
 - Delivery: when forwarding is on, the message is emitted through the `forward` signal; when standard-output writing is on, it is written to `std::cout`. The handler reports whether it accepted the log; raisers do not act on the verdict.
 

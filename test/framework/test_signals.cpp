@@ -391,3 +391,69 @@ qor_pp_test_case(signals_8)
     qor_pp_assert_that(ok).isTrue();
 }
 
+class SenderDestroyingSlot : public SlotBase
+{
+public:
+	void onPressed()
+	{
+		// Delete the sender while activate() is still running. ~SignalBase observes
+		// m_activateBusy > 0 and registers the sender in the beingDestroyed set;
+		// activate() then returns early rather than touching the dead sender.
+		delete sender();
+	}
+};
+
+qor_pp_test_case(signals_9)
+{
+	bool ok = true;
+
+	// Heap sender so the slot can free it via delete sender().
+	TestPushButton* okButton = new TestPushButton();
+	Peach peach = Peach{};
+	SenderDestroyingSlot destroyer;
+
+	// First connection: its slot destroys the sender.
+	connect(*okButton, &TestPushButton::pressed, destroyer, &SenderDestroyingSlot::onPressed);
+
+	// Second connection: must NOT run, because activate() returns as soon as it
+	// finds the sender in the beingDestroyed set.
+	connect(*okButton, &TestPushButton::pressed, peach, &Peach::methodPressed);
+
+	// Emit. The first slot deletes okButton; activate() detects the destroyed
+	// sender and returns before reaching the second connection.
+	okButton->pressed();
+
+	// okButton is freed at this point - never dereference it again.
+
+	if (peach.m_slotPressed != 0)
+	{
+		// the connection behind the destroyed sender must be skipped
+		ok = false;
+	}
+
+    qor_pp_assert_that(ok).isTrue();
+}
+
+qor_pp_test_case(signals_10)
+{
+	bool ok = true;
+
+	// Control for signals_9: the same two-connection shape, but no slot destroys
+	// the sender, so both connections must fire.
+	TestPushButton okButton;
+	Peach peach = Peach{};
+	Peach other = Peach{};
+
+	connect(okButton, &TestPushButton::pressed, peach, &Peach::methodPressed);
+	connect(okButton, &TestPushButton::pressed, other, &Peach::threadPressed);
+
+	okButton.pressed();
+
+	if (peach.m_slotPressed != 1 || other.m_slotPressed != 1)
+	{
+		ok = false;
+	}
+
+    qor_pp_assert_that(ok).isTrue();
+}
+

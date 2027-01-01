@@ -30,6 +30,7 @@
 #include "src/framework/app/role/role.h"
 #include "src/qor/essentials/current/currentthread.h"
 #include "src/components/qor/logaggregator/logaggregator.h"
+#include "src/framework/parallel/thread/threadpool.h"
 #include "src/framework/io/filesystem/filesystem.h"
 #include "src/framework/io/filesystem/path.h"
 

@@ -37,9 +37,9 @@ int main(const int /*argc*/, const char** /*argv*/, char** /*env*/)
             auto threadPool = GetFeature<thread::ThreadPool>();
             size_t runningTaskCount = threadPool->GetCountOfTasksRunning();
 
-            debug("{0} thread is in use by the log aggregator. This log message will be written out by the aggregator while the Main thread that logged it continues in parallel.",runningTaskCount);
+            debug("The log aggregator runs on an independent thread. This log message will be written out by the aggregator while the Main thread that logged it continues in parallel.",runningTaskCount);
 
-            /*Now we submit a task to the pool that will run on the remaining spare thread*/
+            /*Now we submit a task to the pool that will run on a remaining pool thread*/
             std::future<int> taskResult = threadPool->SubmitTask(
                 []()->int
                 {
@@ -48,7 +48,7 @@ int main(const int /*argc*/, const char** /*argv*/, char** /*env*/)
             );
 
             debug("While the task is executing we can carry on doing other things, including logging to the shared log aggregator.");
-            debug("At this point there may be 3 things happening at once. The main thread, the ParallelTask running on a pool thread and the Log Aggregator running on another pool thread.");
+            debug("At this point there may be 3 things happening at once. The main thread, the ParallelTask running on a pool thread and the Log Aggregator running on its own background thread.");
 
             //wait for the secondary task to finish and return the result;
             return taskResult.get();

@@ -1,6 +1,8 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
 
+// doc: docs/src/components/qor/logaggregator/logreceiver.md
+
 #include "src/configuration/configuration.h"
 
 #include <cassert>
@@ -15,6 +17,7 @@ using namespace qor::io;
 namespace qor { namespace components{
 
     LogReceiver::LogReceiver() :
+        m_running(true),
         m_writeToStandardOutput(true),
         m_writeToFileSystem(false),
         m_writeToPipeline(false),
@@ -71,12 +74,8 @@ namespace qor { namespace components{
 
     void LogReceiver::Stop()
     {
-        {
-            std::scoped_lock<std::mutex> lock(m_mutex);
-            m_running = false;
-        }
-        m_alarm.notify_one();
         m_running = false;
+        m_alarm.notify_one();
     }
 
     void LogReceiver::queueSlot(PendingSlot data, ConnectionKind /*type*/)
@@ -94,7 +93,6 @@ namespace qor { namespace components{
     void LogReceiver::Listen()
     {
         constexpr std::chrono::milliseconds long_sleep_time(250);
-        m_running = true;
         while (m_running)
         {
             std::unique_lock<std::mutex> lock(m_mutex);
@@ -107,10 +105,6 @@ namespace qor { namespace components{
                 data(); // call the slot
                 continue;
 
-            }
-            else if (!m_running)
-            {
-                break;
             }
 
             m_alarm.wait_for(lock, long_sleep_time);

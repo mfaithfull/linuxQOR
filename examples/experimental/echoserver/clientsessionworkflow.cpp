@@ -38,6 +38,7 @@
 #include "src/framework/app/application/builder.h"
 #include "src/framework/io/async/service.h"
 #include "src/components/qor/logaggregator/logaggregator.h"
+#include "src/framework/parallel/thread/threadpool.h"
 #include "src/framework/parallel/task/syncwait.h"
 #include "echoserverapp.h"
 #include "clientsessionworkflow.h"

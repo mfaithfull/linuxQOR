@@ -5,6 +5,7 @@
 #include "src/configuration/configuration.h"
 #include <iostream>
 #include <format>
+#include <iterator>
 #include "src/qor/flyers/error/error.h"
 #include "defaultloghandler.h"
 
@@ -101,7 +102,13 @@ namespace qor {
             return false;
         }
 
-        const std::string_view logLevel = log::LevelNames[(int)log.what().GetLevel()];
+        const int levelIndex = (int)log.what().GetLevel();
+        if(levelIndex < 0 || levelIndex >= (int)std::size(log::LevelNames))
+        {
+            return false;
+        }
+
+        const std::string_view logLevel = log::LevelNames[levelIndex];
         std::string logMessage = MessageText(logLevel, log.what().Content(), GetWhereClause(log), log.when().TimePoint());
         
         if(m_forward)

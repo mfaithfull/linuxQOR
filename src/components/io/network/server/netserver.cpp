@@ -15,6 +15,7 @@
 #include "src/components/io/pipeline/connectors/socketconnector/socketconnector.h"
 #include "src/framework/io/network/securesocket.h"
 #include "src/components/qor/logaggregator/logaggregator.h"
+#include "src/framework/parallel/thread/threadpool.h"
 
 using namespace qor;
 using namespace qor::pipeline;

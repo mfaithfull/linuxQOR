@@ -1,6 +1,9 @@
-29/07/2026: 
+01/01/2027:
+Progress in quality and quantity across the project. The scope or rather the level of detail with which the scope can be implemented has been reassessed given the availability of local AI assistance. Currently working through a documentation quality and Linux build compatibility sweep after several months of Windows only work combined with learning how to use AI. The UI design is still a set of ideas in flux but we have a working curses implementation now.
+
+29/07/2026:
 The UI design is still in progress but things are coallescing slowly around a reasonable compormise.
-The parser has had a lot of work and now reads most Unicode text encodings. The JSON parser needs upgrading to 
+The parser has had a lot of work and now reads most Unicode text encodings. The JSON parser needs upgrading to
 be layered over Unicode text before we can use it to load UI scene templates.
 Currently trying out ways to add Pipes in a platform agnostic form via sockets on Linux and Files on Windows.
 Planning to post to r/cpp Show and Tell in a couple of days.

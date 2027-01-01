@@ -11,6 +11,7 @@
 #include "src/framework/app/application/builder.h"
 #include "src/framework/app/role/role.h"
 #include "src/components/qor/logaggregator/logaggregator.h"
+#include "src/framework/parallel/thread/threadpool.h"
 #include "src/framework/io/filesystem/filesystem.h"
 #include "src/framework/ui/qurses/qursesfeature.h"
 
