@@ -20,7 +20,6 @@ namespace qor { namespace components{
         m_running(true),
         m_writeToStandardOutput(true),
         m_writeToFileSystem(false),
-        m_writeToPipeline(false),
         m_logRollLimit(100),
         m_logRollNumber(0),
         m_totalSizeLimit(100 * 1024 * 1024),
@@ -64,12 +63,6 @@ namespace qor { namespace components{
         {
             m_writeToFileSystem = true;
         }
-    }
-
-    void LogReceiver::WriteToPipeline(bool write)
-    {
-        std::scoped_lock<std::mutex> lock(m_mutex);
-        m_writeToPipeline = write;
     }
 
     void LogReceiver::Stop()
@@ -122,11 +115,6 @@ namespace qor { namespace components{
         if(m_writeToFileSystem)
         {
             m_refLogFile->Write((unsigned char*)(logEntry.data()), logEntry.size());
-        }
-
-        if(m_writeToPipeline)
-        {
-            //TODO:
         }
     }
 

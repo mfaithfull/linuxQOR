@@ -37,7 +37,6 @@ namespace qor { namespace components{
 
         void WriteToStandardOutput(bool write = true);
         void WriteToFileSystem(io::filesystem::Path path, const std::string& fileNamePrefix);
-        void WriteToPipeline(bool write = true);
 
     private:
 
@@ -50,7 +49,6 @@ namespace qor { namespace components{
         std::atomic<bool> m_running;
         bool m_writeToStandardOutput;
         bool m_writeToFileSystem;
-        bool m_writeToPipeline;
 
         unsigned int m_logRollLimit;
         unsigned int m_logRollNumber;
