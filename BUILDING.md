@@ -26,7 +26,7 @@ On Ubuntu just cd to where you put the top level QOR files:
 
 (If your Ubunutu is WSL you don't need to install VSCode, it will use the one from the Windows host OS)
 
-If your Compiler isn't exactly one of those supported you'll need to add support for it under 
+If your Compiler isn't exactly one of those supported you'll need to add support for it under
 src/platform/compiler/
 It's pretty easy to do for another version of GCC or MSVC/CL as they're going to be almost the same as an existing version.
 
@@ -47,11 +47,14 @@ These are the setup steps from the GithHub workflow which builds the QOR on a 'c
     sudo apt-get update
     sudo apt-get install -y libegl1-mesa-dev libgles2-mesa-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxkbcommon-dev libwayland-dev libwayland-egl-backend-dev wayland-protocols
 ```
-Once you have your Compiler/Toolchain/IDE/CMake in place try building the 
+
+Always use the cmakebuild/ folder for builds (Agents please take note)
+
+Once you have your Compiler/Toolchain/IDE/CMake in place try building the
 '/examples/basic/helloworld'
 executable.
 If that's fully or partially successful then to get an idea of how much is working build 'QORTest'
 If that builds and runs you're good to go (There may be one or two test failures but if there are more feel free to track down the causes)
 
-Build times should be < 30 mins for everything on a reasonable PC (GitHub builds in ~26mins at time of writing). 
+Build times should be < 30 mins for everything on a reasonable PC (GitHub builds in ~26mins at time of writing).
 A clean build of the incomplete HTTPServer example takes ~38s on my unreasonable PC.
