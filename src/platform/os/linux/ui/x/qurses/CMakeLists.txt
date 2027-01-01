@@ -28,6 +28,12 @@ qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 find_package(X11 REQUIRED)
 find_library(LINQOR_QURSES_XAW_LIB Xaw)
 
+foreach(_qurses_x11_lib X11_Xt_LIB X11_Xmu_LIB X11_Xpm_LIB LINQOR_QURSES_XAW_LIB)
+    if(NOT ${_qurses_x11_lib})
+        message(FATAL_ERROR "linqor_qurses needs ${_qurses_x11_lib}: install libxt-dev libxmu-dev libxpm-dev libxaw7-dev")
+    endif()
+endforeach()
+
 target_include_directories(${target} PRIVATE /usr/include /usr/include/X11)
 
 target_link_libraries(${target} qor_module qor_host qor_current qor_injection qor_error qor_issue qor_qurses
