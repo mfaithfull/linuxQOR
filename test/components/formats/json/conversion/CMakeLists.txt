@@ -5,8 +5,7 @@ include ("${CMAKE_SOURCE_DIR}/cmake/flags.cmake")
 add_executable(${target} main.cpp
   test_jsonconversion.cpp)
 
-target_compile_options(${target} PRIVATE /I "${CMAKE_SOURCE_DIR}"
-                                               /I "${QOR_ROOT}")
+target_compile_options(${target} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 target_compile_definitions(${target} PRIVATE CONSOLE
 qor_pp_ver_major=${PROJECT_VERSION_MAJOR}
