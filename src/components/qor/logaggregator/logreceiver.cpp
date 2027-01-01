@@ -47,6 +47,8 @@ namespace qor { namespace components{
         filesystem::Index index;
         size_t fileSize = 0;
         std::scoped_lock<std::mutex> lock(m_mutex);
+        m_path = path;
+        m_fileNamePrefix = fileNamePrefix;
         do
         {
             strFileName = std::format("{0}{1}.log",fileNamePrefix, m_logRollNumber);
@@ -58,6 +60,44 @@ namespace qor { namespace components{
         m_refLogFile = filesystem->Open(logFileIndex,
             OpenFor::ReadWrite, logFileIndex.Exists() ? WithFlags::Append :
             WithFlags::CreateNew | WithFlags::Exclusive
+        );
+        if(m_refLogFile.IsNotNull())
+        {
+            m_writeToFileSystem = true;
+        }
+    }
+
+    void LogReceiver::RollOver()
+    {
+        std::scoped_lock<std::mutex> lock(m_mutex);
+
+        auto filesystem = ThePlatform(qor_shared)->GetSubsystem<FileSystem>();
+
+        size_t totalSize = 0;
+        filesystem::Index index;
+        for(unsigned int i = 0; i <= m_logRollNumber; ++i)
+        {
+            index.Set(m_path, std::format("{0}{1}.log", m_fileNamePrefix, i));
+            if(index.Exists())
+            {
+                totalSize += index.Size();
+            }
+        }
+
+        if(totalSize >= m_totalSizeLimit)
+        {
+            m_logRollNumber = 0;
+        }
+        else
+        {
+            ++m_logRollNumber;
+        }
+
+        std::string strFileName = std::format("{0}{1}.log", m_fileNamePrefix, m_logRollNumber);
+        filesystem::Index logFileIndex(m_path, strFileName);
+
+        m_refLogFile = filesystem->Open(logFileIndex, OpenFor::ReadWrite,
+            logFileIndex.Exists() ? WithFlags::Truncate : WithFlags::CreateNew | WithFlags::Exclusive
         );
         if(m_refLogFile.IsNotNull())
         {
@@ -106,17 +146,26 @@ namespace qor { namespace components{
 
     void LogReceiver::ReceiveLog(std::string logEntry)
     {
-        std::scoped_lock<std::mutex> lock(m_mutex);
-
-        if(m_writeToStandardOutput)
+        bool rollOver = false;
         {
-            std::cout << logEntry;
-            std::flush(std::cout);
+            std::scoped_lock<std::mutex> lock(m_mutex);
+
+            if(m_writeToStandardOutput)
+            {
+                std::cout << logEntry;
+                std::flush(std::cout);
+            }
+
+            if(m_writeToFileSystem)
+            {
+                m_refLogFile->Write((unsigned char*)(logEntry.data()), logEntry.size());
+                rollOver = m_refLogFile->GetSize() >= m_fileSizeLimit;
+            }
         }
 
-        if(m_writeToFileSystem)
+        if(rollOver)
         {
-            m_refLogFile->Write((unsigned char*)(logEntry.data()), logEntry.size());
+            RollOver();
         }
     }
 

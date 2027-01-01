@@ -43,12 +43,17 @@ namespace qor { namespace components{
         virtual void queueSlot(PendingSlot data, ConnectionKind type) override;
         virtual bool compareThreads() const override;
 
+        void RollOver();
+
         std::deque<PendingSlot> m_array;
         std::mutex m_mutex;
         std::condition_variable m_alarm;
         std::atomic<bool> m_running;
         bool m_writeToStandardOutput;
         bool m_writeToFileSystem;
+
+        io::filesystem::Path m_path;
+        std::string m_fileNamePrefix;
 
         unsigned int m_logRollLimit;
         unsigned int m_logRollNumber;
