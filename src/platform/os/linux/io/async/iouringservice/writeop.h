@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/platform/os/linux/io/async/iouringservice/writeop.md
 
 #ifndef QOR_PP_H_OS_LINUX_FRAMEWORK_ASYNCIOSERVICE_IOURING_WRITEOP
 #define QOR_PP_H_OS_LINUX_FRAMEWORK_ASYNCIOSERVICE_IOURING_WRITEOP
@@ -14,7 +15,7 @@ namespace qor{ namespace io{ namespace async{ namespace lin{
     {
         public:
 
-        WriteOperation(IOUring &uring, int fd ,byte* buffer, int32_t len, long offset) : m_sqe(uring.GetSQE())
+        WriteOperation(IOUring &uring, int fd ,const byte* buffer, int32_t len, long offset) : m_sqe(uring.GetSQE())
         {
             m_sqe.PrepareWrite(fd, buffer, len, offset);
             m_ring = const_cast<IOUring*>(&uring);

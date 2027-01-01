@@ -36,7 +36,7 @@ namespace qor{ namespace io{ namespace async{ namespace lin{
 
         virtual void ConnectToProcessor(qor::io::async::EventProcessor* processor);
 
-        virtual qor::io::async::IOTask Send(io::Descriptor* ioDescriptor, const byte* buffer, size_t len, int flags)
+        virtual qor::io::async::IOTask Send(io::Descriptor* ioDescriptor, const byte* buffer, size_t len, int flags) override
         {
             m_Ring->m_guard.lock();
             return Send2(ioDescriptor, buffer, len, flags);
@@ -52,7 +52,7 @@ namespace qor{ namespace io{ namespace async{ namespace lin{
             };
         }
 
-        virtual qor::io::async::IOTask Recv(io::Descriptor* ioDescriptor, byte* buffer, size_t len)
+        virtual qor::io::async::IOTask Recv(io::Descriptor* ioDescriptor, byte* buffer, size_t len) override
         {
             m_Ring->m_guard.lock();
             return Recv2(ioDescriptor, buffer, len);
@@ -68,7 +68,7 @@ namespace qor{ namespace io{ namespace async{ namespace lin{
             };
         }
 
-        virtual qor::io::async::IOTask Read(io::Descriptor* ioDescriptor, byte* buffer, size_t len, long offset)
+        virtual qor::io::async::IOTask Read(io::Descriptor* ioDescriptor, byte* buffer, size_t len, long offset) override
         {
             m_Ring->m_guard.lock();//we must grab the ring to submit to it. The awaiter will unlock before suspending
             co_return qor::io::async::Result{
@@ -77,7 +77,7 @@ namespace qor{ namespace io{ namespace async{ namespace lin{
             };
         }
 
-        virtual qor::io::async::IOTask Write(io::Descriptor* ioDescriptor, byte* buffer, size_t len, long offset)
+        virtual qor::io::async::IOTask Write(io::Descriptor* ioDescriptor, const byte* buffer, size_t len, long offset) override
         {
             m_Ring->m_guard.lock();//we must grab the ring to submit to it. The awaiter will unlock before suspending
             co_return qor::io::async::Result{
@@ -86,7 +86,7 @@ namespace qor{ namespace io{ namespace async{ namespace lin{
             };
         }
 
-        virtual qor::io::async::IOTask Listen(io::Descriptor* ioDescriptor, int backlog)
+        virtual qor::io::async::IOTask Listen(io::Descriptor* ioDescriptor, int backlog) override
         {
             m_Ring->m_guard.lock();//we must grab the ring to submit to it. The awaiter will unlock before suspending
             co_return qor::io::async::Result{
@@ -95,7 +95,7 @@ namespace qor{ namespace io{ namespace async{ namespace lin{
             };
         }
 
-        virtual qor::io::async::IOTask Bind(io::Descriptor* ioDescriptor, const io::network::Address& Address)
+        virtual qor::io::async::IOTask Bind(io::Descriptor* ioDescriptor, const io::network::Address& Address) override
         {
             sockaddr_in addr;
             memset(&addr, 0, sizeof(struct sockaddr_in));
@@ -123,7 +123,7 @@ namespace qor{ namespace io{ namespace async{ namespace lin{
             };
         }
 
-        virtual qor::io::async::IOTask Shutdown(io::Descriptor* ioDescriptor, int how)
+        virtual qor::io::async::IOTask Shutdown(io::Descriptor* ioDescriptor, int how) override
         {
             m_Ring->m_guard.lock();//we must grab the ring to submit to it. The awaiter will unlock before suspending
             return Shutdown2(ioDescriptor, how);
