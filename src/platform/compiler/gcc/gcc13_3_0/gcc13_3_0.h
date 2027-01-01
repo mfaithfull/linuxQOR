@@ -16,10 +16,12 @@
 #   define qor_pp_compiler_message(_X)
 #endif
 #define qor_pp_compiler_warning(x) qor_pp_compiler_do_pragma(warning ("Warning - " #x))
+#ifndef QOR_PP_GCCVER_USED_AS_BASE
 qor_pp_compiler_message("Compiling with GCC 13.3.0")
+#endif
 
 #undef qor_pp_forceinline
-#define qor_pp_forceinline          [[gnu::always_inline]] inline 
+#define qor_pp_forceinline          [[gnu::always_inline]] inline
 
 //#undef qor_pp_compiler_supports_symetric_transfer
 //#define qor_pp_compiler_supports_symetric_transfer 1
