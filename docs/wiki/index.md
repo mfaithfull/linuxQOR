@@ -4,11 +4,12 @@
 <!-- from each page's front matter (PageType, Title, Target, Summary) and a hand edit is lost
 <!-- on the next build (docs/WikiDesign.md 6, op 12 "regenerable in one pass"). -->
 
-## concept (5)
+## concept (6)
 
 - [[copperspice-forum]] - copperspice-forum | id: copperspice-forum - The upstream-community domain: the CopperSpice forum is where questions specific to cs_libguarded - the upstream of this repo's exact guarded-header copies - belong, and a forum answer is community guidance, not specification: it can inform but never settles what the code does.
 - [[cpp-community]] - cpp-community | id: cpp-community - The mainstream-practice domain: r/cpp is where an RCU design gets reviewed against mainstream C++ concurrency practice - community review is context that sharpens reasoning, not a build verdict: nothing on the wiki becomes true because a community agrees with it.
 - [[cs-libguarded]] - cs-libguarded | id: cs-libguarded - The cs_libguarded domain: CopperSpice's header-only, C++20, BSD 2-clause concurrency-guard library (copyright 2015-2018 Barbara Geller and Ansel Sermersheim) - the upstream both of this repo's guarded-header copies derive from, and the reference point for reasoning about what the code should do versus what this copy does.
+- [[flyer]] - flyer | id: flyer - The flyer pattern: a per-thread object stacked on the function call stack, registered under its type's GUID in the thread's flyer map and found by weak lookup on the raise path - the mechanism interception, error, log and locale flyers share; the top of the stack is always current and unwinds with the stack itself.
 - [[libguarded-contract]] - libguarded-contract | id: libguarded-contract - The intended upstream contract domain: the CsLibGuarded documentation (Doxygen, v2.0.1) defines rcu_guarded and the wrapped type's rcu_read_lock / rcu_read_unlock / rcu_write_lock / rcu_write_unlock members - the contract as upstream intends it, which is the yardstick the repo's copies are measured against when they differ.
 - [[rcu]] - rcu | id: rcu - The read-copy-update domain: a synchronization scheme whose canonical five-step contract lets many readers traverse a shared structure with no lock on the read side, while an updater makes a new copy, publishes it atomically, waits for pre-existing readers to finish, then retires the old one - and whose defining rule is that updaters cannot block readers or force them to retry.
 
