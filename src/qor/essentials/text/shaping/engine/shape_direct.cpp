@@ -28,6 +28,8 @@
 
 #include "src/configuration/configuration.h"
 
+#include <cstring>
+
 #include "../definitions.h"
 #include "../api.h"
 #include "../core/macros.h"
