@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/function/type_id.md
 
 #ifndef QOR_PP_H_FUNCTION_TEF_TYPE_ID
 #define QOR_PP_H_FUNCTION_TEF_TYPE_ID

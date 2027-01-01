@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/function/qor_tef.md
 
 #include "src/configuration/configuration.h"
 #ifdef NDEBUG

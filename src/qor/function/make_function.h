@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/function/make_function.md
 
 #ifndef QOR_PP_H_FUNCTION_TEF_MAKE_FUNCTION
 #define QOR_PP_H_FUNCTION_TEF_MAKE_FUNCTION
