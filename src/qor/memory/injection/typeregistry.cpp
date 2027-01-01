@@ -1,6 +1,8 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
 
+// doc: docs/src/qor/memory/injection/typeregistry.cpp.md
+
 #include "src/configuration/configuration.h"
 #include "typeregistry.h"
 

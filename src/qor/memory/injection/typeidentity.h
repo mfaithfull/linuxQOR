@@ -1,6 +1,8 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
 
+// doc: docs/src/qor/memory/injection/typeidentity.md
+
 #ifndef QOR_PP_H_TYPEIDENTITY
 #define QOR_PP_H_TYPEIDENTITY
 

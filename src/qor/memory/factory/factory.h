@@ -1,5 +1,6 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
+// doc: docs/src/qor/memory/factory/factory.md
 
 #ifndef QOR_PP_H_FACTORY
 #define QOR_PP_H_FACTORY

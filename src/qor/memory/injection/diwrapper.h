@@ -1,6 +1,8 @@
 // Copyright Querysoft Limited 2008 - Present
 // SPDX-License-Identifier: BSL-1.0
 
+// doc: docs/src/qor/memory/injection/diwrapper.md
+
 #ifndef QOR_PP_H_INJECTION_DIWRAPPER
 #define QOR_PP_H_INJECTION_DIWRAPPER
 
