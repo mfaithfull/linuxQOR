@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: BSL-1.0
 // doc: docs/src/qor/memory/instance/singleton.md
 
-#ifndef QOR_PP_H_INSTANCE_SINGLETON
-#define QOR_PP_H_INSTANCE_SINGLETON
+#ifndef QOR_PP_H_MEMPRY_INSTANCE_SINGLETON
+#define QOR_PP_H_MEMPRY_INSTANCE_SINGLETON
 
 #include <stddef.h>
 #include <atomic>
@@ -235,4 +235,4 @@ namespace qor{ namespace detail {
     };
 }//qor
 
-#endif//QOR_PP_H_INSTANCE_SINGLETON
+#endif//QOR_PP_H_MEMPRY_INSTANCE_SINGLETON

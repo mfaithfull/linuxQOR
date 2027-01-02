@@ -86,3 +86,30 @@ qor_pp_test_suite_case(SmallObjectPageTestSuite, canAllocateAndFreeManyFromSmall
     qor_pp_assert_that(page->IsEmpty()).isTrue();
     delete page;
 }
+
+qor_pp_test_suite_case(SmallObjectPageTestSuite, lastSlotDoesNotOverflowAllocation)
+{
+    const size_t unitSize = 8;
+    const size_t mapWords = 1;
+    SmallObjectPage* page = new SmallObjectPage(unitSize, mapWords);
+    qor_pp_assert_that(page).isNotNull();
+    
+    byte* allocations[64];
+    for(size_t count = 0; count < 64; ++count)
+    {
+        byte* memory = page->Allocate();
+        qor_pp_assert_that(memory).isNotNull();
+        memset(memory, count, unitSize);
+        allocations[count] = memory;
+    }
+    
+    qor_pp_assert_that(page->IsFull()).isTrue();
+    
+    for(size_t count = 0; count < 64; ++count)
+    {
+        page->Free(allocations[count]);
+    }
+    
+    qor_pp_assert_that(page->IsEmpty()).isTrue();
+    delete page;
+}

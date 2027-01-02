@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: BSL-1.0
 // doc: docs/src/qor/memory/instance/threadsingleton.md
 
-#ifndef QOR_PP_H_INSTANCE_THREADSINGLETON
-#define QOR_PP_H_INSTANCE_THREADSINGLETON
+#ifndef QOR_PP_H_MEMORY_INSTANCE_THREADSINGLETON
+#define QOR_PP_H_MEMORY_INSTANCE_THREADSINGLETON
 
 #include <stddef.h>
 
@@ -17,11 +17,11 @@
 namespace qor{ namespace detail {
 
         template <class T> class ThreadInstanceHolder;
-        
+
         template<typename T>
         ThreadInstanceHolder<T>* theThreadInstanceHolder();
-       
-        template <class T>    
+
+        template <class T>
         class ThreadInstanceHolder final
         {
         public:
@@ -70,9 +70,9 @@ namespace qor{ namespace detail {
             ref_of<T>::type theRef;
             bool initialised{false};
         };
-        
+
     }//detail
-    
+
 	class ThreadSingletonInstancer final
 	{
 	public:
@@ -94,13 +94,13 @@ namespace qor{ namespace detail {
 		{
 			return detail::theThreadInstanceHolder<T>()->Instance(uiCount, std::forward<_p>(p1)...);
 		}
-		
+
 	private:
 
         ThreadSingletonInstancer() = delete;
 		~ThreadSingletonInstancer() = delete;
-	};    
+	};
 
 }//qor
 
-#endif//QOR_PP_H_INSTANCE_SINGLETON
+#endif//QOR_PP_H_MEMORY_INSTANCE_THREADSINGLETON

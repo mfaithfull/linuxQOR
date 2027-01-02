@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: BSL-1.0
 // doc: docs/src/qor/memory/instance/pool.md
 
-#ifndef QOR_PP_H_INSTANCE_POOL
-#define QOR_PP_H_INSTANCE_POOL
+#ifndef QOR_PP_H_MEMORY_INSTANCE_POOL
+#define QOR_PP_H_MEMORY_INSTANCE_POOL
 
 #include <stddef.h>
 #include <list>
@@ -23,7 +23,7 @@ namespace qor{
         static constexpr size_t size = 2;
     };
 
-    namespace detail 
+    namespace detail
     {
         template <class T, size_t poolSize = pool_size_of<T>::size >
         class PoolInstanceHolder final
@@ -50,7 +50,7 @@ namespace qor{
                 else
                 {
                     if(m_instanceCount < maxCount)
-                    {                        
+                    {
                         instance = factory_of<T>::type::Construct();
                         ++m_instanceCount;
                     }
@@ -79,7 +79,7 @@ namespace qor{
                 else
                 {
                     if(m_instanceCount < maxCount)
-                    {                        
+                    {
                         instance = factory_of<T>::type::Construct(count, std::forward<_p>(p1)...);
                         m_instanceCount += count;
                     }
@@ -91,7 +91,7 @@ namespace qor{
                 }
                 return instance;
             }
-               
+
             void Release(T* instance)
             {
                 Lock lock(m);
@@ -110,7 +110,7 @@ namespace qor{
             }
 
             void Drain()
-            {                
+            {
                 Lock lock(m);
                 for(T* t : m_FreeList)
                 {
@@ -128,7 +128,7 @@ namespace qor{
         };
 
     }//detail
-    
+
 	class PoolInstancer final
 	{
 	public:
@@ -168,7 +168,7 @@ namespace qor{
         {
             return Holder<T>().Drain();
         }
-		
+
 	private:
 
         template< class T>
@@ -184,4 +184,4 @@ namespace qor{
 
 }//qor
 
-#endif//QOR_PP_H_INSTANCE_SINGLETON
+#endif//QOR_PP_H_MEMORY_INSTANCE_POOL

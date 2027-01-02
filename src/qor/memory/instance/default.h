@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: BSL-1.0
 // doc: docs/src/qor/memory/instance/default.md
 
-#ifndef QOR_PP_H_INSTANCE_DEFAULT
-#define QOR_PP_H_INSTANCE_DEFAULT
+#ifndef QOR_PP_H_MEMORY_INSTANCE_DEFAULT
+#define QOR_PP_H_MEMORY_INSTANCE_DEFAULT
 
 #include <stddef.h>
 
@@ -31,7 +31,7 @@ namespace qor{
 		{
 			return factory_of<T>::type::Construct(count);
 		}
-		
+
 		template< class T, typename... _p >
 		static inline auto Instance(size_t count, _p&&... p1)
 		{
@@ -49,4 +49,4 @@ namespace qor{
 #include "src/qor/memory/factory/internalfactory.h"
 #include "src/qor/memory/factory/externalfactory.h"
 
-#endif//QOR_PP_H_INSTANCE_DEFAULT
+#endif//QOR_PP_H_MEMORY_INSTANCE_DEFAULT

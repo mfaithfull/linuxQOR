@@ -16,7 +16,7 @@ jobs:
     # This caps a runaway/hung job far below the 360-minute default instead of letting it
     # burn the full quota. The per-test ctest --timeout below is what actually catches a
     # single hung test quickly; this is the outer backstop.
-    timeout-minutes: 60
+    timeout-minutes: 120
 
     strategy:
       # Set fail-fast to false to ensure that feedback is delivered for all matrix combinations. Consider changing this to true when your workflow is stable.

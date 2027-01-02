@@ -13,7 +13,7 @@ namespace qor{ namespace memory{
         m_map(nullptr), m_mapWords(mapWordCount), m_unitSize(unitBytes)
     {
         size_t mapBytes = (sizeof(size_t) * m_mapWords);
-        m_pageByteCount = mapBytes + (mapBytes * 8 * unitBytes);
+        m_pageByteCount = mapBytes + sizeof(int*) + (mapBytes * 8 * unitBytes);
         m_map = reinterpret_cast<size_t*>(new_ref<FastHeap>()->Allocate(m_pageByteCount));
         memset(m_map, 0, mapBytes);
         m_memory = reinterpret_cast<byte*>(m_map + m_mapWords);
