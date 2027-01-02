@@ -294,6 +294,42 @@ namespace qor {
 
 	inline PropertyValue::~PropertyValue() = default;
 
+	inline void PropertyValue::SetNull()
+	{
+		m_variant = std::monostate();
+	}
+
+	template< class T >
+	inline PropertyValue & PropertyValue::Set(T && t)
+	{
+		using U = std::decay_t<T>;
+		if constexpr (std::is_same_v< U, PropertyValue >)
+		{
+			*this = std::forward<T>(t);
+		}
+		else if constexpr (std::is_same_v< U, Property >)
+		{
+			m_variant = std::unique_ptr< Property, PropertyTreeDeleter >(new Property(std::forward<T>(t)));
+		}
+		else if constexpr (std::is_same_v< U, PropertyVector >)
+		{
+			m_variant = std::unique_ptr< PropertyVector, PropertyTreeDeleter >(new PropertyVector(std::forward<T>(t)));
+		}
+		else if constexpr (std::is_same_v< U, PropertyMap >)
+		{
+			m_variant = std::unique_ptr< PropertyMap, PropertyTreeDeleter >(new PropertyMap(std::forward<T>(t)));
+		}
+		else if constexpr (std::is_same_v< U, std::any >)
+		{
+			m_variant = std::forward<T>(t);
+		}
+		else
+		{
+			m_variant = std::any(std::forward<T>(t));
+		}
+		return *this;
+	}
+
 	inline const PropertyVector & PropertyValue::GetVector() const
 	{
 		return *std::get< std::unique_ptr< PropertyVector, PropertyTreeDeleter > >(m_variant);

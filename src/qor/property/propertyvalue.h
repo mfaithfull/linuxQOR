@@ -125,41 +125,14 @@ namespace qor {
 		Property* GetProperty();
 		const Property* GetProperty() const;
 
-		void SetNull()
-		{
-			m_variant = std::monostate();
-		}
+		//Defined inline in property.h, after Property is complete: resetting the
+		//variant instantiates the containers above and needs Property complete
+		void SetNull();
 
+		//Defined inline in property.h, after Property is complete: every branch
+		//assigns to the variant, which instantiates the containers above
 		template< class T >
-		PropertyValue & Set(T && t)
-		{
-			using U = std::decay_t<T>;
-			if constexpr (std::is_same_v< U, PropertyValue >)
-			{
-				*this = std::forward<T>(t);
-			}
-			else if constexpr (std::is_same_v< U, Property >)
-			{
-				m_variant = std::unique_ptr< Property, PropertyTreeDeleter >(new Property(std::forward<T>(t)));
-			}
-			else if constexpr (std::is_same_v< U, PropertyVector >)
-			{
-				m_variant = std::unique_ptr< PropertyVector, PropertyTreeDeleter >(new PropertyVector(std::forward<T>(t)));
-			}
-			else if constexpr (std::is_same_v< U, PropertyMap >)
-			{
-				m_variant = std::unique_ptr< PropertyMap, PropertyTreeDeleter >(new PropertyMap(std::forward<T>(t)));
-			}
-			else if constexpr (std::is_same_v< U, std::any >)
-			{
-				m_variant = std::forward<T>(t);
-			}
-			else
-			{
-				m_variant = std::any(std::forward<T>(t));
-			}
-			return *this;
-		}
+		PropertyValue & Set(T && t);
 
 	private:
 

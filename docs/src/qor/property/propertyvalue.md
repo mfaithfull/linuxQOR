@@ -5,8 +5,12 @@ A `PropertyValue` holds exactly one of: nothing (null), a scalar held in
 The recursive alternatives are held through `std::unique_ptr` with
 `PropertyTreeDeleter`: `Property` contains a `PropertyValue`, so a
 by-value variant alternative would be infinitely sized. The deleter
-bodies, the copy and move operations and the container accessors are
-defined in `property.h`, where `Property` is complete.
+bodies, the copy and move operations, the container accessors,
+`SetNull` and `Set` are defined in `property.h`, where `Property` is
+complete. Every one of them touches the variant in a way that
+instantiates the container types above, and those need `Property`
+complete; defining any of them in this header makes the header
+unusable on its own.
 
 ## Value model
 
