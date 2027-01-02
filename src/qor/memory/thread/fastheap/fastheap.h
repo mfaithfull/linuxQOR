@@ -22,8 +22,8 @@ namespace qor { namespace memory {
     {
     public:
 
-        static constexpr size_t sc_rootBuckets = 8;
-        static constexpr size_t sc_powerScale = 2;
+        static constexpr size_t sc_rootBuckets = 16;
+        static constexpr size_t sc_powerScale = 4;
 
         FastHeap();
         ~FastHeap() noexcept;

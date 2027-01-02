@@ -48,7 +48,13 @@ namespace qor{ namespace memory{
     void* FastHeap::Allocate(size_t byteCount)
     {
         FastBucket* bucket = Bucket(byteCount);
-        void* memory = bucket ? bucket->Allocate(byteCount) : nullptr;
+
+        if (bucket == nullptr)
+        {
+            throw memoryexception("No FastHeap bucket available for allocation of {0} bytes.", byteCount);
+        }
+
+        void* memory = bucket->Allocate(byteCount);
 
         if(memory)
         {

@@ -34,6 +34,7 @@
 #include "src/qor/memory/reference/ref.h"
 #include "src/qor/memory/reference/newref.h"
 #include "src/qor/memory/thread/fastheap/fastheap.h"
+#include "src/qor/memory/exceptions/memoryexception.h"
 #include "src/qor/memory/sources/fastsource.h"
 
 namespace qor {
@@ -88,4 +89,37 @@ qor_pp_test_suite_case(FastHeapTestSuite, canAutoAllocateAndFreeFromFastHeapByTr
     ref_of<TestBlob>::type ref = new_ref<TestBlob>();
     auto fh = new_ref<FastHeap>();
     qor_pp_assert_that(fh->TotalBytesAllocated()).isAtLeast(sizeof(TestBlob));
+}
+
+qor_pp_test_suite_case(FastHeapTestSuite, canAllocateLargeBlocksBeyondFormerCeiling)
+{
+    auto fh = new_ref<FastHeap>();
+    const size_t before = fh->TotalBytesAllocated();
+    const size_t size = 2 * 1024 * 1024;
+    byte* memory = reinterpret_cast<byte*>(fh->Allocate(size));
+    qor_pp_assert_that(memory != nullptr);
+    memset(memory, 0x54, size);
+    qor_pp_assert_that(memory[size - 1] == 0x54);
+    fh->Free(memory, size);
+    qor_pp_assert_that(fh->TotalBytesAllocated()).isEqualTo(before);
+}
+
+qor_pp_test_suite_case(FastHeapTestSuite, throwsWhenAllocationExceedsLargestBucket)
+{
+    auto fh = new_ref<FastHeap>();
+    size_t maxBucketPage = StackPage::c_pageSize;
+    for (size_t Bucket = 1; Bucket < FastHeap::sc_rootBuckets; ++Bucket)
+    {
+        maxBucketPage *= FastHeap::sc_powerScale;
+    }
+    bool threw = false;
+    try
+    {
+        fh->Allocate(maxBucketPage);
+    }
+    catch (const memoryexception&)
+    {
+        threw = true;
+    }
+    qor_pp_assert_that(threw);
 }

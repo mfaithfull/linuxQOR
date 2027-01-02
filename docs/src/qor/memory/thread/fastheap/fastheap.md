@@ -11,10 +11,10 @@ allocator the small-object heap defers larger requests to.
   request by a safety margin, so a freshly initialised page can always hold the block.
 - The chosen bucket is initialised lazily: its first page is created on demand, so an
   unused size class costs nothing.
-- A request the heap cannot serve returns a null pointer from `Allocate` rather than
-  raising; the caller must check. Releasing a block the heap does not own raises
-  `memoryexception`, because a wrong free is a programming error rather than a resource
-  condition.
+- A request too large for any size class raises `memoryexception` from `Allocate` rather
+  than returning null; the heap does not silently fail an allocation it cannot route.
+  Releasing a block the heap does not own raises `memoryexception`, because a wrong free
+  is a programming error rather than a resource condition.
 - The heap keeps a running account of allocated bytes, updated when a block is handed out
   and taken back when it is released; `TotalBytesAllocated` reports the account.
 - `FastHeap` is declared with `ThreadSingletonInstancer` as its instancer, so references
