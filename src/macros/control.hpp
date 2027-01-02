@@ -8,6 +8,7 @@
 #  ************************************************************************** */
 #
 # /* See http://www.boost.org for most recent version. */
+// doc: docs/src/macros/control.md
 #
 # ifndef QOR_PREPROCESSOR_CONTROL_HPP
 # define QOR_PREPROCESSOR_CONTROL_HPP

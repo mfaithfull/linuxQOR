@@ -8,6 +8,7 @@
 #  ************************************************************************** */
 #
 # /* See http://www.boost.org for most recent version. */
+// doc: docs/src/macros/facilities/detail/is_empty.md
 #
 #ifndef QOR_PREPROCESSOR_DETAIL_IS_EMPTY_HPP
 #define QOR_PREPROCESSOR_DETAIL_IS_EMPTY_HPP

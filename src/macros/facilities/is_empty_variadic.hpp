@@ -8,6 +8,7 @@
 #  ************************************************************************** */
 #
 # /* See http://www.boost.org for most recent version. */
+// doc: docs/src/macros/facilities/is_empty_variadic.md
 #
 # ifndef QOR_PREPROCESSOR_FACILITIES_IS_EMPTY_VARIADIC_HPP
 # define QOR_PREPROCESSOR_FACILITIES_IS_EMPTY_VARIADIC_HPP

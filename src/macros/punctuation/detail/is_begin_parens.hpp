@@ -6,6 +6,7 @@
 #  *     http://www.boost.org/LICENSE_1_0.txt)
 #  *                                                                          *
 #  ************************************************************************** */
+// doc: docs/src/macros/punctuation/detail/is_begin_parens.md
 #
 #
 #ifndef QOR_PREPROCESSOR_DETAIL_IS_BEGIN_PARENS_HPP

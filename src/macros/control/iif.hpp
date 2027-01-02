@@ -6,6 +6,7 @@
 #  *     http://www.boost.org/LICENSE_1_0.txt)
 #  *                                                                          *
 #  ************************************************************************** */
+// doc: docs/src/macros/control/iif.md
 #
 #
 # ifndef QOR_PREPROCESSOR_CONTROL_IIF_HPP

@@ -67,14 +67,38 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libegl1-mesa-dev libgles2-mesa-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxkbcommon-dev libwayland-dev libwayland-egl-backend-dev libxt-dev libxmu-dev libxpm-dev libxaw7-dev wayland-protocols
 
-    - name: Install Windows dependencies
+    - name: Verify Windows dependencies
       if: matrix.os == 'windows-latest'
+      shell: pwsh
       run: |
-          # Install dependencies using vcpkg on Windows. This example installs the fmt library.
-          git clone https://github.com/Microsoft/vcpkg.git
-          pushd vcpkg
-          ./bootstrap.sh
-          ./vcpkg install angle
+          # ANGLE and OpenSSL 3.x x64 are vendored in the repo under 3rdparty/
+          # (tracked prebuilt binaries; .gitignore negations !3rdparty/**/*.dll
+          # and !3rdparty/**/*.lib keep them committed), so nothing needs
+          # installing on the runner and vcpkg is not used. The root
+          # CMakeLists.txt resolves them from:
+          #   3rdparty/angle/angle-x64/      -> OpenGLES3 (include/, lib/, bin/)
+          #   3rdparty/openssl/openssl-x64/  -> QorOpenSSL (include/, lib/, bin/, debug/)
+          # Fail early with a clear error if the checkout is missing any of them.
+          $required = @(
+            '3rdparty/angle/angle-x64/include/GLES3/gl3.h',
+            '3rdparty/angle/angle-x64/include/EGL/egl.h',
+            '3rdparty/angle/angle-x64/lib/libEGL.dll.lib',
+            '3rdparty/angle/angle-x64/lib/libGLESv2.dll.lib',
+            '3rdparty/angle/angle-x64/bin/libEGL.dll',
+            '3rdparty/angle/angle-x64/bin/libGLESv2.dll',
+            '3rdparty/openssl/openssl-x64/include/openssl/ssl.h',
+            '3rdparty/openssl/openssl-x64/lib/libssl.lib',
+            '3rdparty/openssl/openssl-x64/lib/libcrypto.lib',
+            '3rdparty/openssl/openssl-x64/bin/libssl-3-x64.dll',
+            '3rdparty/openssl/openssl-x64/bin/libcrypto-3-x64.dll'
+          )
+          $missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_) })
+          if ($missing.Count -gt 0) {
+            Write-Host '::error::Vendored Windows dependencies missing from checkout:'
+            foreach ($path in $missing) { Write-Host "  missing: $path" }
+            exit 1
+          }
+          Write-Host 'ANGLE and OpenSSL 3.x x64 are vendored under 3rdparty/; nothing to install.'
     - name: Set reusable strings
       # Turn repeated input strings (such as the build output directory) into step outputs. These step outputs can be used throughout the workflow file.
       id: strings

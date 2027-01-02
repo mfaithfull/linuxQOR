@@ -8,6 +8,7 @@
 #  ************************************************************************** */
 #
 # /* See http://www.boost.org for most recent version. */
+// doc: docs/src/macros/punctuation/is_begin_parens.md
 #
 # ifndef QOR_PREPROCESSOR_IS_BEGIN_PARENS_HPP
 # define QOR_PREPROCESSOR_IS_BEGIN_PARENS_HPP

@@ -8,6 +8,7 @@
 #  */
 #
 # /* Revised by Paul Mensonides (2002) */
+// doc: docs/src/macros/facilities/empty.md
 #
 # ifndef QOR_PREPROCESSOR_FACILITIES_EMPTY_HPP
 # define QOR_PREPROCESSOR_FACILITIES_EMPTY_HPP

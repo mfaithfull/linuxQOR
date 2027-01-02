@@ -10,6 +10,7 @@
 # /* Revised by Paul Mensonides (2002) */
 #
 # /* See http://www.boost.org for most recent version. */
+// doc: docs/src/macros/logical.md
 #
 # ifndef QOR_PREPROCESSOR_LOGICAL_HPP
 # define QOR_PREPROCESSOR_LOGICAL_HPP

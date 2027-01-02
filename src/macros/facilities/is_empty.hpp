@@ -9,6 +9,7 @@
 #  ************************************************************************** */
 #
 # /* See http://www.boost.org for most recent version. */
+// doc: docs/src/macros/facilities/is_empty.md
 #
 # ifndef qor_preprocessor_facilities_is_empty_hpp
 # define qor_preprocessor_facilities_is_empty_hpp

@@ -9,6 +9,7 @@
 #  ************************************************************************** */
 #
 # /* See http://www.boost.org for most recent version. */
+// doc: docs/src/macros/facilities.md
 #
 # ifndef QOR_PREPROCESSOR_FACILITIES_HPP
 # define QOR_PREPROCESSOR_FACILITIES_HPP
