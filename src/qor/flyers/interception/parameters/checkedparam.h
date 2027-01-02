@@ -5,21 +5,27 @@
 #ifndef QOR_PP_H_INTERCEPTION_CHECKED_PARAMETER
 #define QOR_PP_H_INTERCEPTION_CHECKED_PARAMETER
 
+#include <type_traits>
+
 #include "paramregister.h"
 #include "checks/nocheck.h"
 
 namespace qor {
 
-    template< class T, class Check = NoCheck >
+    template< int Index, class T, class Check = NoCheck >
     class CheckedParam : public ParamRegister
     {
     public:
 
-        typedef CheckedParam< T, Check > type;
+        typedef CheckedParam< Index, T, Check > type;
 
-        CheckedParam(T param) : ParamRegister(&m_Param), m_Param(param)
+        CheckedParam(T param) : ParamRegister(Index, &m_Param), m_Param(param)
         {
-            Check::Check(m_Param);
+            if constexpr ( !std::is_same_v< Check, NoCheck > )
+            {
+                FunctionContextLock fcl;
+                dynamic_cast<CallContext*>(fcl.CallContextPtr())->QueueCheck(this, &RunCheck);
+            }
         }
 
         operator T()
@@ -37,6 +43,14 @@ namespace qor {
             return &m_Param;
         }
 
+    private:
+
+        static void RunCheck(void* pCheckable)
+        {
+            CheckedParam< Index, T, Check >* pChecked = static_cast< CheckedParam< Index, T, Check >* >(pCheckable);
+            Check::Check(pChecked->m_Param);
+        }
+
     protected:
 
         T m_Param;
@@ -45,4 +59,3 @@ namespace qor {
 }//qor
 
 #endif//QOR_PP_H_INTERCEPTION_CHECKED_PARAMETER
-//Review 2027/07/07

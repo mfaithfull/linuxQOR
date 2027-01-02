@@ -12,14 +12,13 @@ namespace qor {
 
     struct ParamRegister
     {
-        template< typename T >ParamRegister(T* pParam)
+        template< typename T >ParamRegister(int index, T* pParam)
         {
             FunctionContextLock fcl;
-            dynamic_cast<CallContext*>(fcl.CallContextPtr())->Register(*pParam);
+            dynamic_cast<CallContext*>(fcl.CallContextPtr())->Register(index, *pParam);
         }
     };
 
 }//qor
 
 #endif//QOR_PP_H_INTERCEPTION_PARAMETER_REGISTER
-//Review 2027/07/07

@@ -5,6 +5,9 @@
 #ifndef QOR_PP_H_CALLCONTEXT
 #define QOR_PP_H_CALLCONTEXT
 
+#include <map>
+#include <vector>
+
 #include "icallcontext.h"
 
 namespace qor {
@@ -20,6 +23,12 @@ namespace qor {
 
 		void* m_p{nullptr};
 	};
+
+    struct QueuedCheck
+    {
+        void* m_pCheckable{nullptr};
+        void (*m_pRun)(void*){nullptr};
+    };
 
     class qor_pp_module_interface_gcc(QOR_INTERCEPTION) CallContext : public ICallContext
     {
@@ -53,10 +62,10 @@ namespace qor {
 			}
         };
 
-        template< typename T > qor_pp_forceinline void Register(T& t)
+        template< typename T > qor_pp_forceinline void Register(int index, T& t)
         {
-            ParameterPass< T > paramt(t);
-            OutOfLineRegistration(paramt);
+            ParameterPass< T > paramt( t );
+            OutOfLineRegistration( index, paramt );
         }
 
         template< typename T > qor_pp_forceinline void RegisterReturn(T& t)
@@ -70,14 +79,17 @@ namespace qor {
         qor_pp_module_interface(QOR_INTERCEPTION) virtual void OnReturnAssignment() override;
         qor_pp_module_interface(QOR_INTERCEPTION) virtual void OnReturn() override;
 
-		qor_pp_module_interface(QOR_INTERCEPTION) ParameterBase* Parameters();						//Access to the array of registered parameters
-		qor_pp_module_interface(QOR_INTERCEPTION) ParameterBase* ReturnValue();						//Access to the return value
+		qor_pp_module_interface(QOR_INTERCEPTION) const std::map<int, ParameterBase>& Parameters();		//Access to the registered parameters by declared index
+		qor_pp_module_interface(QOR_INTERCEPTION) ParameterBase* ReturnValue();							//Access to the return value
 
-		qor_pp_module_interface(QOR_INTERCEPTION) void qor_pp_noinline OutOfLineRegistration(ParameterBase& Param);
-		static constexpr int s_maxParams = 10;
-		ParameterBase m_aParameters[s_maxParams];
+		qor_pp_module_interface(QOR_INTERCEPTION) void QueueCheck(void* pCheckable, void (*pRun)(void*));
+		qor_pp_module_interface(QOR_INTERCEPTION) void RunQueuedChecks();
+
+		qor_pp_module_interface(QOR_INTERCEPTION) void qor_pp_noinline OutOfLineRegistration(int index, ParameterBase& Param);
+
+		std::map<int, ParameterBase> m_parameters;
+		std::vector< QueuedCheck > m_queuedChecks;
 		ParameterBase m_ReturnValue;							//Return value
-		unsigned char m_paramCount{0};
 
     };
 }//qor

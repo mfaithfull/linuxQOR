@@ -23,6 +23,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 #include "src/configuration/configuration.h"
+#include <stdexcept>
 #include "src/qor/tdd/tdd.h"
 #include "src/qor/module/module.h"
 #include "src/qor/flyers/interception/functioncontextlock.h"
@@ -72,7 +73,7 @@ qor_pp_test_suite_case(ParameterInterceptionTestSuite, canInstantiateARegistered
     qor_pp_assert_that(value).isEqualTo(10);
 }
 
-int doSomethingUnsafe(CheckedParam<int> a)
+int doSomethingUnsafe(CheckedParam<0, int> a)
 {
     qor_pp_fcontext;   
     CheckedReturn<int> checked_result = (a + 6);
@@ -107,7 +108,7 @@ namespace qor {
     
 }//qor
 
-int doSomethingSafe(CheckedParam<int, CustomCheck> a)
+int doSomethingSafe(CheckedParam<0, int, CustomCheck> a)
 {
     qor_pp_fcontext;   
     CheckedReturn<int> checked_result = (a + 6);
@@ -125,39 +126,46 @@ bool globalRelativeParamCheckResult = false;
 
 namespace qor {
 
-    template< typename paramType, unsigned int compareIndex >
+    template< typename paramType, int compareIndex >
     class LargerThan
     {
     public:
-        
-        static void Check(paramType value) 
+
+        static void Check(paramType value)
         {
             FunctionContextLock fcl;
-            CallContext* pCallContext = fcl.CallContextPtr();
-            if(pCallContext)
+            CallContext* pCallContext = fcl.ParentCallContextPtr();
+            if( pCallContext == nullptr )
             {
-                ParameterBase& ParamBase = pCallContext->Parameters()[compareIndex];
-                paramType* pParam = reinterpret_cast<paramType*>(ParamBase.m_p);
-                if( pParam)
-                {
-                    if( value > *pParam)
-                    {
-                        std::cout << " relative value check passed. a > b.";
-                        globalRelativeParamCheckResult = true;
-                    }
-                    else
-                    {
-                        std::cout << " relative value check falied. a is not larger than b.";
-                        globalRelativeParamCheckResult = false;
-                    }
-                }
+                throw std::logic_error("LargerThan: no owning call context at check time");
+            }
+            const std::map<int, ParameterBase>& params = pCallContext->Parameters();
+            auto it = params.find(compareIndex);
+            if( it == params.end() )
+            {
+                throw std::logic_error("LargerThan: compared parameter index is not registered");
+            }
+            paramType* pParam = reinterpret_cast<paramType*>(it->second.m_p);
+            if( pParam == nullptr )
+            {
+                throw std::logic_error("LargerThan: compared parameter carries no address");
+            }
+            if( value > *pParam )
+            {
+                std::cout << " relative value check passed. a > b.";
+                globalRelativeParamCheckResult = true;
+            }
+            else
+            {
+                std::cout << " relative value check falied. a is not larger than b.";
+                globalRelativeParamCheckResult = false;
             }
         }
     };
-    
+
 }//qor
 
-int doSomethingRelative( CheckedParam<int, LargerThan<int, 0>> a, CheckedParam<int> b) //a must be larger than b
+int doSomethingRelative( CheckedParam<0, int, LargerThan<int, 1>> a, CheckedParam<1, int> b) //a must be larger than b
 {
     qor_pp_fcontext;
     return a + b;
@@ -179,4 +187,78 @@ qor_pp_test_suite_case(ParameterInterceptionTestSuite, canCheckParameterRelation
     int value = doSomethingRelative(3, 7);
     qor_pp_assert_that(value).isEqualTo(10);
     qor_pp_assert_that(globalRelativeParamCheckResult).isFalse();
+}
+
+int doSomethingTriple( CheckedParam<0, int, LargerThan<int, 1>> a, CheckedParam<1, int> b, CheckedParam<2, int> c) //a must be larger than b only
+{
+    qor_pp_fcontext;
+    return a + b + c;
+}
+
+qor_pp_test_suite_case(ParameterInterceptionTestSuite, canKeepRelativeCheckScopedToNamedIndex)
+{
+    qor_pp_ofcontext;
+    globalRelativeParamCheckResult = false;
+    int value = doSomethingTriple(7, 3, 8);   //a > b is true, a > c is false
+    qor_pp_assert_that(value).isEqualTo(18);
+    qor_pp_assert_that(globalRelativeParamCheckResult).isTrue();
+}
+
+int doSomethingUnregisteredIndex(CheckedParam<0, int, LargerThan<int, 9>> a) //index 9 is never declared
+{
+    qor_pp_fcontext;
+    return a;
+}
+
+qor_pp_test_suite_case(ParameterInterceptionTestSuite, canFailLoudlyOnUnregisteredIndex)
+{
+    qor_pp_ofcontext;
+    bool threw = false;
+    try
+    {
+        doSomethingUnregisteredIndex(5);
+    }
+    catch (const std::logic_error&)
+    {
+        threw = true;
+    }
+    qor_pp_assert_that(threw).isTrue();
+}
+
+int doSomethingDuplicateIndex(CheckedParam<0, int> a, CheckedParam<0, int> b)
+{
+    qor_pp_fcontext;
+    return a + b;
+}
+
+int doSomethingNegativeIndex(CheckedParam<-1, int> a)
+{
+    qor_pp_fcontext;
+    return a;
+}
+
+qor_pp_test_suite_case(ParameterInterceptionTestSuite, canRejectInvalidIndexAtRegistration)
+{
+    qor_pp_ofcontext;
+    bool threwDuplicate = false;
+    try
+    {
+        doSomethingDuplicateIndex(1, 2);
+    }
+    catch (const std::logic_error&)
+    {
+        threwDuplicate = true;
+    }
+    qor_pp_assert_that(threwDuplicate).isTrue();
+
+    bool threwNegative = false;
+    try
+    {
+        doSomethingNegativeIndex(1);
+    }
+    catch (const std::logic_error&)
+    {
+        threwNegative = true;
+    }
+    qor_pp_assert_that(threwNegative).isTrue();
 }
