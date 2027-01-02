@@ -275,6 +275,8 @@ text/test_shape_glyphs.cpp text/test_shape_direct.cpp text/test_shape_breaking.c
 text/test_shape_other.cpp text/test_shape_goldens.cpp
 locale/test_locale.cpp)
 
+add_test(NAME ${target} COMMAND ${target})
+
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 
 target_compile_definitions(QORTest PRIVATE CONSOLE
@@ -354,4 +356,3 @@ add_subdirectory(platform/os/windows/io/bluetooth)
 add_subdirectory(platform/os/windows/io/network)
 add_subdirectory(framework/io/network/bth_echo)
 endif()
-

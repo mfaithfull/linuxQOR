@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20.0)
 project(QOR VERSION 0.5.0 DESCRIPTION "Querysoft Open Runtime" LANGUAGES C CXX)
+enable_testing()
 set(CMAKE_SUPPRESS_REGENERATION true)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)

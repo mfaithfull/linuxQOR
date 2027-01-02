@@ -1,6 +1,6 @@
 The QOR uses the **CMake** build system.
 I'd recommend installing the latest CMake version for your platform, especially if you're considering porting to WASM. (Please do by the way)
-You'll need at least CMake 3.10.0 to build the QOR. CMake 4+ is recommended.
+You'll need at least CMake 3.20.0 to build the QOR. CMake 4+ is recommended.
 
 I develop in **vscode** on Windows and Ubuntu so those environments are known to work. I'd start there first.
 Visual Studio 2022 also works and your IDE of choice will too but may need a set of project files creating to support it.
