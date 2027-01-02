@@ -275,7 +275,31 @@ text/test_shape_glyphs.cpp text/test_shape_direct.cpp text/test_shape_breaking.c
 text/test_shape_other.cpp text/test_shape_goldens.cpp
 locale/test_locale.cpp)
 
-add_test(NAME ${target} COMMAND ${target})
+# Two-pass CTest discovery: the POST_BUILD step runs the executable in
+# --list-tests mode and saves the case names; the next configure reads that
+# file and registers one CTest entry per case. On a fresh tree the file does
+# not exist yet, so the whole-binary entry is the fallback until the first
+# build produces it (CI re-runs configure after the build to pick it up).
+set(qor_test_list "${CMAKE_CURRENT_BINARY_DIR}/${target}_tests.txt")
+
+add_custom_command(TARGET ${target} POST_BUILD
+    COMMAND ${CMAKE_COMMAND}
+        -DQOR_TEST_EXE=$<TARGET_FILE:${target}>
+        -DQOR_TEST_LIST=${qor_test_list}
+        -P "${CMAKE_SOURCE_DIR}/cmake/list_tests.cmake"
+    COMMENT "Listing ${target} test cases for CTest"
+    VERBATIM
+)
+
+if(EXISTS "${qor_test_list}")
+    file(STRINGS "${qor_test_list}" qor_test_names)
+    foreach(qor_name IN LISTS qor_test_names)
+        string(REPLACE "::" "." qor_test_cname "${qor_name}")
+        add_test(NAME ${target}.${qor_test_cname} COMMAND ${target} ${qor_name})
+    endforeach()
+else()
+    add_test(NAME ${target} COMMAND ${target})
+endif()
 
 include ("${CMAKE_SOURCE_DIR}/cmake/updatebuildnumber.cmake")
 

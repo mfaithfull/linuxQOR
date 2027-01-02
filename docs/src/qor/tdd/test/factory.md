@@ -13,6 +13,13 @@ unit — typically through static initialisation — all land in one ordered col
   string, runs the tests through a `BasicReporting` reporter, and returns the reporter's
   fail count as the process exit code. The exit code is therefore the number of failed
   test cases: zero means green.
+- Before that, `main` scans the arguments for `--list-tests`. When present it prints one
+  registered case name per line — the same qualified `Suite::Case` spelling used for
+  selection — and returns 0 without running anything and without announcing the framework.
+  The output is deliberately pure (no banner, no reporter), so a build-time discovery step
+  (`cmake/list_tests.cmake`) can parse it line by line and register one CTest entry per
+  case. The names it lists are exactly the names `ExecuteMatchOnName` selects on, so a
+  discovered entry can be run back by passing its own name.
 - With no arguments every registered case runs. Each argument otherwise selects cases: a
   numeric argument runs the case with that index; a non-numeric argument runs cases whose
   registered name contains the argument as a substring. Since suite cases are registered
@@ -36,5 +43,8 @@ unit — typically through static initialisation — all land in one ordered col
 
 - The factory assumes cases are fully registered before the run begins; registration and
   execution are separate phases and are never interleaved.
+- The `--list-tests` path writes nothing to stdout except the case names — no banner, no
+  reporter — so the list is only as clean as static initialisation is silent; any output
+  emitted during registration would corrupt the discovered list.
 - The factory owns the case list by value; `TestCase` is a plain data carrier, so
   registration copies name, location and function pointer out of the registering scope.

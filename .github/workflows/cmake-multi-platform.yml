@@ -51,10 +51,10 @@ jobs:
       if: matrix.os == 'windows-latest'
       uses: ilammy/msvc-dev-cmd@v1
 
-    - name: Install dependencies
+    - name: Install Ubuntudependencies
       # Install dependencies for your project. This example uses apt-get to install dependencies on Linux and vcpkg to install dependencies on Windows.
+      if: matrix.os == 'ubuntu-latest'
       run: |
-        if [[ "${{ matrix.os }}" == "ubuntu-latest" ]]; then
           mkdir liburing
           pushd liburing
           git clone https://github.com/axboe/liburing.git
@@ -66,14 +66,15 @@ jobs:
           popd
           sudo apt-get update
           sudo apt-get install -y libegl1-mesa-dev libgles2-mesa-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxkbcommon-dev libwayland-dev libwayland-egl-backend-dev libxt-dev libxmu-dev libxpm-dev libxaw7-dev wayland-protocols
-        elif [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+
+    - name: Install Windows dependencies
+      if: matrix.os == 'windows-latest'
+      run: |
           # Install dependencies using vcpkg on Windows. This example installs the fmt library.
           git clone https://github.com/Microsoft/vcpkg.git
           pushd vcpkg
           ./bootstrap.sh
           ./vcpkg install angle
-          popd
-        fi
     - name: Set reusable strings
       # Turn repeated input strings (such as the build output directory) into step outputs. These step outputs can be used throughout the workflow file.
       id: strings
@@ -95,8 +96,20 @@ jobs:
       # Build your program with the given configuration. Note that --config is needed because the default Windows generator is a multi-config generator (Visual Studio generator).
       run: cmake --build ${{ steps.strings.outputs.build-output-dir }} --config ${{ matrix.build_type }}
 
+    - name: Reconfigure CMake
+      # Second configure pass: the build wrote the per-case test list (cmake/list_tests.cmake),
+      # so CTest now gets one entry per test case instead of the whole QORTest binary.
+      run: cmake -B ${{ steps.strings.outputs.build-output-dir }} -S ${{ github.workspace }}
+
     - name: Test
       working-directory: ${{ steps.strings.outputs.build-output-dir }}
       # Execute tests defined by the CMake configuration. Note that --build-config is needed because the default Windows generator is a multi-config generator (Visual Studio generator).
       # See https://cmake.org/cmake/help/latest/manual/ctest.1.html for more detail
-      run: ctest --build-config ${{ matrix.build_type }}
+      run: ctest --build-config ${{ matrix.build_type }} --output-junit results.xml
+
+    - name: Upload JUnit results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: junit-results-${{ matrix.os }}-${{ matrix.c_compiler }}
+        path: ${{ steps.strings.outputs.build-output-dir }}/results.xml

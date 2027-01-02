@@ -15,7 +15,8 @@ qor_pp_ver_minor=${PROJECT_VERSION_MINOR}
 qor_pp_ver_patch=${PROJECT_VERSION_PATCH})
 
 if(CMAKE_SYSTEM_NAME MATCHES Linux)
-target_link_libraries(${target} ${qor_libraries} linqor_filesystem linqor_thread)
+target_link_libraries(${target} ${qor_libraries} linqor_filesystem linqor_thread
+linqor_sockets linqor_asyncioservice)
 endif()
 
 if(CMAKE_SYSTEM_NAME MATCHES Windows)

@@ -33,6 +33,17 @@ namespace qor{ namespace test
         int main(int argc, const char* argv[])
         {
             argc--;	argv++; //Skip executable name, arg 0
+            for (int i = 0; i < argc; ++i)
+            {
+                if (std::string(argv[i]) == "--list-tests")
+                {
+                    for (std::list<TestCase>::const_iterator it = m_Tests.begin(); it != m_Tests.end(); ++it)
+                    {
+                        std::cout << it->m_Name << "\n";
+                    }
+                    return 0;
+                }
+            }
             std::cout << "QOR Test.\n" << "Version " << version << std::endl << std::flush;
             BasicReporting reporter;
             ExecuteTests(argv,argc,reporter);
